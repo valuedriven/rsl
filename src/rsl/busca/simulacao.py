@@ -24,8 +24,7 @@ from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
 from .derivacao import carrega_facetas, facetas_atingidas, padrao, segmentos_do
-from .registro import (carrega_consultas, chave_dedup, exige_vigentes,
-                       registros_da_expressao)
+from .registro import (chave_dedup, relata_defasagens, une_defasagens)
 from .copias import relata_status
 from .sensibilidade import le_arquivo_sensibilidade
 
@@ -64,17 +63,22 @@ def le_amostra(b, sigla):
     return amostra
 
 
-def leitura_da_perda(b, sigla):
-    """(registros da executada, registros da expressão de controle, perda por chave)."""
-    _, validas = carrega_consultas(b)
-    executada = registros_da_expressao(b, sigla, b.executada, validas)
-    controle = registros_da_expressao(b, sigla, b.controle, validas)
-    if executada is None:
+def leitura_da_perda(b, sigla, leitura_exec=None, leitura_ctrl=None):
+    """(registros da executada, registros da expressão de controle, perda por chave).
+
+    As duas leituras vêm da `Leitura` (as últimas informações disponíveis); a exportação
+    ausente no cache é defasagem registrada, com o que houver, não DADOS. As leituras podem
+    ser entregues já construídas, para o comando não as carregar duas vezes."""
+    leitura_exec = leitura_exec or b.registro.leitura(sigla, b.executada)
+    leitura_ctrl = leitura_ctrl or b.registro.leitura(sigla, b.controle)
+    if not leitura_exec.execucoes:
         raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.executada} (a "
                              f"executada); a perda é {b.controle} \\ {b.executada}")
-    if controle is None:
+    if not leitura_ctrl.execucoes:
         raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.controle} (a {C.EXPRESSAO_CONTROLE}); a "
                              f"perda é {b.controle} \\ {b.executada}")
+    executada = leitura_exec.registros()
+    controle = leitura_ctrl.registros()
     for r in controle:
         r["base"] = sigla
     chaves_exec = {chave_dedup(r) for r in executada}
@@ -361,14 +365,15 @@ def relata_limites(amostra):
 
 def _prepara(b, base, termos=()):
     """(sigla, termos, amostra, executada, perda, pares): a base conferida, os termos
-    validados, a recusa da execução defasada antes da amostra, e a amostra casada com a
-    perda. Nada é gravado."""
+    validados, a amostra casada com a perda. As defasagens da leitura são relatadas e o
+    comando prossegue com o que há (D4); nada é gravado."""
     _, sigla = b.exige_bd(base)
     termos = valida_termos(b, termos) if termos else ()
-    _, validas = carrega_consultas(b)
-    exige_vigentes(b, sigla, (b.executada, b.controle), validas)
+    leitura_exec = b.registro.leitura(sigla, b.executada)
+    leitura_ctrl = b.registro.leitura(sigla, b.controle)
+    relata_defasagens(une_defasagens([leitura_exec, leitura_ctrl]))
     amostra = le_amostra(b, sigla)
-    executada, _, perda = leitura_da_perda(b, sigla)
+    executada, _, perda = leitura_da_perda(b, sigla, leitura_exec, leitura_ctrl)
     pares = casa_amostra(amostra, perda, sigla)
     return sigla, termos, amostra, executada, perda, pares
 

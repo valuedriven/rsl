@@ -466,26 +466,7 @@ class Registro:
         fonte da base. A exportação ausente no cache também é defasagem registrada, com o que
         houver; a baixa é passo explícito do pesquisador."""
         defasagens_elo = _elos_da_geracao(b.ctx, b.d, siglas)
-        ausentes = []
-        for c in execucoes:
-            try:
-                c["exportacao"] = exportacao(b.config, c)
-            except DadosInvalidos as e:
-                c["exportacao"] = None
-                ausentes.append((c, str(e), f"importar com {CMD_IMPORTAR}"))
-                continue
-            if not vazia(c) and not c["exportacao"].exists():
-                ausentes.append(
-                    (c, f"exportação {relativo(c['exportacao'])} ausente no cache",
-                     OBTER_DO_ZOTERO))
-        for sigla, expr, execucao, motivo in defasagens(b, execucoes):
-            defasagens_elo.append(_elo(
-                ELO_EXECUCAO, sigla, f"{expr} {execucao}: {motivo}",
-                f"reexecutar e importar com {CMD_IMPORTAR}"))
-        for c, motivo, correcao in ausentes:
-            defasagens_elo.append(_elo(
-                ELO_EXECUCAO, c.get("base"),
-                f"{c.get('expressao')} {c.get('execucao')}: {motivo}", correcao))
+        defasagens_elo += elos_das_execucoes(b, execucoes)
         return Leitura(b, execucoes, fora, defasagens_elo)
 
 
@@ -499,9 +480,13 @@ ELO_EXECUCAO = "execução"
 RELATA_DEFASAGENS = True
 
 
-def _elo(elo, base, motivo, correcao=""):
-    """Um elo defasado: o nome do elo, a base (quando há), o motivo e o comando corretor."""
-    return {"elo": elo, "base": base, "motivo": motivo, "correcao": correcao}
+def _elo(elo, base, motivo, correcao="", expressao=None, execucao=None):
+    """Um elo defasado: o nome do elo, a base (quando há), o motivo e o comando corretor.
+
+    Nos elos de execução, `expressao` e `execucao` acompanham o motivo, para o consumidor
+    reconstruir a marca de defasagem sem interpretar o texto."""
+    return {"elo": elo, "base": base, "motivo": motivo, "correcao": correcao,
+            "expressao": expressao, "execucao": execucao}
 
 
 def _elos_da_geracao(ctx, d, siglas):
@@ -513,6 +498,59 @@ def _elos_da_geracao(ctx, d, siglas):
     elos += [_elo(ELO_PROCEDIMENTO, sigla, texto)
              for sigla, texto in problemas_igualdade(ctx, d) if sigla in alvo]
     return elos
+
+
+def elos_das_execucoes(b, consultas):
+    """Os elos de execução das consultas dadas: texto fora do vigente e exportação ausente.
+
+    É a conferência do elo de execução, compartilhada pela `Leitura` e pela marca `defasado`
+    do relatório; não levanta por defasagem. Resolve o caminho da exportação no cache e o
+    deixa em cada consulta. A consulta sem `identificador` nem `exportacao` (o ensaio
+    sintético do autoteste) não tem cache a conferir."""
+    elos = []
+    for sigla, expr, execucao, motivo in defasagens(b, consultas):
+        elos.append(_elo(ELO_EXECUCAO, sigla, motivo,
+                         f"reexecutar e importar com {CMD_IMPORTAR}",
+                         expressao=expr, execucao=execucao))
+    for c in consultas:
+        if "exportacao" in c:
+            caminho = c["exportacao"]
+        elif not c.get("identificador"):
+            continue
+        else:
+            try:
+                caminho = exportacao(b.config, c)
+            except DadosInvalidos as e:
+                caminho = None
+                c["exportacao"] = None
+                elos.append(_elo(ELO_EXECUCAO, c.get("base"), str(e),
+                                 f"importar com {CMD_IMPORTAR}",
+                                 expressao=c.get("expressao"),
+                                 execucao=c.get("execucao")))
+            else:
+                c["exportacao"] = caminho
+        if caminho is not None and not vazia(c) and not pathlib.Path(caminho).exists():
+            elos.append(_elo(ELO_EXECUCAO, c.get("base"),
+                             f"exportação {relativo(caminho)} ausente no cache",
+                             OBTER_DO_ZOTERO, expressao=c.get("expressao"),
+                             execucao=c.get("execucao")))
+    return elos
+
+
+def defasagens_da_leitura(leitura):
+    """[(base, expressão, motivo)] dos elos de execução da `Leitura`, para a marca `defasado`.
+
+    Só a execução marca o indicador (texto diferente do vigente, sem texto ou exportação
+    ausente no cache). O motivo indeterminável continua fora, como antes."""
+    achados, vistos = [], set()
+    for d in leitura.defasagens:
+        if d["elo"] != ELO_EXECUCAO or d["motivo"] == "texto vigente indeterminável":
+            continue
+        item = (d["base"], d.get("expressao"), d["motivo"])
+        if item not in vistos:
+            vistos.add(item)
+            achados.append(item)
+    return achados
 
 
 class Leitura:
@@ -534,13 +572,13 @@ class Leitura:
         return vazia(c) or (c.get("exportacao") is not None
                             and c["exportacao"].exists())
 
-    def registros(self, memo=None, retirados=None):
+    def registros(self, memo=None, retirados=None, saida=print):
         """Os registros das exportações disponíveis no cache local; a ausência de uma
         exportação é defasagem registrada, não DADOS."""
         lidas = [c for c in self.execucoes if self._disponivel(c)]
         if not lidas:
             return []
-        return coleta(self.b, lidas, retirados=retirados, memo=memo)
+        return coleta(self.b, lidas, saida=saida, retirados=retirados, memo=memo)
 
     def identificados(self, saida=print):
         """Os registros identificados, com o relato das defasagens por onde a saída vai."""
@@ -549,16 +587,39 @@ class Leitura:
 
     def relata(self, saida=print):
         """Imprime cada elo defasado com o motivo e o comando que o corrige."""
-        if not RELATA_DEFASAGENS or not self.defasagens:
-            return
-        saida("Defasagem da cadeia (o comando prossegue com as últimas informações "
-              "disponíveis):")
-        for d in self.defasagens:
-            onde = f" {d['base']}" if d.get("base") else ""
-            linha = f"  - {d['elo']}{onde}: {d['motivo']}"
-            if d.get("correcao"):
-                linha += f"; {d['correcao']}"
-            saida(linha)
+        relata_defasagens(self.defasagens, saida)
+
+
+def relata_defasagens(defasagens, saida=print):
+    """O relato das defasagens: cada elo com a base, o motivo e o comando que o corrige.
+
+    É o relato único de toda leitura: os comandos que reúnem várias `Leitura` (por base e na
+    união) o chamam uma vez, sobre a união sem repetição."""
+    if not RELATA_DEFASAGENS or not defasagens:
+        return
+    saida("Defasagem da cadeia (o comando prossegue com as últimas informações "
+          "disponíveis):")
+    for d in defasagens:
+        onde = f" {d['base']}" if d.get("base") else ""
+        alvo = (f"{d['expressao']} {d['execucao']}: "
+                if d.get("expressao") else "")
+        linha = f"  - {d['elo']}{onde}: {alvo}{d['motivo']}"
+        if d.get("correcao"):
+            linha += f"; {d['correcao']}"
+        saida(linha)
+
+
+def une_defasagens(leituras):
+    """As defasagens de várias `Leitura`, sem repetição e na ordem em que aparecem."""
+    vistos, uniao = set(), []
+    for leitura in leituras:
+        for d in leitura.defasagens:
+            chave = (d["elo"], d.get("base"), d.get("expressao"), d.get("execucao"),
+                     d["motivo"], d.get("correcao"))
+            if chave not in vistos:
+                vistos.add(chave)
+                uniao.append(d)
+    return uniao
 
 
 def relata_corpus(leitura, saida=print):

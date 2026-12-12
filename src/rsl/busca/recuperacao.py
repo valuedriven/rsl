@@ -8,8 +8,9 @@ from ..saida import Saida
 from ..adaptadores import arquivo as nome_do_arquivo
 from . import Busca
 from .copias import relata_status
-from .registro import (EXPURGADA, MOTIVO_CONFERENCIA, carrega_consultas, coleta,
-                       exige_registros, identifica, mais_recentes)
+from .registro import (EXPURGADA, MOTIVO_CONFERENCIA, Leitura, exige_ativa,
+                       exige_registros, identifica, relata_defasagens, une_defasagens,
+                       versao_ativa)
 
 
 def chave_titulo(t):
@@ -46,38 +47,54 @@ def _linha_execucao(c, motivo=""):
             + (f" — {motivo}" if motivo else ""))
 
 
+def _junta(b, leituras):
+    """A `Leitura` de várias bases: as execuções e as deixadas de fora juntas, com as
+    defasagens da união sem repetição."""
+    return Leitura(b, [c for leitura in leituras for c in leitura.execucoes],
+                   [par for leitura in leituras for par in leitura.fora],
+                   une_defasagens(leituras))
+
+
 def consultas_da_recuperacao(b):
-    """(executada, controle): as execuções lidas de cada uma, com o relato das lidas e das
-    deixadas de fora.
+    """(Leitura da executada, Leitura da expressão de controle): as execuções lidas de cada
+    uma, com o relato das lidas e das deixadas de fora.
 
     Por base, só a execução mais recente de cada expressão entra (as partes com a maior data
     e hora); a anterior ainda ativa fica de fora com o motivo. As execuções diretas das
-    expressões de conferência ficam de fora como no corpus. DADOS se nenhuma execução da
-    executada está registrada; sem execução da expressão de controle, a expressão de controle volta vazia."""
-    _, validas = carrega_consultas(b)
-    todas = [c for c in b.registro.consultas() if c.get("estado") != EXPURGADA]
-    executada = [c for c in validas if c.get("expressao") == b.executada]
-    controle = [c for c in validas if c.get("expressao") == b.controle]
-    _, fora_e = mais_recentes(todas, b.executada)
-    _, fora_s = mais_recentes(todas, b.controle)
-    conferencia = [c for c in validas if c.get("expressao") not in (b.executada, b.controle)]
-    for rotulo, lidas, fora in (
-            (f"expressão executada, {b.executada}; decide a passagem", executada, fora_e),
-            (f"{C.EXPRESSAO_CONTROLE}, {b.controle}; recuperação informativa", controle, fora_s)):
+    expressões de conferência ficam de fora como no corpus. As defasagens da união — a STR, o
+    procedimento e a execução fora do vigente, além da exportação ausente no cache — são
+    relatadas uma vez, e a leitura prossegue com o que há. DADOS só quando nenhuma execução
+    da executada está registrada; sem execução da expressão de controle, ela volta vazia."""
+    leituras_exec, leituras_ctrl = [], []
+    for base in b.d["bases"]:
+        sigla = base["sigla"]
+        leituras_exec.append(b.registro.leitura(sigla, b.executada))
+        leituras_ctrl.append(b.registro.leitura(sigla, b.controle))
+    executada = _junta(b, leituras_exec)
+    controle = _junta(b, leituras_ctrl)
+    for rotulo, leitura in (
+            (f"expressão executada, {b.executada}; decide a passagem", executada),
+            (f"{C.EXPRESSAO_CONTROLE}, {b.controle}; recuperação informativa", controle)):
         print(f"Execuções lidas ({rotulo}):")
-        for c in lidas:
+        for c in leitura.execucoes:
             print(_linha_execucao(c))
-        if not lidas:
+        if not leitura.execucoes:
             print("  nenhuma registrada")
-        if fora:
+        if leitura.fora:
             print("  deixadas de fora:")
-            for c, motivo in fora:
+            for c, motivo in leitura.fora:
                 print("  " + _linha_execucao(c, motivo))
+    todas = [c for c in b.registro.consultas() if c.get("estado") != EXPURGADA]
+    ativas, _, _, sem_ativa = versao_ativa(todas)
+    exige_ativa(sem_ativa)
+    conferencia = [c for c in ativas
+                   if c.get("expressao") not in (b.executada, b.controle)]
     if conferencia:
         print("Execuções registradas deixadas de fora da recuperação:")
         for c in conferencia:
             print(_linha_execucao(c, MOTIVO_CONFERENCIA))
-    if not executada:
+    relata_defasagens(une_defasagens([executada, controle]))
+    if not executada.execucoes:
         raise DadosInvalidos(
             f"nenhuma execução de {b.executada} (a executada) registrada em "
             f"`{nome_do_arquivo('execucoes')}` das pastas das bases: a recuperação que decide "
@@ -87,15 +104,15 @@ def consultas_da_recuperacao(b):
     return executada, controle
 
 
-def _unicos(b, consultas):
-    return [r for r in identifica(coleta(b, consultas)) if not r["duplicata_de"]]
+def _unicos(leitura):
+    return [r for r in identifica(leitura.registros()) if not r["duplicata_de"]]
 
 
 def registros_unicos(b):
     """Registros únicos da executada (a execução mais recente de cada base), com o relato das
     lidas; DADOS se nenhum registro foi lido."""
     executada, _ = consultas_da_recuperacao(b)
-    return exige_registros(_unicos(b, executada))
+    return exige_registros(_unicos(executada))
 
 
 def casa_sementes(sementes, regs):
@@ -163,11 +180,11 @@ def recuperacao(b):
     sementes = b.d["sementes"]
     executada, controle = consultas_da_recuperacao(b)
     print(f"\nLeitura da executada ({b.executada}):")
-    regs = exige_registros(_unicos(b, executada))
+    regs = exige_registros(_unicos(executada))
     regs_controle = None
-    if controle:
+    if controle and controle.execucoes:
         print(f"\nLeitura da {C.EXPRESSAO_CONTROLE} ({b.controle}):")
-        regs_controle = _unicos(b, controle)
+        regs_controle = _unicos(controle)
     no_controle = ({item[0]["id"]: item for item in recupera_sementes(sementes, regs_controle)}
                 if regs_controle is not None else {})
 

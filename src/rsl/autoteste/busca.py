@@ -507,9 +507,8 @@ def corpus(ctx, g):
         contagem = next((x for x in _linhas_csv(cfg.saida("contagens"))
                          if x["base"] == sigla and x["expressao"] == b.executada), {})
 
-        # Defasagem antes da medida: a guarda recusa sem gravar as divergências; cada caso
-        # se demonstra desligando a guarda.
-        from ..busca import fidelidade as F                     # noqa: PLC0415
+        # Defasagem na leitura: a medida prossegue com o que há e registra cada elo; o
+        # relato é provado desligando-o (a medida continua, o elo some).
         rel_fid = cfg.saida("fidelidade", base=sigla, expressao=conf)
 
         def variante(nome, muta):
@@ -528,42 +527,57 @@ def corpus(ctx, g):
             return muta
 
         rel_fid.unlink(missing_ok=True)
-        cod, _, erro = _roda_analise(
+        cod, texto, erro = _roda_analise(
             lambda: fidelidade(variante("fid_exec_def", com_texto(b.executada)),
                                sigla, conf, str(pasta / "conferencia.ris")))
-        g.testa("defasagem na fidelidade: executada defasada com ARQUIVO recusa sem gravar",
-                cod == Saida.REPROVADO and f"{sigla} {b.executada}" in erro
-                and "texto diferente do vigente" in erro and not rel_fid.exists(),
-                f"{cod.name} {erro[:200]}")
-        cod, _, erro = _roda_analise(
+        g.testa("defasagem na fidelidade: executada defasada com ARQUIVO prossegue, mede e "
+                "registra o elo",
+                cod in (Saida.OK, Saida.REPROVADO) and "TESTE DE FIDELIDADE" in texto
+                and f"execução {sigla}: {b.executada}" in texto
+                and "texto diferente do vigente" in texto and rel_fid.exists(),
+                f"{cod.name} {texto[-200:]}")
+        rel_fid.unlink(missing_ok=True)
+        cod, texto, erro = _roda_analise(
             lambda: fidelidade(variante("fid_exec_def_sem_arq", com_texto(b.executada)),
                                sigla, conf))
-        g.testa("defasagem na fidelidade: executada defasada sem ARQUIVO recusa",
-                cod == Saida.REPROVADO and f"{sigla} {b.executada}" in erro
-                and not rel_fid.exists(), f"{cod.name} {erro[:200]}")
-        cod, _, erro = _roda_analise(
+        g.testa("defasagem na fidelidade: executada defasada sem ARQUIVO prossegue, mede e "
+                "registra o elo",
+                cod in (Saida.OK, Saida.REPROVADO) and "TESTE DE FIDELIDADE" in texto
+                and f"execução {sigla}: {b.executada}" in texto
+                and "texto diferente do vigente" in texto and rel_fid.exists(),
+                f"{cod.name} {texto[-200:]}")
+        rel_fid.unlink(missing_ok=True)
+        cod, texto, erro = _roda_analise(
             lambda: fidelidade(variante("fid_direta_def", com_texto(conf)), sigla, conf))
-        g.testa("defasagem na fidelidade: só a execução direta defasada recusa, nomeando-a",
-                cod == Saida.REPROVADO and f"{sigla} {conf}" in erro
-                and f"{sigla} {b.executada}" not in erro
-                and not rel_fid.exists(), f"{cod.name} {erro[:200]}")
+        g.testa("defasagem na fidelidade: só a execução direta defasada prossegue, "
+                "nomeando-a",
+                cod in (Saida.OK, Saida.REPROVADO)
+                and f"execução {sigla}: {conf}" in texto
+                and f"execução {sigla}: {b.executada}" not in texto
+                and "texto diferente do vigente" in texto and rel_fid.exists(),
+                f"{cod.name} {texto[-200:]}")
         cod, texto, erro = _roda_analise(
             lambda: fidelidade(bx, sigla, conf, str(pasta / "conferencia.ris")))
-        g.testa("fidelidade com ARQUIVO e executada vigente mede como antes",
-                "TESTE DE FIDELIDADE" in texto and rel_fid.exists(),
-                f"{cod.name} {erro[:120]}")
-        original = F.exige_vigentes
-        F.exige_vigentes = lambda *a, **k: None
+        g.testa("fidelidade com ARQUIVO e executada vigente mede como antes, sem relato de "
+                "defasagem",
+                "TESTE DE FIDELIDADE" in texto and rel_fid.exists()
+                and "texto diferente do vigente" not in texto,
+                f"{cod.name} {texto[-120:]}")
+        from ..busca import registro as RG                    # noqa: PLC0415
+        original = RG.RELATA_DEFASAGENS
+        RG.RELATA_DEFASAGENS = False
         try:
+            rel_fid.unlink(missing_ok=True)
             cod, texto, erro = _roda_analise(
-                lambda: fidelidade(variante("fid_sem_guarda", com_texto(b.executada)),
+                lambda: fidelidade(variante("fid_sem_relato", com_texto(b.executada)),
                                    sigla, conf, str(pasta / "conferencia.ris")))
         finally:
-            F.exige_vigentes = original
-        g.testa("defasagem na fidelidade: com a guarda desligada, a executada defasada é "
-                "medida e grava (o caso falharia)",
-                "TESTE DE FIDELIDADE" in texto and rel_fid.exists(),
-                f"{cod.name} {erro[:120]}")
+            RG.RELATA_DEFASAGENS = original
+        g.testa("defasagem na fidelidade: sem o relato, o elo da defasagem some e o caso "
+                "falharia (a medida continua)",
+                "TESTE DE FIDELIDADE" in texto and rel_fid.exists()
+                and "texto diferente do vigente" not in texto,
+                f"{cod.name} {texto[-160:]}")
     chave = normaliza(excedente[0])
     g.testa(f"registro só da expressão de controle fora de `registros.csv` ({len(registros)} de {n})",
             len(registros) == n and all(normaliza(x["titulo"]) != chave for x in registros))
@@ -1032,9 +1046,10 @@ def anatomia(ctx, g):
                 and consultas[4]["origem"].startswith("execução")
                 and consultas[0]["origem"] == "submetido", str(consultas[-1:]))
 
-        # Texto registrado diferente do vigente, ou ausente: o nível não se lê de execução,
-        # e o roteiro o pede com o motivo. Com a conferência desligada, seria lido.
-        from ..busca import anatomia as AN
+        # Texto registrado diferente do vigente, ou ausente: o nível é lido com o que há e a
+        # defasagem vai ao relato, com o motivo (D4). Sem o relato, o motivo some e o caso
+        # falharia; a leitura continua.
+        from ..busca import registro as RG                      # noqa: PLC0415
         reg_mud = copy.deepcopy(registro)
         exs = reg_mud["bases"][b.bd_de[sigla]]["execucoes"]
         exs[0]["texto"] = exs[0]["texto"] + " OR zzz"
@@ -1045,19 +1060,20 @@ def anatomia(ctx, g):
             return _roda_anatomia(lambda: diagnosticar(bx_m, sigla, [], [], "",
                                                        sementes=sementes))
         cod, texto_m, erro = roteiro_mud()
-        g.testa("execução com texto diferente do vigente ou sem texto não se lê: o nível vai "
-                "ao roteiro, com o motivo",
+        g.testa("execução com texto diferente do vigente ou sem texto é lida e a defasagem "
+                "vai ao relato, com o motivo",
                 cod == Saida.OK and "texto diferente do vigente" in texto_m
-                and "sem texto registrado" in texto_m and "lido de" not in texto_m,
-                f"{cod.name} {erro[:80]}")
-        original = AN.motivo_sem_leitura
-        AN.motivo_sem_leitura = lambda *a: None
+                and "sem texto registrado" in texto_m and "lido de" in texto_m,
+                f"{cod.name} {texto_m[-200:]}")
+        original = RG.RELATA_DEFASAGENS
+        RG.RELATA_DEFASAGENS = False
         try:
             _, texto_sem, _ = roteiro_mud()
         finally:
-            AN.motivo_sem_leitura = original
-        g.testa("com a conferência do texto desligada, o nível seria lido (o caso falharia)",
-                "lido de" in texto_sem, texto_sem[-120:])
+            RG.RELATA_DEFASAGENS = original
+        g.testa("com o relato desligado, o motivo some e o caso falharia (a leitura continua)",
+                "lido de" in texto_sem and "texto diferente do vigente" not in texto_sem,
+                texto_sem[-120:])
 
         cod, texto_d, erro = resultado(retornos=[(1, 5), (2, 4), (3, 3)],
                                        exportacoes=[(1, l1), (2, l2), (3, l3)],
@@ -1164,8 +1180,8 @@ def _ris_sim(linhas):
 
 
 def _texto_vigente(ctx, sigla, expr):
-    """Texto de uma consulta vigente da expressão na fonte, para o registro sintético ser
-    aceito pela guarda de defasagem. A expressão particionada tem mais de uma consulta, e
+    """Texto de uma consulta vigente da expressão na fonte, para o registro sintético sair
+    com o texto vigente, e não defasado. A expressão particionada tem mais de uma consulta, e
     qualquer uma delas é vigente."""
     try:
         comp = da_base(ctx, ctx.protocolo(), sigla).composicao
@@ -1373,8 +1389,8 @@ def sensibilidade_analise(ctx, g):
                 (linha.get("elegiveis"), linha.get("nao_elegiveis"),
                  linha.get("acrescimo")) == ("2", "1", "4"), str(linha))
 
-        # Defasagem antes da amostra: a guarda recusa a base, relata a execução e o motivo e
-        # não grava. Cada recusa se demonstra desligando a guarda: o comando volta a medir.
+        # Defasagem na leitura: o comando prossegue com o que há e registra cada elo. O
+        # relato é provado desligando-o: a base continua medida e o elo some.
         def variante(nome, muta):
             copia = copy.deepcopy(registro)
             muta(copia)
@@ -1391,159 +1407,137 @@ def sensibilidade_analise(ctx, g):
                         e["texto"] = valor
             return muta
 
+        def sem_relato(funcao):
+            from ..busca import registro as RG                  # noqa: PLC0415
+            original = RG.RELATA_DEFASAGENS
+            RG.RELATA_DEFASAGENS = False
+            try:
+                return funcao()
+            finally:
+                RG.RELATA_DEFASAGENS = original
+
         antes = rel.read_bytes()
         leitura_tmp = cfg.saida("leitura_sensibilidade", base=sigla)
         perda_tmp = cfg.saida("perda", base=sigla)
         cod, texto, erro = _roda_analise(
             lambda: sensibilidade(variante("defasada_ambas", com_texto(
                 b.executada, b.controle)), sigla))
-        g.testa("defasagem: EB4 e EB5 com texto diferente do vigente recusam, e nada é gravado",
-                cod == Saida.REPROVADO
-                and f"{sigla} {b.executada}" in texto and f"{sigla} {b.controle}" in texto
+        g.testa("defasagem: EB4 e EB5 com texto diferente do vigente são medidas e cada elo "
+                "vai ao relato",
+                cod == Saida.OK
+                and f"execução {sigla}: {b.executada}" in texto
+                and f"execução {sigla}: {b.controle}" in texto
                 and "texto diferente do vigente" in texto
-                and "EXPRESSÃO DE CONTROLE DE SENSIBILIDADE" not in texto and "fração ELEGÍVEL" not in texto
-                and rel.read_bytes() == antes
-                and not leitura_tmp.exists() and not perda_tmp.exists(),
+                and "EXPRESSÃO DE CONTROLE DE SENSIBILIDADE" in texto
+                and perda_tmp.exists() and leitura_tmp.exists(),
                 f"{cod.name} {texto[-240:]} {erro[:80]}")
+        _, sem, _ = _roda_analise(
+            lambda: sem_relato(lambda: sensibilidade(variante(
+                "defasada_sem_relato", com_texto(b.executada, b.controle)), sigla)))
+        g.testa("defasagem: sem o relato, o elo some e o caso falharia (a base é medida)",
+                "EXPRESSÃO DE CONTROLE DE SENSIBILIDADE" in sem
+                and "texto diferente do vigente" not in sem, sem[-160:])
         cod, texto, erro = _roda_analise(
             lambda: sensibilidade(variante("defasada_eb5", com_texto(b.controle)), sigla))
-        g.testa("defasagem: só a expressão de controle defasada recusa, nomeando só a EB5",
-                cod == Saida.REPROVADO and f"{sigla} {b.controle}" in texto
-                and f"{sigla} {b.executada}" not in texto
-                and "texto diferente do vigente" in texto
-                and rel.read_bytes() == antes, f"{cod.name} {texto[-240:]}")
+        g.testa("defasagem: só a expressão de controle defasada é medida, nomeando só a EB5",
+                cod == Saida.OK and f"execução {sigla}: {b.controle}" in texto
+                and f"execução {sigla}: {b.executada}" not in texto
+                and "texto diferente do vigente" in texto, f"{cod.name} {texto[-240:]}")
         cod, texto, erro = _roda_analise(
             lambda: sensibilidade(variante("sem_texto", com_texto(b.controle, valor="")), sigla))
-        g.testa("defasagem: execução sem texto registrado recusa com o motivo",
-                cod == Saida.REPROVADO and f"{sigla} {b.controle}" in texto
-                and "sem texto registrado" in texto and rel.read_bytes() == antes,
-                f"{cod.name} {texto[-240:]}")
-        original = S.exige_vigentes
-        S.exige_vigentes = lambda *a, **k: None
-        try:
-            cod, texto, _ = _roda_analise(
-                lambda: sensibilidade(variante("defasada_sem_guarda", com_texto(
-                    b.executada, b.controle)), sigla))
-        finally:
-            S.exige_vigentes = original
-        g.testa("defasagem: com a guarda desligada, a base defasada é medida (o caso falharia)",
-                cod == Saida.OK and "EXPRESSÃO DE CONTROLE DE SENSIBILIDADE" in texto,
-                f"{cod.name} {texto[:160]}")
+        g.testa("defasagem: execução sem texto registrado é medida com o motivo no relato",
+                cod == Saida.OK and f"execução {sigla}: {b.controle}" in texto
+                and "sem texto registrado" in texto, f"{cod.name} {texto[-240:]}")
         cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
-        g.testa("defasagem: execuções com o texto vigente continuam medidas e gravadas",
-                cod == Saida.OK and "EXPRESSÃO DE CONTROLE DE SENSIBILIDADE" in texto and rel.exists(),
-                f"{cod.name} {texto[:120]}")
+        g.testa("defasagem: execuções com o texto vigente continuam medidas e gravadas, sem "
+                "relato de defasagem",
+                cod == Saida.OK and "EXPRESSÃO DE CONTROLE DE SENSIBILIDADE" in texto
+                and rel.exists() and "texto diferente do vigente" not in texto,
+                f"{cod.name} {texto[:160]}")
         if segunda is None:
             g.nao_executa("defasagem entre várias bases: nenhuma segunda base com "
-                          "composição legível", quantos=2)
+                          "composição legível", quantos=1)
         else:
             cod, texto, erro = _roda_analise(
                 lambda: sensibilidade(variante("uma_defasada", com_texto(
                     b.executada, b.controle))))
-            g.testa("defasagem: sem base, a vigente é medida e a defasada recusada; sai "
-                    "REPROVADO",
-                    cod == Saida.REPROVADO
+            g.testa("defasagem: sem base, a vigente e a defasada são medidas; o elo da "
+                    "defasada é relatado e sai OK",
+                    cod == Saida.OK
                     and f"EXPRESSÃO DE CONTROLE DE SENSIBILIDADE — {segunda}" in texto
-                    and f"EXPRESSÃO DE CONTROLE DE SENSIBILIDADE — {sigla}" not in texto
-                    and f"{sigla} {b.executada}" in texto,
+                    and f"EXPRESSÃO DE CONTROLE DE SENSIBILIDADE — {sigla}" in texto
+                    and f"execução {sigla}: {b.executada}" in texto,
                     f"{cod.name} {texto[-240:]}")
-            S.exige_vigentes = lambda *a, **k: None
-            try:
-                cod, texto, _ = _roda_analise(
-                    lambda: sensibilidade(variante("uma_defasada_sem_guarda", com_texto(
-                        b.executada, b.controle))))
-            finally:
-                S.exige_vigentes = original
-            g.testa("defasagem: sem a guarda, a base defasada também seria medida (o caso "
-                    "falharia)",
-                    cod == Saida.OK and f"EXPRESSÃO DE CONTROLE DE SENSIBILIDADE — {sigla}" in texto,
-                    f"{cod.name} {texto[:160]}")
 
-        # Os casos com a guarda desligada e o da execução vigente regravam a amostra e
+        # Os casos de defasagem acima e o da execução vigente regravam a amostra e
         # acrescentam a quarta perda, que o ensaio deixou fora da classificação. Os casos
         # seguintes usam a amostra de três entradas, byte a byte como foi escrita.
         rel.write_bytes(antes)
 
-        # Defasagem na simulação: a guarda recusa antes da amostra e sem gravar candidatos;
-        # desligada, a análise da base defasada grava. Cada caso se demonstra assim.
-        from ..busca import simulacao as SIM                     # noqa: PLC0415
+        # Defasagem na simulação: o comando prossegue com o que há e registra cada elo. O
+        # relato é provado desligando-o: a base continua analisada/simulada e o elo some.
         cand = cfg.saida("candidatos", base=sigla)
-        cand_antes = cand.read_bytes() if cand.exists() else None
-        cod, _, erro = _roda_analise(
+        cand.unlink(missing_ok=True)
+        cod, texto, erro = _roda_analise(
             lambda: diagnostica(variante("sim_defasada", com_texto(b.executada, b.controle)),
                                 sigla))
-        g.testa("defasagem no diagnóstico: execução defasada recusa antes da amostra",
-                cod == Saida.REPROVADO and f"{sigla} {b.executada}" in erro
-                and "texto diferente do vigente" in erro
-                and (cand.read_bytes() if cand.exists() else None) == cand_antes,
-                f"{cod.name} {erro[:200]}")
-        cod, _, erro = _roda_analise(
+        g.testa("defasagem no diagnóstico: execução defasada é analisada, grava candidatos "
+                "e o elo vai ao relato",
+                cod == Saida.OK and f"execução {sigla}: {b.executada}" in texto
+                and "texto diferente do vigente" in texto and cand.exists(),
+                f"{cod.name} {texto[-200:]} {erro[:120]}")
+        cod, texto, erro = _roda_analise(
             lambda: simula_base(variante("sim_defasada_t", com_texto(b.executada, b.controle)),
                                 sigla, [(fct, termo)]))
-        g.testa("defasagem na simulação: execução defasada recusa antes da amostra",
-                cod == Saida.REPROVADO and f"{sigla} {b.executada}" in erro
-                and "texto diferente do vigente" in erro, f"{cod.name} {erro[:200]}")
-        # Execução sem texto registrado: a mesma recusa, com o motivo próprio, nas duas ações.
-        cod, _, erro = _roda_analise(
+        g.testa("defasagem na simulação: execução defasada é simulada e o elo vai ao relato",
+                cod == Saida.OK and f"execução {sigla}: {b.executada}" in texto
+                and "texto diferente do vigente" in texto and "CONJUNTO:" in texto,
+                f"{cod.name} {texto[-200:]}")
+        # Execução sem texto registrado: o mesmo prosseguimento, com o motivo próprio.
+        cod, texto, erro = _roda_analise(
             lambda: diagnostica(variante("sim_sem_texto", com_texto(b.controle, valor="")),
                                 sigla))
-        g.testa("sem texto no diagnóstico: execução sem texto registrado recusa com o "
-                "motivo, sem gravar candidatos",
-                cod == Saida.REPROVADO and f"{sigla} {b.controle}" in erro
-                and "sem texto registrado" in erro
-                and (cand.read_bytes() if cand.exists() else None) == cand_antes,
-                f"{cod.name} {erro[:200]}")
-        cod, _, erro = _roda_analise(
+        g.testa("sem texto no diagnóstico: execução sem texto registrado é analisada, grava "
+                "candidatos e o motivo vai ao relato",
+                cod == Saida.OK and f"execução {sigla}: {b.controle}" in texto
+                and "sem texto registrado" in texto and cand.exists(),
+                f"{cod.name} {texto[-200:]}")
+        cod, texto, erro = _roda_analise(
             lambda: simula_base(variante("sim_sem_texto_t", com_texto(b.controle, valor="")),
                                 sigla, [(fct, termo)]))
-        g.testa("sem texto na simulação: execução sem texto registrado recusa com o motivo",
-                cod == Saida.REPROVADO and f"{sigla} {b.controle}" in erro
-                and "sem texto registrado" in erro, f"{cod.name} {erro[:200]}")
+        g.testa("sem texto na simulação: execução sem texto registrado é simulada com o "
+                "motivo no relato",
+                cod == Saida.OK and f"execução {sigla}: {b.controle}" in texto
+                and "sem texto registrado" in texto, f"{cod.name} {texto[-200:]}")
         amostra_bytes = rel.read_bytes()
         escreve_amostra([("yes", "yes"), ("yes", ""), ("yes", "no")])
         try:
-            cod, _, erro = _roda_analise(
+            cod, texto, erro = _roda_analise(
                 lambda: diagnostica(variante("sim_def_incompleta",
                                              com_texto(b.executada, b.controle)), sigla))
-            g.testa("defasagem no diagnóstico: recusa antes de ler a amostra incompleta",
-                    cod == Saida.REPROVADO and "texto diferente do vigente" in erro,
-                    f"{cod.name} {erro[:200]}")
+            g.testa("defasagem no diagnóstico: o elo é relatado e a amostra incompleta "
+                    "ainda reprova com DADOS",
+                    cod == Saida.DADOS and "texto diferente do vigente" in texto
+                    and "amostra inteira" in erro,
+                    f"{cod.name} {texto[-120:]} {erro[:160]}")
         finally:
             rel.write_bytes(amostra_bytes)
-        original = SIM.exige_vigentes
-        SIM.exige_vigentes = lambda *a, **k: None
-        try:
-            cod, texto, erro = _roda_analise(
-                lambda: diagnostica(variante("sim_sem_guarda",
-                                             com_texto(b.executada, b.controle)), sigla))
-            cod_s, texto_s, erro_s = _roda_analise(
-                lambda: simula_base(variante("sim_sem_guarda_t",
-                                             com_texto(b.executada, b.controle)),
-                                    sigla, [(fct, termo)]))
-            cand.unlink(missing_ok=True)
-            cod_st, _, erro_st = _roda_analise(
-                lambda: diagnostica(variante("sim_sem_guarda_st",
-                                             com_texto(b.controle, valor="")), sigla))
-            grava_st = cand.exists()
-            cod_sts, texto_sts, erro_sts = _roda_analise(
-                lambda: simula_base(variante("sim_sem_guarda_sts",
-                                             com_texto(b.controle, valor="")),
-                                    sigla, [(fct, termo)]))
-        finally:
-            SIM.exige_vigentes = original
-        g.testa("sem texto no diagnóstico: com a guarda desligada, a base é analisada e "
-                "grava (o caso falharia)",
-                cod_st == Saida.OK and grava_st, f"{cod_st.name} {erro_st[:120]}")
-        g.testa("sem texto na simulação: com a guarda desligada, a base é simulada (o caso "
-                "falharia)",
-                cod_sts == Saida.OK and "CONJUNTO:" in texto_sts,
-                f"{cod_sts.name} {erro_sts[:120]}")
-        g.testa("defasagem no diagnóstico: com a guarda desligada, a base defasada é "
-                "analisada e grava (o caso falharia)",
-                cod == Saida.OK and cand.exists(), f"{cod.name} {erro[:120]}")
-        g.testa("defasagem na simulação: com a guarda desligada, a base defasada é "
-                "simulada (o caso falharia)",
-                cod_s == Saida.OK and "CONJUNTO:" in texto_s, f"{cod_s.name} {erro_s[:120]}")
+        cod, texto, erro = _roda_analise(
+            lambda: sem_relato(lambda: diagnostica(variante(
+                "sim_sem_relato", com_texto(b.executada, b.controle)), sigla)))
+        g.testa("defasagem no diagnóstico: sem o relato, o elo some e o caso falharia (a "
+                "base é analisada)",
+                cod == Saida.OK and "texto diferente do vigente" not in texto,
+                f"{cod.name} {texto[-160:]}")
+        cod_s, texto_s, erro_s = _roda_analise(
+            lambda: sem_relato(lambda: simula_base(variante(
+                "sim_sem_relato_t", com_texto(b.executada, b.controle)),
+                sigla, [(fct, termo)])))
+        g.testa("defasagem na simulação: sem o relato, o elo some e o caso falharia (a base "
+                "é simulada)",
+                cod_s == Saida.OK and "CONJUNTO:" in texto_s
+                and "texto diferente do vigente" not in texto_s,
+                f"{cod_s.name} {texto_s[-160:]}")
 
         # Fronteira na análise: o termo inteiro numa palavra-chave é candidato; o mesmo par
         # partido em duas palavras-chave não alcança o registro da perda.
@@ -2262,7 +2256,7 @@ def exportacao_do_cache(ctx, g):
         chamadas = []
         with _sem_zotero(chamadas, bx):
             cod_d, _, erro_d = _roda_analise(lambda: derivar(bx))
-            cod_s, _, erro_s = _roda_analise(lambda: sensibilidade(bx, sigla))
+            cod_s, texto_s, erro_s = _roda_analise(lambda: sensibilidade(bx, sigla))
             arquivos = {x["id"]: {"execucoes": (registro["bases"].get(x["id"])
                                                 or {}).get("execucoes", [])}
                         for x in b.d["bases"]}
@@ -2272,9 +2266,10 @@ def exportacao_do_cache(ctx, g):
                 "obtenção do Zotero",
                 cod_d == Saida.DADOS and f"{bd}/EX1" in erro_d and OBTER_DO_ZOTERO in erro_d
                 and esperado.name in erro_d, f"{cod_d.name} {erro_d[:160]}")
-        g.testa("cache vazio: `sensibilidade medir` sai com DADOS e indica a obtenção",
-                cod_s == Saida.DADOS and OBTER_DO_ZOTERO in erro_s,
-                f"{cod_s.name} {erro_s[:160]}")
+        g.testa("cache vazio: `sensibilidade medir` prossegue com o que há e indica a "
+                "obtenção do Zotero",
+                cod_s == Saida.OK and "ausente no cache" in texto_s
+                and OBTER_DO_ZOTERO in texto_s, f"{cod_s.name} {texto_s[-160:]}")
         g.testa("cache vazio: `dados validar` não reprova por cache ausente (a conferência não "
                 "exige o cache; a leitura recupera)",
                 not any(f"{bd}/EX1" in x and OBTER_DO_ZOTERO in x for x in problemas),

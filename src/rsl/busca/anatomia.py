@@ -26,7 +26,7 @@ from .copias import relata_status
 from .recuperacao import casa_sementes
 from ..adaptadores import le_exportacao
 from .registro import (carrega_consultas, execucoes_da_expressao, motivo_sem_leitura,
-                       registros_da_expressao)
+                       registros_da_expressao, relata_defasagens, une_defasagens)
 
 CAUSA_NAO_INDEXADA = "não indexada"
 CAUSA_FILTRO = "filtro"
@@ -42,21 +42,21 @@ def normaliza_doi(valor):
     return normaliza(valor)
 
 
-def selecao(b, sigla, sementes=None):
+def selecao(b, sigla, sementes=None, leitura=None):
     """Sementes perdidas na base: as esperadas que a executada DESTA base não recupera por
     título exato, separadas entre as que têm DOI (diagnosticáveis) e as que não têm.
 
     O casamento é feito sobre todos os registros da executada na base, e não sobre os
     registros únicos do corpus: no corpus, a semente recuperada só em outra base contaria
-    como recuperada aqui, e a cópia desta base, marcada como duplicata, sumiria.
-    """
+    como recuperada aqui, e a cópia desta base, marcada como duplicata, sumiria. A leitura
+    vem da `Leitura` (as últimas informações disponíveis, com a defasagem registrada)."""
     sementes = b.d["sementes"] if sementes is None else sementes
     esperadas = [s for s in sementes if sigla in s["bases"]]
-    _, validas = carrega_consultas(b)
-    regs = registros_da_expressao(b, sigla, b.executada, validas)
-    if regs is None:
+    leitura = leitura or b.registro.leitura(sigla, b.executada)
+    if not leitura.execucoes:
         raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.executada} (a "
                              f"executada); sem ela não se sabe que sementes a base perdeu")
+    regs = leitura.registros()
     recuperadas = {e["id"] for e, exatas, _ in casa_sementes(esperadas, regs) if exatas}
     perdidas = [s for s in esperadas if s["id"] not in recuperadas]
     com_doi = [s for s in perdidas if normaliza_doi(s.get("doi"))]
@@ -113,21 +113,20 @@ def monta_niveis(b, sigla, sementes):
     return fonte, comp, niveis
 
 
-def leitura_registrada(b, sigla, nivel, validas):
+def leitura_registrada(b, sigla, nivel, leitura):
     """{origem, registros, arquivos, datas} da execução registrada do nível, ou None.
 
-    Só o nível cuja expressão tem execução válida registrada, com o texto vigente, se lê;
-    os demais se submetem (`motivo_sem_leitura`).
+    O nível cuja expressão tem execução registrada é lido com o que há, ainda que a execução
+    esteja defasada: a defasagem é registrada no relato, não impede a leitura (D4).
     """
-    if nivel["expressao"] is None or motivo_sem_leitura(b, sigla, nivel, validas):
+    if nivel["expressao"] is None or not leitura.execucoes:
         return None
-    regs = registros_da_expressao(b, sigla, nivel["expressao"], validas)
-    if regs is None:
-        return None
-    consultas = execucoes_da_expressao(b, sigla, nivel["expressao"], validas)
+    regs = leitura.registros()
+    consultas = leitura.execucoes
     return {"origem": ", ".join(c["execucao"] for c in consultas),
             "registros": regs,
-            "arquivos": [b.config.relativo(c["exportacao"]) for c in consultas],
+            "arquivos": [b.config.relativo(c["exportacao"]) if c.get("exportacao") else "—"
+                         for c in consultas],
             "datas": [c.get("data_hora", "") for c in consultas if c.get("data_hora")]}
 
 
@@ -372,7 +371,8 @@ def _grava(b, sigla, niveis, resultados, linhas):
 def diagnosticar(b, base, retornos=(), exportacoes=(), data_hora=None, sementes=None):
     """Roteiro (sem resultado) ou resultado do diagnóstico da perda numa base."""
     bd, sigla = b.exige_bd(base)
-    sel = selecao(b, sigla, sementes)
+    leitura_exec = b.registro.leitura(sigla, b.executada)
+    sel = selecao(b, sigla, sementes, leitura=leitura_exec)
     if not sel["diagnosticaveis"]:
         if sel["sem_doi"]:
             print(f"Não diagnosticáveis por DOI (sem DOI no arquivo de sementes): "
@@ -381,17 +381,23 @@ def diagnosticar(b, base, retornos=(), exportacoes=(), data_hora=None, sementes=
               f"nesta base foram recuperadas por título exato.")
         return Saida.OK
     fonte, comp, niveis = monta_niveis(b, sigla, sel["diagnosticaveis"])
-    _, validas = carrega_consultas(b)
-    lidos, motivos = {}, {}
+    lidos = {}
+    leituras = [leitura_exec]
     for n in niveis:
-        lido = leitura_registrada(b, sigla, n, validas)
+        if n["expressao"] is None:
+            continue
+        if n["expressao"] == b.executada:
+            leitura = leitura_exec
+        else:
+            leitura = b.registro.leitura(sigla, n["expressao"])
+            leituras.append(leitura)
+        lido = leitura_registrada(b, sigla, n, leitura)
         if lido:
             lidos[n["nivel"]] = lido
-        elif (motivo := motivo_sem_leitura(b, sigla, n, validas)):
-            motivos[n["nivel"]] = motivo
+    relata_defasagens(une_defasagens(leituras))
     if not retornos and not exportacoes and not data_hora:
         roteiro(b, sigla, fonte, niveis, lidos, fonte["teto"], sel["diagnosticaveis"],
-                sel["sem_doi"], motivos)
+                sel["sem_doi"], {})
         return Saida.OK
     if not data_hora:
         raise DadosInvalidos("falta --data-hora: com resultado, a data e a hora da "

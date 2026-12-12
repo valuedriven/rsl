@@ -27,15 +27,14 @@ from ..dominio import comum as C
 from ..arquivos import TOMLDecodeError, grava, le_toml
 from ..integracoes.zotero import item as ZI, copia as ZP
 from ..config import relativo
-from ..erros import DadosInvalidos, Reprovado
+from ..erros import DadosInvalidos
 from ..markdown import normaliza
-from ..saida import Saida, mais_grave
+from ..saida import Saida
 from . import Busca
 from ..dominio.expressoes import satisfaz_em
 from .copias import relata_status
 from .derivacao import carrega_facetas, termos_atingidos, texto_do
-from .registro import (carrega_consultas, chave_dedup, exige_vigentes,
-                       registros_da_expressao)
+from .registro import (EXPURGADA, chave_dedup, relata_defasagens, une_defasagens)
 
 # Ordem dos campos de cada tabela: o que se lê vem primeiro e `elegivel` fecha a entrada.
 CAMPOS = ("doi", "ano", "titulo", "palavras_chave", "resumo", "facetas", "nota", "elegivel")
@@ -548,10 +547,12 @@ def sensibilidade(b, base=None):
     superior do custo em recall, não estimativa dele.
 
     Base sem a executada ou sem a expressão de controle registrada é pulada e faz o subcomando sair com
-    DADOS, depois de processar as demais.
+    DADOS, depois de processar as demais. Execução defasada (texto diferente do vigente, sem
+    texto ou exportação ausente no cache) é processada com o que há e registrada no relato,
+    sem interromper.
     """
-    _, validas = carrega_consultas(b)
-    existentes = sorted({c.get("base") for c in validas})
+    existentes = sorted({c.get("base") for c in b.registro.consultas()
+                         if c.get("estado") != EXPURGADA})
     if base:
         _, canonica = b.exige_bd(base)
         if canonica not in existentes:
@@ -564,19 +565,16 @@ def sensibilidade(b, base=None):
     amostra_alvo = b.config.valor("busca.amostra_sensibilidade")
     codigo = Saida.OK
     for sigla in alvos:
-        executada = registros_da_expressao(b, sigla, b.executada, validas)
-        controle = registros_da_expressao(b, sigla, b.controle, validas)
+        leitura_exec = b.registro.leitura(sigla, b.executada)
+        leitura_ctrl = b.registro.leitura(sigla, b.controle)
+        relata_defasagens(une_defasagens([leitura_exec, leitura_ctrl]))
+        executada = leitura_exec.registros() if leitura_exec.execucoes else None
+        controle = leitura_ctrl.registros() if leitura_ctrl.execucoes else None
         if executada is None or controle is None:
             falta = b.executada if executada is None else b.controle
             print(f"{sigla}: sem {falta} registrada — a {C.EXPRESSAO_CONTROLE} exige {b.executada} e "
                   f"{b.controle} registradas na mesma base. Pulada.")
             codigo = Saida.DADOS
-            continue
-        try:
-            exige_vigentes(b, sigla, (b.executada, b.controle), validas)
-        except Reprovado as e:
-            print(e)
-            codigo = mais_grave(codigo, Saida.REPROVADO)
             continue
         chaves_exec = {chave_dedup(r) for r in executada}
         perdidos = [r for r in controle if chave_dedup(r) not in chaves_exec]

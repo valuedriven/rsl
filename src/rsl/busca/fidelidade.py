@@ -16,9 +16,8 @@ from .copias import relata_status
 from .derivacao import carrega_facetas, facetas_atingidas
 from ..adaptadores import le_exportacao
 from ..dados import CMD_IMPORTAR
-from .registro import (carrega_consultas, chave_dedup, coleta, consultas_do_corpus,
-                       exige_vigentes, identifica, recorta_local, registros_da_expressao,
-                       selecao_do_corpus)
+from .registro import (chave_dedup, identifica, recorta_local, relata_corpus,
+                       relata_defasagens, une_defasagens)
 
 
 def mede_divergencia(b, base, expr, caminho=None, saida=print):
@@ -39,20 +38,34 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
                   f"uma expressão derivável.")
 
     data = ""
-    _, validas = carrega_consultas(b)
+    leitura_corpus = b.registro.corpus()
+    lidas = [c for c in leitura_corpus.execucoes if c.get("base") == sigla]
+    if saida is print:
+        # O relato das execuções lidas e deixadas de fora é parte da saída de
+        # `indicadores medir --fidelidade`; o dossiê e o panorama passam uma saída silenciosa.
+        relata_corpus(leitura_corpus, saida)
+    if not lidas:
+        raise DadosInvalidos(
+            f"{sigla} ({bd}) sem execução de {b.executada} (a executada) registrada: o "
+            f"conjunto derivado vem só da executada da mesma base.\n"
+            f"  {CMD_IMPORTAR} --base {sigla} --expressao {b.executada} --arquivo <arquivo> "
+            f"--retorno <n> --data-hora <data-hora>")
     if caminho is None:
-        regs = registros_da_expressao(b, sigla, ident, validas)
-        if not regs:
+        leitura_direta = b.registro.leitura(sigla, ident)
+        if not leitura_direta.execucoes:
             raise DadosInvalidos(
                 f"{sigla} ({bd}) sem execução direta de {ident} registrada. Registre-a "
                 f"ou informe o arquivo:\n  {CMD_IMPORTAR} --base {sigla} --expressao {ident} "
                 f"--arquivo <arquivo> --retorno <n> --data-hora <data-hora>")
-        datas = [c.get("data_hora") for c in validas
-                 if c.get("base") == sigla and c.get("expressao") == ident
-                 and c.get("data_hora")]
+        if saida is print:
+            relata_defasagens(une_defasagens([leitura_corpus, leitura_direta]), saida)
+        regs = leitura_direta.registros(saida=saida)
+        datas = [c.get("data_hora") for c in leitura_direta.execucoes if c.get("data_hora")]
         data = max(datas) if datas else ""
         origem = f"execução registrada de {ident} em {sigla}"
     else:
+        if saida is print:
+            relata_defasagens(leitura_corpus.defasagens, saida)
         arq = pathlib.Path(caminho)
         if not arq.exists():
             raise DadosInvalidos(f"Arquivo não encontrado: {arq}")
@@ -67,26 +80,13 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
     if not direto:
         raise DadosInvalidos("Nenhum registro lido da execução direta.")
 
-    if saida is print:
-        # O relato das execuções lidas e deixadas de fora é parte da saída de
-        # `indicadores medir --fidelidade`; o dossiê e o panorama passam uma saída silenciosa.
-        lidas = [c for c in consultas_do_corpus(b) if c.get("base") == sigla]
-    else:
-        lidas_corpus, _ = selecao_do_corpus(b, validas)
-        lidas = [c for c in lidas_corpus if c.get("base") == sigla]
-    if not lidas:
-        raise DadosInvalidos(
-            f"{sigla} ({bd}) sem execução de {b.executada} (a executada) registrada: o "
-            f"conjunto derivado vem só da executada da mesma base.\n"
-            f"  {CMD_IMPORTAR} --base {sigla} --expressao {b.executada} --arquivo <arquivo> "
-            f"--retorno <n> --data-hora <data-hora>")
     if not data:
         datas = [c.get("data_hora") for c in lidas if c.get("data_hora")]
         data = max(datas) if datas else ""
     facetas = carrega_facetas(b, [sigla])
     derivado = set()
-    for r in identifica(coleta(b, lidas, saida=saida), saida=saida):
-        if r["duplicata_de"]:
+    for r in identifica(leitura_corpus.registros(saida=saida), saida=saida):
+        if r.get("base") != sigla or r["duplicata_de"]:
             continue
         fac = facetas_atingidas(r, facetas, memo=getattr(b, "memo", None))
         if satisfaz_em(b.grupos, ident, fac):
@@ -110,12 +110,6 @@ def fidelidade(b, base, expr, caminho=None):
     Sem ARQUIVO, a execução direta são as exportações registradas da expressão na base."""
     _, sigla = b.exige_bd(base)
     ident = b.exige_expressao(expr)
-    if ident not in (b.controle, b.executada):
-        # `mede_divergencia` recusa a expressão de controle e a executada com USO; para as demais, a guarda
-        # vem antes de ler o conjunto derivado. Com ARQUIVO, só a executada se confere.
-        _, validas = carrega_consultas(b)
-        exige_vigentes(b, sigla, (b.executada,) if caminho is not None else (b.executada, ident),
-                       validas)
     m = mede_divergencia(b, base, expr, caminho)
     sigla, ident = m["base"], m["expressao"]
     direto, derivado = m["direto"], m["derivado"]

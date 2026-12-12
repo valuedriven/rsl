@@ -27,8 +27,8 @@ from .recuperacao import avalia_recuperacao, recupera_sementes
 from ..dominio.expressoes import satisfaz_em
 from .derivacao import carrega_facetas, facetas_atingidas
 from .fidelidade import mede_divergencia
-from .registro import (carrega_consultas, chave_dedup, coleta, defasagens,
-                       registros_da_expressao)
+from .registro import (Leitura, chave_dedup, defasagens_da_leitura, elos_das_execucoes,
+                       exige_ativa, relata_defasagens, une_defasagens, versao_ativa)
 from .sensibilidade import (conta_lacuna, elegivel_de, le_arquivo_sensibilidade)
 
 # Nome com que o registro de integridade descreve cada relação.
@@ -67,19 +67,10 @@ def _execucoes(consultas):
 def defasadas(b, consultas):
     """[(base, expressao, motivo)] da marca de defasagem do relatório e do dossiê.
 
-    Deriva de `defasagens`, sem a execução e sem o motivo indeterminável: o relatório não
-    muda além de passar a cobrir a expressão particionada. Execução sem texto registrado
-    também não se confere e é marcada.
-    """
-    achados, vistos = [], set()
-    for sigla, expr, _execucao, motivo in defasagens(b, consultas):
-        if motivo == "texto vigente indeterminável":
-            continue
-        item = (sigla, expr, motivo)
-        if item not in vistos:
-            vistos.add(item)
-            achados.append(item)
-    return achados
+    Vem da `Leitura` das consultas dadas: texto diferente do vigente, sem texto e exportação
+    ausente no cache. O motivo indeterminável continua fora, como antes."""
+    leitura = Leitura(b, list(consultas or []), [], elos_das_execucoes(b, list(consultas or [])))
+    return defasagens_da_leitura(leitura)
 
 
 def _origem(b, chave):
@@ -275,6 +266,13 @@ def _calibracao(b, sigla, validas):
         defasagens=defas)]
 
 
+def _leitura_de(b, consultas):
+    """A `Leitura` das consultas dadas: lê o cache e trata a exportação ausente como
+    defasagem, sem DADOS. A saída é silenciosa (o cálculo não imprime; o relatório imprime)."""
+    consultas = list(consultas)
+    return Leitura(b, consultas, [], elos_das_execucoes(b, consultas))
+
+
 def _registros_unicos(b, sigla, expr, validas):
     """Registros únicos (por chave de deduplicação) de uma expressão numa base, ou None sem
     execução registrada.
@@ -285,15 +283,18 @@ def _registros_unicos(b, sigla, expr, validas):
     marca de defasagem e o casamento continuam recalculados a cada chamada, porque o
     autoteste os desliga para provar o caso. A lista volta copiada: os indicadores marcam
     `base` no registro, e um não pode contaminar o outro. Com `conferir`, a conferência das
-    cópias lê o mundo a cada chamada e não se cacheia.
+    cópias lê o mundo a cada chamada e não se cacheia. A exportação ausente no cache é
+    defasagem registrada: a leitura prossegue com as que houver, sem DADOS.
     """
     consultas = [c for c in validas
                  if c.get("base") == sigla and c.get("expressao") == expr]
     if not consultas:
         return None
+    # Resolve a exportação antes da chave do memo: o estado do arquivo entra nela.
+    leitura = _leitura_de(b, consultas)
     memo = getattr(b, "memo", None)
     if memo is None or getattr(b, "conferir", False):
-        return _unicos(registros_da_expressao(b, sigla, expr, validas))
+        return _unicos(leitura.registros(saida=_quieto))
     chave = digest({
         "sigla": sigla,
         "expr": expr,
@@ -303,7 +304,7 @@ def _registros_unicos(b, sigla, expr, validas):
         "recorte": sorted(getattr(b, "_bases_recorte_local", None) or ()),
     })
     guardados = memo.pega("registros_expressao", chave,
-                          lambda: _unicos(registros_da_expressao(b, sigla, expr, validas)))
+                          lambda: _unicos(leitura.registros(saida=_quieto)))
     return [dict(r) for r in guardados]
 
 
@@ -487,7 +488,7 @@ def _fracao_cega(b, sigla, validas):
     if not consultas:
         return [_nao_medido(sigla, "fracao_cega", conjunto,
                             f"sem execução de {b.executada} registrada em {sigla}")]
-    regs = _unicos(coleta(b, consultas, saida=_quieto))
+    regs = _unicos(_leitura_de(b, consultas).registros(saida=_quieto))
     if not regs:
         return [_nao_medido(sigla, "fracao_cega", conjunto,
                             "exportação da executada sem registros")]
@@ -612,14 +613,17 @@ def calcula(b, sigla=None, apenas=None):
     """Lista de registros de indicador, por base (na ordem da tabela) e a união.
 
     Com `sigla`, só aquela base; com `apenas`, só os indicadores nomeados (o dossiê pede um
-    de cada vez). O cálculo não imprime. Exportação ausente no cache sobe como DADOS,
-    nomeando a execução.
+    de cada vez). O cálculo não imprime. A execução selecionada vem da versão ativa do
+    registro; a exportação ausente no cache é defasagem registrada, não DADOS.
     """
     nomes = list(apenas or INDICADORES + INDICADORES_UNIAO)
     por_base = [n for n in nomes if n in _FUNCOES]
     da_uniao = sigla is None and any(n in nomes for n in ("recuperacao_sementes",
                                                            "volume_filtragem"))
-    _, validas = carrega_consultas(b)
+    todas = b.registro.consultas()
+    ativas, _, _, sem_ativa = versao_ativa(todas)
+    exige_ativa(sem_ativa)
+    validas = ativas
     bases = [base for base in b.d["bases"] if sigla is None or base["sigla"] == sigla]
     registros, regs_por_base, execucoes, faltam, consultas_uniao = [], {}, [], [], []
     for base in bases:
@@ -756,11 +760,29 @@ def texto_relatorio(b, registros):
     return "\n".join(linhas)
 
 
+def _leituras_do_relatorio(b, sigla=None):
+    """As `Leitura` das expressões que o relatório lê: a executada, a expressão de controle e
+    as deriváveis, em cada base (ou só na `sigla`)."""
+    leituras = []
+    for base in b.d["bases"]:
+        s = base["sigla"]
+        if sigla is not None and s != sigla:
+            continue
+        vistos = set()
+        for expr in (b.executada, b.controle, *sorted(b.derivaveis)):
+            if expr in vistos:
+                continue
+            vistos.add(expr)
+            leituras.append(b.registro.leitura(s, expr))
+    return leituras
+
+
 def cmd_indicadores(ctx, a=None):
     b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False) if a else False)
     sigla = getattr(a, "base", None) if a is not None else None
     if sigla:
         _, sigla = b.exige_bd(sigla)
+    relata_defasagens(une_defasagens(_leituras_do_relatorio(b, sigla)))
     registros = calcula(b, sigla)
     if getattr(a, "json", False):
         relata_status(ctx, saida=lambda linha: print(linha, file=sys.stderr))

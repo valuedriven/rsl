@@ -24,6 +24,7 @@ from ..integracoes.zotero import cliente as ZC
 from ..busca import Busca
 from ..busca import indicadores as I
 from ..busca import registro as RG
+from ..busca.registro import OBTER_DO_ZOTERO
 from ..busca import sensibilidade as S
 from ..dominio.expressoes import satisfaz_em
 from ..busca.derivacao import carrega_facetas, facetas_atingidas
@@ -488,21 +489,24 @@ def _sintetico(ctx, g):
                 f"{erro_i2[:80]} {erro_s2[:80]}; "
                 f"{[a == b for a, b in zip(antes_arq, depois_arq)]}")
 
-        # Controle: sem o cache, os dois comandos reprovam, ainda que o registro exista — a
-        # fonte é o cache, e não o arquivo exportado pela base (já apagado).
+        # Controle: sem o cache, os dois comandos prosseguem com o que há e relatam a
+        # obtenção — a fonte é o cache, e não o arquivo exportado pela base (já apagado); a
+        # exportação ausente é defasagem registrada, não DADOS.
         caches = [cfg.caminho("temporarios.execucoes") / sigla / f"{c['identificador']}.ris"
                   for c in base.registro.consultas() if c["base"] == sigla]
         guardados = [(c, c.read_bytes()) for c in caches]
         for c in caches:
             c.unlink()
-        cod_i, _, erro_i = _roda_analise(lambda: I.calcula(Busca(cx)))
-        cod_s, _, erro_s = _roda_analise(lambda: S.sensibilidade(Busca(cx), sigla))
+        regs_i, erro_i, cod_i = indicadores_de(Busca(cx))
+        texto_s, erro_s, cod_s = sensibilidade_de(Busca(cx), sigla)
         for c, conteudo in guardados:
             c.write_bytes(conteudo)
-        g.testa("exportação da base apagada: sem o cache, os dois comandos reprovam — a "
-                "fonte é o cache, não o arquivo exportado pela base",
-                cod_i != Saida.OK and cod_s != Saida.OK,
-                f"{cod_i.name}/{cod_s.name} {erro_i[:80]} {erro_s[:80]}")
+        g.testa("exportação da base apagada: sem o cache, os dois comandos prosseguem com o "
+                "que há e relatam a obtenção — a fonte é o cache, não o arquivo exportado "
+                "pela base",
+                cod_i == Saida.OK and cod_s == Saida.OK and regs_i is not None
+                and "ausente no cache" in texto_s and OBTER_DO_ZOTERO in texto_s,
+                f"{cod_i.name}/{cod_s.name} {texto_s[-120:]} {erro_s[:80]}")
 
         # Exportação vazia não vira 0,0%: o indicador sai não medido, com motivo.
         def vazia(indice, nome_arquivo, indicadores, rotulo):

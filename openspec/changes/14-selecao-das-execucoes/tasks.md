@@ -52,20 +52,20 @@ defasagem — prossegue com as últimas informações disponíveis e registra ca
 
 ## 3. Indicadores pela `Leitura`
 
-- [ ] 3.1 `sensibilidade.py` (~567–590) e `simulacao.py` (~68, ~367): usar `leitura`, sem
+- [x] 3.1 `sensibilidade.py` (~567–590) e `simulacao.py` (~68, ~367): usar `leitura`, sem
       `exige_vigentes` e sem carga dupla (D4). `fidelidade.py` (~42–117): usar `leitura` e
       `corpus`. Pronto quando `--grupo busca` e `--grupo indicadores` aprovam.
-- [ ] 3.2 `anatomia.py` (~55, ~410): usar `leitura`. O nível defasado deixa de ser pulado e é
+- [x] 3.2 `anatomia.py` (~55, ~410): usar `leitura`. O nível defasado deixa de ser pulado e é
       processado com o que há, registrando a defasagem (cenário "Execução defasada na
       anatomia"). `recuperacao.py` (~57): usar `leitura` e registrar a defasagem da união.
       Pronto quando `--grupo busca` aprova.
-- [ ] 3.3 `indicadores.py`: a conferência da defasagem entra na `Leitura`, sem modo de
+- [x] 3.3 `indicadores.py`: a conferência da defasagem entra na `Leitura`, sem modo de
       reprovação; `cmd_indicadores` (~808) registra as marcas `defasado` no relatório e sai com
       OK (delta de `relatorio-de-indicadores`).
 
       `avaliacao/registro.py` (~157–241, ~334) usa `leitura`/`corpus`. Pronto quando
       `--grupo indicadores` e `--grupo avaliacao` aprovam.
-- [ ] 3.4 Rodar o autoteste completo e commitar o bloco.
+- [x] 3.4 Rodar o autoteste completo e commitar o bloco.
 
 ## 4. Comandos do corpus pela `Leitura`
 

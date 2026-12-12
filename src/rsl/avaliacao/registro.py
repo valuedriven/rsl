@@ -329,9 +329,11 @@ def _medida_coerencia_expressoes(ctx):
 
 def _medida_contagens(ctx):
     from ..busca import Busca
-    from ..busca.registro import caminho_do_registro, carrega_consultas
+    from ..busca.registro import caminho_do_registro, exige_ativa, versao_ativa
     b = Busca(ctx)
-    _, validas = carrega_consultas(b, exigir=False)
+    ativas, _, _, sem_ativa = versao_ativa(b.registro.consultas())
+    exige_ativa(sem_ativa)
+    validas = ativas
     por_base = {}
     for base in b.d["bases"]:
         por_base[base["sigla"]] = {"execucoes": 0, "identificados": 0,
