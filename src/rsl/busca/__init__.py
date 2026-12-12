@@ -101,7 +101,7 @@ class Busca:
         o erro de leitura fica no próprio registro."""
         if self._registro is None:
             from ..busca.registro import Registro                    # noqa: PLC0415
-            self._registro, _ = Registro.le(self.ctx, self.d["bases"])
+            self._registro, _ = Registro.le(self.ctx, self.d["bases"], busca=self)
         return self._registro
 
     @property

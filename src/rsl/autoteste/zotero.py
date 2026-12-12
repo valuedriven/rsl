@@ -1122,6 +1122,40 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
             and "Sem --gravar" in saida and "Itens sem DOI (1)" in saida
             and "Estudo sem DOI" in saida, f"{cod.name} {msgs[:1]} {saida[-200:]!r}")
 
+    # A Leitura do corpus é construída antes de qualquer acesso ao Zotero: a execução de
+    # antes da mudança aparece no relato e o comando prossegue. Sem o relato, o elo some e o
+    # caso falharia.
+    from ..busca import registro as RG                              # noqa: PLC0415
+    sigla_d = cx.protocolo()["bases"][0]["sigla"]
+    bd_d = cx.protocolo()["bases"][0]["id"]
+    reg_d = {"bases": {bd_d: {"base": sigla_d, "execucoes": [
+        {"id": "EX1", "expressao": cx.protocolo()["papeis"]["executada"],
+         "texto": "texto da execução de antes da mudança das STRs", "filtros": {},
+         "data_hora": "2026-01-01T00:00", "retorno": 1, "registros_lidos": 1,
+         "colecao_zotero": "", "duplicatas_removidas": 0, "duplicatas": [],
+         "status": "valida", "estado": "ativa"}]}}}
+    cx_def = com_registro(cx, reg_d)
+    cod, msgs, saida = _calado(lambda: C.complementar(
+        cx_def.com_integracoes(zotero=cli, metadados=Metadados(srv)),
+        alvo(colecao=colecao), pausa=0))
+    g.testa("execução defasada: `corpus complementar` prossegue, registra o elo do texto "
+            "e sai OK",
+            cod == Saida.OK and "texto diferente do vigente" in saida
+            and sigla_d in saida and "buscas importar" in saida,
+            f"{cod.name} {msgs[:1]} {saida[-200:]!r}")
+    original = RG.RELATA_DEFASAGENS
+    RG.RELATA_DEFASAGENS = False
+    try:
+        cod_s, _, saida_s = _calado(lambda: C.complementar(
+            cx_def.com_integracoes(zotero=cli, metadados=Metadados(srv)),
+            alvo(colecao=colecao), pausa=0))
+    finally:
+        RG.RELATA_DEFASAGENS = original
+    g.testa("execução defasada: sem o relato da Leitura, o elo some e o caso falharia "
+            "(o comando continua OK)",
+            cod_s == Saida.OK and "texto diferente do vigente" not in saida_s,
+            f"{cod_s.name} {saida_s[-200:]!r}")
+
     # Com --gravar: cada campo vazio recebe o valor da fonte devida; nada é sobrescrito.
     n = len(srv.pedidos)
     cod, msgs, saida = _calado(lambda: C.complementar(

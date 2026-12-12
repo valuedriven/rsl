@@ -17,8 +17,7 @@ from . import Busca
 from ..dominio.expressoes import satisfaz_em
 from .copias import relata_status
 from ..adaptadores import CAMPOS, SEPARADOR_VALORES
-from .registro import (aplica_recorte, coleta, consultas_do_corpus, exige_registros,
-                       identifica)
+from .registro import aplica_recorte, relata_corpus
 
 
 class Padrao:
@@ -194,15 +193,16 @@ def derivar(b, saidas=None):
     `ordem_filtragem` —; sem ele, grava as três, como o comando único anterior. O cálculo é
     o mesmo para as três ações, e cada ação grava só o seu arquivo."""
     saidas = {"registros", "contagens", "ordem_filtragem"} if saidas is None else set(saidas)
-    lidas = consultas_do_corpus(b)
+    leitura = b.registro.corpus()
+    lidas = relata_corpus(leitura)
     facetas = carrega_facetas(b, (c["base"] for c in lidas))
     print("\nLendo as exportações da executada:")
     retirados_local = []
-    regs = exige_registros(identifica(coleta(b, lidas, retirados=retirados_local)))
+    regs = leitura.identificados(retirados=retirados_local, relatar=False)
     lidos_por_base = {}
-    for c in lidas:
-        lidos_por_base[c["base"]] = (lidos_por_base.get(c["base"], 0)
-                                     + int(c.get("registros_lidos") or 0))
+    for r in regs + retirados_local:
+        base = r.get("base", "?")
+        lidos_por_base[base] = lidos_por_base.get(base, 0) + 1
     retirados_por_base = {}
     for r in retirados_local:
         retirados_por_base[r.get("base", "?")] = retirados_por_base.get(
