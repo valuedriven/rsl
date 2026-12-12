@@ -2966,6 +2966,48 @@ def instantaneo_renovado_em_cache(ctx, g):
                 "renovada" in saida and "a coleção mudou desde a cópia" in saida,
                 saida[-200:])
 
+        # "Zotero indisponível": com o instantâneo e o marcador presentes, o modo cache usa o
+        # instantâneo, relata-o não verificado com a data da última verificação e marca o
+        # marcador, sem FONTE_EXTERNA e sem regravar a cópia.
+        def fechado(req, timeout=None):
+            raise urllib.error.URLError(
+                ConnectionRefusedError(111, "Connection refused"))
+
+        antes_marca, _ = ZP.le_marcador(caminho)
+        texto_antes = caminho.read_text(encoding="utf-8")
+        cx_off = Contexto(cfg, copia=False).com_integracoes(
+            zotero=ZC.Cliente("web", "SINTETICA1234567890", fechado))
+        lido_off = {}
+
+        def le_off():
+            lido_off["doc"] = cx_off.zotero
+            return Saida.OK
+        cod_off, out_off, erro_off = _roda_analise(le_off)
+        marca_off, motivo_off = ZP.le_marcador(caminho)
+        ultima = (antes_marca or {}).get("verificada_em")
+        g.testa("Zotero indisponível: a presente é usada, relatada não verificada com a data "
+                "da última verificação e o marcador marcado",
+                cod_off == Saida.OK
+                and lido_off.get("doc") == ZP.le_copia(caminho)
+                and "não verificada" in out_off
+                and bool(ultima) and f"última verificação em {ultima}" in out_off
+                and (marca_off or {}).get("nao_verificada") is True
+                and caminho.read_text(encoding="utf-8") == texto_antes,
+                f"{cod_off.name} {erro_off} {out_off[-200:]!r} {motivo_off} {marca_off}")
+
+        # "Zotero indisponível sem instantâneo": DADOS, nomeando o arquivo e o comando que o
+        # grava (`sementes sincronizar --gravar`).
+        caminho.unlink(missing_ok=True)
+        ZP.caminho_do_marcador(caminho).unlink(missing_ok=True)
+        cod_aus, out_aus, erro_aus = _roda_analise(
+            lambda: Contexto(cfg, copia=False).com_integracoes(
+                zotero=ZC.Cliente("web", "SINTETICA1234567890", fechado)).zotero)
+        g.testa("Zotero indisponível sem instantâneo: DADOS, nomeando o arquivo e "
+                "`sementes sincronizar --gravar`",
+                cod_aus == Saida.DADOS and caminho.name in erro_aus
+                and ZP.CMD_COPIAR in erro_aus,
+                f"{cod_aus.name} {erro_aus}")
+
 
 def recuperacao_com_copia_renovada(ctx, g):
     """A leitura viva usa o título atual; `--copia` usa o instantâneo, sem o renovar.

@@ -92,8 +92,10 @@ def relatorio(ctx, d):
              f"por base: " + ", ".join(f"{b} {v}" for b, v in dist["por_base"].items()))
     L.append(f"  zotero: sementes em {cfg.biblioteca()}, coleção "
              f"{cfg.valor('zotero.seeds_collection')}  [{cfg.nome}: [zotero] seeds_library, "
-             f"seeds_collection]; instantâneo em {cache.valor_das_sementes(cfg)}, lido só "
-             f"com --copia  [{cfg.nome}: [temporarios] zotero]")
+             f"seeds_collection]; instantâneo em {cache.valor_das_sementes(cfg)}, "
+             + ("usado e conferido no modo cache" if cache.modo(cfg)
+                else "lido com --copia fora do modo cache")
+             + f"  [{cfg.nome}: [temporarios] zotero]")
     acesso = cfg.valor("zotero.acesso")
     L.append(f"  zotero: via de acesso {acesso}  [{cfg.nome}: [zotero] acesso]; "
              + ("chave da API web em ZOTERO_API_KEY ou no .env da raiz (não impressa)"

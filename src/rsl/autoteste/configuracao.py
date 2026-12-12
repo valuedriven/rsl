@@ -357,6 +357,22 @@ def _modo_cache_na_configuracao(ctx, g, cfg, testa, passa, valida):
         g.testa(f"`configuracao mostrar` exibe o valor ({valor}) e a origem de "
                 f"`[temporarios] usar_cache`",
                 valor in linha and f"[{cfg.nome}: [temporarios] usar_cache]" in linha, linha)
+    # A base do autoteste (o contexto dos grupos) lê as sementes pelo ponto único em modo
+    # cache, do instantâneo sintético da pasta do processo. Com `usar_cache` falsa em
+    # `_contexto_hermetico`, este caso reprova: a leitura sairia da coleção viva.
+    from ..integracoes.zotero.copia import le_copia                # noqa: PLC0415
+    from .sinteticos import ETIQUETA                               # noqa: PLC0415
+    instantaneo = ctx.config.caminho("temporarios.zotero")
+    g.testa("a base do autoteste está no modo cache (`[temporarios] usar_cache` verdadeira)",
+            ctx.config.usar_cache() is True,
+            f"{ctx.config.dado['temporarios'].get('usar_cache')!r}")
+    lidas = ctx.zotero
+    gravado = le_copia(instantaneo)
+    g.testa("a base do autoteste lê as sementes do instantâneo sintético do processo",
+            instantaneo.exists() and lidas == gravado
+            and all(any(t.get("tag") == ETIQUETA for t in (i["data"].get("tags") or []))
+                    for i in lidas.get("itens") or []),
+            f"{instantaneo} {len(lidas.get('itens') or [])} item(ns)")
 
 
 def _documentos_ausentes(ctx, g):
