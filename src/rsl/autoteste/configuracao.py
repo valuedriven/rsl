@@ -349,7 +349,8 @@ def _modo_cache_na_configuracao(ctx, g, cfg, testa, passa, valida):
     # não precisa abrir o Zotero para ler as sementes (a leitura em modo cache tem caso
     # próprio).
     protocolo = ctx.protocolo()
-    esperados = ((ctx, "false"), (Contexto(com_cache), "true"))
+    # A base do autoteste roda no modo cache: o caso "falso" usa a configuração sem a chave.
+    esperados = ((ctx.com_config(sem_cache), "false"), (Contexto(com_cache), "true"))
     for contexto, valor in esperados:
         texto = relatorio.relatorio(contexto, protocolo)
         linha = next((l for l in texto.splitlines() if "usar_cache" in l), "")
@@ -456,7 +457,10 @@ def _protocolo_em_outra_copia(ctx, g):
                          encoding="utf-8")
         # Cópia nova do contexto: a original pode já ter o texto do protocolo em memória.
         cfg_c = C.Configuracao(cfg.com(f"protocolo.{chave}", C.relativo(copia)), cfg.arquivo)
-        ctx_c = Contexto(cfg_c)
+        # Cópia nova do contexto (a original pode já ter o texto do protocolo em memória), com
+        # as integrações em memória: no modo cache, a leitura do protocolo monta as sementes e
+        # confere o instantâneo sintético sem rede.
+        ctx_c = Contexto(cfg_c).com_integracoes(**ctx._adapters)
         lido = ctx_c.arquivos_do_protocolo[chave]
         g.testa(f"`[protocolo] {chave}` apontado noutra cópia é o arquivo lido",
                 cfg_c.arquivos_do_protocolo()[chave] == copia and lido.startswith(marca),

@@ -74,14 +74,14 @@ Pré-condição: changes `14-selecao-das-execucoes` e `16-autoteste-hermetico` a
 
 ## 5. Autoteste pelo caminho do cache
 
-- [ ] 5.1 `autoteste/__init__.py` e `autoteste/sinteticos.py` (da change 16): o contexto-base
+- [x] 5.1 `autoteste/__init__.py` e `autoteste/sinteticos.py` (da change 16): o contexto-base
       passa a `usar_cache = true` sobre a pasta temporária do processo, onde os sintéticos já
       estão no formato do cache real, com cliente do Zotero em memória; retirar a injeção da
       coleção por `com_zotero` na base. Os casos leem sementes, cópias e metadados por
       `cache.py`. Cenário "Base do autoteste em modo cache".
-- [ ] 5.2 Conferir que os casos de independência da change 16 continuam reprovando quando a
+- [x] 5.2 Conferir que os casos de independência da change 16 continuam reprovando quando a
       leitura de dado real volta, agora pelo caminho do cache; relatar no commit.
-- [ ] 5.3 Rodar o autoteste completo, com `--tempo`, e commitar o bloco.
+- [x] 5.3 Rodar o autoteste completo, com `--tempo`, e commitar o bloco.
 
 ## Workflow follow-up
 

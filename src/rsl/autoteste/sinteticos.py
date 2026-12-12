@@ -16,6 +16,7 @@ OpenAlex (404), com o marcador do cache real. As respostas são gravadas na past
 pelos mesmos leitores e pelo mesmo gravador do cache, e conferidas ao gerar.
 """
 
+import copy
 import html
 import json
 import pathlib
@@ -30,7 +31,8 @@ from ..dominio.comum import nome_arquivo, normaliza
 from ..dominio.sementes import TT_SEMENTES
 from ..erros import ProtocoloInvalido
 from ..integracoes import metadados as FM
-from ..integracoes.zotero.copia import (grava_marcador, grava_texto, le_copia, le_marcador)
+from ..integracoes.zotero.copia import (grava_marcador, grava_texto, le_copia, le_marcador,
+                                        marcador_de_doc)
 from .textos import itens_toml
 
 
@@ -60,12 +62,31 @@ def sementes(ctx):
 
 
 def grava_instantaneo(ctx, caminho):
-    """Grava o documento sintético de `sementes` em `caminho` e o confere com `le_copia`;
-    devolve o documento, para o contexto lê-lo também em memória."""
+    """Grava o documento sintético de `sementes` em `caminho`, com o marcador do cache real
+    (`marcador_de_doc`), e confere os dois pelos leitores do cache; devolve o documento."""
     doc = sementes(ctx)
-    grava_texto(pathlib.Path(caminho), json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
+    caminho = pathlib.Path(caminho)
+    grava_texto(caminho, json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
+    grava_marcador(caminho, marcador_de_doc(doc))
     le_copia(caminho)
+    _, motivo = le_marcador(caminho)
+    if motivo:
+        raise ProtocoloInvalido(f"marcador sintético do instantâneo: {motivo}")
     return doc
+
+
+def cliente_do_zotero(doc):
+    """Cliente do Zotero em memória sobre a coleção de `doc`, para o contexto-base no modo
+    cache conferir o instantâneo sintético sem rede: a coleção, os itens e a versão da
+    biblioteca são os do documento, de modo que o instantâneo e o marcador gravados por
+    `grava_instantaneo` são conferidos como atuais. Os casos que provam a renovação trocam
+    este cliente pelo simulador próprio, com a versão alterada."""
+    from .busca import _FakeZotero                                # noqa: PLC0415
+    cliente = _FakeZotero()
+    cliente.cols = {doc["colecao"]: ("sementes", None)}
+    cliente.itens = {i["key"]: copy.deepcopy(i) for i in doc["itens"]}
+    cliente.versao_forcada = int(doc["versao"])
+    return cliente
 
 
 def _item(k, semente, ctx):

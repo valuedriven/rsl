@@ -672,6 +672,8 @@ def leitura_das_sementes(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         dado = copy.deepcopy(ctx.config.dado)
         temporarios_em(dado, pathlib.Path(tmp) / "tmp", zotero="zotero.json")
+        # Os casos provam a leitura viva e a de `--copia`, não o modo cache.
+        dado["temporarios"]["usar_cache"] = False
         (pathlib.Path(tmp) / "tmp").mkdir(parents=True, exist_ok=True)
         dado["zotero"]["acesso"] = "web"
         cfg = Configuracao(dado, ctx.config.arquivo)

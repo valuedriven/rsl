@@ -522,6 +522,7 @@ def cli_json(ctx, g):
     """O contrato de `--json`: stdout só com o objeto; a linha do código vai ao stderr."""
     import builtins
     import contextlib
+    import copy
     import io
     import json
     from types import SimpleNamespace
@@ -682,7 +683,11 @@ def cli_json(ctx, g):
     # comando chegar à validação do componente sem depender de dado real.
     with tempfile.TemporaryDirectory() as pasta_cfg:
         arquivo_cfg = pathlib.Path(pasta_cfg) / "config.toml"
-        arquivo_cfg.write_text(documento(ctx.config.dado), encoding="utf-8")
+        dado_cfg = copy.deepcopy(ctx.config.dado)
+        # O caso chega à validação do componente antes da leitura das sementes: o modo cache
+        # não entra, e o instantâneo do contexto hermético é lido com `--copia`.
+        dado_cfg["temporarios"]["usar_cache"] = False
+        arquivo_cfg.write_text(documento(dado_cfg), encoding="utf-8")
         antes = os.environ.get("RSL_CONFIG")
         os.environ["RSL_CONFIG"] = str(arquivo_cfg)
         try:
@@ -861,6 +866,8 @@ def panorama(ctx, g):
         with tempfile.TemporaryDirectory() as tmp:
             dado = copy.deepcopy(ctx.config.dado)
             temporarios_em(dado, pathlib.Path(tmp) / "tmp")
+            # O caso prova a leitura viva, não o modo cache.
+            dado["temporarios"]["usar_cache"] = False
             dado["zotero"]["acesso"] = "web"
             cfg = Configuracao(dado, ctx.config.arquivo)
             caminho = cfg.caminho("temporarios.zotero")

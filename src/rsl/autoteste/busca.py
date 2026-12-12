@@ -1225,6 +1225,9 @@ def _em_cache(ctx, registro, pasta):
     outra. Devolve a configuração com os caches em `pasta/tmp` (a cópia da coleção vai
     junto) e a pasta de `[execucao]` copiada para `pasta/execucao`."""
     dado = temporarios_em(copy.deepcopy(ctx.config.dado), pasta / "tmp")
+    # Os casos que usam este cenário provam a leitura do instantâneo e das cópias já
+    # registradas, não o modo cache: a conferência não entra.
+    dado["temporarios"]["usar_cache"] = False
     (pasta / "tmp").mkdir(parents=True, exist_ok=True)
     # A pasta de `[execucao]` é copiada: o caso escreve a análise de sensibilidade e o registro
     # dentro dela, e o arquivo do projeto não é tocado.
@@ -2904,6 +2907,8 @@ def instantaneo_renovado_em_cache(ctx, g):
     novo = "Título atualizado no Zotero pelo autoteste"
     with tempfile.TemporaryDirectory() as tmp:
         dado = copy.deepcopy(ctx.config.dado)
+        # O controle prova `--copia` sem o modo cache; o cenário do modo o liga abaixo.
+        dado["temporarios"]["usar_cache"] = False
         pasta = pathlib.Path(tmp) / "tmp"
         pasta.mkdir(parents=True, exist_ok=True)
         temporarios_em(dado, pasta, zotero="zotero.json")
@@ -3123,6 +3128,9 @@ def _cenario_de_registro(ctx, pasta):
     gravado no disco depois."""
     pasta.mkdir(parents=True, exist_ok=True)
     dado = copy.deepcopy(ctx.config.dado)
+    # O cenário prova a leitura do instantâneo (`--copia`) e das cópias de execução como
+    # antes do modo cache; os casos do modo cache o ligam explicitamente.
+    dado["temporarios"]["usar_cache"] = False
     temporarios_em(dado, pasta / "tmp")
     (pasta / "tmp").mkdir(parents=True, exist_ok=True)
     ZP.grava_json(pasta / "tmp" / pathlib.Path(dado["temporarios"]["zotero"]).name, ctx.zotero)
