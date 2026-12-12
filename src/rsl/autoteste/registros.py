@@ -2,9 +2,12 @@
 
 Fora de `busca/registro.py` (e de `autoteste/`), nenhum módulo de produção:
 - monta o caminho do `execucoes.toml` (`arquivo_da_base(..., "execucoes")`);
-- monta o caminho do cache das exportações (`temporarios.execucoes`);
 - decide se uma execução é vazia lendo `registros_lidos` (comparação com zero, negação ou
   teste de tipo inteiro): o predicado é `registro.vazia`.
+
+O caminho do cache das exportações (`temporarios.execucoes`) passou ao ponto único dos caches
+(`cache.py`), com a garantia em `autoteste/cache.py`; aqui ele só é aceito no dono novo, para
+que a varredura do registro não o acuse.
 
 Prova de que reprova: um módulo sintético com cada proibição, injetado no conjunto conferido,
 é acusado; o mesmo texto no dono e em `autoteste/` é permitido (o controle), e a leitura de
@@ -19,6 +22,7 @@ from .sintaxe import nos
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 
 DONO = "busca/registro.py"
+DONO_DO_CACHE = "cache.py"
 CAMINHO_DO_REGISTRO = "caminho do registro"
 CAMINHO_DO_CACHE = "caminho do cache"
 PREDICADO_DA_VAZIA = "predicado da vazia"
@@ -53,7 +57,7 @@ def violacoes(fonte, caminho):
                 and no.func.attr == "arquivo_da_base" \
                 and any(_constante(a, "execucoes") for a in no.args):
             achados.add(CAMINHO_DO_REGISTRO)
-        elif _constante(no, "temporarios.execucoes"):
+        elif _constante(no, "temporarios.execucoes") and caminho != DONO_DO_CACHE:
             achados.add(CAMINHO_DO_CACHE)
         elif isinstance(no, ast.Compare) and any(
                 _le_registros_lidos(x) for x in (no.left, *no.comparators)) \
@@ -100,11 +104,12 @@ def casos(_ctx, g):
     """O pacote real aprova; cada proibição num módulo sintético reprova; o mesmo texto no
     dono e em `autoteste/` passa, e a contagem de `registros_lidos` não é achado."""
     arvore = _arvore()
-    g.testa("o dono do registro existe na árvore conferida e a árvore tem módulos",
-            DONO in arvore and len(arvore) > 50, f"{len(arvore)}")
+    g.testa("o dono do registro e o ponto único dos caches existem na árvore conferida, e a "
+            "árvore tem módulos", DONO in arvore and DONO_DO_CACHE in arvore and len(arvore) > 50,
+            f"{len(arvore)}")
     real = fora_do_dono(arvore)
-    g.testa("nenhum módulo fora de `busca/registro.py` monta o caminho do registro ou do "
-            "cache, nem decide a execução vazia", not real, f"{real}")
+    g.testa("nenhum módulo fora de `busca/registro.py` monta o caminho do registro, nem decide "
+            "a execução vazia; o do cache só em `cache.py`", not real, f"{real}")
     for fonte, esperado in PROIBICOES:
         achado = fora_do_dono({**arvore, "sintetico.py": fonte})
         g.testa(f"módulo sintético com `{fonte.strip()}`: a conferência reprova, nomeando-o",
@@ -112,6 +117,9 @@ def casos(_ctx, g):
         dentro = fora_do_dono({DONO: fonte, "autoteste/sintetico.py": fonte})
         g.testa(f"o mesmo `{fonte.strip()}` no dono e em `autoteste/` é permitido (o controle)",
                 not dentro, f"{dentro}")
+    g.testa("o caminho do cache em `cache.py` é permitido (o dono do ponto único)",
+            not fora_do_dono({"cache.py": 'cfg.caminho("temporarios.execucoes") / sigla\n'}),
+            "reprovou no dono novo")
     controle = fora_do_dono({
         "sintetico.py": ('total += int(c.get("registros_lidos") or 0)\n'
                          'c.get("registros_lidos") != c.get("retorno")\n'

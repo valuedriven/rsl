@@ -8,9 +8,13 @@ Crossref não é acionado automaticamente depois de erro da OpenAlex: é execuç
 pedida como etapa seguinte.
 
 Cada resposta 200 se grava bruta no cache `[temporarios] metadados`/<fonte>/<DOI
-normalizado>.json, dentro da pasta de temporários (fora do controle de versão); o 404 deixa o
-marcador `<DOI normalizado>.404`, com a data e hora, para que "sem registro" não se confunda
-com "não consultada" nem com "consulta interrompida". O nome vem do DOI, não do `id`.
+normalizado>.json, dentro da pasta de temporários (fora do controle de versão), com a data e
+hora da consulta no arquivo `<DOI normalizado>.consulta` ao lado; o 404 deixa o marcador
+`<DOI normalizado>.404`, com a data e hora, para que "sem registro" não se confunda com "não
+consultada" nem com "consulta interrompida". O nome vem do DOI, não do `id`. A resposta gravada
+é lida antes de qualquer consulta, nos dois modos, e não é tida como obsoleta: renová-la é
+apagar a resposta e consultar de novo. Resposta sem o `.consulta` continua aceita, com a data
+desconhecida.
 
 As palavras-chave da OpenAlex são atribuídas por ela: não são as do autor nem as da base. O
 Crossref só traz resumo quando a editora o deposita, e não traz palavras-chave.
@@ -19,6 +23,7 @@ Crossref só traz resumo quando a editora o deposita, e não traz palavras-chave
 import datetime
 import html
 import json
+import pathlib
 import re
 import time
 import urllib.error
@@ -26,6 +31,7 @@ import urllib.parse
 import urllib.request
 
 from ..dominio.comum import nome_arquivo, normaliza
+from .. import cache
 from ..arquivos import grava
 from ..erros import FonteExterna
 
@@ -60,12 +66,33 @@ FONTES = {
 
 def pasta(ctx, fonte=OPENALEX):
     """Subpasta da fonte no cache `[temporarios] metadados`."""
-    return ctx.config.caminho("temporarios.metadados") / FONTES[fonte]["subpasta"]
+    return cache.pasta_dos_metadados(ctx.config) / FONTES[fonte]["subpasta"]
 
 
 def marcador(nome_json):
     """Nome do marcador de 404 correspondente ao nome da resposta."""
     return nome_json[:-len(".json")] + ".404"
+
+
+# O arquivo `<nome>.consulta`, ao lado da resposta, guarda a data e hora da consulta, no molde
+# do `.404`. A resposta continua bruta; sem o arquivo, a data é desconhecida (resposta gravada
+# antes desta exigência).
+SUFIXO_CONSULTA = ".consulta"
+
+
+def arquivo_da_consulta(resposta):
+    """O arquivo `<nome>.consulta` ao lado da resposta (um `Path`)."""
+    resposta = pathlib.Path(resposta)
+    return resposta.with_name(resposta.name[:-len(".json")] + SUFIXO_CONSULTA)
+
+
+def data_da_consulta(resposta):
+    """A data e hora da consulta gravada ao lado da resposta, ou "" quando o arquivo não
+    existe ou está ilegível: data desconhecida, e a resposta continua aceita."""
+    try:
+        return arquivo_da_consulta(resposta).read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return ""
 
 
 def consulta(fonte, doi, abrir=None):
@@ -127,19 +154,20 @@ RESUMO = {OPENALEX: resumo_openalex, CROSSREF: resumo_crossref}
 def estado(ctx, fonte, doi):
     """O que está gravado para o DOI na fonte: ("resposta", dict), ("sem registro", None) ou
     ("não consultada", None) — esta cobre a consulta interrompida."""
-    nome = nome_arquivo(doi)
-    arq = pasta(ctx, fonte) / nome
+    arq = cache.caminho_da_resposta(ctx.config, fonte, doi)
     if arq.exists():
         return "resposta", json.loads(arq.read_text(encoding="utf-8"))
-    if (pasta(ctx, fonte) / marcador(nome)).exists():
+    if (arq.parent / marcador(arq.name)).exists():
         return "sem registro", None
     return "não consultada", None
 
 
 def respostas_gravadas(ctx, dois):
-    """{DOI: {"resumo", "fonte_resumo", "palavras_chave", "idioma"}} do que está gravado no
-    cache: o resumo da OpenAlex ou, na falta dele, o do Crossref; as palavras-chave e o
-    idioma, só da OpenAlex. Só os DOIs com alguma resposta."""
+    """{DOI: {"resumo", "fonte_resumo", "palavras_chave", "idioma", "consultado_em"}} do que
+    está gravado no cache: o resumo da OpenAlex ou, na falta dele, o do Crossref; as
+    palavras-chave e o idioma, só da OpenAlex; `consultado_em`, a data e hora da consulta que
+    gravou a resposta usada, ou "" quando desconhecida (resposta sem o arquivo `.consulta`).
+    Só os DOIs com alguma resposta."""
     saida = {}
     for d in dois:
         k_oa, r_oa = estado(ctx, OPENALEX, d)
@@ -148,6 +176,8 @@ def respostas_gravadas(ctx, dois):
             continue
         item = {}
         resumo_oa, resumo_cr = resumo_openalex(r_oa), resumo_crossref(r_cr)
+        arq_oa = cache.caminho_da_resposta(ctx.config, OPENALEX, d)
+        arq_cr = cache.caminho_da_resposta(ctx.config, CROSSREF, d)
         if resumo_oa:
             item["resumo"], item["fonte_resumo"] = resumo_oa, FONTES[OPENALEX]["nome"]
         elif resumo_cr:
@@ -159,23 +189,27 @@ def respostas_gravadas(ctx, dois):
         if idioma:
             item["idioma"] = idioma
         if item:
+            usada = arq_oa if (resumo_oa or k_oa == "resposta") else arq_cr
+            item["consultado_em"] = data_da_consulta(usada)
             saida[normaliza(d)] = item
     return saida
 
 
 def grava_resultado(destino, doi, status, corpo):
     """Grava no cache da fonte o resultado de uma consulta: a resposta 200, bruta, pelo nome
-    do DOI (e apaga o marcador de 404), ou o marcador de 404, com a data e hora. Devolve o
-    arquivo gravado."""
+    do DOI (e apaga o marcador de 404) com a data e hora da consulta no arquivo
+    `<nome>.consulta` ao lado, ou o marcador de 404, com a data e hora. Devolve o arquivo
+    gravado."""
     destino.mkdir(parents=True, exist_ok=True)
     nome = nome_arquivo(doi)
+    agora = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     if status == 404:
-        agora = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
         alvo = destino / marcador(nome)
         grava(alvo, f"HTTP 404 em {agora}\n")
         return alvo
     alvo = destino / nome
     grava(alvo, corpo)
+    grava(arquivo_da_consulta(alvo), f"{agora}\n")
     (destino / marcador(nome)).unlink(missing_ok=True)
     return alvo
 

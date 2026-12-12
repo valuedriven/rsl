@@ -121,6 +121,7 @@ def execucoes(ctx, d=None):
         d = ctx.protocolo()
     from ..busca.registro import (Registro, caminho_do_cache,        # noqa: PLC0415
                                   versao_ativa)
+    from ..integracoes.zotero import copia as ZP                     # noqa: PLC0415
     raiz = cfg.raiz_das_buscas()
     pasta = cfg.relativo(cfg.raiz / (raiz or cfg.valor("execucao.pasta")))
     registro, erros = Registro.le(ctx, d["bases"])
@@ -137,6 +138,8 @@ def execucoes(ctx, d=None):
             continue
         ident = c.get("identificador") or ""
         cache = caminho_do_cache(cfg, c.get("base"), ident)
+        marca, _ = ZP.le_marcador(cache)
+        marca = marca or {}
         item = {"base": c.get("base"), "id": c.get("execucao_id"),
                 "expressao": c.get("expressao"),
                 "data_hora": c.get("data_hora") or "",
@@ -144,7 +147,9 @@ def execucoes(ctx, d=None):
                 "registros_lidos": c.get("registros_lidos"),
                 "duplicatas_removidas": c.get("duplicatas_removidas"),
                 "cache": "presente" if cache.exists() else "ausente",
-                "cache_caminho": cfg.relativo(cache)}
+                "cache_caminho": cfg.relativo(cache),
+                "nao_verificada": bool(marca.get("nao_verificada")),
+                "verificada_em": marca.get("verificada_em") or marca.get("lida_em") or ""}
         itens.append(item)
         k = por_base.setdefault(c.get("base"), {"execucoes": 0, "identificados": 0,
                                                 "duplicatas": 0, "unicos": 0})
@@ -154,6 +159,33 @@ def execucoes(ctx, d=None):
         k["unicos"] = max(0, k["identificados"] - k["duplicatas"])
     return {"estado": "presente", "caminho": pasta, "itens": itens,
             "por_base": por_base}
+
+
+def nao_verificadas(ctx, execs=None):
+    """As cópias do cache cujo marcador registra a última leitura feita sem resposta do
+    Zotero: o instantâneo das sementes e as cópias de execução, com a data da última
+    verificação e o comando que as renova. Só lê o marcador; não acessa o Zotero."""
+    from .. import cache                                        # noqa: PLC0415
+    from ..integracoes.zotero import copia as ZP                 # noqa: PLC0415
+    saida = []
+    caminho = cache.caminho_das_sementes(ctx.config)
+    marca, _ = ZP.le_marcador(caminho)
+    if (marca or {}).get("nao_verificada"):
+        saida.append({"rotulo": "instantâneo das sementes",
+                      "caminho": ctx.config.relativo(caminho),
+                      "verificada_em": marca.get("verificada_em")
+                      or marca.get("lida_em") or "",
+                      "comando": ZP.CMD_COPIAR})
+    for x in (execs or {}).get("itens", []):
+        if not x.get("nao_verificada"):
+            continue
+        saida.append({"rotulo": f"execução {x.get('base')}/{x.get('id')}",
+                      "caminho": x.get("cache_caminho") or "",
+                      "verificada_em": x.get("verificada_em") or "",
+                      "comando": "python3 -m rsl buscas obter"
+                                 f" --base {x.get('base')}"
+                                 f" --expressao {x.get('expressao') or '<expressao>'}"})
+    return saida
 
 
 def metricas(ctx):
@@ -355,6 +387,7 @@ def coletar(ctx, ligada=True):
     et, evid, conflito = E.infere(itens_etapa)
     art = artefatos(ctx, d)
     execs = execucoes(ctx, d)
+    nao_verific = nao_verificadas(ctx, execs)
     if not ligada:
         faltando = [a["caminho"] for a in art if a["estado"] != "presente"]
         faltando += [f"{e['base']}/{e['id']} (cache)"
@@ -379,6 +412,7 @@ def coletar(ctx, ligada=True):
         "erro_protocolo": "",
         "artefatos": art,
         "execucoes": execs,
+        "nao_verificadas": nao_verific,
         "metricas": mets,
         "pendencias_artefatos": pend_art,
         "proximo_passo": passo,

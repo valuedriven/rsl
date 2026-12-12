@@ -522,6 +522,7 @@ def cli_json(ctx, g):
     """O contrato de `--json`: stdout só com o objeto; a linha do código vai ao stderr."""
     import builtins
     import contextlib
+    import copy
     import io
     import json
     from types import SimpleNamespace
@@ -682,7 +683,11 @@ def cli_json(ctx, g):
     # comando chegar à validação do componente sem depender de dado real.
     with tempfile.TemporaryDirectory() as pasta_cfg:
         arquivo_cfg = pathlib.Path(pasta_cfg) / "config.toml"
-        arquivo_cfg.write_text(documento(ctx.config.dado), encoding="utf-8")
+        dado_cfg = copy.deepcopy(ctx.config.dado)
+        # O caso chega à validação do componente antes da leitura das sementes: o modo cache
+        # não entra, e o instantâneo do contexto hermético é lido com `--copia`.
+        dado_cfg["temporarios"]["usar_cache"] = False
+        arquivo_cfg.write_text(documento(dado_cfg), encoding="utf-8")
         antes = os.environ.get("RSL_CONFIG")
         os.environ["RSL_CONFIG"] = str(arquivo_cfg)
         try:
@@ -721,6 +726,7 @@ def panorama(ctx, g):
     """Panorama: estado mínimo, sem escrita, sem rede, sem subprocesso e JSON."""
     import builtins
     import contextlib
+    import copy
     import io
     import json
     import os
@@ -729,6 +735,7 @@ def panorama(ctx, g):
     import tempfile
 
     from ..integracoes.memoria import sem_rede
+    from . import temporarios_em
     from .atualizacao import _trocada
 
     # Snapshot de todos os arquivos das pastas das entidades antes da coleta.
@@ -791,11 +798,62 @@ def panorama(ctx, g):
     g.testa("panorama emite JSON legível",
             isinstance(json.dumps(s, ensure_ascii=False, default=str), str))
 
+    # 4.2: não verificada no panorama. O marcador do instantâneo e o de uma cópia de execução
+    # registram a última leitura sem resposta do Zotero; o panorama lista os dois, com a data
+    # da última verificação e o comando que os renova, e não acessa o Zotero.
+    from ..integracoes.zotero import copia as ZP                 # noqa: PLC0415
+    from .sinteticos import grava_instantaneo                    # noqa: PLC0415
+    data_nv = "2026-01-02T03:04:05-03:00"
+    with tempfile.TemporaryDirectory() as tmp_nv:
+        dado_nv = copy.deepcopy(ctx.config.dado)
+        temporarios_em(dado_nv, pathlib.Path(tmp_nv) / "tmp")
+        cfg_nv = Configuracao(dado_nv, ctx.config.arquivo)
+        doc_nv = grava_instantaneo(ctx, cfg_nv.caminho("temporarios.zotero"))
+        marca_semente = ZP.marcador_de_doc(doc_nv)
+        marca_semente.update({"verificada_em": data_nv, "nao_verificada": True})
+        ZP.grava_marcador(cfg_nv.caminho("temporarios.zotero"), marca_semente)
+        cx_nv = ctx.com_config(cfg_nv).com_zotero(doc_nv)
+        execs_nv = S.execucoes(cx_nv, cx_nv.protocolo()).get("itens") or []
+        if execs_nv:
+            copia_nv = cfg_nv.raiz / execs_nv[0]["cache_caminho"]
+            copia_nv.parent.mkdir(parents=True, exist_ok=True)
+            ZP.grava_marcador(copia_nv, {
+                "biblioteca": "groups/1", "colecao": "AAAA1111", "via": "web",
+                "versao_biblioteca": 1, "lida_em": data_nv, "itens": {},
+                "colecao_chaves": [], "verificada_em": data_nv, "nao_verificada": True})
+        chamadas_nv = []
+        s_nv = S.coletar(cx_nv.com_integracoes(**sem_rede(chamadas_nv.append)))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            C._imprime_falhas(s_nv)
+        falhas_nv = buf.getvalue()
+        rotulos = {x["rotulo"]: x for x in s_nv.get("nao_verificadas", [])}
+        instant = rotulos.get("instantâneo das sementes") or {}
+        g.testa("Não verificada no panorama: `--falhas` lista o instantâneo não verificado, "
+                "com a data da última verificação e o comando que renova",
+                instant.get("verificada_em") == data_nv
+                and instant.get("comando") == ZP.CMD_COPIAR
+                and "instantâneo das sementes" in falhas_nv
+                and data_nv in falhas_nv and ZP.CMD_COPIAR in falhas_nv,
+                f"{instant} {falhas_nv[-200:]!r}")
+        if execs_nv:
+            chave_exec = f"execução {execs_nv[0]['base']}/{execs_nv[0]['id']}"
+            exec_item = rotulos.get(chave_exec) or {}
+            g.testa("Não verificada no panorama: a cópia de execução não verificada também "
+                    "se lista, com `buscas obter`",
+                    exec_item.get("verificada_em") == data_nv
+                    and "buscas obter" in (exec_item.get("comando") or "")
+                    and chave_exec in falhas_nv,
+                    f"{exec_item} {falhas_nv[-200:]!r}")
+        else:
+            g.nao_executa("sem execução ativa: a cópia de execução não verificada não se "
+                          "lista")
+        g.testa("Não verificada no panorama: a listagem não acessa o Zotero",
+                not chamadas_nv, f"{chamadas_nv[:3]}")
+
     # Sem `--copia`, o panorama lê a coleção viva. O cliente simulado substitui a rede; a
     # origem é relatada e o instantâneo não é criado.
-    import copy
     from ..integracoes.zotero import cliente as ZC  # noqa: PLC0415
-    from . import temporarios_em
     from ..integracoes.memoria import CHAVE_SINTETICA, Servidor, item_sintetico  # noqa: PLC0415
     sementes = [e for e in ctx.protocolo()["sementes"] if e.get("doi")]
     if len(sementes) < 2:
@@ -808,6 +866,8 @@ def panorama(ctx, g):
         with tempfile.TemporaryDirectory() as tmp:
             dado = copy.deepcopy(ctx.config.dado)
             temporarios_em(dado, pathlib.Path(tmp) / "tmp")
+            # O caso prova a leitura viva, não o modo cache.
+            dado["temporarios"]["usar_cache"] = False
             dado["zotero"]["acesso"] = "web"
             cfg = Configuracao(dado, ctx.config.arquivo)
             caminho = cfg.caminho("temporarios.zotero")

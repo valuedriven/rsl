@@ -41,7 +41,8 @@ ESQUEMA = {
     "execucao": ("pasta", "buscas", "consultas", "sensibilidade", "mapeamento_zotero",
                  "instantaneo_prisma"),
     "relato": ("pasta", "protocolo"),
-    "temporarios": ("pasta", "execucoes", "zotero", "metadados", "restauracao"),
+    "temporarios": ("pasta", "execucoes", "zotero", "metadados", "restauracao",
+                   "usar_cache"),
     "saidas": ("pasta", "registros", "contagens", "ordem_filtragem", "fidelidade",
                "anatomia", "anatomia_consultas", "candidatos", "leitura_sensibilidade",
                "perda", "indicadores", "folha_sondagens"),
@@ -60,10 +61,11 @@ CHAVES_DO_PROTOCOLO = ("questoes", "controle_terminologico", "expressoes", "crit
 # Campos que o complemento preenche, de fonte externa, quando estão vazios no item.
 CAMPOS_METADADOS = ("resumo", "palavras_chave", "idioma")
 CAMPOS_METADADOS_PADRAO = ("resumo", "palavras_chave")
-# Chaves do esquema que podem faltar. Nenhuma falta: as duas bibliotecas e as duas coleções do
-# Zotero são obrigatórias, e cada uma nomeia o par a que pertence. A chave opcional continua
-# possível por este conjunto, e quem precisar dela pede `Configuracao.exige`.
-OPCIONAIS = set()
+# Chaves do esquema que podem faltar. As duas bibliotecas e as duas coleções do Zotero são
+# obrigatórias, e cada uma nomeia o par a que pertence. `usar_cache` falta por padrão, e a
+# ausência vale falso (`Configuracao.usar_cache`); as demais chaves, quem precisar, pede
+# `Configuracao.exige`.
+OPCIONAIS = {"temporarios.usar_cache"}
 # Vias de acesso ao Zotero: a máquina do pesquisador ou a API web.
 ACESSOS = ("local", "web")
 # Marcadores que cada padrão de caminho tem de conter. A fidelidade é por base e por
@@ -342,6 +344,13 @@ def valida(dado, nome=NOME, gitignore=None, dentro=True):
     if dado["zotero"]["acesso"] not in ACESSOS:
         raise ConfiguracaoInvalida(f"{nome}: `[zotero] acesso` {dado['zotero']['acesso']!r} "
                                    f"fora dos valores aceitos: {', '.join(ACESSOS)}")
+    # Modo de cache local: booleano, ausente vale falso (`Configuracao.usar_cache`). Inteiro
+    # 0/1 também é booleano em Python, e não se aceita: o valor tem de ser `true` ou `false`.
+    usar_cache = dado["temporarios"].get("usar_cache", False)
+    if not isinstance(usar_cache, bool):
+        raise ConfiguracaoInvalida(
+            f"{nome}: `[temporarios] usar_cache` {usar_cache!r} fora da forma exigida, "
+            f"booleano (true ou false)")
     campos = dado["metadados"]["campos"]
     if not isinstance(campos, list) or any(not isinstance(c, str) or c not in CAMPOS_METADADOS
                                            for c in campos):
@@ -483,6 +492,11 @@ class Configuracao:
         """(biblioteca, chave) da coleção das buscas: o par `[zotero] search_library` e
         `[zotero] search_collection`, ambos obrigatórios e sem padrão para outra biblioteca."""
         return self.biblioteca("zotero.search_library"), self.valor("zotero.search_collection")
+
+    def usar_cache(self):
+        """Modo de cache local: `[temporarios] usar_cache`; ausente vale falso. É o único
+        ponto que lê a chave, e o `cache.py` a recebe daqui."""
+        return bool(self.dado["temporarios"].get("usar_cache", False))
 
     def exige(self, chave):
         """Valor de chave opcional do esquema; ausente é CONFIGURACAO, nomeando a chave."""

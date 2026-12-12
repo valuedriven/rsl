@@ -93,14 +93,28 @@ as automáticas, criadas na importação, e as de trabalho, criadas pelo pesquis
 mesmo campo; o item com qualquer etiqueta conta como tendo palavras-chave, e o complemento não
 acrescenta as da OpenAlex.
 
+Com `[temporarios] usar_cache = true`, todo subcomando que lê sementes ou exportações de
+execução parte dos caches de `[temporarios]`, como se `--copia` fosse dado. Com o Zotero
+respondendo, cada cópia é conferida pela versão da biblioteca: a igual é usada, a obsoleta ou
+ausente é baixada de novo antes do cálculo — o instantâneo pela etapa de cópia de `sementes
+sincronizar`, a de execução por `buscas obter` — e nunca se calcula sobre cópia que a
+conferência apontou divergente. Sem resposta do Zotero, a cópia presente é usada e relatada
+não verificada, com a data da última verificação, e a ausente sai com DADOS nomeando o comando
+que a grava; a análise não sai com FONTE_EXTERNA por isso. Fora do modo cache, `--copia`
+continua leitura offline, sem conferência nem rede.
+
 Antes de ler uma cópia de execução, os subcomandos de análise conferem se ela corresponde à
 coleção viva, em dois níveis: a versão da biblioteca (`If-Modified-Since-Version`) e o mapa de
 versões da coleção. Só o que mudou é baixado, e o marcador `<arquivo>.versao.json` guarda
 biblioteca, coleção, via, versão de cada item e a data da leitura e da verificação; uma mudança
 em outra coleção reaproveita a cópia sem baixar. Os subcomandos de análise que usam cópias de
 execução aceitam `--rebaixar`, que as baixa de novo mesmo com elas atualizadas; `--rebaixar` não
-baixa nem regrava o instantâneo das sementes. `buscas importar` grava a cópia baixada da coleção com
-marcador, em vez da exportação da base, e `buscas obter` recompõe o cache pela mesma via.
+baixa nem regrava o instantâneo das sementes. No modo cache, a conferência regrava no marcador
+`verificada_em` (a data em que a cópia foi reaproveitada) ou `nao_verificada` (a última leitura
+sem resposta do Zotero); `projeto mostrar` e `--falhas` listam as cópias não verificadas, com a
+data da última verificação e o comando que as renova, sem acessar o Zotero. `buscas importar`
+grava a cópia baixada da coleção com marcador, em vez da exportação da base, e `buscas obter`
+recompõe o cache pela mesma via.
 
 `corpus complementar` preenche no item do Zotero os campos vazios de resumo, palavras-chave e
 idioma (lista de `[metadados] campos` ou de `--campos`), com fonte externa só para o campo
@@ -108,6 +122,15 @@ vazio: OpenAlex para os três, e Crossref para o resumo que continuar vazio. Cad
 gravado deixa no `Extra` a linha `rsl-complemento: <campo> <fonte> <AAAA-MM-DD>`. O alvo é
 uma base (opcionalmente por expressão e execução), uma coleção ou um item; sem `--gravar`, o
 comando só lê o Zotero e o cache e imprime o plano, sem consultar fonte externa nem gravar.
+
+As respostas da OpenAlex e do Crossref ficam em `[temporarios] metadados` no formato bruto, com
+a data e hora da consulta no arquivo `<nome>.consulta` ao lado da resposta. Elas são lidas do
+cache antes de qualquer consulta, com `usar_cache` verdadeira ou falsa, e não são tidas como
+obsoletas: renovar é apagar a resposta e consultar de novo por `sementes sincronizar --gravar`
+ou `corpus complementar --gravar`. A resposta gravada antes da data continua aceita, com a data
+desconhecida. A leitura e a gravação dos três caches — o instantâneo das sementes, as cópias de
+execução e as respostas de metadados — passam por `src/rsl/cache.py`, o ponto único que resolve
+o caminho de `[temporarios]` e o modo; nenhum outro módulo monta esses caminhos.
 
 ### Versão ativa, `obsoletas` e expurgo
 
@@ -273,9 +296,9 @@ das fontes externas e o que se regenera. Num clone, ausentes.
 | Chave | Natureza | O que contém | Quem escreve |
 | --- | --- | --- | --- |
 | `[temporarios] pasta` | saída e cache | também o manifesto da consulta manual dos termos (`consulta_manual_termos_<AAAAMMDD-HHMMSS>.md`: a requisição interrompida e as restantes, com termo, faceta, idioma, instrumento, tarefa e URL; passivo) e as exportações usadas nas sondagens (`sondagens/<sigla>/`, identificadas pelo SHA-256 no resultado registrado) | `termos buscar --gravar`, só na falha de fonte externa; pesquisador, ao exportar |
-| `[temporarios] execucoes` | cache | cópia de cada execução baixada da coleção do Zotero, por base e identificador, com o marcador `.versao.json` ao lado; conferida em dois níveis e recomposta por `buscas obter` | `buscas importar`; `buscas obter` |
-| `[temporarios] zotero` | cache | instantâneo da coleção de sementes, lido só com `--copia` e sem conferência de versão, com marcador `.versao.json` ao lado | `sementes sincronizar --gravar` |
-| `[temporarios] metadados` | cache | respostas brutas da OpenAlex e do Crossref por semente, nomeadas pelo DOI | `sementes sincronizar`; `corpus complementar` |
+| `[temporarios] execucoes` | cache | cópia de cada execução baixada da coleção do Zotero, por base e identificador, com o marcador `.versao.json` ao lado; conferida em dois níveis e recomposta por `buscas obter`; no modo cache, a cópia sem resposta do Zotero é usada e marcada não verificada | `buscas importar`; `buscas obter` |
+| `[temporarios] zotero` | cache | instantâneo da coleção de sementes, lido com `--copia` sem conferência e, no modo cache, conferido e renovado pela versão da biblioteca, com marcador `.versao.json` ao lado | `sementes sincronizar --gravar` |
+| `[temporarios] metadados` | cache | respostas brutas da OpenAlex e do Crossref por semente, nomeadas pelo DOI, com a data e hora da consulta em `<nome>.consulta` ao lado | `sementes sincronizar`; `corpus complementar` |
 | `[temporarios] restauracao` | cache | pontos de restauração do alvo, gravados antes da primeira escrita de `sementes sincronizar --gravar` e de `corpus complementar --gravar` | os mesmos |
 | `[saidas] registros` | saída | registros com pertinência e marcas, inclusive a marca `duplicata_de` da primeira passagem | `corpus derivar` |
 | `[saidas] contagens` | saída | contagens por base e expressão | `expressoes contar` |

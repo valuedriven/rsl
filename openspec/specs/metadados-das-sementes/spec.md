@@ -61,7 +61,7 @@ DADOS, nomeando `sementes sincronizar --gravar`; instantâneo de outra bibliotec
 MUST sair com DADOS, nomeando as duas. Falhando o acesso no padrão, o subcomando MUST sair com
 FONTE_EXTERNA, nomeando a via e a coleção, sem nova tentativa e sem cair no instantâneo. Todos
 SHALL imprimir a origem e a data e hora da leitura: a coleção viva, com via, coleção e versão,
-ou o instantâneo, com via e data e hora da cópia.
+ou o instantâneo, com via e data e hora da cópia. Com `[temporarios] usar_cache` verdadeira, o subcomando SHALL partir do instantâneo e conferi-lo e renová-lo pelas exigências "Cópia local conferida e renovada" e "Cópia local sem Zotero" de `cache-local`; nesse modo, e só nele, a análise regrava o instantâneo obsoleto ou ausente, pela etapa de cópia de `sementes sincronizar`, sem as etapas encadeadas.
 
 #### Scenario: Sem rede
 - **WHEN** se executa `protocolo validar --sementes --copia` sem acesso à rede e com o instantâneo

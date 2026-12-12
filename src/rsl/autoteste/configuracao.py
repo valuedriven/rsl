@@ -186,6 +186,7 @@ def casos(ctx, g):
         passa(f"`[temporarios] {chave}` dentro da pasta de temporários",
               valida(cfg.com(f"temporarios.{chave}",
                              f"{cfg.valor('temporarios.pasta')}/{pathlib.Path(valor).name}")))
+    _modo_cache_na_configuracao(ctx, g, cfg, testa, passa, valida)
     # A pasta de temporários do contexto-base fica fora da raiz (base hermética); os casos do
     # .gitignore e das pastas dentro dos temporários montam a versão relativa à raiz, que é a
     # que a conferência de dentro da raiz examina, com os mesmos nomes de cache e de saída.
@@ -319,6 +320,61 @@ def casos(ctx, g):
     _independencia_do_estado_local(ctx, g)
 
 
+def _modo_cache_na_configuracao(ctx, g, cfg, testa, passa, valida):
+    """`[temporarios] usar_cache`: opcional, ausente vale falso; valor não booleano reprova
+    nomeando a chave; `configuracao mostrar` exibe o valor e a origem. Cenários "Chave
+    ausente" e "Valor inválido" de `cache-local`."""
+    from .. import relatorio                                        # noqa: PLC0415
+    from ..contexto import Contexto                                 # noqa: PLC0415
+
+    sem_cache = C.Configuracao(cfg.sem("temporarios.usar_cache"), cfg.arquivo)
+    passa("`[temporarios] usar_cache` ausente", valida(cfg.sem("temporarios.usar_cache")))
+    g.testa("chave `[temporarios] usar_cache` ausente vale falso",
+            sem_cache.usar_cache() is False,
+            f"{sem_cache.dado['temporarios'].get('usar_cache')!r}")
+    # `0`, `1` e `1.0` também não passam: o valor tem de ser `true` ou `false` do TOML.
+    for ruim in ("sim", 0, 1, 1.0):
+        testa(f"`[temporarios] usar_cache` {ruim!r}",
+              valida(cfg.com("temporarios.usar_cache", ruim)),
+              "`[temporarios] usar_cache`")
+    for valor in (True, False):
+        passa(f"`[temporarios] usar_cache = {str(valor).lower()}`",
+              valida(cfg.com("temporarios.usar_cache", valor)))
+    com_cache = C.Configuracao(cfg.com("temporarios.usar_cache", True), cfg.arquivo)
+    g.testa("`[temporarios] usar_cache = true` vale verdadeiro",
+            com_cache.usar_cache() is True, f"{com_cache.usar_cache()!r}")
+    # `configuracao mostrar` exibe o valor e a origem: falso quando ausente e verdadeiro
+    # quando ligado. O contexto é novo porque o original já tem o protocolo em memória; o
+    # documento lido é o do contexto-base, porque o caso confere só a linha da configuração e
+    # não precisa abrir o Zotero para ler as sementes (a leitura em modo cache tem caso
+    # próprio).
+    protocolo = ctx.protocolo()
+    # A base do autoteste roda no modo cache: o caso "falso" usa a configuração sem a chave.
+    esperados = ((ctx.com_config(sem_cache), "false"), (Contexto(com_cache), "true"))
+    for contexto, valor in esperados:
+        texto = relatorio.relatorio(contexto, protocolo)
+        linha = next((l for l in texto.splitlines() if "usar_cache" in l), "")
+        g.testa(f"`configuracao mostrar` exibe o valor ({valor}) e a origem de "
+                f"`[temporarios] usar_cache`",
+                valor in linha and f"[{cfg.nome}: [temporarios] usar_cache]" in linha, linha)
+    # A base do autoteste (o contexto dos grupos) lê as sementes pelo ponto único em modo
+    # cache, do instantâneo sintético da pasta do processo. Com `usar_cache` falsa em
+    # `_contexto_hermetico`, este caso reprova: a leitura sairia da coleção viva.
+    from ..integracoes.zotero.copia import le_copia                # noqa: PLC0415
+    from .sinteticos import ETIQUETA                               # noqa: PLC0415
+    instantaneo = ctx.config.caminho("temporarios.zotero")
+    g.testa("a base do autoteste está no modo cache (`[temporarios] usar_cache` verdadeira)",
+            ctx.config.usar_cache() is True,
+            f"{ctx.config.dado['temporarios'].get('usar_cache')!r}")
+    lidas = ctx.zotero
+    gravado = le_copia(instantaneo)
+    g.testa("a base do autoteste lê as sementes do instantâneo sintético do processo",
+            instantaneo.exists() and lidas == gravado
+            and all(any(t.get("tag") == ETIQUETA for t in (i["data"].get("tags") or []))
+                    for i in lidas.get("itens") or []),
+            f"{instantaneo} {len(lidas.get('itens') or [])} item(ns)")
+
+
 def _documentos_ausentes(ctx, g):
     """`documentos validar` reprova chave de documento com arquivo ausente, nomeando a
     chave e o caminho; com a regra desligada, o caso falha. O caminho ausente deriva do
@@ -417,7 +473,10 @@ def _protocolo_em_outra_copia(ctx, g):
                          encoding="utf-8")
         # Cópia nova do contexto: a original pode já ter o texto do protocolo em memória.
         cfg_c = C.Configuracao(cfg.com(f"protocolo.{chave}", C.relativo(copia)), cfg.arquivo)
-        ctx_c = Contexto(cfg_c)
+        # Cópia nova do contexto (a original pode já ter o texto do protocolo em memória), com
+        # as integrações em memória: no modo cache, a leitura do protocolo monta as sementes e
+        # confere o instantâneo sintético sem rede.
+        ctx_c = Contexto(cfg_c).com_integracoes(**ctx._adapters)
         lido = ctx_c.arquivos_do_protocolo[chave]
         g.testa(f"`[protocolo] {chave}` apontado noutra cópia é o arquivo lido",
                 cfg_c.arquivos_do_protocolo()[chave] == copia and lido.startswith(marca),

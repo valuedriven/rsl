@@ -250,7 +250,7 @@ def registro_coerente(d, extras=(), atuais=None, caminhos=None):
 def grupos():
     from . import (adaptadores, arquivos, arquivos_protocolo, gravadores_protocolo,
                    atualizacao, avaliacao,
-                   busca, catalogo, configuracao, corpus,
+                   busca, cache, catalogo, configuracao, corpus,
                    dados, derivado, direcao, dominio_do_protocolo, entidades, garantia_leitura,
                    geracao, gramatica,
                    indicadores, independencia, interface, lote,
@@ -278,6 +278,10 @@ def grupos():
         ("Zotero e OpenAlex, com servidor simulado", "zotero", zotero.casos),
         ("leitura das sementes: viva e instantâneo", "zotero",
          zotero.leitura_das_sementes),
+        ("campos opcionais do marcador da cópia", "zotero",
+         zotero.verificacao_do_marcador),
+        ("instantâneo das sementes renovado no modo cache", "sementes",
+         busca.instantaneo_renovado_em_cache),
         ("sincronização das sementes, com servidor simulado", "sementes",
          sincronizacao.casos),
         ("leitura estrutural que aprova", "protocolo", protocolo.estrutural),
@@ -339,6 +343,7 @@ def grupos():
         ("versão ativa, estado e `execucoes versoes`", "busca",
          busca.versoes_das_execucoes),
         ("conferência das cópias das execuções", "busca", busca.copias_conferidas),
+        ("modo cache nas cópias de execução", "busca", busca.modo_cache_das_execucoes),
         ("recuperação com a cópia das sementes renovada", "busca",
          busca.recuperacao_com_copia_renovada),
         ("recuperação na execução mais recente e na expressão de controle", "busca",
@@ -356,6 +361,7 @@ def grupos():
          garantia_leitura.casos),
         ("dono do registro das execuções: caminhos e predicado da vazia", "busca",
          registros.casos),
+        ("ponto único dos caches locais: fora de `cache.py`", "configuracao", cache.casos),
         ("independência do estado local do projeto: leitura do instantâneo, do cache e do "
          "registro", "configuracao", independencia.casos),
         ("direção das dependências: `termos` não importa `coerencia`", "validacao",
@@ -622,18 +628,21 @@ def processos():
 
 
 def _contexto_hermetico(ctx, pasta):
-    """Cópia de `ctx` para um processo de grupo, hermética: `[temporarios]` e `[saidas]`
-    apontando para `pasta` (`temporarios_em`), com o instantâneo sintético das sementes e as
-    respostas sintéticas de metadados gravados nela, e a coleção sintética em memória. A
-    pasta é do processo e é apagada com ele."""
+    """Cópia de `ctx` para um processo de grupo, hermética e no modo cache: `[temporarios]`
+    e `[saidas]` apontando para `pasta` (`temporarios_em`), com `[temporarios] usar_cache`
+    verdadeira, o instantâneo sintético das sementes com o seu marcador e as respostas
+    sintéticas de metadados gravados nela, e o cliente do Zotero em memória sobre a coleção
+    sintética. A pasta é do processo e é apagada com ele."""
     import copy                                                      # noqa: PLC0415
     from ..config import Configuracao                                 # noqa: PLC0415
-    from .sinteticos import grava_instantaneo, grava_metadados       # noqa: PLC0415
+    from .sinteticos import (cliente_do_zotero, grava_instantaneo,   # noqa: PLC0415
+                             grava_metadados)
     dado = copy.deepcopy(ctx.config.dado)
     temporarios_em(dado, pasta)
+    dado["temporarios"]["usar_cache"] = True
     cfg = Configuracao(dado, ctx.config.arquivo)
     doc = grava_instantaneo(ctx, cfg.caminho("temporarios.zotero"))
-    cx = ctx.com_config(cfg).com_zotero(doc)
+    cx = ctx.com_config(cfg).com_integracoes(zotero=cliente_do_zotero(doc))
     grava_metadados(cx, doc=doc)
     return cx
 

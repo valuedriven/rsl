@@ -68,6 +68,8 @@ def _ctx_temporario(ctx, pasta):
     dado = copy.deepcopy(ctx.config.dado)
     copia_da_entidade(dado, "protocolo", pathlib.Path(pasta) / "protocolo")
     copia_da_entidade(dado, "execucao", pathlib.Path(pasta) / "execucao")
+    # O caso prova a gravação sobre o instantâneo (`--copia`), não o modo cache.
+    dado["temporarios"]["usar_cache"] = False
     return Contexto(Configuracao(dado, ctx.config.arquivo))
 
 

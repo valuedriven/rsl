@@ -1724,6 +1724,9 @@ def _ctx_temp(ctx, pasta, textos_registro, texto_protocolo=None):
     from . import copia_da_entidade                                 # noqa: PLC0415
     pasta = pathlib.Path(pasta)
     dado = copy.deepcopy(ctx.config.dado)
+    # Os casos deste contexto provam a leitura do instantâneo (`--copia`) ou do registro,
+    # não o modo cache: a chave da base fica falsa, e a conferência do cache não entra.
+    dado["temporarios"]["usar_cache"] = False
     copia_da_entidade(dado, "protocolo", pasta / "protocolo")
     copia_da_entidade(dado, "execucao", pasta / "execucao")
     cfg = Configuracao(dado, ctx.config.arquivo)

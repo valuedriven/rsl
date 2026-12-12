@@ -283,7 +283,9 @@ COMANDOS = (
             "imprime numa só execução o estado do projeto: etapa "
             "inferida com a evidência, artefatos, execuções, métricas, pendências e próximo "
             "passo; sem atributo, mostra o panorama e não grava arquivo, e lê as sementes do "
-            "Zotero vivo, ou do instantâneo com --copia (chave `[temporarios] zotero`)",
+            "Zotero vivo, ou do instantâneo com --copia; no modo cache, usa o instantâneo e o "
+            "confere com o Zotero; sem resposta, usa-o e o relata não verificado "
+            "(chave `[temporarios] zotero`)",
             "avaliacao.comandos", "cmd_mostrar",
             opcoes=(
                 op("mapa", "mostra o encadeamento fonte → saída do grafo, com o estado de "

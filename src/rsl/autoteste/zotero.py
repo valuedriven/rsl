@@ -587,6 +587,69 @@ def _copia_corrente(ctx, g):
             cod == Saida.OK, f"{cod.name} {msgs[:1]}")
 
 
+def verificacao_do_marcador(ctx, g):
+    """Campos opcionais do marcador (`verificada_em`, `nao_verificada`): marcador antigo sem
+    eles continua válido; presente com tipo errado, fora da forma; e `regrava_verificacao`
+    regrava só eles, preservando biblioteca, coleção, versões e `lida_em`."""
+    base = {"biblioteca": "groups/1", "colecao": "COLECOLE", "via": "web",
+            "versao_biblioteca": 3,
+            "itens": {"A1": 1}, "colecao_chaves": ["A1"],
+            "lida_em": "2026-01-01T00:00:00-03:00", "versao_verificada": 3}
+    with tempfile.TemporaryDirectory() as tmp:
+        arquivo = pathlib.Path(tmp) / "execucao.ris"
+
+        def marca(doc):
+            ZP.grava_marcador(arquivo, doc)
+
+        marca(copy.deepcopy(base))
+        doc, motivo = ZP.le_marcador(arquivo)
+        g.testa("marcador antigo, sem `verificada_em` nem `nao_verificada`, continua válido",
+                doc is not None and not motivo
+                and doc.get("lida_em") == base["lida_em"], motivo or f"{doc}")
+
+        for campo, valor in (("verificada_em", 1), ("nao_verificada", "sim")):
+            ruim = copy.deepcopy(base)
+            ruim[campo] = valor
+            marca(ruim)
+            _, motivo = ZP.le_marcador(arquivo)
+            g.testa(f"`{campo}` fora da forma ({valor!r}) reprova o marcador",
+                    motivo == "marcador fora da forma", motivo)
+
+        marca(copy.deepcopy(base))
+        doc = ZP.regrava_verificacao(arquivo, verificada_em="2026-01-02T00:00:00-03:00",
+                                     nao_verificada=True)
+        relido, motivo = ZP.le_marcador(arquivo)
+        preservado = {k: v for k, v in relido.items() if k not in ZP.CAMPOS_VERIFICACAO}
+        g.testa("`regrava_verificacao` grava só a verificação e preserva o resto do marcador",
+                not motivo
+                and relido.get("verificada_em") == "2026-01-02T00:00:00-03:00"
+                and relido.get("nao_verificada") is True
+                and preservado == base, f"{motivo} {preservado}")
+
+        ZP.regrava_verificacao(arquivo, nao_verificada=False)
+        relido, _ = ZP.le_marcador(arquivo)
+        g.testa("`regrava_verificacao` limpa `nao_verificada` quando o Zotero responde",
+                relido.get("nao_verificada") is False
+                and relido.get("verificada_em") == "2026-01-02T00:00:00-03:00", f"{relido}")
+
+        antes = arquivo.with_name("execucao.versao.json").read_bytes()
+        try:
+            ZP.regrava_verificacao(arquivo, lida_em="outra")
+            recusou = False
+        except ValueError:
+            recusou = True
+        g.testa("`regrava_verificacao` recusa campo fora da verificação e não grava",
+                recusou
+                and arquivo.with_name("execucao.versao.json").read_bytes() == antes,
+                f"{recusou}")
+
+        sem = pathlib.Path(tmp) / "sem_marcador.ris"
+        cod, msgs = resultado(lambda: ZP.regrava_verificacao(sem, verificada_em="x"))
+        g.testa("`regrava_verificacao` sem marcador sai com DADOS, nomeando o comando",
+                cod == Saida.DADOS and any(ZP.CMD_COPIAR in m for m in msgs),
+                f"{cod.name} {msgs[:1]}")
+
+
 def leitura_das_sementes(ctx, g):
     """A leitura das sementes pelo contexto: a coleção viva por padrão, sem criar o
     instantâneo, e o instantâneo com `copia`, sem pedido ao Zotero.
@@ -609,6 +672,8 @@ def leitura_das_sementes(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         dado = copy.deepcopy(ctx.config.dado)
         temporarios_em(dado, pathlib.Path(tmp) / "tmp", zotero="zotero.json")
+        # Os casos provam a leitura viva e a de `--copia`, não o modo cache.
+        dado["temporarios"]["usar_cache"] = False
         (pathlib.Path(tmp) / "tmp").mkdir(parents=True, exist_ok=True)
         dado["zotero"]["acesso"] = "web"
         cfg = Configuracao(dado, ctx.config.arquivo)
@@ -950,6 +1015,46 @@ def _openalex(cx, g, sementes):
     g.testa("completar usa o resumo do Crossref na falta do do da OpenAlex",
             FM.respostas_gravadas(consulta, [dois[1]]).get(dois[1], {}).get("resumo")
             == "Texto do resumo & mais.")
+
+    # Data da consulta nos metadados: a resposta 200 traz o `.consulta` ao lado, com a data e
+    # hora; a resposta anterior (sem o arquivo) é aceita com a data desconhecida; e a resposta
+    # antiga é lida do cache primeiro nos dois modos, sem requisição e sem obsolescência.
+    import datetime as _dt                                       # noqa: PLC0415
+    from .. import consulta_de_itens as CI                        # noqa: PLC0415
+    data_ctx = ctx_metadados(cx, "metadados_data")
+    resposta = sinteticos.metadados(cx)["openalex"][dois[0]]
+    arq = FM.grava_resultado(FM.pasta(data_ctx), dois[0], 200,
+                             json.dumps(resposta, ensure_ascii=False))
+    data_gravada = FM.data_da_consulta(arq)
+    g.testa("Resposta nova: a resposta 200 grava a data e hora da consulta no `.consulta`",
+            FM.arquivo_da_consulta(arq).exists()
+            and FM.arquivo_da_consulta(arq).read_text(encoding="utf-8").strip()
+            == data_gravada and bool(data_gravada), f"{data_gravada!r}")
+    FM.arquivo_da_consulta(arq).unlink()
+    k_ant, _ = FM.estado(data_ctx, FM.OPENALEX, dois[0])
+    lida_ant = FM.respostas_gravadas(data_ctx, [dois[0]]).get(dois[0], {})
+    g.testa("Resposta anterior: sem o `.consulta`, a leitura aceita a resposta e relata a "
+            "data desconhecida",
+            k_ant == "resposta" and "consultado_em" in lida_ant
+            and lida_ant["consultado_em"] == "", f"{k_ant} {lida_ant.get('consultado_em')!r}")
+    antiga = ctx_metadados(cx, "metadados_antiga")
+    antiga = antiga.com_config(Configuracao(
+        antiga.config.com("temporarios.usar_cache", False), antiga.config.arquivo))
+    arq = FM.grava_resultado(FM.pasta(antiga), dois[0], 200,
+                             json.dumps(resposta, ensure_ascii=False))
+    um_ano = (_dt.datetime.now().astimezone()
+              - _dt.timedelta(days=365)).isoformat(timespec="seconds")
+    FM.arquivo_da_consulta(arq).write_text(f"{um_ano}\n", encoding="utf-8")
+    srv_antiga = Servidor("", "", [], openalex={})
+    linhas_antigas, sem_antigos = CI.consulta_lista(
+        antiga.com_integracoes(metadados=Metadados(srv_antiga)), FM.OPENALEX, [dois[0]],
+        pausa=0)
+    lida = FM.respostas_gravadas(antiga, [dois[0]]).get(dois[0], {})
+    g.testa("Resposta antiga no modo padrão: a leitura usa a resposta gravada, sem "
+            "requisição, e não a relata obsoleta",
+            not srv_antiga.pedidos and not linhas_antigas and not sem_antigos
+            and lida.get("consultado_em") == um_ano and lida.get("resumo"),
+            f"{len(srv_antiga.pedidos)} pedidos {linhas_antigas[:1]} {sem_antigos[:1]}")
 
 
 def _completar(cx, g, biblioteca, colecao, sementes):
