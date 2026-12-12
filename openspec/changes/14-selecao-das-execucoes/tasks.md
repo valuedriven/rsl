@@ -82,28 +82,28 @@ defasagem — prossegue com as últimas informações disponíveis e registra ca
 
 ## 5. Autoteste, garantia por construção e limpeza
 
-- [ ] 5.1 Corrigir os fixtures do autoteste que registram execuções com texto não vigente para
+- [x] 5.1 Corrigir os fixtures do autoteste que registram execuções com texto não vigente para
       registrar o texto da composição (`autoteste/busca.py`, `indicadores.py`, `corpus.py`,
       `dados.py`). Retirar as neutralizações de `exige_vigentes` (`F.` ~555, `S.` ~1421 e
       ~1449, `SIM.` ~1513). Nenhum caso pode passar por afrouxamento do relato. Pronto quando
       os grupos aprovam.
-- [ ] 5.2 Caso de autoteste da garantia D3. Ele varre `src/rsl` e exige:
+- [x] 5.2 Caso de autoteste da garantia D3. Ele varre `src/rsl` e exige:
       - nenhum import de `coleta`, `identifica`, `registros_da_expressao` ou
         `carrega_consultas` fora de `busca/registro.py`;
       - todo consumo de execuções passa pela `Leitura` e relata as suas `defasagens`.
 
       Demonstrar que o caso reprova quando um módulo de `busca/` importa `coleta`. Pronto
       quando `--grupo bUsca` aprova.
-- [ ] 5.3 `src/rsl/busca/registro.py`: remover `carrega_consultas`, `exige_vigentes`,
+- [x] 5.3 `src/rsl/busca/registro.py`: remover `carrega_consultas`, `exige_vigentes`,
       `consultas_do_corpus` e `selecao_do_corpus` como interface, depois de `grep -rn` sem uso.
       Medir com `--tempo` contra a linha de base: se algum grupo ficar mais de 20% mais lento,
       relatar no commit. Pronto quando o autoteste completo aprova.
-- [ ] 5.4 `.agents/skills/avaliar-busca/SKILL.md` (~237): atualizar o trecho da recusa para a
+- [x] 5.4 `.agents/skills/avaliar-busca/SKILL.md` (~237): atualizar o trecho da recusa para a
       regra da defasagem registrada e os três elos. `openspec/specs/INDEX.md`: acrescentar a
       linha de `vigencia-das-execucoes` e atualizar as contagens de `relatorio-de-indicadores`,
       medidas nos arquivos depois da sincronização. Pronto quando
       `openspec validate 14-selecao-das-execucoes --strict` aprova.
-- [ ] 5.5 Rodar o autoteste completo e commitar o bloco.
+- [x] 5.5 Rodar o autoteste completo e commitar o bloco.
 
 ## Workflow follow-up
 

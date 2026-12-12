@@ -9,7 +9,7 @@ from ..adaptadores import arquivo as nome_do_arquivo
 from . import Busca
 from .copias import relata_status
 from .registro import (EXPURGADA, MOTIVO_CONFERENCIA, Leitura, exige_ativa,
-                       exige_registros, identifica, relata_defasagens, une_defasagens,
+                       exige_registros, relata_defasagens, une_defasagens,
                        versao_ativa)
 
 
@@ -105,7 +105,7 @@ def consultas_da_recuperacao(b):
 
 
 def _unicos(leitura):
-    return [r for r in identifica(leitura.registros()) if not r["duplicata_de"]]
+    return [r for r in leitura.identificados(relatar=False) if not r["duplicata_de"]]
 
 
 def registros_unicos(b):

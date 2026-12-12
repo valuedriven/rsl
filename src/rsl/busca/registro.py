@@ -24,7 +24,7 @@ from .. import adaptadores as AD
 from ..dominio.expressoes import PAPEL_CONTROLE
 from ..config import relativo
 from ..dados import CMD_IMPORTAR
-from ..erros import DadosInvalidos, Reprovado
+from ..erros import DadosInvalidos
 from ..markdown import normaliza
 from ..adaptadores import arquivo as nome_do_arquivo, le_exportacao
 
@@ -455,7 +455,7 @@ class Registro:
         todas = self.consultas()
         ativas, _, _, sem_ativa = versao_ativa(todas)
         exige_ativa(sem_ativa)
-        lidas, fora = selecao_do_corpus(b, ativas)
+        lidas, fora = _selecao_do_corpus(b, ativas)
         return self._leitura(b, lidas, fora, {x["sigla"] for x in self.bases})
 
     def _leitura(self, b, execucoes, fora, siglas):
@@ -585,12 +585,16 @@ class Leitura:
         lidas = [c for c in self.execucoes if self._disponivel(c)]
         if not lidas:
             return []
-        return coleta(self.b, lidas, saida=saida, retirados=retirados, memo=memo)
+        return _coleta(self.b, lidas, saida=saida, retirados=retirados, memo=memo)
 
-    def identificados(self, saida=print):
-        """Os registros identificados, com o relato das defasagens por onde a saída vai."""
-        self.relata(saida)
-        return identifica(self.registros(), saida)
+    def identificados(self, saida=print, retirados=None, relatar=True):
+        """Os registros identificados, com o relato das defasagens por onde a saída vai.
+
+        `retirados` recebe o recorte local de `registros`; `relatar=False` quando o comando
+        já relatou as defasagens da `Leitura` (o relato é único por leitura)."""
+        if relatar:
+            self.relata(saida)
+        return _identifica(self.registros(retirados=retirados, saida=saida), saida)
 
     def relata(self, saida=print):
         """Imprime cada elo defasado com o motivo e o comando que o corrige."""
@@ -649,54 +653,6 @@ def relata_corpus(leitura, saida=print):
             f"executada.\n  {CMD_IMPORTAR} --base <base> --expressao {b.executada} --arquivo "
             f"<arquivo> --retorno <n> --data-hora <data-hora>")
     return leitura.execucoes
-
-
-def _le_registro(b):
-    """O registro das execuções em memória, ou DadosInvalidos quando nenhuma base tem arquivo.
-
-    A base sem arquivo não entra; arquivo ilegível ou sem a lista `execucoes` é
-    DadosInvalidos. A forma devolvida é a agregada que `consultas_do_registro` e
-    `consultas_todas` leem; a interface pública é o `Registro`."""
-    arquivos, erros = arquivos_das_bases(b.ctx, b.d["bases"])
-    if erros:
-        raise DadosInvalidos(next(iter(erros.values())))
-    dado = {"bases": {}}
-    for x in b.d["bases"]:
-        lido = arquivos.get(x["id"])
-        if lido is None:
-            continue
-        onde = relativo(caminho_do_registro(b.config, x["sigla"]))
-        if not isinstance(lido, dict):
-            raise DadosInvalidos(f"{onde}: o registro não é um objeto TOML")
-        if not isinstance(lido.get("execucoes"), list):
-            raise DadosInvalidos(f"{onde}: sem a lista `execucoes`")
-        dado["bases"][x["id"]] = {"base": x["sigla"], "execucoes": lido["execucoes"]}
-    if not dado["bases"]:
-        pastas = ", ".join(b.config.relativo(b.config.raiz / b.config.busca(x["sigla"]))
-                           for x in b.d["bases"])
-        raise DadosInvalidos(
-            f"nenhum {nome_do_arquivo('execucoes')} nas pastas das bases ({pastas}): registre "
-            f"cada execução com  {CMD_IMPORTAR}  antes de derivar")
-    return dado
-
-
-def _descreve_registro(b):
-    """As pastas das bases, para a mensagem de um registro vazio."""
-    return ", ".join(b.config.relativo(b.config.raiz / b.config.busca(x["sigla"]))
-                     for x in b.d["bases"])
-
-
-def carrega_consultas(b, exigir=True):
-    dado = _le_registro(b)
-    validas = [c for c in consultas_do_registro(b, dado) if c.get("status") in STATUS_VALIDOS]
-    if exigir and not validas:
-        raise DadosInvalidos(
-            f"nenhuma execução com exportação registrada em `{nome_do_arquivo('execucoes')}` "
-            f"das pastas das bases ({_descreve_registro(b)}).\n"
-            f"  Registre a execução primeiro:\n"
-            f"  {CMD_IMPORTAR} --base <base> --expressao <expressao> --arquivo <arquivo> "
-            f"--retorno <n> --data-hora <data-hora>")
-    return dado, validas
 
 
 def problemas_defasagem(ctx, d, sigla, ligada=True):
@@ -761,63 +717,11 @@ def defasagens(b, consultas):
     return achados
 
 
-def _espacos(texto):
-    return " ".join(str(texto or "").split())
-
-
-def execucoes_da_expressao(b, sigla, ident, validas):
-    """Consultas registradas e válidas de `ident` na base."""
-    return [c for c in validas if c.get("base") == sigla and c.get("expressao") == ident]
-
-
-def motivo_sem_leitura(b, sigla, nivel, validas):
-    """Por que a execução registrada do nível não se lê, ou None.
-
-    Lê-se só a execução cujo texto registrado é o texto vigente da expressão: com as strings
-    alteradas depois da execução, ler a exportação misturaria dois vocabulários entre os
-    níveis. Execução sem texto registrado também não se lê: a igualdade não se confere."""
-    if nivel["expressao"] is None:
-        return None
-    for c in execucoes_da_expressao(b, sigla, nivel["expressao"], validas):
-        if not _espacos(c.get("texto")):
-            return f"{c['execucao']} sem texto registrado: a igualdade ao vigente não se confere"
-        if _espacos(c["texto"]) != _espacos(nivel["texto_expressao"]):
-            return (f"{c['execucao']} registrada com texto diferente do vigente; as strings "
-                    f"mudaram depois da execução")
-    return None
-
-
-def exige_vigentes(b, sigla, expressoes, validas):
-    """Reprova a leitura de execução cujo texto registrado não é o vigente da expressão.
-
-    A defasagem é a mesma do relatório (`defasagens`): texto diferente do vigente, sem texto
-    registrado ou texto vigente indeterminável. Uma linha por execução (base, expressão,
-    execução, identificador, motivo), seguida da ação que a corrige: reexecutar pelo
-    procedimento vigente e importar. Sem texto vigente, a igualdade não se confere.
-    """
-    alvo = {str(e) for e in expressoes}
-    consultas = [c for c in validas
-                 if c.get("base") == sigla and c.get("expressao") in alvo]
-    achados = defasagens(b, consultas)
-    if not achados:
-        return
-    identificador_de = {str(c.get("execucao") or c.get("id") or ""):
-                         c.get("identificador", "") for c in consultas}
-    linhas = [f"execução defasada — o texto registrado não é o vigente da expressão na "
-              f"base {sigla}:"]
-    linhas += [f"  - {s} {e} {x} ({identificador_de.get(x, '')}): {m}"
-               for s, e, x, m in achados]
-    linhas.append(f"Reexecute pelo procedimento vigente ({b.config.procedimento(sigla)}) e "
-                  f"importe: {CMD_IMPORTAR} --base {sigla} --expressao <expressão> --arquivo <arquivo> "
-                  f"--retorno <n> --data-hora <data-hora>")
-    raise Reprovado("\n".join(linhas))
-
-
 MOTIVO_CONTROLE = PAPEL_CONTROLE
 MOTIVO_CONFERENCIA = "execução direta de conferência"
 
 
-def selecao_do_corpus(b, validas):
+def _selecao_do_corpus(b, validas):
     """(lidas, deixadas de fora): o corpus é só a expressão executada.
 
     A expressão de controle fica fora do corpus pelo protocolo, e as execuções diretas das expressões de
@@ -831,16 +735,6 @@ def selecao_do_corpus(b, validas):
             motivo = MOTIVO_CONTROLE if c.get("expressao") == b.controle else MOTIVO_CONFERENCIA
             fora.append((c, motivo))
     return lidas, fora
-
-
-def consultas_do_corpus(b):
-    """As consultas da executada, com o relato das lidas e das deixadas de fora; DADOS se
-    nenhuma execução da executada está registrada. O relato é o de `relata_corpus`; a
-    `Leitura` daqui ainda não confere os elos (o corpus pela `Leitura` vem no bloco dos
-    comandos do corpus)."""
-    _, validas = carrega_consultas(b)
-    lidas, fora = selecao_do_corpus(b, validas)
-    return relata_corpus(Leitura(b, lidas, fora, []), print)
 
 
 MOTIVO_ANTERIOR = "anterior à execução mais recente"
@@ -863,21 +757,7 @@ def instante(c):
     return quando if quando.tzinfo else quando.astimezone()
 
 
-def mais_recentes(validas, expressao):
-    """(lidas, deixadas de fora) da `expressao`: por base, só as execuções de maior instante,
-    que são as partes de uma mesma execução. As anteriores vão para as deixadas de fora com o
-    motivo; a ordem do registro se mantém."""
-    das = [(c, instante(c)) for c in validas if c.get("expressao") == expressao]
-    maior = {}
-    for c, quando in das:
-        if c.get("base") not in maior or quando > maior[c.get("base")]:
-            maior[c.get("base")] = quando
-    lidas = [c for c, quando in das if quando == maior[c.get("base")]]
-    fora = [(c, MOTIVO_ANTERIOR) for c, quando in das if quando != maior[c.get("base")]]
-    return lidas, fora
-
-
-def coleta(b, consultas, saida=print, retirados=None, memo=None):
+def _coleta(b, consultas, saida=print, retirados=None, memo=None):
     """Lê as exportações registradas e reconfere a contagem de cada uma.
 
     Na base que declara o recorte local, o registro fora da janela do protocolo sai da
@@ -915,21 +795,6 @@ def chave_dedup(reg):
     return "doi:" + d if d else "ti:" + normaliza(reg.get("titulo"))[:120]
 
 
-def registros_da_expressao(b, base, ident, validas):
-    """Registros distintos (por chave de deduplicação) de uma expressão, numa base, com o
-    recorte local da base aplicado à leitura."""
-    consultas = [c for c in validas if c.get("base") == base and c.get("expressao") == ident]
-    if not consultas:
-        return None
-    chaves, registros = set(), []
-    for r in coleta(b, consultas):
-        k = chave_dedup(r)
-        if k not in chaves:
-            chaves.add(k)
-            registros.append(r)
-    return registros
-
-
 # Hexadecimais do SHA-256 que formam o identificador da execução (48 bits).
 TAMANHO_IDENTIFICADOR = 12
 
@@ -951,7 +816,7 @@ def identificador_execucao(sigla, expressao, data_hora, registros, texto=None):
     return hashlib.sha256(objeto.encode("utf-8")).hexdigest()[:TAMANHO_IDENTIFICADOR]
 
 
-def identifica(regs, saida=print):
+def _identifica(regs, saida=print):
     """Dá identificador a cada registro e marca a duplicata, sem apagar nada."""
     for i, r in enumerate(regs, 1):
         r["registro"] = f"R{i:05d}"

@@ -25,8 +25,7 @@ from . import Busca
 from .copias import relata_status
 from .recuperacao import casa_sementes
 from ..adaptadores import le_exportacao
-from .registro import (carrega_consultas, execucoes_da_expressao, motivo_sem_leitura,
-                       registros_da_expressao, relata_defasagens, une_defasagens)
+from .registro import relata_defasagens, une_defasagens
 
 CAUSA_NAO_INDEXADA = "não indexada"
 CAUSA_FILTRO = "filtro"

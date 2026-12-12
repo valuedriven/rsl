@@ -2263,12 +2263,14 @@ def exportacao_do_cache(ctx, g):
                               for x in b.d["bases"]}}
         registro["bases"][bd]["execucoes"] = [
             {"id": "EX1", "expressao": b.executada, "identificador": ids["EX1"],
-             "texto": "T", "filtros": {"ano": str(b.ano_min)}, "data_hora": "2026-01-01T00:00",
+             "texto": _texto_vigente(ctx, sigla, b.executada),
+             "filtros": {"ano": str(b.ano_min)}, "data_hora": "2026-01-01T00:00",
              "retorno": len(executados), "registros_lidos": len(executados),
              "colecao_zotero": "COL1", "duplicatas_removidas": 0, "duplicatas": [],
              "status": "valida", "estado": "ativa"},
             {"id": "EX2", "expressao": b.controle, "identificador": ids["EX2"],
-             "texto": "T", "filtros": {"ano": str(b.ano_min)}, "data_hora": "2026-01-01T00:00",
+             "texto": _texto_vigente(ctx, sigla, b.controle),
+             "filtros": {"ano": str(b.ano_min)}, "data_hora": "2026-01-01T00:00",
              "retorno": len(executados), "registros_lidos": len(executados),
              "colecao_zotero": "COL2", "duplicatas_removidas": 0, "duplicatas": [],
              "status": "valida", "estado": "ativa"}]
@@ -2801,7 +2803,8 @@ def recuperacao_com_copia_renovada(ctx, g):
                               for x in b0.d["bases"]}}
         registro["bases"][bd]["execucoes"] = [{
             "id": "EX1", "expressao": b0.executada, "identificador": "RENOVA1",
-            "texto": "T", "filtros": {}, "data_hora": "2026-01-01T00:00",
+            "texto": _texto_vigente(ctx, sigla, b0.executada),
+            "filtros": {}, "data_hora": "2026-01-01T00:00",
             "retorno": 1, "registros_lidos": 1, "colecao_zotero": "",
             "duplicatas_removidas": 0, "duplicatas": [], "status": "valida"}]
         cache = cx.config.caminho("temporarios.execucoes") / sigla / "RENOVA1.ris"
@@ -4165,7 +4168,8 @@ def leitura_sem_registros(ctx, g):
             g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
                           quantos=6)
             return
-        _, validas = R.carrega_consultas(b)
+        ativas, _, _, _ = R.versao_ativa(b.registro.consultas())
+        validas = [c for c in ativas if c.get("status") in R.STATUS_VALIDOS]
         por_base = {}
         for c in validas:
             por_base.setdefault(c["base"], set()).add(c.get("expressao"))

@@ -17,7 +17,7 @@ from . import Busca
 from ..dominio.expressoes import satisfaz_em
 from .copias import relata_status
 from ..adaptadores import CAMPOS, SEPARADOR_VALORES
-from .registro import aplica_recorte, identifica, relata_corpus
+from .registro import aplica_recorte, relata_corpus
 
 
 class Padrao:
@@ -198,7 +198,7 @@ def derivar(b, saidas=None):
     facetas = carrega_facetas(b, (c["base"] for c in lidas))
     print("\nLendo as exportações da executada:")
     retirados_local = []
-    regs = identifica(leitura.registros(retirados=retirados_local))
+    regs = leitura.identificados(retirados=retirados_local, relatar=False)
     lidos_por_base = {}
     for r in regs + retirados_local:
         base = r.get("base", "?")

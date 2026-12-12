@@ -189,8 +189,9 @@ def _sintetico(ctx, g):
 
         # `--copia`: as sementes vêm do instantâneo e as cópias de execução já conferidas
         # não consultam o Zotero. Sem `--copia`, a leitura viva falha antes do cálculo.
-        from ..busca.registro import carrega_consultas             # noqa: PLC0415
-        caminhos = [str(c["exportacao"]) for c in carrega_consultas(base)[1]]
+        from ..busca.registro import exportacao, versao_ativa           # noqa: PLC0415
+        ativas, _, _, _ = versao_ativa(base.registro.consultas())
+        caminhos = [str(exportacao(base.config, c)) for c in ativas]
         chamadas_copia = []
         cx_copia = com_registro(
             Contexto(cfg, copia=True).com_integracoes(**sem_rede(chamadas_copia.append)),

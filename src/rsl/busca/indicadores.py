@@ -7,7 +7,7 @@ numerador, o denominador, o valor, o limiar e a sua origem, o estado (`medido`, 
 medido`, com o motivo; nunca como zero nem como aprovado.
 
 O módulo não reimplementa os cálculos: chama `avalia_recuperacao`, `recupera_sementes`,
-`facetas_atingidas`, `mede_divergencia`, `registros_da_expressao` e os leitores do arquivo de
+`facetas_atingidas`, `mede_divergencia`, a `Leitura` do registro e os leitores do arquivo de
 sensibilidade. A marca de defasagem é a mesma para todos os indicadores que leem execução: o
 texto registrado difere do vigente na fonte da base.
 """

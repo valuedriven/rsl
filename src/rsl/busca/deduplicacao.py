@@ -25,8 +25,7 @@ from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
 from .importacao import chave_vazia
-from .registro import (STATUS_VALIDOS, chave_dedup, exige_ativa,
-                       selecao_do_corpus, versao_ativa, vazia)
+from .registro import (chave_dedup, versao_ativa, vazia)
 
 NOME_DUPLICATAS = "duplicatas"
 
@@ -35,18 +34,18 @@ def corpus(b, registro):
     """As execuções do corpus, na ordem do corpus, com o relato das deixadas de fora; DADOS
     se nenhuma execução da executada está registrada.
 
-    O corpus é a versão ativa de cada par (o grupo de maior `data_hora`, empates
-    incluídos); as vencidas e as expurgadas ficam de fora e o relato as nomeia."""
-    todas = registro.consultas()
-    ativas, vencidas, expurgadas, sem_ativa = versao_ativa(todas)
-    exige_ativa(sem_ativa)
-    validas = [c for c in ativas if c.get("status") in STATUS_VALIDOS]
-    lidas, fora = selecao_do_corpus(b, validas)
-    fora = list(fora)
+    A leitura é a do registro (`corpus()`): a versão ativa de cada par (o grupo de maior
+    `data_hora`, empates incluídos); as vencidas e as expurgadas ficam de fora e o relato as
+    nomeia, junto com as defasagens da cadeia."""
+    leitura = registro.corpus()
+    lidas = list(leitura.execucoes)
+    fora = list(leitura.fora)
+    _, vencidas, expurgadas, _ = versao_ativa(registro.consultas())
     fora += [(c, "versão vencida") for c in vencidas]
     fora += [(c, "expurgada") for c in expurgadas]
     ordem = {x["sigla"]: k for k, x in enumerate(b.d["bases"])}
     lidas.sort(key=lambda c: ordem.get(c["base"], len(ordem)))
+    leitura.relata()
     print(f"Execuções deduplicadas (expressão executada, {b.executada}):")
     for c in lidas:
         print(f"  {c['execucao']}  {c['base']} {c['expressao']}")
@@ -223,7 +222,6 @@ def deduplicar(b, gravar=False):
             f"deduplicar")
     # A Leitura do corpus é construída antes de qualquer acesso ao Zotero, também no ensaio
     # sem `--gravar` (D5): a defasagem é registrada e o comando prossegue.
-    registro.corpus().relata()
     consultas = corpus(b, registro)
     cliente = b.ctx.integracoes.zotero()
     p = plano(_entradas(b, cliente, consultas))

@@ -16,10 +16,8 @@ Os comandos `indicadores medir`, `indicadores diagnosticar`, `indicadores simula
 `indicadores gerar`, `corpus deduplicar`, `corpus complementar`, `corpus derivar`,
 `corpus filtrar` e `corpus contar` SHALL ler as execuções pela `Leitura` do registro, do cache
 local, antes de qualquer gravação ou acesso externo. Cadeia defasada MUST NOT interrompê-los:
-SHALL prosseguir com as últimas informações disponíveis, registrar cada elo defasado no
-relato, nomeando o elo, a base e o comando que o corrige, e sair com OK. A ausência da
-exportação no cache local (a baixa é passo explícito do pesquisador, `buscas importar`/
-`buscas obter`) nunca sai DADOS: também é defasagem registrada, com o que houver.
+o comando SHALL prosseguir, registrar no relato cada elo defasado — elo, base e comando que o
+corrige — e sair com OK.
 
 #### Scenario: Execução defasada na anatomia
 - **WHEN** a execução de um nível da anatomia da Scopus tem texto diferente do vigente
@@ -36,15 +34,22 @@ exportação no cache local (a baixa é passo explícito do pesquisador, `buscas
 - **THEN** o comando lê o cache local, registra as defasagens e prossegue — com `--gravar` ou
   no ensaio sem `--gravar` — sem acessar o Zotero nem exigir baixa
 
+### Requirement: Exportação ausente é defasagem, nunca DADOS
+A ausência da exportação no cache local — a baixa é passo explícito do pesquisador,
+`buscas importar`/`buscas obter` — MUST NOT sair DADOS: é defasagem registrada, e o comando
+prossegue com o que houver, nomeando o comando que a corrige.
+
+#### Scenario: Exportação ausente na derivação
+- **WHEN** a execução da EB4 da WoS não tem exportação no cache local
+- **THEN** `corpus derivar` prossegue com o que há, registra a defasagem da obtenção da EB4 e
+  sai com OK
+
 ### Requirement: Elos da cadeia
-A cadeia está defasada quando qualquer um destes elos está defasado:
+A cadeia SHALL ser considerada defasada quando qualquer um destes elos está defasado:
 - uma STR do protocolo não é a gerada do quadro da sua faceta;
 - o procedimento gravado de uma base lida não é o gerado da sua fonte;
 - uma execução lida tem texto registrado diferente do texto vigente da expressão na fonte da
   base, ou não tem texto registrado.
-
-O registro da defasagem SHALL nomear cada elo defasado e o comando que o corrige: `termos
-validar --gravar`, `buscas gerar --base B --gravar`, ou reexecução e `buscas importar`.
 
 #### Scenario: Quadro editado, STRs ainda não regeneradas
 - **WHEN** o pesquisador acrescenta um termo ao quadro da FCT3 e não regenera as STRs

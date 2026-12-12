@@ -16,7 +16,7 @@ from .copias import relata_status
 from .derivacao import carrega_facetas, facetas_atingidas
 from ..adaptadores import le_exportacao
 from ..dados import CMD_IMPORTAR
-from .registro import (chave_dedup, identifica, recorta_local, relata_corpus,
+from .registro import (chave_dedup, recorta_local, relata_corpus,
                        relata_defasagens, une_defasagens)
 
 
@@ -85,7 +85,7 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
         data = max(datas) if datas else ""
     facetas = carrega_facetas(b, [sigla])
     derivado = set()
-    for r in identifica(leitura_corpus.registros(saida=saida), saida=saida):
+    for r in leitura_corpus.identificados(saida=saida, relatar=False):
         if r.get("base") != sigla or r["duplicata_de"]:
             continue
         fac = facetas_atingidas(r, facetas, memo=getattr(b, "memo", None))
