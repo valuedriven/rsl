@@ -621,16 +621,19 @@ def processos():
 
 def _contexto_hermetico(ctx, pasta):
     """Cópia de `ctx` para um processo de grupo, hermética: `[temporarios]` e `[saidas]`
-    apontando para `pasta` (`temporarios_em`), o instantâneo sintético das sementes gravado
-    nela e a coleção sintética em memória. A pasta é do processo e é apagada com ele."""
+    apontando para `pasta` (`temporarios_em`), com o instantâneo sintético das sementes e as
+    respostas sintéticas de metadados gravados nela, e a coleção sintética em memória. A
+    pasta é do processo e é apagada com ele."""
     import copy                                                      # noqa: PLC0415
     from ..config import Configuracao                                 # noqa: PLC0415
-    from .sinteticos import grava_instantaneo                        # noqa: PLC0415
+    from .sinteticos import grava_instantaneo, grava_metadados       # noqa: PLC0415
     dado = copy.deepcopy(ctx.config.dado)
     temporarios_em(dado, pasta)
     cfg = Configuracao(dado, ctx.config.arquivo)
     doc = grava_instantaneo(ctx, cfg.caminho("temporarios.zotero"))
-    return ctx.com_config(cfg).com_zotero(doc)
+    cx = ctx.com_config(cfg).com_zotero(doc)
+    grava_metadados(cx, doc=doc)
+    return cx
 
 
 def _roda_grupo(ctx, nome, chave, funcao):

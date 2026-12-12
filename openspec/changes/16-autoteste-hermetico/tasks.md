@@ -41,15 +41,15 @@
 
 ## 3. Metadados sintéticos
 
-- [ ] 3.1 `autoteste/sinteticos.py`: respostas da OpenAlex e do Crossref para os DOIs
+- [x] 3.1 `autoteste/sinteticos.py`: respostas da OpenAlex e do Crossref para os DOIs
       sintéticos (200 com resumo, palavras-chave e idioma; um 404 com marcador), gravadas na
       pasta `[temporarios] metadados` do processo e validadas pelos leitores de
       `integracoes/metadados.py` ao gerar.
-- [ ] 3.2 `autoteste/zotero.py`, `ctx_metadados` (~378) e os casos de metadados e complemento
+- [x] 3.2 `autoteste/zotero.py`, `ctx_metadados` (~378) e os casos de metadados e complemento
       (`sementes sincronizar`, `corpus complementar`): partir do contexto-base e das
       respostas sintéticas; nenhum caso grava sob a pasta de temporários do projeto. Grupo
       `zotero`.
-- [ ] 3.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 3.3 Rodar o autoteste completo e commitar o bloco.
 
 ## 4. Garantia da independência
 

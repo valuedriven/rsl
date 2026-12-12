@@ -9,8 +9,14 @@ da cópia da coleção do Zotero (`le_copia`), com o DOI, o título e o resumo q
 consomem. A autoria completa e o ano saem da §5 dos procedimentos de busca versionados — o
 documento corrente —, para a igualdade dos procedimentos, a junção por DOI e a conferência da
 referência curta encontrarem no item o que o documento declara.
+
+Os metadados saem dos mesmos itens: para cada DOI, a resposta da OpenAlex (com resumo,
+palavras-chave e idioma) e a do Crossref (com resumo), e o último DOI fica sem registro na
+OpenAlex (404), com o marcador do cache real. As respostas são gravadas na pasta do processo
+pelos mesmos leitores e pelo mesmo gravador do cache, e conferidas ao gerar.
 """
 
+import html
 import json
 import pathlib
 import re
@@ -20,8 +26,10 @@ from ..adaptadores.leitores import le_ris
 from ..busca.registro import (caminho_do_cache, caminho_do_registro,
                               identificador_execucao, le_texto, problemas_registro,
                               texto_do_registro)
+from ..dominio.comum import nome_arquivo, normaliza
 from ..dominio.sementes import TT_SEMENTES
 from ..erros import ProtocoloInvalido
+from ..integracoes import metadados as FM
 from ..integracoes.zotero.copia import (grava_marcador, grava_texto, le_copia, le_marcador)
 from .textos import itens_toml
 
@@ -288,3 +296,141 @@ def _confere_registro(ctx, bases):
         ctx.protocolo()["bases"])
     if problemas:
         raise ProtocoloInvalido("registro sintético incoerente: " + "; ".join(problemas))
+
+
+# Idioma e palavras-chave atribuídos pela OpenAlex nas respostas sintéticas. O conjunto é o
+# mesmo para todo DOI, para os casos que contam etiquetas terem número previsível; não vêm do
+# autor nem da base, como no dado real.
+IDIOMA = "pt"
+PALAVRAS_CHAVE = ("ontologia", "ensino", "modelagem", "aprendizagem", "tecnologia")
+
+
+def metadados(ctx, doc=None):
+    """Respostas sintéticas da OpenAlex e do Crossref para os DOIs das sementes sintéticas, e
+    o DOI que fica sem registro na OpenAlex (404).
+
+    Devolve {"openalex": {DOI: resposta}, "crossref": {DOI: resposta}, "sem_registro": DOI ou
+    None}. O último DOI é o do 404, de modo que os casos que usam as primeiras sementes leem
+    respostas 200. Cada resposta tem a forma que os leitores de `integracoes/metadados.py`
+    consomem — título, autoria, ano, resumo e, na OpenAlex, palavras-chave e idioma —, e o
+    resumo é o mesmo do item sintético da semente.
+    """
+    doc = doc or sementes(ctx)
+    itens = [i for i in doc["itens"] if normaliza(i["data"].get("DOI") or "")]
+    dois = [normaliza(i["data"]["DOI"]) for i in itens]
+    sem_registro = dois[-1] if dois else None
+    openalex, crossref = {}, {}
+    for k, (doi, item) in enumerate(zip(dois, itens)):
+        titulo = (item["data"].get("title") or "").strip()
+        resumo = (item["data"].get("abstractNote") or titulo).strip()
+        ano = _ano_do_item(item)
+        autores = [(c.get("lastName") or c.get("name") or "").strip()
+                   for c in item["data"].get("creators") or []]
+        autores = [a for a in autores if a]
+        crossref[doi] = _resposta_crossref(titulo, resumo, ano, autores)
+        if doi != sem_registro:
+            openalex[doi] = _resposta_openalex(k, doi, titulo, resumo, ano, autores)
+    return {"openalex": openalex, "crossref": crossref, "sem_registro": sem_registro}
+
+
+def grava_metadados(ctx, dois=None, doc=None):
+    """Grava as respostas sintéticas de `metadados` no cache `[temporarios] metadados` do
+    contexto — todas as sementes, ou só as dos `dois` — e o marcador do 404, e confere o que
+    ficou gravado pelos leitores de `integracoes/metadados.py`. Forma que o leitor rejeita
+    reprova o autoteste, em vez de virar caso silenciosamente quebrado. Devolve o documento
+    de `metadados`."""
+    d = metadados(ctx, doc)
+    escolhidos = {normaliza(x) for x in dois} if dois is not None else None
+    for fonte, respostas in ((FM.OPENALEX, d["openalex"]), (FM.CROSSREF, d["crossref"])):
+        for doi, resposta in respostas.items():
+            if escolhidos is not None and doi not in escolhidos:
+                continue
+            FM.grava_resultado(FM.pasta(ctx, fonte), doi, 200,
+                               json.dumps(resposta, ensure_ascii=False) + "\n")
+    sem_registro = d["sem_registro"]
+    if sem_registro and (escolhidos is None or sem_registro in escolhidos):
+        destino = FM.pasta(ctx, FM.OPENALEX) / FM.marcador(nome_arquivo(sem_registro))
+        grava_texto(destino, f"HTTP 404 em {LIDA_EM}\n")
+    _confere_metadados(ctx, d, escolhidos)
+    return d
+
+
+def _ano_do_item(item):
+    data = str((item.get("meta") or {}).get("parsedDate") or "")
+    return int(data[:4]) if data[:4].isdigit() else None
+
+
+def _indice(texto):
+    """O `abstract_inverted_index` da OpenAlex: cada palavra e as posições em que ocorre."""
+    indice = {}
+    for posicao, palavra in enumerate(texto.split()):
+        indice.setdefault(palavra, []).append(posicao)
+    return indice
+
+
+def _resposta_openalex(k, doi, titulo, resumo, ano, autores):
+    return {
+        "id": f"https://openalex.org/W{k + 1}",
+        "doi": f"https://doi.org/{doi}",
+        "display_name": titulo, "title": titulo,
+        "publication_year": ano, "type": "article", "language": IDIOMA,
+        "abstract_inverted_index": _indice(resumo),
+        "keywords": [{"display_name": p} for p in PALAVRAS_CHAVE],
+        "authorships": [{"author": {"display_name": a}} for a in autores],
+        "primary_location": {"source": {"display_name": "Publicação sintética"}},
+        "biblio": {"volume": "", "issue": "", "first_page": "", "last_page": ""},
+    }
+
+
+def _resposta_crossref(titulo, resumo, ano, autores):
+    m = {"type": "journal-article", "title": [titulo],
+         "author": [{"name": a} for a in autores],
+         "container-title": ["Publicação sintética"],
+         "abstract": f"<jats:title>Abstract</jats:title><jats:p>{html.escape(resumo)}"
+                     f"</jats:p>"}
+    if ano:
+        m["issued"] = {"date-parts": [[ano]]}
+    return {"message": m}
+
+
+def _confere_metadados(ctx, d, escolhidos):
+    """Os mesmos leitores do cache real sobre o que se acabou de gravar: o estado (resposta
+    ou 404), o resumo reconstruído de cada fonte, as palavras-chave e o idioma da OpenAlex, e
+    o registro de que o item se cria."""
+    dois = sorted(d["crossref"])
+    if escolhidos is not None:
+        dois = [x for x in dois if x in escolhidos]
+    gravadas = FM.respostas_gravadas(ctx, dois)
+    for doi in dois:
+        k_cr, r_cr = FM.estado(ctx, FM.CROSSREF, doi)
+        if k_cr != "resposta" or not FM.resumo_crossref(r_cr):
+            raise ProtocoloInvalido(
+                f"resposta sintética do Crossref para {doi}: não lida como resumo")
+        if FM.faltam_no_registro(FM.registro_crossref(r_cr)):
+            raise ProtocoloInvalido(
+                f"resposta sintética do Crossref para {doi}: registro incompleto")
+        entrada = gravadas.get(doi) or {}
+        if not entrada.get("resumo"):
+            raise ProtocoloInvalido(f"metadados sintéticos: {doi} sem resumo gravado")
+        if doi == d["sem_registro"]:
+            if FM.estado(ctx, FM.OPENALEX, doi)[0] != "sem registro":
+                raise ProtocoloInvalido(
+                    f"metadados sintéticos: {doi} devia estar sem registro na OpenAlex")
+            if entrada.get("fonte_resumo") != FM.FONTES[FM.CROSSREF]["nome"]:
+                raise ProtocoloInvalido(
+                    f"metadados sintéticos: {doi} devia ler o resumo do Crossref")
+            continue
+        k_oa, r_oa = FM.estado(ctx, FM.OPENALEX, doi)
+        if (k_oa != "resposta" or not FM.resumo_openalex(r_oa)
+                or not FM.palavras_chave_openalex(r_oa) or not FM.idioma_openalex(r_oa)):
+            raise ProtocoloInvalido(
+                f"resposta sintética da OpenAlex para {doi}: resumo, palavras-chave ou "
+                f"idioma não lidos")
+        if FM.faltam_no_registro(FM.registro_openalex(r_oa)):
+            raise ProtocoloInvalido(
+                f"resposta sintética da OpenAlex para {doi}: registro incompleto")
+        if (entrada.get("fonte_resumo") != FM.FONTES[FM.OPENALEX]["nome"]
+                or not entrada.get("palavras_chave") or not entrada.get("idioma")):
+            raise ProtocoloInvalido(
+                f"metadados sintéticos: {doi} devia ler resumo, palavras-chave e idioma da "
+                f"OpenAlex")

@@ -43,7 +43,7 @@ from ..busca import execucao as E
 from ..config import RAIZ, Configuracao, relativo
 from ..erros import FonteExterna
 from ..saida import Saida
-from . import copia_da_entidade, resultado, temporarios_em
+from . import copia_da_entidade, resultado, sinteticos, temporarios_em
 from ..busca.registro import caminho_do_registro
 from .busca import _registro_nas_pastas
 from .fontes import com_registro, execucoes_gravadas
@@ -278,6 +278,16 @@ def _movimentacao_e_expurgo(ctx, g):
                 and estado == "vencido", f"{cod.name} {msgs[:1]} {estado}")
 
 
+def _contexto_base(ctx, via="web"):
+    """Cópia do contexto-base com a via do Zotero pedida; `[temporarios]`, `[saidas]`, o
+    instantâneo e os metadados sintéticos continuam os do processo, e a coleção sintética
+    permanece em memória. Os casos da chave e da cópia são da via web, qualquer que seja a
+    via do config.toml."""
+    dado = copy.deepcopy(ctx.config.dado)
+    dado["zotero"]["acesso"] = via
+    return ctx.com_config(Configuracao(dado, ctx.config.arquivo)).com_zotero(ctx.zotero)
+
+
 def casos(ctx, g):
     sementes = [e for e in ctx.protocolo()["sementes"] if e.get("doi")]
     if len(sementes) < 5:
@@ -288,30 +298,14 @@ def casos(ctx, g):
     itens = [item_sintetico(k, e["doi"], e["titulo"], colecao)
              for k, e in enumerate(sementes)]
     with tempfile.TemporaryDirectory() as tmp:
-        dado = copy.deepcopy(ctx.config.dado)
-        temporarios_em(dado, pathlib.Path(tmp) / "tmp", zotero="zotero.json")
-        # Os casos da chave são da via web, qualquer que seja a via do config.toml.
-        dado["zotero"]["acesso"] = "web"
-        # A leitura do protocolo junta as sementes à cópia real, em memória; a cópia que os
-        # comandos gravam e leem é a do diretório temporário.
-        cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo)).com_zotero(ctx.zotero)
+        cx = _contexto_base(ctx)
         _chave(cx, g, tmp, biblioteca, colecao, itens)
         _copia(cx, g, biblioteca, colecao, itens)
         _campos(g, colecao)
         _openalex(cx, g, sementes)
-    with tempfile.TemporaryDirectory() as tmp:
-        dado = copy.deepcopy(ctx.config.dado)
-        temporarios_em(dado, pathlib.Path(tmp) / "tmp", zotero="zotero.json")
-        # A leitura do protocolo junta as sementes à cópia real, em memória; a cópia que os
-        # comandos gravam e leem é a do diretório temporário.
-        cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo)).com_zotero(ctx.zotero)
-        _completar(cx, g, biblioteca, colecao, sementes)
-    with tempfile.TemporaryDirectory() as tmp:
-        dado = copy.deepcopy(ctx.config.dado)
-        temporarios_em(dado, pathlib.Path(tmp) / "tmp", zotero="zotero.json")
-        cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo)).com_zotero(ctx.zotero)
-        _complementar_busca(cx, g, ctx.config.biblioteca("zotero.search_library"),
-                            "COMP0001", sementes)
+    _completar(_contexto_base(ctx), g, biblioteca, colecao, sementes)
+    _complementar_busca(_contexto_base(ctx), g, ctx.config.biblioteca("zotero.search_library"),
+                        "COMP0001", sementes)
     with tempfile.TemporaryDirectory() as tmp:
         _vias(ctx, g, tmp, biblioteca, colecao, sementes)
     _copia_corrente(ctx, g)
@@ -378,8 +372,10 @@ def _contexto(ctx, tmp, via):
 
 
 def ctx_metadados(cx, nome):
-    """Cópia do contexto com `[temporarios] metadados` numa pasta própria, dentro da pasta de
-    temporários do contexto (a configuração reprova cache fora dela)."""
+    """Cópia do contexto-base com `[temporarios] metadados` numa subpasta própria da pasta de
+    temporários do processo (a configuração reprova cache fora dela). O resto do contexto
+    permanece — a cópia, o registro e as sementes em memória —, e o cache de metadados começa
+    vazio, para o caso provar a ausência ou receber as respostas que ele mesmo grava."""
     alvo = cx.config.caminho("temporarios.pasta") / nome
     return cx.com_config(Configuracao(cx.config.com("temporarios.metadados", str(alvo)),
                                       cx.config.arquivo))
@@ -839,13 +835,15 @@ def _openalex(cx, g, sementes):
         item["data"]["abstractNote"] = ""
         item["data"]["tags"] = []
         item["data"]["language"] = ""
-    consulta = cx.com_zotero(doc)
+    # O contexto-base traz os metadados sintéticos do processo; os casos do cache partem de
+    # uma pasta própria (`ctx_metadados`), para provarem a ausência e a consulta.
+    consulta = ctx_metadados(cx, "metadados_openalex").com_zotero(doc)
     # Pendências da OpenAlex só com cache: sem resultado de semente nenhuma, o cache é
     # tratado como ausente; com uma resposta, as demais são "sem resposta" (controle).
     d = consulta.protocolo()
-    vazio = SS.pendencias(cx, d)
+    vazio = SS.pendencias(consulta, d)
     g.testa("pendência: cache de `[temporarios] metadados` vazio não relata pendência da OpenAlex",
-            not FM.pasta(cx).exists() and not any("OpenAlex" in l for l in vazio),
+            not FM.pasta(consulta).exists() and not any("OpenAlex" in l for l in vazio),
             f"{vazio[:2]}")
     # O resumo ausente no item se calcula da cópia, com ou sem cache.
     real = cx.protocolo()
@@ -855,21 +853,22 @@ def _openalex(cx, g, sementes):
     alvo0 = sem_resumo_item["sementes"][0]["id"]
     outros = [e for e in sem_resumo_item["sementes"][1:]
               if (e.get("zotero") or {}).get("resumo")]
-    linhas0 = SS.pendencias(cx, sem_resumo_item)
+    linhas0 = SS.pendencias(consulta, sem_resumo_item)
     g.testa(f"pendência: sem cache, resumo ausente no item ({alvo0}) se relata da cópia, e o "
             f"da semente com resumo não",
             any(f"semente {alvo0} " in l and "resumo ausente no item" in l for l in linhas0)
             and bool(outros)
             and not any(f"semente {outros[0]['id']} " in l for l in linhas0), f"{linhas0[:2]}")
-    um = ctx_metadados(cx, "metadados_uma_resposta")
-    FM.pasta(um).mkdir(parents=True)
-    (FM.pasta(um) / nome_arquivo(dois[0])).write_text(json.dumps(resp), encoding="utf-8")
+    um = ctx_metadados(consulta, "metadados_uma_resposta")
+    resposta = sinteticos.metadados(cx)["openalex"][dois[0]]
+    FM.grava_resultado(FM.pasta(um), dois[0], 200,
+                       json.dumps(resposta, ensure_ascii=False))
     com_um = SS.pendencias(um, d)
     sem_resposta = {e["id"] for e in sementes[1:]
                     if any(f"semente {e['id']} " in l and "sem resposta da OpenAlex" in l
                            for l in com_um)}
-    g.testa("pendência: com uma resposta no cache, as demais sementes ficam \"sem resposta "
-            "da OpenAlex\"",
+    g.testa("pendência: com uma resposta no cache (a sintética), as demais sementes ficam "
+            "\"sem resposta da OpenAlex\"",
             sem_resposta == {e["id"] for e in sementes[1:]}
             and not any(f"semente {sementes[0]['id']} " in l and "sem resposta" in l
                         for l in com_um), f"{len(sem_resposta)} de {len(sementes) - 1}")
@@ -878,7 +877,7 @@ def _openalex(cx, g, sementes):
         oa[dois[5]] = resp
     srv = Servidor("", "", [], openalex=oa)
     cod, msgs, _ = _calado(lambda: SS.metadados(consulta.com_integracoes(metadados=Metadados(srv)), pausa=0))
-    pasta = FM.pasta(cx)
+    pasta = FM.pasta(consulta)
     nomes = {p.name for p in pasta.glob("*.json")} if pasta.exists() else set()
     esperados = {nome_arquivo(d) for d in (dois[0], dois[2], dois[3])}
     g.testa("OpenAlex: 429 na quinta consulta interrompe as restantes, sem nova tentativa",
@@ -894,8 +893,8 @@ def _openalex(cx, g, sementes):
                       if FM.SUBPASTA_OPENALEX in x.parts)
     g.testa("OpenAlex: respostas gravadas em `[temporarios] metadados`/openalex/, nada sob "
             "a pasta de uma entidade versionada",
-            pasta == cx.config.caminho("temporarios.metadados") / FM.SUBPASTA_OPENALEX and nomes
-            and not na_pasta, f"{pasta} {na_pasta}")
+            pasta == consulta.config.caminho("temporarios.metadados") / FM.SUBPASTA_OPENALEX
+            and nomes and not na_pasta, f"{pasta} {na_pasta}")
     g.testa("OpenAlex: 404 deixa o marcador `.404` com a data e hora",
             (pasta / FM.marcador(nome_arquivo(dois[1]))).exists())
     gravada = json.loads((pasta / nome_arquivo(dois[0])).read_text()) \
@@ -906,7 +905,7 @@ def _openalex(cx, g, sementes):
     g.testa("OpenAlex: sem e-mail nem identificação no pedido",
             all("mailto" not in u and "@" not in u and "from" not in c
                 and "@" not in c.get("user-agent", "") for _, u, c, _ in srv.pedidos))
-    linhas = SS.pendencias(cx, d)
+    linhas = SS.pendencias(consulta, d)
     alvo = sementes[4]["id"]
     g.testa(f"pendência: consulta interrompida ({alvo}) é \"não consultada ou "
             f"interrompida\", não \"sem registro\" nem \"sem resumo\"",
@@ -936,7 +935,7 @@ def _openalex(cx, g, sementes):
             cod == Saida.OK and consultados == elegiveis
             and all("api.crossref.org" in u for _, u, _, _ in srv3.pedidos),
             f"{cod.name} {sorted(consultados)}")
-    cr = json.loads((FM.pasta(cx, FM.CROSSREF) / nome_arquivo(dois[1])).read_text())
+    cr = json.loads((FM.pasta(consulta, FM.CROSSREF) / nome_arquivo(dois[1])).read_text())
     g.testa("Crossref: resumo JATS reconstruído sem marcação nem título",
             FM.resumo_crossref(cr) == "Texto do resumo & mais.", FM.resumo_crossref(cr))
     linhas = SS.pendencias(consulta, d)
@@ -949,11 +948,14 @@ def _openalex(cx, g, sementes):
             any(f"semente {alvo} " in l and "resumo ausente em todas as fontes" in l
                 and "pesquisador" in l for l in linhas), f"{linhas[:2]}")
     g.testa("completar usa o resumo do Crossref na falta do do da OpenAlex",
-            FM.respostas_gravadas(cx, [dois[1]]).get(dois[1], {}).get("resumo")
+            FM.respostas_gravadas(consulta, [dois[1]]).get(dois[1], {}).get("resumo")
             == "Texto do resumo & mais.")
 
 
 def _completar(cx, g, biblioteca, colecao, sementes):
+    # O contexto-base traz os metadados sintéticos do processo; o complemento parte de uma
+    # pasta própria, para provar o cache ausente e receber só as respostas que o caso grava.
+    cx = ctx_metadados(cx, "metadados_completar")
     dois = [normaliza(e["doi"]) for e in sementes]
     tags15 = [{"tag": f"etiqueta {k}"} for k in range(13)] + [{"tag": "Ontologia"},
                                                               {"tag": "Ensino"}]
@@ -963,9 +965,6 @@ def _completar(cx, g, biblioteca, colecao, sementes):
     itens[1]["data"]["tags"] = tags15
     fora = item_sintetico(800, "10.9999/autoteste.fora", "Fora do arquivo", colecao)
     itens.append(fora)
-    resp = {"abstract_inverted_index": {"resumo": [1], "outro": [0]},
-            "keywords": [{"display_name": x} for x in
-                         ("Ontologia", "Ensino", "Currículo", "Didática", "Avaliação")]}
     srv = Servidor(biblioteca, colecao, itens)
     cliente = ZC.Cliente("web", CHAVE_SINTETICA, srv)
     _calado(lambda: ZP.copia(cx, cliente))
@@ -994,10 +993,7 @@ def _completar(cx, g, biblioteca, colecao, sementes):
             and not (restauracao.exists() and any(restauracao.iterdir())),
             f"{vazio[-80:]!r} {sorted(restauracao.glob('*')) if restauracao.exists() else []}")
 
-    pasta = FM.pasta(cx)
-    pasta.mkdir(parents=True, exist_ok=True)
-    for d in dois[:3]:
-        (pasta / nome_arquivo(d)).write_text(json.dumps(resp), encoding="utf-8")
+    sinteticos.grava_metadados(cx, dois=dois[:3])
     versao = srv.versao
     n_pedidos = len(srv.pedidos)
     cod, msgs, saida = _calado(lambda: SS.completa(cx, cliente))
@@ -1075,6 +1071,10 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
     """
     import types                                                    # noqa: PLC0415
     from ..busca import complemento as C                            # noqa: PLC0415
+
+    # O contexto-base traz os metadados sintéticos do processo; o complemento da busca parte
+    # de uma pasta própria, vazia, para o servidor simulado responder cada consulta.
+    cx = ctx_metadados(cx, "metadados_complementar_busca")
 
     def item(k, doi, titulo, **campos):
         it = item_sintetico(k, doi, titulo, colecao)
