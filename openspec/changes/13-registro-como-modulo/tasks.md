@@ -13,13 +13,13 @@ esperadas.
 
 ## 2. O módulo `Registro`
 
-- [ ] 2.1 `src/rsl/busca/registro.py`: classe `Registro` com a interface do design D2.
+- [x] 2.1 `src/rsl/busca/registro.py`: classe `Registro` com a interface do design D2.
       Construída a partir de `arquivos_das_bases` e de `le_texto`. `salva()` grava as bases
       alteradas por `ctx.grava`, com a troca por bloco de `grava_toml`, que passa a devolver o
       texto em vez de gravar. `Registro.le(ctx, bases)` é a leitura tolerante. Em
       `src/rsl/busca/__init__.py`, a `Busca` ganha a propriedade `registro`, lida uma vez.
       As funções antigas ficam por enquanto. Pronto quando `--grupo busca` aprova.
-- [ ] 2.2 Casos novos em `src/rsl/autoteste/busca.py`, sobre `com_fontes` e
+- [x] 2.2 Casos novos em `src/rsl/autoteste/busca.py`, sobre `com_fontes` e
       `com_destino_em_memoria`:
       - `registra` aloca o próximo `EXn`;
       - `salva` grava só a base alterada;
@@ -28,7 +28,7 @@ esperadas.
 
       Demonstrar que o caso "só a base alterada" reprova quando `salva` grava todas, e desfazer.
       Pronto quando `--grupo busca` aprova.
-- [ ] 2.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 2.3 Rodar o autoteste completo e commitar o bloco.
 
 ## 3. Chamadores da busca
 

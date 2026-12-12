@@ -92,6 +92,17 @@ class Busca:
             raise Reprovado("composição das expressões incoerente: " + "; ".join(problemas))
         self.derivaveis = derivaveis(self.grupos, self.executada, self.faceta_de.values())
         self._bases_recorte_local = None
+        self._registro = None
+
+    @property
+    def registro(self):
+        """O `Registro` das execuções, lido uma vez pelo `Contexto` (a cópia em memória ou o
+        disco). A leitura é tolerante, como `Registro.le`: a base sem arquivo não reprova, e
+        o erro de leitura fica no próprio registro."""
+        if self._registro is None:
+            from ..busca.registro import Registro                    # noqa: PLC0415
+            self._registro, _ = Registro.le(self.ctx, self.d["bases"])
+        return self._registro
 
     @property
     def bases_recorte_local(self):

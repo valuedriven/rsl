@@ -4137,9 +4137,14 @@ def registro_em_toml(_ctx, g):
     def gravado_em(cx):
         return cx._destino.get(("fonte", sigla, "execucoes"))
 
+    def grava(cx, sigla, execucoes):
+        """`grava_toml` devolve o texto desde esta change; a escrita vai por `ctx.grava`,
+        como `Registro.salva` faz, com a conferência contra o lido."""
+        cx.grava(("fonte", sigla, "execucoes"), RT.grava_toml(cx, sigla, execucoes))
+
     lista = [entrada("EX1", aspas), entrada("EX2", "A")]
     cx = com_registro(None)
-    RT.grava_toml(cx, sigla, lista)
+    grava(cx, sigla, lista)
     texto = gravado_em(cx)
     g.testa("consulta com aspas: a linha traz `\"ontologia\"` sem barra invertida e a "
             "leitura devolve o texto submetido",
@@ -4151,7 +4156,7 @@ def registro_em_toml(_ctx, g):
 
     lista[1]["texto"] = triplas
     cx = com_registro(texto)
-    RT.grava_toml(cx, sigla, lista)
+    grava(cx, sigla, lista)
     texto = gravado_em(cx)
     g.testa("consulta com `'''`: a gravação a preserva e a leitura devolve o texto",
             A.le_toml(texto)["execucoes"][1]["texto"] == triplas)
@@ -4167,7 +4172,7 @@ def registro_em_toml(_ctx, g):
     cx._lidos[alvo_do_registro] = cx._destino[alvo_do_registro] = comentario + texto
     texto = gravado_em(cx)
     lista.append(entrada("EX3", aspas + " AND PY=2020"))
-    RT.grava_toml(cx, sigla, lista)
+    grava(cx, sigla, lista)
     depois = gravado_em(cx)
     g.testa("entrada nova ao fim: o texto anterior fica igual byte a byte, comentário "
             "incluído",
@@ -4176,7 +4181,7 @@ def registro_em_toml(_ctx, g):
     lista[0]["estado"] = "vencido"
     antes = depois
     cx = com_registro(antes)
-    RT.grava_toml(cx, sigla, lista)
+    grava(cx, sigla, lista)
     depois = gravado_em(cx)
     mudadas = [n for n, (a, b) in enumerate(zip(antes.splitlines(), depois.splitlines()))
                if a != b]
@@ -4189,7 +4194,7 @@ def registro_em_toml(_ctx, g):
     fim_aspa = 'TI=("x" OR \'y\')\''
     lista[1]["texto"] = fim_aspa
     cx = com_registro(depois)
-    RT.grava_toml(cx, sigla, lista)
+    grava(cx, sigla, lista)
     depois = gravado_em(cx)
     g.testa("consulta que termina em aspa simples: sem escape, e a leitura a devolve",
             sem_escape(depois, fim_aspa) and A.le_toml(depois)["execucoes"][1]["texto"] == fim_aspa)
@@ -4198,7 +4203,7 @@ def registro_em_toml(_ctx, g):
     antes = depois
     retirada = lista.pop()
     cx = com_registro(antes)
-    RT.grava_toml(cx, sigla, lista)
+    grava(cx, sigla, lista)
     depois = gravado_em(cx)
     ini = antes.index('id = "EX3"')
     ini = antes.rindex("[[execucoes]]", 0, ini)
@@ -4208,7 +4213,7 @@ def registro_em_toml(_ctx, g):
 
     # Arquivo vazio: a primeira entrada entra, e a leitura a devolve.
     cx = com_registro("")
-    RT.grava_toml(cx, sigla, [entrada("EX1", aspas)])
+    grava(cx, sigla, [entrada("EX1", aspas)])
     vazio = gravado_em(cx)
     g.testa("arquivo vazio: a primeira entrada entra e a leitura a devolve",
             A.le_toml(vazio) == {"execucoes": [entrada("EX1", aspas)]}, vazio[:200])
@@ -4219,7 +4224,7 @@ def registro_em_toml(_ctx, g):
     RT._por_bloco = lambda *_a: None
     try:
         lista[1]["estado"] = "vencido"
-        RT.grava_toml(cx, sigla, lista)
+        grava(cx, sigla, lista)
     finally:
         RT._por_bloco = guardada
     g.testa("com a troca por bloco desligada, o comentário se perderia (os casos de "
@@ -4239,7 +4244,7 @@ def registro_em_toml(_ctx, g):
     cx._destino[alvo_reg] = editado_reg
     recusou = None
     try:
-        RT.grava_toml(cx, sigla, lista)
+        grava(cx, sigla, lista)
     except FonteMudou as e:
         recusou = str(e)
     g.testa("registro das execuções editado no meio: `FonteMudou` (REPROVADO) nomeia "
@@ -4258,7 +4263,7 @@ def registro_em_toml(_ctx, g):
         cxd = com_registro(base_reg)
         cxd._lidos[alvo_reg] = cxd._destino[alvo_reg] = base_reg
         cxd._destino[alvo_reg] = editado_reg
-        RT.grava_toml(cxd, sigla, lista)
+        grava(cxd, sigla, lista)
         aceitou = cxd._destino[alvo_reg] != editado_reg
     except FonteMudou:
         aceitou = False
@@ -4395,3 +4400,114 @@ def registro_por_base(ctx, g):
                     caminho_do_registro(b.config, sigla1) in gravados, f"{gravados}")
         finally:
             R.grava_toml, R.bases_a_gravar = original_grava, original_bases
+
+
+def registro_como_modulo(ctx, g):
+    """A classe `Registro` sobre `com_fontes` e `com_destino_em_memoria`, sem disco:
+    `registra` aloca o próximo `EXn`; `salva` grava só a base alterada; `marca` e
+    `acrescenta_duplicata` aparecem na releitura; a segunda `salva` do mesmo alvo, na mesma
+    execução, é aceita (a change 12 garante). A demonstração troca `salva` por uma que
+    grava todas as bases e prova que o caso "só a base alterada" reprovaria."""
+    from ..busca import registro as R                                # noqa: PLC0415
+    from .. import arquivos as ARQ                                    # noqa: PLC0415
+    bases = ctx.protocolo()["bases"]
+    sigla1, sigla2 = bases[0]["sigla"], bases[1]["sigla"]
+    alvo1 = ("fonte", sigla1, "execucoes")
+    alvo2 = ("fonte", sigla2, "execucoes")
+
+    def campos(identificador, texto="TS=(x)"):
+        return {"identificador": identificador, "duplicatas": [],
+                "duplicatas_removidas": 0, "expressao": "EB4", "texto": texto,
+                "filtros": {"ano": "2017-2026"}, "data_hora": "2026-01-01T10:00",
+                "retorno": 1, "registros_lidos": 1, "colecao_zotero": "COL",
+                "status": "valida", "justificativa_divergencia": "", "estado": "ativa"}
+
+    def com_registros(por_sigla):
+        """Contexto com o `execucoes.toml` de cada sigla do protocolo em memória e o destino
+        em memória; a sigla fora de `por_sigla` fica com o arquivo ausente (None), para
+        `Registro.le` não tocar no disco."""
+        fontes = {x["sigla"]: {"arquivos": {"execucoes": por_sigla.get(x["sigla"])},
+                               "estranhos": []} for x in bases}
+        return ctx.com_fontes(fontes).com_destino_em_memoria()
+
+    texto1 = R.texto_do_registro([{**campos("idex1"), "id": "EX1"}])
+    texto2 = R.texto_do_registro([{**campos("idd1"), "id": "EX1"}])
+
+    cx = com_registros({sigla1: texto1, sigla2: texto2})
+    r, erros = R.Registro.le(cx, bases)
+    g.testa("Registro.le lê as bases do protocolo sem erro e o registro existe",
+            not erros and r.existe and len(r.consultas()) == 2, f"{erros}")
+    segunda = r.registra(sigla1, campos("idex2", texto="c"))
+    terceira = r.registra(sigla1, campos("idex3", texto="d"))
+    g.testa("registra aloca o próximo EXn livre, na ordem do registro",
+            segunda["id"] == "EX2" and terceira["id"] == "EX3"
+            and r.entrada(sigla1, "EX2") is segunda, f"{segunda} {terceira}")
+    g.testa("por_identificador acha a entrada da base pelo identificador",
+            r.por_identificador(sigla1, "idex1") is not None
+            and r.por_identificador(sigla2, "idex2") is None, "")
+
+    escritas = []
+    original_toml = R.grava_toml
+
+    def espia(ctx_, sigla, execucoes):
+        escritas.append(sigla)
+        return original_toml(ctx_, sigla, execucoes)
+
+    R.grava_toml = espia
+    try:
+        cx2 = com_registros({sigla1: texto1, sigla2: texto2})
+        r2, _ = R.Registro.le(cx2, bases)
+        r2.registra(sigla1, campos("idex2", texto="c"))
+        antes2 = cx2._destino[alvo2]
+        r2.salva()
+        g.testa("salva grava só a base alterada (a outra fica byte a byte no destino)",
+                escritas == [sigla1] and cx2._destino[alvo2] == antes2
+                and cx2._destino[alvo1] != texto1, f"{escritas}")
+    finally:
+        R.grava_toml = original_toml
+
+    # Demonstração (por construção): com `salva` gravando todas as bases, o caso de cima
+    # reprovaria; a troca é desfeita em seguida.
+    original_salva = R.Registro.salva
+
+    def grava_todas(self):
+        for bd, base in self.arquivos.items():
+            if not isinstance(base, dict):
+                continue
+            sigla = self.sigla_de_bd[bd]
+            escritas.append(sigla)
+            self.ctx.grava(("fonte", sigla, "execucoes"),
+                           R.grava_toml(self.ctx, sigla, base.get("execucoes") or []))
+
+    R.Registro.salva = grava_todas
+    try:
+        cx3 = com_registros({sigla1: texto1, sigla2: texto2})
+        r3, _ = R.Registro.le(cx3, bases)
+        r3.registra(sigla1, campos("idex2", texto="c"))
+        escritas.clear()
+        r3.salva()
+        g.testa("se salva gravasse todas as bases, a outra seria gravada também (o caso de "
+                "cima falharia)", sigla2 in escritas, f"{escritas}")
+    finally:
+        R.Registro.salva = original_salva
+
+    cx4 = com_registros({sigla1: texto1, sigla2: texto2})
+    r4, _ = R.Registro.le(cx4, bases)
+    r4.registra(sigla1, campos("idex2", texto="c"))
+    r4.salva()                                  # primeira gravação
+    r4.marca(sigla1, "EX2", "vencido")
+    r4.acrescenta_duplicata(sigla1, "EX2", "ITEM-MOVIDO", "ITEM-MANTIDO")
+    r4.salva()                                  # segunda gravação do mesmo alvo, na mesma
+                                                # execução: aceita (a change 12 garante)
+    gravado = cx4._destino[alvo1]
+    cx5 = com_registros({sigla1: gravado})
+    r5, erros5 = R.Registro.le(cx5, bases)
+    e5 = r5.entrada(sigla1, "EX2") or {}
+    g.testa("marca e acrescenta_duplicata aparecem na releitura",
+            not erros5 and e5.get("estado") == "vencido"
+            and e5.get("duplicatas_removidas") == 1
+            and e5.get("duplicatas") == [{"item": "ITEM-MOVIDO", "mantido": "ITEM-MANTIDO"}],
+            str(e5))
+    e5b = next((e for e in ARQ.le_toml(gravado)["execucoes"] if e.get("id") == "EX2"), {})
+    g.testa("a segunda salva do mesmo alvo, na mesma execução, é aceita (o texto gravado "
+            "traz o estado novo)", e5b.get("estado") == "vencido", str(e5b))
