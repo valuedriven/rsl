@@ -29,9 +29,9 @@
       "Arquivo do catálogo editado à mão", "Fluxo alterado sem regravar", "Ajuda de comando
       alterada sem regravar", "Falha sem gravação" e "Guia ausente" (`[guia] fluxo`); cada um
       falha com a conferência desligada. Grupo `catalogo`.
-- [ ] 2.3 Gerar `guia/catalogo.md` com `projeto gerar --catalogo --gravar` e conferir que
+- [x] 2.3 Gerar `guia/catalogo.md` com `projeto gerar --catalogo --gravar` e conferir que
       `projeto gerar --catalogo` sai OK.
-- [ ] 2.4 Rodar o autoteste completo e commitar o bloco.
+- [x] 2.4 Rodar o autoteste completo e commitar o bloco.
 
 ## 3. Catálogo no estado do projeto
 
