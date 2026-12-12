@@ -1565,6 +1565,49 @@ def sondagens(ctx, g):
                     for r in registrados),
             f"{cod.name} {(gravado or '')[-120:]!r}")
 
+    # Arquivo de sondagens editado durante o registro (spec "Arquivo de sondagens editado
+    # durante o registro de uma sondagem"): o destino em memória alterado depois da leitura
+    # recusa com `FonteMudou` (REPROVADO), nomeia o arquivo e deixa o destino com a edição
+    # do pesquisador; nada é gravado.
+    cxm = com_roteiro(sem_res)
+    alvo_sondagens = ("fonte", alvo, "sondagens")
+    lido_s = cxm._lidos[alvo_sondagens]
+    editado_sondagens = lido_s + "# editado pelo pesquisador durante a execução\n"
+    cxm._destino[alvo_sondagens] = editado_sondagens
+    from ..erros import FonteMudou                             # noqa: PLC0415
+    recusou = None
+    try:
+        SO.sonda(cxm, alvo, sd_r, [1] * n_r, 1, "2026-12-02T10:00", saida=lambda *_: None)
+    except FonteMudou as e:
+        recusou = str(e)
+    g.testa(f"`sondagem executar` com o arquivo de sondagens editado no meio: `FonteMudou` "
+            f"(REPROVADO) nomeia `{A.arquivo('sondagens')}` e nada é gravado, o destino "
+            f"ficando com a edição do pesquisador [{alvo}]",
+            recusou is not None and A.arquivo("sondagens") in recusou
+            and "nada foi gravado" in recusou
+            and cxm._destino[alvo_sondagens] == editado_sondagens,
+            f"{recusou!r}")
+    # Demonstração (por construção): sem a conferência, a recusa não dispara e a gravação
+    # passaria, cobrindo a edição do pesquisador; a troca é desfeita em seguida.
+    from ..contexto import Contexto                             # noqa: PLC0415
+    original_confere = Contexto._mesmo_texto
+    Contexto._mesmo_texto = staticmethod(lambda lido, corrente: True)
+    passou = False
+    try:
+        cxd = com_roteiro(sem_res)
+        cxd._destino[alvo_sondagens] = editado_sondagens
+        SO.sonda(cxd, alvo, sd_r, [1] * n_r, 1, "2026-12-02T10:00", saida=lambda *_: None)
+        passou = cxd._destino[alvo_sondagens] != editado_sondagens
+    except FonteMudou:
+        passou = False
+    finally:
+        # Sem o envoltório, a classe ficaria com a comparação como método comum (o acesso
+        # pela classe devolve a função, não o descritor `staticmethod`).
+        Contexto._mesmo_texto = staticmethod(original_confere)
+    g.testa(f"sem a conferência do arquivo de sondagens, o registro passaria mesmo com o "
+            f"arquivo editado (o caso da recusa reprova) [{alvo}]", passou,
+            "ainda recusou sem a conferência")
+
 
 # ------------------------------------------------------------------------ flexão
 def flexao(ctx, g):

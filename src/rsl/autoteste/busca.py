@@ -4226,6 +4226,50 @@ def registro_em_toml(_ctx, g):
             "preservação falhariam)",
             comentario.strip() not in gravado_em(cx))
 
+    # Registro das execuções editado durante a gravação (spec "Registro das execuções editado
+    # durante `buscas importar`"): o destino em memória alterado depois da leitura recusa com
+    # `FonteMudou` (REPROVADO), nomeia o arquivo e deixa o destino com a edição do
+    # pesquisador; nada é gravado.
+    from ..erros import FonteMudou                                # noqa: PLC0415
+    alvo_reg = ("fonte", sigla, "execucoes")
+    base_reg = depois
+    editado_reg = base_reg + "# editado pelo pesquisador durante a execução\n"
+    cx = com_registro(base_reg)
+    cx._lidos[alvo_reg] = cx._destino[alvo_reg] = base_reg
+    cx._destino[alvo_reg] = editado_reg
+    recusou = None
+    try:
+        RT.grava_toml(cx, sigla, lista)
+    except FonteMudou as e:
+        recusou = str(e)
+    g.testa("registro das execuções editado no meio: `FonteMudou` (REPROVADO) nomeia "
+            f"`{RT.nome_do_arquivo('execucoes')}` e nada é gravado, o destino ficando com a "
+            f"edição do pesquisador",
+            recusou is not None and RT.nome_do_arquivo("execucoes") in recusou
+            and "nada foi gravado" in recusou
+            and cx._destino[alvo_reg] == editado_reg, f"{recusou!r}")
+    # Demonstração (por construção): sem a conferência, a recusa não dispara e a gravação
+    # passaria, cobrindo a edição do pesquisador; a troca é desfeita em seguida.
+    from ..contexto import Contexto                                # noqa: PLC0415
+    original_confere = Contexto._mesmo_texto
+    Contexto._mesmo_texto = staticmethod(lambda lido, corrente: True)
+    aceitou = False
+    try:
+        cxd = com_registro(base_reg)
+        cxd._lidos[alvo_reg] = cxd._destino[alvo_reg] = base_reg
+        cxd._destino[alvo_reg] = editado_reg
+        RT.grava_toml(cxd, sigla, lista)
+        aceitou = cxd._destino[alvo_reg] != editado_reg
+    except FonteMudou:
+        aceitou = False
+    finally:
+        # Sem o envoltório, a classe ficaria com a comparação como método comum (o acesso
+        # pela classe devolve a função, não o descritor `staticmethod`).
+        Contexto._mesmo_texto = staticmethod(original_confere)
+    g.testa("sem a conferência do registro das execuções, a gravação passaria mesmo com o "
+            "arquivo editado (o caso da recusa reprova)", aceitou,
+            "ainda recusou sem a conferência")
+
     registro_pelo_contexto(_ctx, g, entrada)
 
 

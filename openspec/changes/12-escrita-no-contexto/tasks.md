@@ -84,6 +84,14 @@ nomes: 15 → 12 → 13 → 14).
       `procedimentos`, importação e deduplicação em `busca`. Todos usam o destino em memória e
       a edição simulada. Demonstrar que cada um reprova sem a conferência. Pronto quando os três
       grupos aprovam.
+
+      Correção pós-verificação: os casos de sondagens (`sondagens` em `procedimentos.py`) e do
+      registro das execuções (`registro_em_toml` em `busca.py`) passaram a provar a recusa
+      `FonteMudou` por construção: o arquivo lido é alterado no destino em memória antes da
+      gravação, o comando sai REPROVADO nomeando `sondagens.toml`/`execucoes.toml` com "nada foi
+      gravado" e o destino fica com a edição; cada caso demonstra que, com a conferência
+      desligada (`Contexto._mesmo_texto` sempre-True, restaurado em seguida), a gravação
+      passaria sobre a edição — logo, o caso reprova sem a conferência.
 - [x] 4.5 Varrer `src/rsl` com `grep -rn "read_text\|open(" --include=*.py src/rsl | grep -v
       autoteste/`. Nenhum gravador de arquivo-fonte pode reler o disco fora do `Contexto`.
       Listar no commit as leituras de disco que restam e o motivo de cada uma (saída,
