@@ -541,17 +541,25 @@ def _tempo_total(feitos, tempo, decorrido):
 
 
 def _executa(ctx, a=None):
+    """Executa o autoteste num contexto-base hermético: pasta temporária própria, fora do
+    projeto, com `[temporarios]`, `[saidas]` e o instantâneo sintético das sementes gravados
+    nela. Cada processo de grupo recebe outra pasta, também própria (ver `_roda_grupo`)."""
+    import tempfile                                                  # noqa: PLC0415
+    with tempfile.TemporaryDirectory(prefix="rsl-autoteste-") as tmp:
+        return _executa_hermetico(_contexto_hermetico(ctx, pathlib.Path(tmp)), a)
+
+
+def _executa_hermetico(ctx, a=None):
     # A base do autoteste é o documento corrente com um registro da validação sintético,
     # coerente com o quadro: os aceites que o ReT ainda não deu reprovam o projeto em
     # `documentos validar`, e não impedem a prova das conferências. Com lastro sintético
     # nas bases bloqueadas por capacidade sem lastro (decisão de 2026-12-01).
     #
-    # As sementes vêm do instantâneo em memória: o padrão dos comandos é a leitura viva, e o
-    # autoteste não acessa rede. O contexto-base passa a ler o instantâneo, e as cópias de
-    # configuração dele também. Os cenários de leitura viva e de `--copia` constroem o
-    # contexto com `copia=False` e injetam o cliente ou o documento de que precisam.
-    if not ctx.copia:
-        ctx = ctx._copia(copia=True)
+    # As sementes vêm do instantâneo sintético em memória, preparado em cada processo de
+    # grupo (pasta temporária própria, fora do projeto, com o instantâneo gravado para os
+    # casos que leem com `--copia`). O padrão dos comandos é a leitura viva, e o autoteste não
+    # acessa rede: os cenários de leitura viva e de `--copia` constroem o contexto com
+    # `copia=False` e injetam o cliente ou o documento de que precisam.
     detalhado = bool(getattr(a, "detalhado", False))
     verbose = bool(getattr(a, "verbose", False)) or detalhado
     tempo = bool(getattr(a, "tempo", False))
@@ -611,19 +619,43 @@ def processos():
     return (os.cpu_count() or 1) if hasattr(os, "fork") else 1
 
 
+def _contexto_hermetico(ctx, pasta):
+    """Cópia de `ctx` para um processo de grupo, hermética: `[temporarios]` e `[saidas]`
+    apontando para `pasta` (`temporarios_em`), o instantâneo sintético das sementes gravado
+    nela e a coleção sintética em memória. A pasta é do processo e é apagada com ele."""
+    import copy                                                      # noqa: PLC0415
+    from ..config import Configuracao                                 # noqa: PLC0415
+    from .sinteticos import grava_instantaneo                        # noqa: PLC0415
+    dado = copy.deepcopy(ctx.config.dado)
+    temporarios_em(dado, pasta)
+    cfg = Configuracao(dado, ctx.config.arquivo)
+    doc = grava_instantaneo(ctx, cfg.caminho("temporarios.zotero"))
+    return ctx.com_config(cfg).com_zotero(doc)
+
+
 def _roda_grupo(ctx, nome, chave, funcao):
-    """(grupo, saída impressa, traceback ou None) de um grupo, com a saída capturada."""
+    """(grupo, saída impressa, traceback ou None) de um grupo, com a saída capturada e o
+    contexto hermético do processo: pasta temporária própria, apagada ao fim. Com `ctx` nulo,
+    o grupo recebe `None` e nenhuma pasta é criada: é o percurso dos casos da interface, que
+    provam o encaminhamento da saída sem contexto."""
+    import tempfile                                                  # noqa: PLC0415
     g = Grupo(nome, chave)
     saida = io.StringIO()
     erro = None
-    with contextlib.redirect_stdout(saida):
-        print(f"\n== [{chave}] {nome}")
-        inicio = time.perf_counter()
-        try:
-            funcao(ctx, g)
-        except Exception:                                   # noqa: BLE001
-            erro = traceback.format_exc()
-        g.segundos = time.perf_counter() - inicio
+    with contextlib.ExitStack() as pilha:
+        cx = None
+        if ctx is not None:
+            tmp = pilha.enter_context(
+                tempfile.TemporaryDirectory(prefix="rsl-autoteste-"))
+            cx = _contexto_hermetico(ctx, pathlib.Path(tmp))
+        with contextlib.redirect_stdout(saida):
+            print(f"\n== [{chave}] {nome}")
+            inicio = time.perf_counter()
+            try:
+                funcao(cx, g)
+            except Exception:                                   # noqa: BLE001
+                erro = traceback.format_exc()
+            g.segundos = time.perf_counter() - inicio
     return g, saida.getvalue(), erro
 
 

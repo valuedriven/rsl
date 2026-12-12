@@ -6,7 +6,7 @@ import tempfile
 
 from .. import config as C
 from ..saida import Saida
-from . import resultado
+from . import resultado, temporarios_em
 
 
 def casos(ctx, g):
@@ -186,19 +186,24 @@ def casos(ctx, g):
         passa(f"`[temporarios] {chave}` dentro da pasta de temporários",
               valida(cfg.com(f"temporarios.{chave}",
                              f"{cfg.valor('temporarios.pasta')}/{pathlib.Path(valor).name}")))
-    pasta = cfg.valor("temporarios.pasta").strip("/")
+    # A pasta de temporários do contexto-base fica fora da raiz (base hermética); os casos do
+    # .gitignore e das pastas dentro dos temporários montam a versão relativa à raiz, que é a
+    # que a conferência de dentro da raiz examina, com os mesmos nomes de cache e de saída.
+    rel = C.Configuracao(temporarios_em(cfg.com("temporarios.pasta", "tmp"), "tmp"),
+                         cfg.arquivo)
+    pasta = "tmp"
     with tempfile.TemporaryDirectory() as tmp:
         sem = pathlib.Path(tmp) / ".gitignore"
         sem.write_text("*.ris\n.env\n", encoding="utf-8")
         com = pathlib.Path(tmp) / "gitignore_com"
         com.write_text(f"*.ris\n.env\n{pasta}/\n", encoding="utf-8")
         testa("pasta de temporários fora do .gitignore",
-              lambda: C.valida(cfg.dado, cfg.nome, sem), "não está listada")
+              lambda: C.valida(rel.dado, rel.nome, sem), "não está listada")
         passa("pasta de temporários listada no .gitignore",
-              lambda: C.valida(cfg.dado, cfg.nome, com))
+              lambda: C.valida(rel.dado, rel.nome, com))
         # Pasta fora da raiz dispensa o .gitignore; o caso acima, com o mesmo .gitignore e a
         # pasta dentro da raiz, é o controle que mostra que a dispensa não é geral.
-        fora = cfg.com("temporarios.pasta", str(pathlib.Path(tmp) / "tmp"))
+        fora = rel.com("temporarios.pasta", str(pathlib.Path(tmp) / "tmp"))
         for chave in C.DENTRO_DE_TEMPORARIOS:
             fora["temporarios"][chave] = str(pathlib.Path(tmp) / "tmp" / chave)
         fora["saidas"]["pasta"] = str(pathlib.Path(tmp) / "tmp" / "saidas")
@@ -212,12 +217,11 @@ def casos(ctx, g):
                 and C.linha_ignorada(com, ".env"), "a linha com barra final foi aceita")
     # Saídas regeneráveis nos temporários e artefato de entidade versionado. Cada recusa tem o
     # controle e o desligamento.
-    temporarios = cfg.valor("temporarios.pasta").strip("/")
+    temporarios = "tmp"
     saidas_em_execucao = cfg.com("saidas.pasta", cfg.valor("execucao.pasta"))
     testa("`[saidas] pasta` na pasta da execução", valida(saidas_em_execucao),
           "`[saidas] pasta`")
-    passa("`[saidas] pasta` dentro da pasta de temporários",
-          valida(cfg.com("saidas.pasta", temporarios)))
+    passa("`[saidas] pasta` dentro da pasta de temporários", valida(rel.dado))
     # A pasta de cada entidade é versionada: dentro dos temporários, no .gitignore ou
     # sobreposta a outra reprova, e a chave fora da pasta da entidade também.
     em_tmp, ignorada, sobreposta, chave_fora = {}, {}, {}, {}
@@ -231,19 +235,19 @@ def casos(ctx, g):
                 f"*.ris\n.env\n{temporarios}/\n{cfg.valor(entidade + '.pasta').strip('/')}/\n",
                 encoding="utf-8")
             r = f"`[{entidade}] pasta`"
-            em_tmp[entidade] = cfg.com(f"{entidade}.pasta", f"{temporarios}/{entidade}")
+            em_tmp[entidade] = rel.com(f"{entidade}.pasta", f"{temporarios}/{entidade}")
             testa(f"{r} dentro dos temporários", valida(em_tmp[entidade]),
                   (r, "versionado"))
             testa(f"{r} listada no .gitignore",
-                  lambda e=entidade: C.valida(cfg.dado, cfg.nome, ignoras[e]),
+                  lambda e=entidade: C.valida(rel.dado, rel.nome, ignoras[e]),
                   (r, ".gitignore"))
-            passa(f"{r} fora do .gitignore", lambda: C.valida(cfg.dado, cfg.nome, ok))
+            passa(f"{r} fora do .gitignore", lambda: C.valida(rel.dado, rel.nome, ok))
             # A pasta que contém as das outras entidades (a raiz) se sobrepõe a elas; a chave
             # de caminho que fica fora da pasta da entidade reprova por si.
-            sobreposta[entidade] = cfg.com(f"{entidade}.pasta", ".")
+            sobreposta[entidade] = rel.com(f"{entidade}.pasta", ".")
             testa(f"{r} que contém as das outras entidades", valida(sobreposta[entidade]),
                   "se sobrepõem")
-            chave_fora[entidade] = cfg.com(f"{entidade}.pasta", f"{entidade}_outra")
+            chave_fora[entidade] = rel.com(f"{entidade}.pasta", f"{entidade}_outra")
             testa(f"chave de `[{entidade}]` fora da {r}", valida(chave_fora[entidade]),
                   "fora de")
         # Desligada a conferência das pastas (`_entidades`), nenhuma das recusas passaria: é
@@ -253,7 +257,7 @@ def casos(ctx, g):
         try:
             desligadas = [resultado(f)[0] for f in (
                 valida(saidas_em_execucao), valida(em_tmp["execucao"]),
-                lambda: C.valida(cfg.dado, cfg.nome, ignoras["execucao"]),
+                lambda: C.valida(rel.dado, rel.nome, ignoras["execucao"]),
                 valida(sobreposta["protocolo"]), valida(chave_fora["gestao"]))]
         finally:
             C._entidades = original

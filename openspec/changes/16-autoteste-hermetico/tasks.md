@@ -6,21 +6,21 @@
       `main` (OPENCODE.md, "Git das changes"). No worktree não há `tmp/` (é ignorado);
       manter assim durante toda a change. Medir `projeto validar --autoteste --tempo` não é
       possível antes (sai DADOS): registrar isso no relatório do bloco.
-- [ ] 1.2 Criar `src/rsl/autoteste/sinteticos.py` com a geração das sementes sintéticas a
+- [x] 1.2 Criar `src/rsl/autoteste/sinteticos.py` com a geração das sementes sintéticas a
       partir de `ctx.texto_sementes` (forma de `le_copia` em
       `integracoes/zotero/copia.py`; item com `DOI`, `title`, `abstractNote`, `tags`, como
       lê `integracoes/zotero/item.py`, `campos`), validada pelo próprio `le_copia` ao gerar.
-- [ ] 1.3 Em `autoteste/__init__.py`, na preparação de cada processo de grupo: pasta
+- [x] 1.3 Em `autoteste/__init__.py`, na preparação de cada processo de grupo: pasta
       temporária própria, `[temporarios]` e `[saidas]` do contexto-base apontando para ela
       (`temporarios_em`, de `autoteste/busca.py`), instantâneo sintético gravado nela e
       `com_zotero(<sintético>)`; em `_executa` (~549), retirar `ctx._copia(copia=True)` e
       atualizar o comentário (~545).
-- [ ] 1.4 `autoteste/busca.py`, `_cenario_de_registro` (~2884): deixar de copiar o
+- [x] 1.4 `autoteste/busca.py`, `_cenario_de_registro` (~2884): deixar de copiar o
       instantâneo real; usar o sintético do contexto-base. Rodar os grupos `sementes`,
       `zotero`, `validacao` e ajustar os casos que dependiam de conteúdo real (conferir
       `sementes.py` ~128 e ~395, `validacao.py` ~2152, `zotero.py` ~297–377), sem mudar o
       defeito que cada um prova.
-- [ ] 1.5 Rodar o autoteste completo e commitar o bloco. As falhas restantes devem ser só as
+- [x] 1.5 Rodar o autoteste completo e commitar o bloco. As falhas restantes devem ser só as
       dos cenários de execução e metadados (blocos 2 e 3); listá-las no commit.
 
 ## 2. Execuções sintéticas

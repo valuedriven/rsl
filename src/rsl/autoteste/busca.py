@@ -2906,13 +2906,13 @@ def _registro_nas_pastas(ctx, cfg, registro):
 
 
 def _cenario_de_registro(ctx, pasta):
-    """Configuração com o cache e as saídas dentro de `pasta`, sem execução registrada."""
+    """Configuração com o cache, as saídas e o instantâneo sintético das sementes dentro de
+    `pasta`, sem execução registrada."""
     pasta.mkdir(parents=True, exist_ok=True)
     dado = copy.deepcopy(ctx.config.dado)
     temporarios_em(dado, pasta / "tmp")
     (pasta / "tmp").mkdir(parents=True, exist_ok=True)
-    shutil.copy(ctx.config.caminho("temporarios.zotero"),
-                pasta / "tmp" / pathlib.Path(dado["temporarios"]["zotero"]).name)
+    ZP.grava_json(pasta / "tmp" / pathlib.Path(dado["temporarios"]["zotero"]).name, ctx.zotero)
     copia_da_entidade(dado, "execucao", pasta / "execucao")
     cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo))
     # O cenário parte sem execução registrada: os `execucoes.toml` da cópia saem.
