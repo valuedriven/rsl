@@ -55,12 +55,12 @@ esperadas.
 
 ## 4. Leitores fora da busca
 
-- [ ] 4.1 `src/rsl/auditoria_corpus/contagem.py` (~190), `src/rsl/avaliacao/estado.py`
+- [x] 4.1 `src/rsl/auditoria_corpus/contagem.py` (~190), `src/rsl/avaliacao/estado.py`
       (~123–140), `src/rsl/avaliacao/etapa.py` (~75) e `src/rsl/dados.py` (`_ids` ~30, ~205,
       `problemas_das_buscas` ~239, `conferir_dados` ~259, ~384): usar `Registro.le` ou
       `b.registro`, sem indexar `["bases"]`. Pronto quando `--grupo dados`, `--grupo corpus` e
       `--grupo busca` aprovam.
-- [ ] 4.2 Rodar o autoteste completo e commitar o bloco.
+- [x] 4.2 Rodar o autoteste completo e commitar o bloco.
 
 ## 5. Autoteste sem pastas temporárias nem monkeypatch do registro
 

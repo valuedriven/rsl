@@ -27,15 +27,24 @@ CMD_VALIDAR = "python3 -m rsl termos validar --gravar"
 CMD_BUSCAR = "python3 -m rsl termos buscar --gravar"
 
 
-def _ids(arquivo, chave):
-    """{BDn: ids da lista `chave` de cada base} do registro das execuções: o registro
-    responde só pelas suas citações."""
+def _ids(registro, d):
+    """{BDn: ids das execuções} do registro das execuções, por base: o registro responde só
+    pelas suas citações. A leitura normal é a do `Registro`; o dict agregado ainda é aceito
+    enquanto o autoteste antigo o monta em memória."""
+    if hasattr(registro, "consultas"):
+        bd_de = {x["sigla"]: x["id"] for x in d["bases"]}
+        ids = {}
+        for c in registro.consultas():
+            bd = bd_de.get(c.get("base"))
+            if bd is not None:
+                ids.setdefault(bd, set()).add(c.get("execucao_id"))
+        return ids
     ids = {}
-    if isinstance(arquivo, dict) and isinstance(arquivo.get("bases"), dict):
-        for bd, base in arquivo["bases"].items():
-            if isinstance(base, dict) and isinstance(base.get(chave), list):
+    if isinstance(registro, dict) and isinstance(registro.get("bases"), dict):
+        for bd, base in registro["bases"].items():
+            if isinstance(base, dict) and isinstance(base.get("execucoes"), list):
                 ids.setdefault(bd, set()).update(
-                    e.get("id") for e in base[chave] if isinstance(e, dict))
+                    e.get("id") for e in base["execucoes"] if isinstance(e, dict))
     return ids
 
 
@@ -115,7 +124,7 @@ def problemas_citacoes_execucoes(ctx, d, registro):
     """Citação de execução sem lastro: a de `id` fora da forma de resultado de sondagem
     resolve só em `execucoes` do registro das execuções; não lê o arquivo de sondagens."""
     return _problemas_citacoes(ctx, d, A.arquivo("execucoes"),
-                               _ids(registro, "execucoes"),
+                               _ids(registro, d),
                                lambda ident: not A.e_id_de_sondagem(ident), "`execucoes`")
 
 
@@ -198,13 +207,14 @@ def _pasta_das_buscas(ctx):
     return ctx.config.relativo(ctx.config.raiz / (raiz or ctx.config.valor("execucao.pasta")))
 
 
-def _arquivos_dos_registros(ctx, d):
-    """({BDn: dado do `execucoes.toml` da base ou None}, [Problema de leitura]).
+def _registro_das_buscas(ctx, d):
+    """(o `Registro` das execuções lido pelo `Contexto`, [Problema de leitura]).
 
-    A base sem arquivo entra com None e não reprova; arquivo ilegível sai como DADOS."""
-    from .busca.registro import arquivos_das_bases                     # noqa: PLC0415
-    arquivos, erros = arquivos_das_bases(ctx, d["bases"])
-    return arquivos, [Problema(x, Saida.DADOS) for x in erros.values()]
+    A base sem arquivo entra com None e não reprova; arquivo ilegível sai como DADOS. Os
+    arquivos da leitura ficam em `registro.arquivos`, para a conferência do esquema."""
+    from .busca.registro import Registro                               # noqa: PLC0415
+    registro, erros = Registro.le(ctx, d["bases"])
+    return registro, [Problema(x, Saida.DADOS) for x in erros.values()]
 
 
 def problemas_do_corpus(ctx):
@@ -236,12 +246,12 @@ def problemas_das_buscas(ctx, d):
     """Conferências da operação da busca para `buscas validar [--base B]`: registro das
     execuções, citações de execução e de sondagem sem lastro e resultados registrados das
     sondagens. Recebe o documento já restrito à base quando o comando traz `--base`."""
-    from .busca.registro import agrega_registro, problemas_registro   # noqa: PLC0415
+    from .busca.registro import problemas_registro                   # noqa: PLC0415
     problemas = Resultado()
-    arquivos, erros = _arquivos_dos_registros(ctx, d)
+    registro, erros = _registro_das_buscas(ctx, d)
     problemas += erros
-    problemas += [Problema(x) for x in problemas_registro(ctx, arquivos, d["bases"])]
-    registro = agrega_registro(arquivos, d["bases"])
+    problemas += [Problema(x) for x in problemas_registro(
+        ctx, registro.arquivos, d["bases"])]
     # Cada arquivo confere as suas citações, sem ler o do outro; a fonte ilegível sairia nas
     # duas, e se relata uma vez.
     vistos = set(problemas)
@@ -256,16 +266,15 @@ def problemas_das_buscas(ctx, d):
 
 def conferir_dados(ctx):
     """Confere os arquivos alimentados contra o documento. Devolve (Resultado, avisos)."""
-    from .busca.registro import agrega_registro, problemas_registro   # noqa: PLC0415
+    from .busca.registro import problemas_registro                   # noqa: PLC0415
     d = ctx.protocolo()
     problemas, avisos = Resultado(), []
 
-    arquivos, erros = _arquivos_dos_registros(ctx, d)
+    registro, erros = _registro_das_buscas(ctx, d)
     problemas += erros
     problemas += [Problema(x) for x in problemas_registro(
-        ctx, arquivos, d["bases"])]
+        ctx, registro.arquivos, d["bases"])]
     problemas += problemas_do_corpus(ctx)
-    registro = agrega_registro(arquivos, d["bases"])
 
     problemas += problemas_bases(ctx, d, igualdade=False)
     # Cada arquivo confere as suas citações, sem ler o do outro; a fonte ilegível sairia nas
@@ -368,8 +377,8 @@ def pendencias_artefatos(ctx):
     validacao_ = ctx.config.caminho("execucao.consultas")
     termos_ = ctx.config.caminho("protocolo.termos")
 
-    arquivos, erros = _arquivos_dos_registros(ctx, d)
-    algum = any(v is not None for v in arquivos.values()) or bool(erros)
+    registro, erros = _registro_das_buscas(ctx, d)
+    algum = registro.existe
     for erro in erros:
         linhas.append(str(erro))
     if not algum:
@@ -381,12 +390,12 @@ def pendencias_artefatos(ctx):
     linhas += pendencias_metadados(ctx, d)
 
     if algum:
-        from .busca.registro import STATUS_VALIDOS, agrega_registro, vazia  # noqa: PLC0415
-        bases = agrega_registro(arquivos, d["bases"]).get("bases") or {}
+        from .busca.registro import STATUS_VALIDOS, vazia            # noqa: PLC0415
         com_arquivo = 0
         for bd in [b["id"] for b in d["bases"]]:
-            base = bases.get(bd) or {}
-            nome = base.get("base") or bd
+            base = registro.arquivos.get(bd)
+            if not isinstance(base, dict):
+                continue
             for e in base.get("execucoes") or []:
                 if not isinstance(e, dict):
                     continue

@@ -119,44 +119,39 @@ def execucoes(ctx, d=None):
     cfg = ctx.config
     if d is None:
         d = ctx.protocolo()
-    from ..busca import Busca                                      # noqa: PLC0415
-    from ..busca.registro import (agrega_registro, arquivos_das_bases,  # noqa: PLC0415
-                                  caminho_do_cache, consultas_todas, versao_ativa)
+    from ..busca.registro import (Registro, caminho_do_cache,        # noqa: PLC0415
+                                  versao_ativa)
     raiz = cfg.raiz_das_buscas()
     pasta = cfg.relativo(cfg.raiz / (raiz or cfg.valor("execucao.pasta")))
-    arquivos, erros = arquivos_das_bases(ctx, d["bases"])
+    registro, erros = Registro.le(ctx, d["bases"])
     if erros:
         return {"estado": f"ilegível ({next(iter(erros.values()))})", "caminho": pasta,
                 "itens": [], "por_base": {}}
-    if not any(v is not None for v in arquivos.values()):
+    if not registro.existe:
         return {"estado": "ausente", "caminho": pasta, "itens": [], "por_base": {}}
-    dado = agrega_registro(arquivos, d["bases"])
-    ativas, _, _, _ = versao_ativa(consultas_todas(Busca(ctx), dado))
+    ativas, _, _, _ = versao_ativa(registro.consultas())
     ativas_ids = {(c.get("base"), c.get("execucao_id")) for c in ativas}
-    sigla_de = {b["id"]: b["sigla"] for b in d["bases"]}
     itens, por_base = [], {}
-    for bd, base in (dado.get("bases") or {}).items():
-        sigla = sigla_de.get(bd, (base or {}).get("base") or bd)
-        for e in ((base or {}).get("execucoes") or []):
-            if not isinstance(e, dict):
-                continue
-            if (sigla, e.get("id") or "?") not in ativas_ids:
-                continue
-            ident = str(e.get("identificador") or "")
-            cache = caminho_do_cache(cfg, sigla, ident)
-            item = {"base": sigla, "id": e.get("id"), "expressao": e.get("expressao"),
-                    "data_hora": e.get("data_hora") or e.get("data") or "",
-                    "retorno": e.get("retorno"), "registros_lidos": e.get("registros_lidos"),
-                    "duplicatas_removidas": e.get("duplicatas_removidas"),
-                    "cache": "presente" if cache.exists() else "ausente",
-                    "cache_caminho": cfg.relativo(cache)}
-            itens.append(item)
-            k = por_base.setdefault(sigla, {"execucoes": 0, "identificados": 0,
-                                            "duplicatas": 0, "unicos": 0})
-            k["execucoes"] += 1
-            k["identificados"] += int(e.get("retorno") or 0)
-            k["duplicatas"] += int(e.get("duplicatas_removidas") or 0)
-            k["unicos"] = max(0, k["identificados"] - k["duplicatas"])
+    for c in registro.consultas():
+        if (c.get("base"), c.get("execucao_id")) not in ativas_ids:
+            continue
+        ident = c.get("identificador") or ""
+        cache = caminho_do_cache(cfg, c.get("base"), ident)
+        item = {"base": c.get("base"), "id": c.get("execucao_id"),
+                "expressao": c.get("expressao"),
+                "data_hora": c.get("data_hora") or "",
+                "retorno": c.get("retorno_declarado"),
+                "registros_lidos": c.get("registros_lidos"),
+                "duplicatas_removidas": c.get("duplicatas_removidas"),
+                "cache": "presente" if cache.exists() else "ausente",
+                "cache_caminho": cfg.relativo(cache)}
+        itens.append(item)
+        k = por_base.setdefault(c.get("base"), {"execucoes": 0, "identificados": 0,
+                                                "duplicatas": 0, "unicos": 0})
+        k["execucoes"] += 1
+        k["identificados"] += int(c.get("retorno_declarado") or 0)
+        k["duplicatas"] += int(c.get("duplicatas_removidas") or 0)
+        k["unicos"] = max(0, k["identificados"] - k["duplicatas"])
     return {"estado": "presente", "caminho": pasta, "itens": itens,
             "por_base": por_base}
 
