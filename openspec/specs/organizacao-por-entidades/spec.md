@@ -8,11 +8,11 @@ e fazer do `config.toml` o único lugar onde se escreve o caminho de um artefato
 
 ### Requirement: Configuração por entidade
 O `config.toml` SHALL localizar cada artefato versionado por uma chave das seções
-`[protocolo]`, `[gestao]` (com `[gestao.plano]`), `[execucao]` e `[relato]`, e cada temporário
-por `[temporarios]` ou `[saidas]`. Cada uma das quatro seções versionadas SHALL declarar
+`[protocolo]`, `[gestao]` (com `[gestao.plano]`), `[execucao]`, `[relato]` e `[guia]`, e cada temporário
+por `[temporarios]` ou `[saidas]`. Cada uma das cinco seções versionadas SHALL declarar
 `pasta`, e toda chave de caminho da seção MUST ficar dentro dela, ou a configuração reprova com
 CONFIGURACAO, nomeando a chave e a pasta. `[relato]` guarda as saídas finais da revisão,
-geradas ou redigidas.
+geradas ou redigidas. `[guia]` guarda o guia de procedimentos, na pasta própria da raiz.
 
 #### Scenario: Chave fora da pasta da entidade
 - **WHEN** `[gestao] pasta = "gestao"` e `[gestao] avaliacao` aponta um arquivo em `protocolo/`
@@ -24,7 +24,7 @@ geradas ou redigidas.
 - **THEN** `configuracao mostrar` exibe cada chave das cinco seções com o caminho resolvido
 
 ### Requirement: Pastas das entidades versionadas
-`[protocolo] pasta`, `[gestao] pasta`, `[execucao] pasta` e `[relato] pasta` MUST NOT ficar
+`[protocolo] pasta`, `[gestao] pasta`, `[execucao] pasta`, `[relato] pasta` e `[guia] pasta` MUST NOT ficar
 dentro de `[temporarios] pasta` nem ser ignoradas pelo `.gitignore` da raiz, e MUST NOT se
 sobrepor umas às outras; a violação reprova com CONFIGURACAO, nomeando a chave.
 
@@ -92,8 +92,8 @@ Endereço com esquema (`https://`) e caminho que não seja o de uma chave confer
 reprovar.
 
 #### Scenario: Skill com caminho literal
-- **WHEN** uma skill cita o caminho resolvido de `[protocolo] guia`
-- **THEN** `projeto validar --configuracao` reprova, nomeando a skill, a linha e `[protocolo] guia`
+- **WHEN** uma skill cita o caminho resolvido de `[guia] fluxo`
+- **THEN** `projeto validar --configuracao` reprova, nomeando a skill, a linha e `[guia] fluxo`
 
 #### Scenario: Caminho com marcador
 - **WHEN** uma skill cita o caminho de `[saidas] perda` com um marcador (`<base>`, `{base}` ou `*`)
