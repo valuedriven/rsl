@@ -7,7 +7,7 @@ esperadas.
 
 ## 1. Preparação
 
-- [ ] 1.1 Criar a branch `13-registro-como-modulo` e o worktree `../rsl-registro` a partir do
+- [x] 1.1 Criar a branch `13-registro-como-modulo` e o worktree `../rsl-registro` a partir do
       `main`. Conferir que `Contexto.grava` existe e rodar o autoteste completo como linha de
       base.
 
