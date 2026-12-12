@@ -6,15 +6,15 @@ Pré-condição: changes `14-selecao-das-execucoes` e `16-autoteste-hermetico` a
 
 - [x] 1.1 Criar a branch `17-cache-local` e o worktree `../rsl-cache` a partir do `main`
       (OPENCODE.md, "Git das changes").
-- [ ] 1.2 `config.toml`: chave `[temporarios] usar_cache = false`, com comentário. Leitura e
+- [x] 1.2 `config.toml`: chave `[temporarios] usar_cache = false`, com comentário. Leitura e
       validação booleana na configuração (onde `projeto validar --configuracao` confere
       `[temporarios]`), com CONFIGURACAO nomeando a chave; valor e origem em
       `projeto mostrar --configuracao`. Grupo `configuracao`. Cenários "Chave ausente" e
       "Valor inválido".
-- [ ] 1.3 `integracoes/zotero/copia.py`: `le_marcador` aceita os campos opcionais
+- [x] 1.3 `integracoes/zotero/copia.py`: `le_marcador` aceita os campos opcionais
       `verificada_em` e `nao_verificada`; função que regrava só esses campos do marcador.
       Grupo `zotero`.
-- [ ] 1.4 Rodar o autoteste completo e commitar o bloco.
+- [x] 1.4 Rodar o autoteste completo e commitar o bloco.
 
 ## 2. Ponto único de acesso aos caches
 

@@ -23,6 +23,11 @@ from .item import campos, rotulo_do_item
 SUFIXO_MARCADOR = ".versao.json"
 CAMPOS_MARCADOR = ("biblioteca", "colecao", "via", "versao_biblioteca", "lida_em", "itens",
                    "colecao_chaves")
+# Campos opcionais do marcador: a data da última conferência que reaproveitou a cópia e a
+# marca de que a última leitura foi feita sem resposta do Zotero. Marcador antigo sem eles
+# continua válido; só estes dois se regravam na conferência, fora a cópia e o marcador
+# inteiros que o download grava.
+CAMPOS_VERIFICACAO = ("verificada_em", "nao_verificada")
 
 
 def caminho_do_marcador(arquivo):
@@ -48,6 +53,11 @@ def le_marcador(arquivo):
     if faltam or not isinstance(doc.get("itens"), dict) \
             or not isinstance(doc.get("colecao_chaves"), list):
         return None, "marcador fora da forma"
+    # Os campos de verificação são opcionais; presentes, têm de vir na forma certa (a data
+    # em texto e a marca em booleano), ou o marcador não é utilizável.
+    if ("verificada_em" in doc and not isinstance(doc["verificada_em"], str)) \
+            or ("nao_verificada" in doc and not isinstance(doc["nao_verificada"], bool)):
+        return None, "marcador fora da forma"
     return doc, ""
 
 
@@ -60,6 +70,23 @@ def grava_marcador(arquivo, doc):
 
 # O comando que (re)grava a cópia: as mensagens de cópia ausente ou defasada o indicam.
 CMD_COPIAR = "python3 -m rsl sementes sincronizar --gravar"
+
+
+def regrava_verificacao(arquivo, **campos):
+    """Regrava no marcador só os campos de verificação (`CAMPOS_VERIFICACAO`), preservando
+    os demais (biblioteca, coleção, versões, `lida_em`). É o registro da conferência que
+    reaproveitou a cópia: um marcador antigo, sem eles, continua utilizável. Chave fora
+    deles é erro de programação; marcador ausente ou fora da forma é DADOS, e nada se grava."""
+    fora = sorted(set(campos) - set(CAMPOS_VERIFICACAO))
+    if fora:
+        raise ValueError(f"campo de marcador que não é de verificação: {fora}")
+    doc, motivo = le_marcador(arquivo)
+    if doc is None:
+        raise DadosInvalidos(f"marcador de {relativo(arquivo)} {motivo}; regravá-lo com "
+                             f" {CMD_COPIAR}")
+    doc.update(campos)
+    grava_marcador(arquivo, doc)
+    return doc
 
 
 # Campos comparados entre duas cópias, na ordem do relato.

@@ -186,6 +186,7 @@ def casos(ctx, g):
         passa(f"`[temporarios] {chave}` dentro da pasta de temporários",
               valida(cfg.com(f"temporarios.{chave}",
                              f"{cfg.valor('temporarios.pasta')}/{pathlib.Path(valor).name}")))
+    _modo_cache_na_configuracao(ctx, g, cfg, testa, passa, valida)
     # A pasta de temporários do contexto-base fica fora da raiz (base hermética); os casos do
     # .gitignore e das pastas dentro dos temporários montam a versão relativa à raiz, que é a
     # que a conferência de dentro da raiz examina, com os mesmos nomes de cache e de saída.
@@ -317,6 +318,40 @@ def casos(ctx, g):
     _protocolo_em_outra_copia(ctx, g)
     _gravacao_no_contexto(ctx, g)
     _independencia_do_estado_local(ctx, g)
+
+
+def _modo_cache_na_configuracao(ctx, g, cfg, testa, passa, valida):
+    """`[temporarios] usar_cache`: opcional, ausente vale falso; valor não booleano reprova
+    nomeando a chave; `configuracao mostrar` exibe o valor e a origem. Cenários "Chave
+    ausente" e "Valor inválido" de `cache-local`."""
+    from .. import relatorio                                        # noqa: PLC0415
+    from ..contexto import Contexto                                 # noqa: PLC0415
+
+    sem_cache = C.Configuracao(cfg.sem("temporarios.usar_cache"), cfg.arquivo)
+    passa("`[temporarios] usar_cache` ausente", valida(cfg.sem("temporarios.usar_cache")))
+    g.testa("chave `[temporarios] usar_cache` ausente vale falso",
+            sem_cache.usar_cache() is False,
+            f"{sem_cache.dado['temporarios'].get('usar_cache')!r}")
+    # `0`, `1` e `1.0` também não passam: o valor tem de ser `true` ou `false` do TOML.
+    for ruim in ("sim", 0, 1, 1.0):
+        testa(f"`[temporarios] usar_cache` {ruim!r}",
+              valida(cfg.com("temporarios.usar_cache", ruim)),
+              "`[temporarios] usar_cache`")
+    for valor in (True, False):
+        passa(f"`[temporarios] usar_cache = {str(valor).lower()}`",
+              valida(cfg.com("temporarios.usar_cache", valor)))
+    com_cache = C.Configuracao(cfg.com("temporarios.usar_cache", True), cfg.arquivo)
+    g.testa("`[temporarios] usar_cache = true` vale verdadeiro",
+            com_cache.usar_cache() is True, f"{com_cache.usar_cache()!r}")
+    # `configuracao mostrar` exibe o valor e a origem: falso quando ausente e verdadeiro
+    # quando ligado. O contexto é novo porque o original já tem o protocolo em memória.
+    esperados = ((ctx, "false"), (Contexto(com_cache), "true"))
+    for contexto, valor in esperados:
+        texto = relatorio.relatorio(contexto, contexto.protocolo())
+        linha = next((l for l in texto.splitlines() if "usar_cache" in l), "")
+        g.testa(f"`configuracao mostrar` exibe o valor ({valor}) e a origem de "
+                f"`[temporarios] usar_cache`",
+                valor in linha and f"[{cfg.nome}: [temporarios] usar_cache]" in linha, linha)
 
 
 def _documentos_ausentes(ctx, g):

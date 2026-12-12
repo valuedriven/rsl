@@ -278,6 +278,8 @@ def grupos():
         ("Zotero e OpenAlex, com servidor simulado", "zotero", zotero.casos),
         ("leitura das sementes: viva e instantâneo", "zotero",
          zotero.leitura_das_sementes),
+        ("campos opcionais do marcador da cópia", "zotero",
+         zotero.verificacao_do_marcador),
         ("sincronização das sementes, com servidor simulado", "sementes",
          sincronizacao.casos),
         ("leitura estrutural que aprova", "protocolo", protocolo.estrutural),

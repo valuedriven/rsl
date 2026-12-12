@@ -239,6 +239,13 @@ metadados = "tmp/metadados"
 # `corpus complementar --gravar` antes da primeira escrita no Zotero. Tem de ficar dentro de
 # `pasta`, ou a configuração reprova.
 restauracao = "tmp/restauracao"
+# Modo de cache local (booleano; ausente vale false): verdadeiro, todo subcomando parte do
+# instantâneo das sementes e das cópias de execução em `pasta`, como se `--copia` fosse dado;
+# falso, a leitura segue o comportamento normal. Com o Zotero respondendo, cada cópia é
+# conferida pela versão da biblioteca e a obsoleta ou ausente é baixada antes do cálculo; sem
+# resposta, a cópia presente é usada e relatada não verificada. A resposta da OpenAlex e do
+# Crossref é lida do cache primeiro nos dois modos, sem obsolescência.
+usar_cache = false
 
 [saidas]
 # Arquivos derivados, regeneráveis, gravados em `pasta` pelos subcomandos de `busca` e de

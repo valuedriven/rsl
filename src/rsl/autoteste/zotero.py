@@ -587,6 +587,69 @@ def _copia_corrente(ctx, g):
             cod == Saida.OK, f"{cod.name} {msgs[:1]}")
 
 
+def verificacao_do_marcador(ctx, g):
+    """Campos opcionais do marcador (`verificada_em`, `nao_verificada`): marcador antigo sem
+    eles continua válido; presente com tipo errado, fora da forma; e `regrava_verificacao`
+    regrava só eles, preservando biblioteca, coleção, versões e `lida_em`."""
+    base = {"biblioteca": "groups/1", "colecao": "COLECOLE", "via": "web",
+            "versao_biblioteca": 3,
+            "itens": {"A1": 1}, "colecao_chaves": ["A1"],
+            "lida_em": "2026-01-01T00:00:00-03:00", "versao_verificada": 3}
+    with tempfile.TemporaryDirectory() as tmp:
+        arquivo = pathlib.Path(tmp) / "execucao.ris"
+
+        def marca(doc):
+            ZP.grava_marcador(arquivo, doc)
+
+        marca(copy.deepcopy(base))
+        doc, motivo = ZP.le_marcador(arquivo)
+        g.testa("marcador antigo, sem `verificada_em` nem `nao_verificada`, continua válido",
+                doc is not None and not motivo
+                and doc.get("lida_em") == base["lida_em"], motivo or f"{doc}")
+
+        for campo, valor in (("verificada_em", 1), ("nao_verificada", "sim")):
+            ruim = copy.deepcopy(base)
+            ruim[campo] = valor
+            marca(ruim)
+            _, motivo = ZP.le_marcador(arquivo)
+            g.testa(f"`{campo}` fora da forma ({valor!r}) reprova o marcador",
+                    motivo == "marcador fora da forma", motivo)
+
+        marca(copy.deepcopy(base))
+        doc = ZP.regrava_verificacao(arquivo, verificada_em="2026-01-02T00:00:00-03:00",
+                                     nao_verificada=True)
+        relido, motivo = ZP.le_marcador(arquivo)
+        preservado = {k: v for k, v in relido.items() if k not in ZP.CAMPOS_VERIFICACAO}
+        g.testa("`regrava_verificacao` grava só a verificação e preserva o resto do marcador",
+                not motivo
+                and relido.get("verificada_em") == "2026-01-02T00:00:00-03:00"
+                and relido.get("nao_verificada") is True
+                and preservado == base, f"{motivo} {preservado}")
+
+        ZP.regrava_verificacao(arquivo, nao_verificada=False)
+        relido, _ = ZP.le_marcador(arquivo)
+        g.testa("`regrava_verificacao` limpa `nao_verificada` quando o Zotero responde",
+                relido.get("nao_verificada") is False
+                and relido.get("verificada_em") == "2026-01-02T00:00:00-03:00", f"{relido}")
+
+        antes = arquivo.with_name("execucao.versao.json").read_bytes()
+        try:
+            ZP.regrava_verificacao(arquivo, lida_em="outra")
+            recusou = False
+        except ValueError:
+            recusou = True
+        g.testa("`regrava_verificacao` recusa campo fora da verificação e não grava",
+                recusou
+                and arquivo.with_name("execucao.versao.json").read_bytes() == antes,
+                f"{recusou}")
+
+        sem = pathlib.Path(tmp) / "sem_marcador.ris"
+        cod, msgs = resultado(lambda: ZP.regrava_verificacao(sem, verificada_em="x"))
+        g.testa("`regrava_verificacao` sem marcador sai com DADOS, nomeando o comando",
+                cod == Saida.DADOS and any(ZP.CMD_COPIAR in m for m in msgs),
+                f"{cod.name} {msgs[:1]}")
+
+
 def leitura_das_sementes(ctx, g):
     """A leitura das sementes pelo contexto: a coleção viva por padrão, sem criar o
     instantâneo, e o instantâneo com `copia`, sem pedido ao Zotero.
