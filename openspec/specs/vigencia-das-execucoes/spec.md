@@ -1,7 +1,6 @@
-# Spec Delta
+# vigencia-das-execucoes Specification
 
 ## Purpose
-
 Garantir que a defasagem da cadeia nunca interrompa o processamento: alteração no controle
 terminológico ou nas STRs torna obsoletas, por cálculo, as etapas posteriores, e todo comando
 que consome execuções prossegue com as últimas informações disponíveis e registra no relato as
@@ -9,7 +8,7 @@ defasagens — STR fora do quadro, procedimento fora da geração, execução fo
 A defasagem pode disparar regeneração automática ou manual (parametrizada), mecanismo de
 change seguinte.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Defasagem registrada, nunca interrupção
 Os comandos `indicadores medir`, `indicadores diagnosticar`, `indicadores simular`,
