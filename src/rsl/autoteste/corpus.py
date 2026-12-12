@@ -149,7 +149,8 @@ def _identificacao(ctx, g):
                                                          duplicatas_removidas=30)]})
         cod, out, erro = _roda(lambda: CT.cmd_contar(cx_d, _args()))
         g.testa("execução defasada: `corpus contar` prossegue, registra o elo do texto e "
-                "sai OK", cod == Saida.OK and "texto diferente do vigente" in out,
+                "sai OK", cod == Saida.OK and "texto diferente do vigente" in out
+                and siglas[0] in out and "buscas importar" in out,
                 f"{cod.name} {erro[:120]} {out[-200:]}")
         original = RG.RELATA_DEFASAGENS
         RG.RELATA_DEFASAGENS = False

@@ -252,6 +252,21 @@ def _sintetico(ctx, g):
                     cod_s == Saida.OK and "Defasagem da cadeia" not in out_s,
                     f"{cod_s.name} {out_s[-160:]}")
 
+        # O relatório que `indicadores gerar` grava leva a marca `defasado` do indicador da
+        # base defasada: a seção da base é recortada para a marca de outra seção não servir
+        # de prova. Sem a marca no arquivo gravado, o relatório esconderia a defasagem.
+        relatorio = cfg.saida("indicadores")
+        gravado = relatorio.read_text(encoding="utf-8") if relatorio.exists() else ""
+        nome_da_base = next(x["nome"] for x in b0.d["bases"] if x["sigla"] == sigla)
+        titulo_da_base = f"## {nome_da_base}"
+        inicio = gravado.find(titulo_da_base)
+        fim = gravado.find("\n## ", inicio + len(titulo_da_base)) if inicio >= 0 else -1
+        secao = gravado[inicio:fim if fim >= 0 else len(gravado)] if inicio >= 0 else ""
+        g.testa("execução defasada: o relatório gravado por `indicadores gerar` marca "
+                "`defasado` o indicador da base defasada",
+                inicio >= 0 and "- estado: defasado" in secao,
+                f"{relatorio.exists()} {inicio} {secao[-200:]}")
+
         def um(indicador, nome_base=sigla):
             return next((r for r in regs if r["indicador"] == indicador
                          and r["base"] == nome_base), None)

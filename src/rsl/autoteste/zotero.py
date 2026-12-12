@@ -1140,7 +1140,8 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
         alvo(colecao=colecao), pausa=0))
     g.testa("execução defasada: `corpus complementar` prossegue, registra o elo do texto "
             "e sai OK",
-            cod == Saida.OK and "texto diferente do vigente" in saida,
+            cod == Saida.OK and "texto diferente do vigente" in saida
+            and sigla_d in saida and "buscas importar" in saida,
             f"{cod.name} {msgs[:1]} {saida[-200:]!r}")
     original = RG.RELATA_DEFASAGENS
     RG.RELATA_DEFASAGENS = False
