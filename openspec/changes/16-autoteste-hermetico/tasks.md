@@ -53,20 +53,20 @@
 
 ## 4. Garantia da independência
 
-- [ ] 4.1 Caso dinâmico (grupo `configuracao`): contexto-base montado com a pasta de
+- [x] 4.1 Caso dinâmico (grupo `configuracao`): contexto-base montado com a pasta de
       temporários do projeto apontando para pasta inexistente e com o registro das execuções
       do projeto adulterado em memória; exige o mesmo resultado dos cenários sintéticos e
       nenhum arquivo criado na pasta do projeto. Cenários "Pasta de temporários ausente",
       "Registro real alterado", "Execuções sintéticas" e "Metadados sintéticos".
-- [ ] 4.2 Caso estático, no molde de `autoteste/registros.py`: varre `src/rsl/autoteste` e
+- [x] 4.2 Caso estático, no molde de `autoteste/registros.py`: varre `src/rsl/autoteste` e
       reprova `copia=True` no contexto-base, `le_copia`, `caminho("temporarios.…")` e
       `caminho("saidas.…")` sobre a configuração do projeto, `copytree` do cache real e
       leitura do registro das execuções do projeto, nomeando arquivo e linha. Cenário
       "Dependência reintroduzida".
-- [ ] 4.3 Demonstrar que 4.1 e 4.2 reprovam: reintroduzir, uma por vez, a leitura do
+- [x] 4.3 Demonstrar que 4.1 e 4.2 reprovam: reintroduzir, uma por vez, a leitura do
       instantâneo real, a cópia do cache real e o registro real; rodar `--grupo` dos casos;
       registrar cada reprovação no corpo do commit e desfazer.
-- [ ] 4.4 Rodar o autoteste completo, com `--tempo`, e commitar o bloco.
+- [x] 4.4 Rodar o autoteste completo, com `--tempo`, e commitar o bloco.
 
 ## Workflow follow-up
 

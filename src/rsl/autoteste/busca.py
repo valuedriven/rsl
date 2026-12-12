@@ -2907,7 +2907,10 @@ def _registro_nas_pastas(ctx, cfg, registro):
 
 def _cenario_de_registro(ctx, pasta):
     """Configuração com o cache, as saídas e o instantâneo sintético das sementes dentro de
-    `pasta`, sem execução registrada."""
+    `pasta`, sem execução registrada. A fonte que o contexto-base trazia em memória com o
+    registro das execuções é descartada antes de tudo: `com_config` preserva as fontes em
+    memória, e uma fonte sem a chave `execucoes` também esconderia o registro sintético
+    gravado no disco depois."""
     pasta.mkdir(parents=True, exist_ok=True)
     dado = copy.deepcopy(ctx.config.dado)
     temporarios_em(dado, pasta / "tmp")
@@ -2915,6 +2918,10 @@ def _cenario_de_registro(ctx, pasta):
     ZP.grava_json(pasta / "tmp" / pathlib.Path(dado["temporarios"]["zotero"]).name, ctx.zotero)
     copia_da_entidade(dado, "execucao", pasta / "execucao")
     cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo))
+    herdadas = {s for s, b in cx._fontes.items()
+                if "execucoes" in ((b or {}).get("arquivos") or {})}
+    if herdadas:
+        cx = cx._copia(fontes={s: b for s, b in cx._fontes.items() if s not in herdadas})
     # O cenário parte sem execução registrada: os `execucoes.toml` da cópia saem.
     for x in cx.protocolo()["bases"]:
         (cx.config.raiz / cx.config.arquivo_da_base(x["sigla"], "execucoes")).unlink(

@@ -316,6 +316,7 @@ def casos(ctx, g):
     _documentos_ausentes(ctx, g)
     _protocolo_em_outra_copia(ctx, g)
     _gravacao_no_contexto(ctx, g)
+    _independencia_do_estado_local(ctx, g)
 
 
 def _documentos_ausentes(ctx, g):
@@ -549,3 +550,133 @@ def _gravacao_no_contexto(ctx, g):
     g.testa("com a comparação em `Contexto.grava` trocada por `False` (a recusa nunca "
             "dispara), o caso da recusa reprova", aceitou,
             "ainda recusou sem a conferência")
+
+
+def _independencia_do_estado_local(ctx, g):
+    """Caso dinâmico da independência do estado local do projeto (spec, "Autoteste
+    independente do estado local"): o contexto-base com a pasta de temporários do projeto
+    apontando para pasta inexistente e com o registro das execuções do projeto adulterado em
+    memória produz os mesmos cenários sintéticos do contexto íntegro, e nenhum arquivo é
+    criado na pasta do projeto. Os quatro cenários do requisito são os casos daqui.
+
+    O "registro do projeto" é copiado para a pasta temporária do caso e, na metade
+    adulterada, trocado por uma execução sentinela — no disco da cópia e em memória
+    (`com_fontes`) —, de modo que a leitura do registro real, por qualquer das duas vias,
+    apareça no resultado do cenário. A pasta `[temporarios]` do projeto também é apontada
+    para um caminho inexistente: a leitura do instantâneo ou do cache real falha em vez de
+    passar em silêncio."""
+    import copy
+    from ..arquivos import le_toml
+    from ..busca.registro import caminho_do_registro, texto_do_registro
+    from ..config import RAIZ
+    from ..integracoes import metadados as FM
+    from ..integracoes.zotero.copia import le_marcador
+    from . import _contexto_hermetico, copia_da_entidade
+    from .busca import _cenario_sintetico
+    from .sinteticos import metadados, registro as registro_sintetico
+
+    cfg = ctx.config
+    configuracao_do_projeto = le_toml(cfg.arquivo.read_text(encoding="utf-8"))
+    pasta_do_projeto = pathlib.Path(configuracao_do_projeto["temporarios"]["pasta"])
+    if not pasta_do_projeto.is_absolute():
+        pasta_do_projeto = RAIZ / pasta_do_projeto
+
+    def arquivos_da_pasta():
+        return (sorted(p.relative_to(pasta_do_projeto).as_posix()
+                       for p in pasta_do_projeto.rglob("*"))
+                if pasta_do_projeto.exists() else [])
+
+    antes = arquivos_da_pasta()
+    with tempfile.TemporaryDirectory(prefix="rsl-independencia-") as tmp:
+        raiz = pathlib.Path(tmp)
+        ausente = raiz / "temporarios_do_projeto"
+
+        def monta_base(adulterar):
+            dado = copy.deepcopy(cfg.dado)
+            copia_da_entidade(dado, "execucao",
+                              raiz / ("execucao_adulterada" if adulterar
+                                      else "execucao_do_projeto"))
+            temporarios_em(dado, ausente)
+            cx = ctx.com_config(C.Configuracao(dado, cfg.arquivo))
+            if not adulterar:
+                return cx
+            executada = cx.protocolo()["executada"]
+            fontes = {}
+            for x in cx.protocolo()["bases"]:
+                bruta = cx.fonte_bruta(x["sigla"], cx.config.fonte(x["sigla"])) or {}
+                sentinela = {"id": "EX9",
+                             "identificador": "registro-do-projeto-adulterado",
+                             "expressao": executada, "texto": "", "filtros": {},
+                             "data_hora": "2026-01-02T10:00:00-03:00", "retorno": 0,
+                             "registros_lidos": 0, "colecao_zotero": "",
+                             "duplicatas_removidas": 0, "duplicatas": [],
+                             "status": "valida", "estado": "ativa"}
+                texto = texto_do_registro([sentinela])
+                caminho_do_registro(cx.config, x["sigla"]).write_text(texto,
+                                                                      encoding="utf-8")
+                fontes[x["sigla"]] = {**bruta, "arquivos": {
+                    **(bruta.get("arquivos") or {}), "execucoes": texto},
+                    "estranhos": bruta.get("estranhos") or []}
+            return cx.com_fontes(fontes)
+
+        limpo = monta_base(False)
+        adulterado = monta_base(True)
+        g.testa('"Pasta de temporários ausente": a pasta de temporários do projeto aponta '
+                "para um caminho que não existe antes dos cenários",
+                not ausente.exists(), f"{ausente}")
+
+        # Os cenários partem do contexto-base sem a reparação de `_contexto_hermetico`: é
+        # assim que a leitura da pasta de temporários do projeto — inexistente — apareceria
+        # como falha em vez de ser mascarada pela pasta do processo.
+        s_limpo, b_limpo = _cenario_sintetico(limpo, raiz / "cenario_limpo")
+        s_adul, b_adul = _cenario_sintetico(adulterado, raiz / "cenario_adulterado")
+        cx_meta = _contexto_hermetico(adulterado, raiz / "processo_adulterado")
+
+        def resultado(bx):
+            return sorted((c["base"], c["execucao_id"], c["identificador"], c["data_hora"],
+                           c["registros_lidos"], c.get("estado"))
+                          for c in bx.registro.consultas())
+
+        r_limpo, r_adul = resultado(b_limpo), resultado(b_adul)
+        g.testa('"Registro real alterado": o cenário sintético dá o mesmo resultado com o '
+                "registro das execuções do projeto adulterado em memória",
+                bool(r_limpo) and r_limpo == r_adul, f"{r_limpo} != {r_adul}")
+
+        bases, _ = registro_sintetico(s_adul)
+        esperado = sorted((b["base"], e["id"], e["identificador"], e["data_hora"],
+                           e["registros_lidos"], e.get("estado"))
+                          for b in bases.values() for e in b["execucoes"])
+        g.testa('"Execuções sintéticas": o cenário lê o registro sintético, sem nenhuma '
+                "execução do projeto", r_adul == esperado, f"{r_adul} != {esperado}")
+
+        faltas = []
+        for c in b_adul.registro.consultas():
+            arquivo = (s_adul.config.caminho("temporarios.execucoes") / c["base"]
+                       / f"{c['identificador']}.ris")
+            _, motivo = le_marcador(arquivo)
+            if not arquivo.exists() or motivo:
+                faltas.append(f"{c['base']}/{c['identificador']}: {motivo or 'ausente'}")
+        g.testa('"Execuções sintéticas": cada execução tem a cópia e o marcador que a '
+                "leitura do cache aceita", not faltas and len(r_adul) == len(esperado),
+                f"{faltas}")
+
+        d = metadados(cx_meta)
+        dois = sorted(d["crossref"])
+        gravadas = FM.respostas_gravadas(cx_meta, dois)
+        dentro = str(cx_meta.config.caminho("temporarios.metadados")).startswith(str(raiz))
+        g.testa('"Metadados sintéticos": as respostas da OpenAlex e do Crossref são lidas da '
+                "pasta do processo, com o 404 marcado, sem requisição",
+                dentro and set(gravadas) == set(dois)
+                and all(gravadas[x].get("resumo") for x in dois)
+                and FM.estado(cx_meta, FM.OPENALEX, d["sem_registro"])[0] == "sem registro",
+                f"{sorted(gravadas)}")
+
+        g.testa('"Pasta de temporários ausente": os cenários usam só as pastas do processo, e '
+                "a pasta do projeto não ganha arquivo",
+                not ausente.exists() and arquivos_da_pasta() == antes
+                and all(str(cx.config.caminho(chave)).startswith(str(raiz))
+                        for cx in (s_limpo, s_adul, cx_meta)
+                        for chave in ("temporarios.pasta", "temporarios.execucoes",
+                                      "temporarios.zotero", "temporarios.metadados",
+                                      "saidas.pasta")),
+                f"{ausente} {arquivos_da_pasta()[:3]}")

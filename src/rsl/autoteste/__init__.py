@@ -253,7 +253,7 @@ def grupos():
                    busca, catalogo, configuracao, corpus,
                    dados, derivado, direcao, dominio_do_protocolo, entidades, garantia_leitura,
                    geracao, gramatica,
-                   indicadores, interface, lote,
+                   indicadores, independencia, interface, lote,
                    nomes_antigos, procedimentos, protocolo, protocolo_legivel, sementes, sincronizacao,
                    rede, registros, validacao,
                    versao, zotero)
@@ -356,6 +356,8 @@ def grupos():
          garantia_leitura.casos),
         ("dono do registro das execuções: caminhos e predicado da vazia", "busca",
          registros.casos),
+        ("independência do estado local do projeto: leitura do instantâneo, do cache e do "
+         "registro", "configuracao", independencia.casos),
         ("direção das dependências: `termos` não importa `coerencia`", "validacao",
          direcao.casos),
         ("gramática do protocolo: registro de consultas", "gramatica",
