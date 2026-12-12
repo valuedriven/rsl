@@ -327,16 +327,19 @@ def bases_a_gravar(b, sigla=None):
 
 def grava_registro(b, dado, sigla=None):
     """Grava o `execucoes.toml` da base (ou de todas, sem `sigla`), só o arquivo dela. A base
-    cuja execução mudou tem o arquivo reescrito; o das demais fica byte a byte."""
+    cuja execução mudou tem o arquivo reescrito; o das demais fica byte a byte. O texto atual
+    vem do `ctx` (`fonte_bruta`), e `ctx.grava` confere o arquivo contra o lido antes de
+    gravar."""
     for x in bases_a_gravar(b, sigla):
         base = (dado.get("bases") or {}).get(x["id"])
         if base is None:
             continue
-        caminho = caminho_do_registro(b.config, x["sigla"])
+        bruta = b.ctx.fonte_bruta(x["sigla"], b.config.fonte(x["sigla"]))
+        atual = None if bruta is None else (bruta["arquivos"] or {}).get("execucoes")
         execucoes = base.get("execucoes") or []
-        if not execucoes and not caminho.exists():
+        if not execucoes and atual is None:
             continue
-        grava_toml(caminho, execucoes)
+        grava_toml(b.ctx, x["sigla"], execucoes)
 
 
 def _descreve_registro(b):
@@ -702,18 +705,21 @@ def _insercao(texto, pos, blocos):
     return (pos, pos, "\n".join(blocos) + "\n")
 
 
-def grava_toml(caminho, execucoes):
-    """Grava o registro de uma base. Arquivo existente: só os trechos que mudaram. A
+def grava_toml(ctx, sigla, execucoes):
+    """Grava o registro de uma base pelo `ctx`: o texto atual vem da leitura do `ctx`
+    (`fonte_bruta`), e a gravação vai por `ctx.grava(("fonte", sigla, "execucoes"), texto)`,
+    que confere o arquivo contra o lido. Arquivo existente: só os trechos que mudaram. A
     releitura do texto precisa devolver `execucoes`; senão, DadosInvalidos e nada é
     gravado."""
-    caminho = pathlib.Path(caminho)
+    nomes = caminho_do_registro(ctx.config, sigla)
+    bruta = ctx.fonte_bruta(sigla, ctx.config.fonte(sigla))
+    atual = None if bruta is None else (bruta["arquivos"] or {}).get("execucoes")
     novo = _com_literais(execucoes)
     esperado = {"execucoes": execucoes}
     texto = None
-    if caminho.exists():
-        antigo = caminho.read_text(encoding="utf-8")
+    if atual is not None:
         try:
-            texto = _por_bloco(antigo, novo)
+            texto = _por_bloco(atual, novo)
         except (A.EdicaoImpossivel, A.TOMLDecodeError, KeyError):
             texto = None
         if texto is not None and not A.confere(texto, esperado):
@@ -721,18 +727,9 @@ def grava_toml(caminho, execucoes):
     if texto is None:
         texto = A.documento({"execucoes": novo})
     if not A.confere(texto, esperado):
-        raise DadosInvalidos(f"{caminho.name}: o texto TOML gravado não devolve o registro; "
+        raise DadosInvalidos(f"{nomes.name}: o texto TOML gravado não devolve o registro; "
                              f"nada foi gravado")
-    caminho.parent.mkdir(parents=True, exist_ok=True)
-    A.grava(caminho, texto)
-
-
-def escreve_toml(caminho, execucoes):
-    """Grava o registro de uma base inteiro, sem a troca por bloco (arquivo novo ou de
-    ensaio)."""
-    caminho = pathlib.Path(caminho)
-    caminho.parent.mkdir(parents=True, exist_ok=True)
-    A.grava(caminho, texto_do_registro(execucoes), encoding="utf-8")
+    ctx.grava(("fonte", sigla, "execucoes"), texto)
 
 
 # ------------------------------------------------------------------ conferência

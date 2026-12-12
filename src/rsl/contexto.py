@@ -217,13 +217,11 @@ class Contexto:
         (`termos.registro.Textos`); None quando nenhum dos dois existe."""
         from .termos.registro import Textos                             # noqa: PLC0415
         consultas = self._texto_consultas()
-        # "" em memória é arquivo ausente (`com_validacao(None)`); só o texto ainda não lido
-        # decide pelo disco.
-        if self._termos is None:
-            termos = (self.texto_termos if self.config.caminho("protocolo.termos").exists()
-                      else None)
-        else:
-            termos = self._termos or None
+        # `texto_termos` registra o alvo `termos` como lido mesmo quando o arquivo não existe
+        # ("" é arquivo ausente); sem isso, um `grava_varios` de "termos" recusaria o alvo como
+        # nunca lido (RuntimeError) no projeto sem o arquivo. `or None` preserva o
+        # None=arquivo ausente.
+        termos = self.texto_termos or None
         if consultas is None and termos is None:
             return None
         return Textos(consultas, termos)
@@ -474,7 +472,11 @@ class Contexto:
         return self._copia(avaliacao=texto)
 
     def com_config(self, cfg):
-        return self._copia(cfg=cfg)
+        """Cópia sob outra configuração, sem o registro de leituras e sem destino em memória
+        da configuração anterior: os alvos de escrita são resolvidos pela configuração, e o
+        texto que a execução leu passa a ser o dos arquivos de `cfg` (design da change 12,
+        D2). Os textos em memória (`com_fontes`, `com_termos`, etc.) permanecem."""
+        return self._copia(cfg=cfg, lidos={}, destino=None)
 
     def com_destino_em_memoria(self):
         """Cópia cujo destino é um dict em memória iniciado com os textos lidos (`_destino`,

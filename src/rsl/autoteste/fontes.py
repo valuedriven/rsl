@@ -10,7 +10,8 @@ import copy
 
 from .. import adaptadores as A
 from ..adaptadores import le_bloco, selo_de
-from ..arquivos import le_toml
+from ..arquivos import documento, le_toml
+from ..sondagens import texto_com_bloco
 
 
 def _lido(papel, conteudo):
@@ -56,6 +57,25 @@ def divide(dado):
                 saida[papel].setdefault(chave, {})[campo] = texto
             continue
         saida[A.ARQUIVO_DA_TABELA.get(chave, "estrategia")][chave] = valor
+    return saida
+
+
+def textos_de(dado):
+    """{papel: texto} dos arquivos editáveis do dado unido de `fonte_de`, a volta de
+    `divide` por `toml_texto`: a fonte em memória vira os textos que `grava` lê. O papel das
+    sondagens, quando o dado traz `resultados`, sai com o bloco por `texto_com_bloco` (a
+    tabela `[resultados]` solta no roteiro reprovaria como fora do bloco)."""
+    saida = {}
+    for papel, parte in divide(dado).items():
+        if papel == "sondagens":
+            resultados = parte.get(A.TABELA_RESULTADOS) or []
+            resto = {k: v for k, v in parte.items() if k != A.TABELA_RESULTADOS}
+            # Sem resultado, o arquivo fica sem bloco: a tabela vazia solta no roteiro
+            # reprovaria como fora do bloco.
+            saida[papel] = texto_com_bloco(documento(resto), resultados, papel) \
+                if resultados else documento(resto)
+        else:
+            saida[papel] = documento(parte)
     return saida
 
 

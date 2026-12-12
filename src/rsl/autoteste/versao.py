@@ -635,7 +635,7 @@ def versao(ctx, g):
     conf = V.confere_versao
 
     def grava_e_confere(d_, fid, idi, termos, chamar, emite=print, ctx_=None):
-        R.grava(V_ctx[0].caminhos_termos, [])
+        R.grava(V_ctx[0], [])
         return conf(d_, fid, idi, termos, chamar, emite, ctx_)
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, caminho = _ctx_temp(ctx, tmp, ctx.texto_validacao, DP.dados(ctx))

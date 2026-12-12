@@ -39,7 +39,7 @@ from ..adaptadores import procedimento as PR
 from .. import sondagens as SO
 from ..sondagens import registra, problemas_sondagens_registradas
 from .fontes import (base_com, com_arquivos, com_fonte, divide, fonte_de,
-                     registro_com_sondagem, resultado_sintetico, selado)
+                     registro_com_sondagem, resultado_sintetico, selado, textos_de)
 
 P, U, DADOS = Saida.PROTOCOLO_ILEGIVEL, Saida.USO, Saida.DADOS
 
@@ -75,20 +75,20 @@ def _nada(*_a, **_k):
 
 
 def _registro_capturado(cx, sigla, sd, n, k):
-    """O texto gravado da consulta `k` (índice 0) pelo `sondagem executar` de `sd` sobre a
-    fonte em memória de `cx`, com a gravação interceptada: nada se grava em disco. None se o
+    """O texto gravado da consulta `k` (índice 0) pelo registro de `sd` sobre a fonte em
+    memória de `cx`, com a gravação no destino em memória: nada se grava em disco. None se o
     registro não gravou."""
-    gravados = []
-    original = SO.grava_arquivo
-    SO.grava_arquivo = lambda caminho, texto: gravados.append(texto)
-    try:
-        _codigo(lambda: registra(cx, sigla, sd, [1] * n, 1, "2026-01-01T10:00",
-                                 saida=lambda *_: None))
-    finally:
-        SO.grava_arquivo = original
-    if not gravados:
+    d = cx.protocolo()
+    cx = com_arquivos(cx, sigla, textos_de(fonte_de(cx, d, sigla)))
+    le_fonte(cx, d, sigla)
+    cx = cx.com_destino_em_memoria()
+    antes = cx._destino.get(("fonte", sigla, "sondagens"))
+    _codigo(lambda: registra(cx, sigla, sd, [1] * n, 1, "2026-01-01T10:00",
+                             saida=lambda *_: None))
+    gravado = cx._destino.get(("fonte", sigla, "sondagens"))
+    if gravado is None or gravado == antes:
         return None
-    resultados = F.le_bloco(gravados[-1], "autoteste")[1]
+    resultados = F.le_bloco(gravado, "autoteste")[1]
     r = next((x for x in resultados if x["sondagem"] == sd), None)
     return r["consultas"][k]["texto"] if r else None
 
@@ -1079,6 +1079,10 @@ def sondagens(ctx, g):
         # Arquivo sem bloco de resultados: o registro o cria.
         reg.write_text(roteiro0, encoding="utf-8")
         sem_bloco = reg.read_text(encoding="utf-8")
+        # Contexto novo, sem cópia em memória: a edição do arquivo por fora do `ctx.grava`
+        # deixou a leitura anterior defasada, e a conferência `FonteMudou` da gravação
+        # recusaria; a próxima leitura vem do disco.
+        cx = cx._copia(fontes={}, lidos={}, destino=None)
         quando = "2026-01-01T10:00"
 
         def tenta(nome, codigo, trecho=None, **k):
@@ -1112,6 +1116,7 @@ def sondagens(ctx, g):
         finally:
             SO.exportacao_nos_temporarios = original
         reg.write_text(sem_bloco, encoding="utf-8")
+        cx = cx._copia(fontes={}, lidos={}, destino=None)
         g.testa("com a recusa da exportação fora dos temporários desligada, o caso da "
                 "exportação em data/ falharia", cod != U, cod.name)
         tenta("exportação que não existe", DADOS,
@@ -1170,6 +1175,7 @@ def sondagens(ctx, g):
         sufixado_ac = sorted(A.IDS_COM_SUFIXO_ACEITOS)[0]
         r_ = selado(dict(le()[0], id=sufixado_ac, data_hora=quando))
         reg.write_text(SO.texto_com_bloco(sem_bloco, [r_], "autoteste"), encoding="utf-8")
+        cx = cx._copia(fontes={}, lidos={}, destino=None)
         _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, quando))
         ids = [x["id"] for x in le()]
         g.testa("refeita na mesma data mantém o id do resultado vigente, inclusive o id com sufixo "
@@ -1187,6 +1193,7 @@ def sondagens(ctx, g):
         # Roteiro preservado byte a byte: o registro sobre o arquivo corrente, com os
         # comentários e o alinhamento do roteiro, muda só o bloco.
         reg.write_text(original_texto, encoding="utf-8")
+        cx = cx._copia(fontes={}, lidos={}, destino=None)
         _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, "2026-01-03T10:00"))
         depois = reg.read_text(encoding="utf-8")
         g.testa("roteiro preservado byte a byte: o arquivo muda só dentro do bloco",
@@ -1201,6 +1208,7 @@ def sondagens(ctx, g):
                                       if not x.lstrip().startswith("#"))
             return sem_comentarios + "\n" + SO.texto_do_bloco(resultados)
         reg.write_text(original_texto, encoding="utf-8")
+        cx = cx._copia(fontes={}, lidos={}, destino=None)
         original = SO.texto_com_bloco
         SO.texto_com_bloco = reescreve_tudo
         try:
@@ -1229,6 +1237,7 @@ def sondagens(ctx, g):
         # Exportação: hash e contagens calculados do arquivo; a conferência compara o SHA-256
         # só com o arquivo presente.
         reg.write_text(sem_bloco, encoding="utf-8")
+        cx = cx._copia(fontes={}, lidos={}, destino=None)
         exp = temporarios / "sondagens" / alvo / "SD_autoteste.ris"
         exp.parent.mkdir(parents=True, exist_ok=True)
         exp.write_text("TY  - JOUR\nTI  - Primeiro\nAB  - resumo\nKW  - termo\n"
@@ -1502,47 +1511,59 @@ def sondagens(ctx, g):
                 and "**Elementos verificados:**" not in sem_el, sem_el[:160])
 
     # Roteiro de sondagem registrada sob pedido: `sondagem executar` sem `--retorno` imprime o
-    # roteiro, com o resultado, e nada grava (a gravação é interceptada para prová-lo).
-    gravados = []
-    original = SO.grava_arquivo
-    SO.grava_arquivo = lambda caminho, texto: gravados.append(caminho)
-    try:
-        cx = com_fonte(ctx, alvo, com_res)
-        cod, texto = _codigo(lambda: SO.sonda(cx, alvo, sd_r))
-        g.testa(f"`sondagem executar` sem `--retorno` imprime o roteiro completo com o resultado, "
-                f"sem gravar [{alvo}]",
-                cod == Saida.OK and f"#### {sd_r} —" in texto
-                and f"({bd_a}/{rid_r})" in texto and not gravados,
-                f"{cod.name} {texto[:120]!r} {gravados}")
-        cx0 = com_fonte(ctx, alvo, sem_res)
-        cod, texto = _codigo(lambda: SO.sonda(cx0, alvo, sd_r))
-        g.testa(f"`sondagem executar` sem `--retorno`, antes da sondagem: roteiro sem resultado, "
-                f"sem gravar [{alvo}]",
-                cod == Saida.OK and f"#### {sd_r} —" in texto
-                and f"({bd_a}/" not in texto and not gravados,
-                f"{cod.name} {texto[:120]!r} {gravados}")
-        cod, texto = _codigo(lambda: SO.sonda(cx, alvo, f"{A.I_SD.prefixo}999"))
-        g.testa(f"`sondagem executar` de sondagem inexistente sai com USO, nomeando-a e a base "
-                f"[{alvo}]", cod == U and f"{A.I_SD.prefixo}999" in texto and alvo in texto,
-                f"{cod.name} {texto[-120:]}")
-        def sem_retorno():
-            return SO.sonda(cx0, alvo, sd_r, leitura=1, data_hora="2026-12-02T10:00",
-                            saida=lambda *_: None)
-        cod, texto = _codigo(sem_retorno)
-        g.testa(f"opção de registro sem `--retorno` sai com USO, nomeando `--leitura` e "
-                f"`--data-hora`, sem gravar [{alvo}]",
-                cod == U and "--leitura" in texto and "--data-hora" in texto
-                and not gravados, f"{cod.name} {texto[-160:]} {gravados}")
-        cod, texto = _desligada(SO, "recusa_registro_sem_retorno", _nada, sem_retorno)
-        g.testa(f"com `recusa_registro_sem_retorno` desligada, o caso falharia: a opção de "
-                f"registro vira impressão silenciosa [{alvo}]", cod != U, f"{cod}")
-        n_r = len(s_r["consultas"])
-        cod, texto = _codigo(lambda: SO.sonda(cx0, alvo, sd_r, [1] * n_r, 1,
-                                              "2026-12-02T10:00", saida=lambda *_: None))
-        g.testa(f"`sondagem executar` com `--retorno` registra o resultado [{alvo}]",
-                cod == Saida.OK and len(gravados) == 1, f"{cod.name} {texto[-120:]}")
-    finally:
-        SO.grava_arquivo = original
+    # roteiro, com o resultado, e nada grava; com `--retorno`, registra no bloco. A gravação
+    # vai ao destino em memória, sem tocar no disco.
+    def com_roteiro(x):
+        cx_ = com_arquivos(ctx, alvo, textos_de(x))
+        le_fonte(cx_, d, alvo)
+        return cx_.com_destino_em_memoria()
+
+    def gravado_em(cx_):
+        return cx_._destino.get(("fonte", alvo, "sondagens"))
+
+    cx = com_roteiro(com_res)
+    antes = gravado_em(cx)
+    cod, texto = _codigo(lambda: SO.sonda(cx, alvo, sd_r))
+    g.testa(f"`sondagem executar` sem `--retorno` imprime o roteiro completo com o resultado, "
+            f"sem gravar [{alvo}]",
+            cod == Saida.OK and f"#### {sd_r} —" in texto
+            and f"({bd_a}/{rid_r})" in texto and gravado_em(cx) == antes,
+            f"{cod.name} {texto[:120]!r}")
+    cx0 = com_roteiro(sem_res)
+    antes0 = gravado_em(cx0)
+    cod, texto = _codigo(lambda: SO.sonda(cx0, alvo, sd_r))
+    g.testa(f"`sondagem executar` sem `--retorno`, antes da sondagem: roteiro sem resultado, "
+            f"sem gravar [{alvo}]",
+            cod == Saida.OK and f"#### {sd_r} —" in texto
+            and f"({bd_a}/" not in texto and gravado_em(cx0) == antes0,
+            f"{cod.name} {texto[:120]!r}")
+    cod, texto = _codigo(lambda: SO.sonda(cx, alvo, f"{A.I_SD.prefixo}999"))
+    g.testa(f"`sondagem executar` de sondagem inexistente sai com USO, nomeando-a e a base "
+            f"[{alvo}]", cod == U and f"{A.I_SD.prefixo}999" in texto and alvo in texto,
+            f"{cod.name} {texto[-120:]}")
+    def sem_retorno():
+        return SO.sonda(cx0, alvo, sd_r, leitura=1, data_hora="2026-12-02T10:00",
+                        saida=lambda *_: None)
+    cod, texto = _codigo(sem_retorno)
+    g.testa(f"opção de registro sem `--retorno` sai com USO, nomeando `--leitura` e "
+            f"`--data-hora`, sem gravar [{alvo}]",
+            cod == U and "--leitura" in texto and "--data-hora" in texto
+            and gravado_em(cx0) == antes0, f"{cod.name} {texto[-160:]}")
+    cod, texto = _desligada(SO, "recusa_registro_sem_retorno", _nada, sem_retorno)
+    g.testa(f"com `recusa_registro_sem_retorno` desligada, o caso falharia: a opção de "
+            f"registro vira impressão silenciosa [{alvo}]", cod != U, f"{cod}")
+    n_r = len(s_r["consultas"])
+    cxl = com_roteiro(sem_res)
+    antes_r = gravado_em(cxl)
+    cod, texto = _codigo(lambda: SO.sonda(cxl, alvo, sd_r, [1] * n_r, 1,
+                                          "2026-12-02T10:00", saida=lambda *_: None))
+    gravado = gravado_em(cxl)
+    registrados = F.le_bloco(gravado, "autoteste")[1] if gravado else []
+    g.testa(f"`sondagem executar` com `--retorno` registra o resultado no bloco [{alvo}]",
+            cod == Saida.OK and gravado != antes_r
+            and any(r.get("sondagem") == sd_r and r.get("data_hora") == "2026-12-02T10:00"
+                    for r in registrados),
+            f"{cod.name} {(gravado or '')[-120:]!r}")
 
 
 # ------------------------------------------------------------------------ flexão

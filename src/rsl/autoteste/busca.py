@@ -32,8 +32,8 @@ from ..busca.derivacao import (carrega_facetas, derivar, facetas_atingidas, padr
 from ..busca.fidelidade import fidelidade
 from ..adaptadores.leitores import (SEPARADOR_VALORES, TIPOS_RIS, le_arquivo, le_ris,
                               le_wos_txt, ris_de)
-from ..busca.registro import (OBTER_DO_ZOTERO, caminho_do_registro, chave_dedup, escreve_toml as escreve_registro,
-                              identificador_execucao, problemas_registro)
+from ..busca.registro import (OBTER_DO_ZOTERO, caminho_do_registro, chave_dedup,
+                              identificador_execucao, problemas_registro, texto_do_registro)
 from ..busca.sensibilidade import sensibilidade
 from ..busca.simulacao import diagnostica, simula_base, valida_termos
 from ..busca.simulacao import candidatos as candidatos_da_amostra
@@ -2850,8 +2850,9 @@ def recuperacao_com_copia_renovada(ctx, g):
 
 
 def _grava_execucoes_da_base(bx, sigla, execucoes):
-    """Grava as execuções no `execucoes.toml` da base, como `execucoes importar` faria."""
-    escreve_registro(caminho_do_registro(bx.config, sigla), execucoes)
+    """Materializa as execuções no `execucoes.toml` da base, na forma do registro (ensaio)."""
+    caminho_do_registro(bx.config, sigla).write_text(texto_do_registro(execucoes),
+                                                     encoding="utf-8")
 
 
 def _registro_nas_pastas(ctx, cfg, registro):
@@ -2864,7 +2865,7 @@ def _registro_nas_pastas(ctx, cfg, registro):
         if not execucoes:
             caminho.unlink(missing_ok=True)
             continue
-        escreve_registro(caminho, execucoes)
+        caminho.write_text(texto_do_registro(execucoes), encoding="utf-8")
     return cfg
 
 
@@ -3082,6 +3083,10 @@ def versoes_das_execucoes(ctx, g):
             entrada_do_registro("EX3", "2026-01-02T10:00", "ativa", expressao=expr2),
             entrada_do_registro("EX4", "2026-01-05T10:00", "ativa", expressao=expr2)]
         _registro_nas_pastas(ctx, cx.config, outro)
+        # Nova invocação, novo contexto: a leitura desta execução é a do disco reescrito
+        # (como o `__main__` cria um Contexto por comando); o snapshot da invocação
+        # anterior não pode recusar esta gravação.
+        cx = cx._copia(lidos={}, destino=None)
         cod, saida, erro = _roda_analise(lambda: E.cmd_versoes(
             cx, types.SimpleNamespace(base=sigla, expressao=expr, gravar=True)))
         depois = {e["id"]: e["estado"] for e in execucoes_gravadas(bx, sigla)}
@@ -3096,6 +3101,7 @@ def versoes_das_execucoes(ctx, g):
             entrada_do_registro("EX2", "2026-01-04T10:00", "ativa", status="falhou",
                                 expressao=expr)]}}}
         _registro_nas_pastas(ctx, cx.config, invalido)
+        cx = cx._copia(lidos={}, destino=None)
         antes = arquivo.read_bytes()
         cod, saida, erro = _roda_analise(lambda: E.cmd_versoes(
             cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
@@ -4100,7 +4106,9 @@ def recuperacao_no_controle(ctx, g):
 def registro_em_toml(_ctx, g):
     """O registro das execuções em TOML, na raiz `[[execucoes]]`: a consulta sem escape, a de
     `'''` preservada, a gravação que troca só o bloco da entrada, a entrada nova ao fim e a
-    retirada do bloco."""
+    retirada do bloco. Tudo sobre o destino em memória do `Contexto`: a gravação vai por
+    `ctx.grava`, sem tocar no disco, e cada passo recomeça do texto gravado pelo anterior,
+    como um comando releria o arquivo."""
     from .. import arquivos as A                                     # noqa: PLC0415
     from ..busca import registro as RT                          # noqa: PLC0415
 
@@ -4111,92 +4119,112 @@ def registro_em_toml(_ctx, g):
                 "retorno": 1, "registros_lidos": 1, "colecao_zotero": "COL",
                 "status": "valida", "justificativa_divergencia": "", "estado": "ativa"}
 
-    def sem_escape(arquivo, consulta):
+    def sem_escape(texto, consulta):
         """A linha da consulta aparece no arquivo como foi submetida, sem barra invertida."""
-        return any(consulta in linha and "\\" not in linha for linha in arquivo.splitlines())
-
-    def execucoes(arq):
-        return A.le_toml(arq.read_text(encoding="utf-8"))["execucoes"]
+        return any(consulta in linha and "\\" not in linha for linha in texto.splitlines())
 
     aspas = 'TS=(("ontologia" OR "ontologias"))'
     triplas = "TI=(x'''y) AND \"z\""
     comentario = "# anotação do pesquisador\n"
-    with tempfile.TemporaryDirectory() as pasta:
-        arq = pathlib.Path(pasta) / "execucoes.toml"
-        lista = [entrada("EX1", aspas), entrada("EX2", "A")]
-        RT.escreve_toml(arq, lista)
-        texto = arq.read_text(encoding="utf-8")
-        g.testa("consulta com aspas: a linha traz `\"ontologia\"` sem barra invertida e a "
-                "leitura devolve o texto submetido",
-                sem_escape(texto, aspas) and execucoes(arq)[0]["texto"] == aspas, texto[:200])
-        g.testa("a conferência da consulta sem escape reprova a forma entre aspas do JSON "
-                "(o caso falharia com o escritor antigo)",
-                not sem_escape(f"texto = {A.texto(aspas)}", aspas))
+    sigla = _ctx.protocolo()["bases"][0]["sigla"]
 
-        lista[1]["texto"] = triplas
-        RT.grava_toml(arq, lista)
-        g.testa("consulta com `'''`: a gravação a preserva e a leitura devolve o texto",
-                execucoes(arq)[1]["texto"] == triplas)
+    def com_registro(texto):
+        """Contexto com o `execucoes.toml` da base em memória (texto, ou None para o arquivo
+        ausente) e o destino em memória."""
+        cx = _ctx.com_fontes({sigla: {"arquivos": {"execucoes": texto}, "estranhos": []}})
+        return cx.com_destino_em_memoria()
 
-        # Troca só da entrada afetada: um comentário à mão no topo e as outras entradas ficam.
-        arq.write_text(comentario + arq.read_text(encoding="utf-8"), encoding="utf-8")
-        texto = arq.read_text(encoding="utf-8")
-        lista.append(entrada("EX3", aspas + " AND PY=2020"))
-        RT.grava_toml(arq, lista)
-        depois = arq.read_text(encoding="utf-8")
-        g.testa("entrada nova ao fim: o texto anterior fica igual byte a byte, comentário "
-                "incluído",
-                depois.startswith(texto) and comentario in depois
-                and A.le_toml(arq.read_text(encoding="utf-8")) == {"execucoes": lista}, depois[:300])
-        lista[0]["estado"] = "vencido"
-        antes = depois
-        RT.grava_toml(arq, lista)
-        depois = arq.read_text(encoding="utf-8")
-        mudadas = [n for n, (a, b) in enumerate(zip(antes.splitlines(), depois.splitlines()))
-                   if a != b]
-        g.testa("entrada alterada: só a linha do campo mudado difere",
-                len(antes.splitlines()) == len(depois.splitlines()) and len(mudadas) == 1
-                and 'estado = "vencido"' in depois.splitlines()[mudadas[0]]
-                and A.le_toml(arq.read_text(encoding="utf-8")) == {"execucoes": lista}, f"{mudadas}")
+    def gravado_em(cx):
+        return cx._destino.get(("fonte", sigla, "execucoes"))
 
-        # Consulta que termina em aspa simples: ainda literal, sem escape.
-        fim_aspa = 'TI=("x" OR \'y\')\''
-        lista[1]["texto"] = fim_aspa
-        RT.grava_toml(arq, lista)
-        g.testa("consulta que termina em aspa simples: sem escape, e a leitura a devolve",
-                sem_escape(arq.read_text(encoding="utf-8"), fim_aspa)
-                and execucoes(arq)[1]["texto"] == fim_aspa)
+    lista = [entrada("EX1", aspas), entrada("EX2", "A")]
+    cx = com_registro(None)
+    RT.grava_toml(cx, sigla, lista)
+    texto = gravado_em(cx)
+    g.testa("consulta com aspas: a linha traz `\"ontologia\"` sem barra invertida e a "
+            "leitura devolve o texto submetido",
+            sem_escape(texto, aspas) and A.le_toml(texto)["execucoes"][0]["texto"] == aspas,
+            texto[:200])
+    g.testa("a conferência da consulta sem escape reprova a forma entre aspas do JSON "
+            "(o caso falharia com o escritor antigo)",
+            not sem_escape(f"texto = {A.texto(aspas)}", aspas))
 
-        # Entrada retirada: só o bloco dela sai.
-        antes = arq.read_text(encoding="utf-8")
-        retirada = lista.pop()
-        RT.grava_toml(arq, lista)
-        depois = arq.read_text(encoding="utf-8")
-        ini = antes.index('id = "EX3"')
-        ini = antes.rindex("[[execucoes]]", 0, ini)
-        g.testa("entrada retirada: só o bloco dela sai, e o resto fica byte a byte",
-                depois == antes[:ini] and A.le_toml(arq.read_text(encoding="utf-8")) == {"execucoes": lista},
-                f"{retirada['id']}")
+    lista[1]["texto"] = triplas
+    cx = com_registro(texto)
+    RT.grava_toml(cx, sigla, lista)
+    texto = gravado_em(cx)
+    g.testa("consulta com `'''`: a gravação a preserva e a leitura devolve o texto",
+            A.le_toml(texto)["execucoes"][1]["texto"] == triplas)
 
-        # Arquivo vazio: a primeira entrada entra, e a leitura a devolve.
-        vazio = pathlib.Path(pasta) / "vazio.toml"
-        vazio.write_text("", encoding="utf-8")
-        RT.grava_toml(vazio, [entrada("EX1", aspas)])
-        g.testa("arquivo vazio: a primeira entrada entra e a leitura a devolve",
-                A.le_toml(vazio.read_text(encoding="utf-8")) == {"execucoes": [entrada("EX1", aspas)]},
-                vazio.read_text(encoding="utf-8")[:200])
+    # Troca só da entrada afetada: um comentário à mão no topo e as outras entradas ficam. O
+    # comentário é um estado legítimo do arquivo na leitura, e a troca por bloco o preserva
+    # byte a byte.
+    cx = com_registro(comentario + texto)
+    alvo_do_registro = ("fonte", sigla, "execucoes")
+    # O comentário é estado do arquivo na leitura desta invocação (como um comando novo
+    # releria o disco): a base lida e o destino corrente passam a tê-lo. A conferência de
+    # `grava` compara o lido com o destino, então os dois precisam andar juntos.
+    cx._lidos[alvo_do_registro] = cx._destino[alvo_do_registro] = comentario + texto
+    texto = gravado_em(cx)
+    lista.append(entrada("EX3", aspas + " AND PY=2020"))
+    RT.grava_toml(cx, sigla, lista)
+    depois = gravado_em(cx)
+    g.testa("entrada nova ao fim: o texto anterior fica igual byte a byte, comentário "
+            "incluído",
+            depois.startswith(texto) and comentario in depois
+            and A.le_toml(depois) == {"execucoes": lista}, depois[:300])
+    lista[0]["estado"] = "vencido"
+    antes = depois
+    cx = com_registro(antes)
+    RT.grava_toml(cx, sigla, lista)
+    depois = gravado_em(cx)
+    mudadas = [n for n, (a, b) in enumerate(zip(antes.splitlines(), depois.splitlines()))
+               if a != b]
+    g.testa("entrada alterada: só a linha do campo mudado difere",
+            len(antes.splitlines()) == len(depois.splitlines()) and len(mudadas) == 1
+            and 'estado = "vencido"' in depois.splitlines()[mudadas[0]]
+            and A.le_toml(depois) == {"execucoes": lista}, f"{mudadas}")
 
-        # Com a troca por bloco desligada, o comentário do pesquisador se perderia.
-        guardada = RT._por_bloco
-        RT._por_bloco = lambda *_a: None
-        try:
-            lista[1]["estado"] = "vencido"
-            RT.grava_toml(arq, lista)
-        finally:
-            RT._por_bloco = guardada
-        g.testa("com a troca por bloco desligada, o comentário se perderia (os casos de "
-                "preservação falhariam)",
-                comentario.strip() not in arq.read_text(encoding="utf-8"))
+    # Consulta que termina em aspa simples: ainda literal, sem escape.
+    fim_aspa = 'TI=("x" OR \'y\')\''
+    lista[1]["texto"] = fim_aspa
+    cx = com_registro(depois)
+    RT.grava_toml(cx, sigla, lista)
+    depois = gravado_em(cx)
+    g.testa("consulta que termina em aspa simples: sem escape, e a leitura a devolve",
+            sem_escape(depois, fim_aspa) and A.le_toml(depois)["execucoes"][1]["texto"] == fim_aspa)
+
+    # Entrada retirada: só o bloco dela sai.
+    antes = depois
+    retirada = lista.pop()
+    cx = com_registro(antes)
+    RT.grava_toml(cx, sigla, lista)
+    depois = gravado_em(cx)
+    ini = antes.index('id = "EX3"')
+    ini = antes.rindex("[[execucoes]]", 0, ini)
+    g.testa("entrada retirada: só o bloco dela sai, e o resto fica byte a byte",
+            depois == antes[:ini]
+            and A.le_toml(depois) == {"execucoes": lista}, f"{retirada['id']}")
+
+    # Arquivo vazio: a primeira entrada entra, e a leitura a devolve.
+    cx = com_registro("")
+    RT.grava_toml(cx, sigla, [entrada("EX1", aspas)])
+    vazio = gravado_em(cx)
+    g.testa("arquivo vazio: a primeira entrada entra e a leitura a devolve",
+            A.le_toml(vazio) == {"execucoes": [entrada("EX1", aspas)]}, vazio[:200])
+
+    # Com a troca por bloco desligada, o comentário do pesquisador se perderia.
+    cx = com_registro(comentario + depois)
+    guardada = RT._por_bloco
+    RT._por_bloco = lambda *_a: None
+    try:
+        lista[1]["estado"] = "vencido"
+        RT.grava_toml(cx, sigla, lista)
+    finally:
+        RT._por_bloco = guardada
+    g.testa("com a troca por bloco desligada, o comentário se perderia (os casos de "
+            "preservação falhariam)",
+            comentario.strip() not in gravado_em(cx))
 
     registro_pelo_contexto(_ctx, g, entrada)
 
@@ -4275,9 +4303,9 @@ def registro_por_base(ctx, g):
         original_grava, original_bases = R.grava_toml, R.bases_a_gravar
 
         def espia(registro):
-            def grava(caminho, execucoes):
-                registro.append(pathlib.Path(caminho))
-                return original_grava(caminho, execucoes)
+            def grava(ctx_, sigla, execucoes):
+                registro.append(pathlib.Path(caminho_do_registro(ctx_.config, sigla)))
+                return original_grava(ctx_, sigla, execucoes)
             return grava
 
         try:

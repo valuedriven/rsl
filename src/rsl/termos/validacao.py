@@ -794,7 +794,7 @@ def cmd_padronizar(ctx, a, emite=print):
     instrumento. Termina com a listagem de `termos validar`."""
     gravar = getattr(a, "gravar", False)
     d = ctx.protocolo()
-    caminho, lidas = _le_registro(ctx)
+    lidas = _le_registro(ctx)
     excecoes = _excecoes(ctx)
     tabelas = R.sincroniza(d, lidas, excecoes=excecoes)
     plano = P.plano(d, tabelas, excecoes)
@@ -806,7 +806,7 @@ def cmd_padronizar(ctx, a, emite=print):
     ctx2, d2, tabelas2, recusa, regravadas = _grava_quadro_padronizado(
         ctx, d, plano.linhas, tabelas, excecoes)
     if recusa is None:
-        _relata_termos(emite, *R.grava(caminho, tabelas2))
+        _relata_termos(emite, *R.grava(ctx2, tabelas2))
         _imprime_plano_padronizacao(plano, emite, gravou=True)
     codigo = listagem(ctx2.com_validacao(R.escreve(tabelas2)), d2, tabelas2, emite,
                       gravou=True, aplicadas=(plano.aplicaveis, recusa),
@@ -912,9 +912,9 @@ def _rede(ctx):
 
 
 def _le_registro(ctx):
-    caminho = ctx.caminhos_termos
-    lidas = R.le(ctx.texto_validacao, caminho)
-    return caminho, lidas
+    """As tabelas da visão combinada do registro de consultas e do arquivo de termos, dos
+    textos que o `ctx` leu (`ctx.texto_validacao`), que a conferência da gravação usa."""
+    return R.le(ctx.texto_validacao, ctx.caminhos_termos)
 
 
 def no_mesmo_ct(d, t, termo):
@@ -958,7 +958,7 @@ def _relata_termos(emite, acrescentadas, retiradas):
               f"{t['idioma']})" + (f", com {campos}" if campos else ""))
 
 
-def sincroniza_sem_busca(ctx, d, tabelas, caminho, emite=print, comando="validar",
+def sincroniza_sem_busca(ctx, d, tabelas, emite=print, comando="validar",
                          fase3=None, incluir=()):
     """A gravação sem rede: adota o termo recomendado (aceite true, termo adotado vazio),
     grava o registro sincronizado com o quadro (inclui a tabela do termo novo, aguardando
@@ -974,7 +974,7 @@ def sincroniza_sem_busca(ctx, d, tabelas, caminho, emite=print, comando="validar
             continue        # o recomendado já está no QT: adotá-lo duplicaria o termo
         if (a := R.adota(t, excecoes=excecoes)):
             emite(f"termo adotado (termo recomendado, aceite true): {R.nome(t)} → {a!r}")
-    _relata_termos(emite, *R.grava(caminho, tabelas))
+    _relata_termos(emite, *R.grava(ctx, tabelas))
     problemas = consistencia_do_quadro(d)
     if problemas and not _so_duplicata(d):
         ctx2, d2, tabelas2, aplicadas, recusa = (
@@ -989,7 +989,7 @@ def sincroniza_sem_busca(ctx, d, tabelas, caminho, emite=print, comando="validar
             aplicadas = [f"incluir {termo!r} em {idioma} ({rotulo_da_linha(c)!r})"
                          for _fid, idioma, c, termo in incluir] + aplicadas
         if aplicadas:
-            _relata_termos(emite, *R.grava(caminho, tabelas2))
+            _relata_termos(emite, *R.grava(ctx2, tabelas2))
     codigo = listagem(ctx2.com_validacao(R.escreve(tabelas2)), d2, tabelas2, emite,
                       gravou=True, fase3=fase3, aplicadas=(aplicadas, recusa),
                       regravadas=regravadas, comando=comando)
@@ -1041,14 +1041,14 @@ def _validar(ctx, a, emite=print):
     if gravar and getattr(a, "listar", False):
         raise Uso("`--gravar` não se combina com `--listar`")
     d = ctx.protocolo()
-    caminho, lidas = _le_registro(ctx)
+    lidas = _le_registro(ctx)
     tabelas = R.sincroniza(d, lidas, excecoes=_excecoes(ctx))
     _, celulas = etapa1(ctx, d)
     coletados = coleta_das_celulas(d, celulas, _rede(ctx)) if celulas else []
     fase3 = [(x["fid"], x["no"], x["idioma"], x["texto"]) for x in coletados]
     if not gravar:
         return listagem(ctx, d, tabelas, emite, fase3=fase3)
-    return sincroniza_sem_busca(ctx, d, tabelas, caminho, emite, fase3=fase3,
+    return sincroniza_sem_busca(ctx, d, tabelas, emite, fase3=fase3,
                                 incluir=_inclusoes(d, coletados))
 
 
@@ -1086,7 +1086,7 @@ def cmd_sugerir(ctx, a, emite=print):
     """`termos sugerir`: para cada célula pendente de idioma, os candidatos dos instrumentos
     a partir dos termos nativos da linha. Não grava e não depende da etapa 1."""
     d = ctx.protocolo()
-    _, lidas = _le_registro(ctx)
+    lidas = _le_registro(ctx)
     tabelas = R.sincroniza(d, lidas, excecoes=_excecoes(ctx))
     _, celulas = etapa1(ctx, d)
     emite(f"SUGESTÕES DOS INSTRUMENTOS — {len(celulas)} célula(s) pendente(s) de idioma "
@@ -1159,7 +1159,7 @@ def cmd_buscar(ctx, a, emite=print):
     sem rede e sem gravar. As respostas vêm de `ctx.integracoes.tematres`."""
     d = ctx.protocolo()
     gravar = getattr(a, "gravar", False)
-    caminho, lidas = _le_registro(ctx)
+    lidas = _le_registro(ctx)
     tabelas = R.sincroniza(d, lidas, excecoes=_excecoes(ctx))
     if not gravar:
         return _imprime_plano_da_busca(d, pendencias12(ctx, d, tabelas), tabelas, emite)
@@ -1180,7 +1180,7 @@ def cmd_buscar(ctx, a, emite=print):
     erro = None
 
     def grava():
-        R.grava(caminho, tabelas)
+        R.grava(ctx, tabelas)
 
     aguardando = pendentes(d, tabelas)
     pulados = [t for t in aguardando if R.chave_de(t) in pular]

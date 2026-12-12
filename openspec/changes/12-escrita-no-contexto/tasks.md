@@ -58,7 +58,7 @@ nomes: 15 → 12 → 13 → 14).
 
 ## 4. Termos, sondagens e registro das execuções pelo `Contexto`
 
-- [ ] 4.1 `src/rsl/termos/registro.py`, `grava` (~395):
+- [x] 4.1 `src/rsl/termos/registro.py`, `grava` (~395):
       - receber o `ctx`;
       - partir de `ctx.texto_validacao`, e não do disco;
       - gravar por `ctx.grava_varios({"consultas": …, "termos": …})`, só os textos que
@@ -67,28 +67,28 @@ nomes: 15 → 12 → 13 → 14).
       Ajustar os quatro chamadores em `termos/validacao.py` (~815, ~983, ~998, ~1189).
       `FonteMudou` vira a recusa do cenário "Arquivo de termos editado durante `termos validar
       --gravar`". Pronto quando `--grupo validacao` aprova.
-- [ ] 4.2 `src/rsl/sondagens.py`, `grava` (~389):
+- [x] 4.2 `src/rsl/sondagens.py`, `grava` (~389):
       - receber o `ctx`;
       - ler o texto atual por `ctx.fonte_bruta(sigla, …)["arquivos"]["sondagens"]`;
       - gravar por `ctx.grava(("fonte", sigla, "sondagens"), novo)`.
 
       Ajustar os chamadores (~473, ~669). Pronto quando `--grupo procedimentos` aprova.
-- [ ] 4.3 `src/rsl/busca/registro.py`, `grava_toml` e `grava_registro` (~328, ~705):
+- [x] 4.3 `src/rsl/busca/registro.py`, `grava_toml` e `grava_registro` (~328, ~705):
       - partir do texto lido pelo `ctx` (o de `fonte_bruta`), e não do disco;
       - gravar por `b.ctx.grava(("fonte", sigla, "execucoes"), texto)`;
       - remover `escreve_toml`, se continuar sem chamador fora do autoteste, e ajustar o
         autoteste.
 
       Pronto quando `--grupo busca` aprova.
-- [ ] 4.4 Casos novos de autoteste, um por cenário da spec: termos em `validacao`, sondagens em
+- [x] 4.4 Casos novos de autoteste, um por cenário da spec: termos em `validacao`, sondagens em
       `procedimentos`, importação e deduplicação em `busca`. Todos usam o destino em memória e
       a edição simulada. Demonstrar que cada um reprova sem a conferência. Pronto quando os três
       grupos aprovam.
-- [ ] 4.5 Varrer `src/rsl` com `grep -rn "read_text\|open(" --include=*.py src/rsl | grep -v
+- [x] 4.5 Varrer `src/rsl` com `grep -rn "read_text\|open(" --include=*.py src/rsl | grep -v
       autoteste/`. Nenhum gravador de arquivo-fonte pode reler o disco fora do `Contexto`.
       Listar no commit as leituras de disco que restam e o motivo de cada uma (saída,
       manifesto, exportação).
-- [ ] 4.6 Rodar o autoteste completo e commitar o bloco.
+- [x] 4.6 Rodar o autoteste completo e commitar o bloco.
 
 ## 5. Índice das specs
 

@@ -13,7 +13,7 @@ from ..avaliacao import comandos as C
 from ..avaliacao import etapa as E
 from ..avaliacao import estado as S
 from ..avaliacao import registro as R
-from ..busca.registro import escreve_toml as escreve_registro
+from ..busca.registro import texto_do_registro
 from ..avaliacao import rubrica as RUB
 from ..config import Configuracao
 from ..contexto import Contexto
@@ -976,9 +976,10 @@ def panorama(ctx, g):
                     "registros_lidos": 1, "colecao_zotero": "COL",
                     "duplicatas_removidas": 0, "duplicatas": [], "status": "valida",
                     "estado": estado}
-        escreve_registro(reg, [
+        reg.parent.mkdir(parents=True, exist_ok=True)
+        reg.write_text(texto_do_registro([
             entrada("EXVELHA", "2026-01-01T10:00", "vencido"),
-            entrada("EXNOVA", "2026-01-04T10:00", "ativa")])
+            entrada("EXNOVA", "2026-01-04T10:00", "ativa")]), encoding="utf-8")
         ctx5 = ctx.com_config(Configuracao(
             ctx.config.com("execucao.buscas", str(pathlib.Path(pasta) / "{sigla}")),
             ctx.config.arquivo))
