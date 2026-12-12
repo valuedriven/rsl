@@ -1,9 +1,10 @@
 """O registro das execuções (`execucoes.toml` da pasta de cada base) e as consultas dele.
 
 Este módulo é o dono do registro: lê (pelo `Contexto`), grava, confere e define o vocabulário
-(status e estado da execução), os predicados (execução vazia, versão ativa) e os caminhos (o
-do registro e o do cache da exportação). Nenhum outro módulo os remonta. Também reúne a coleta
-das exportações, a deduplicação e o recorte temporal.
+(status e estado da execução), os predicados (execução vazia, versão ativa) e o caminho do
+registro. O caminho do cache da exportação vem do ponto único dos caches (`cache.py`), e
+`caminho_do_cache` é o nome que os consumidores do registro usam. Nenhum outro módulo remonta
+esses caminhos. Também reúne a coleta das exportações, a deduplicação e o recorte temporal.
 
 O arquivo de uma base tem a raiz `[[execucoes]]`: a pasta identifica a base, e o arquivo não
 repete o nível `bases.BDn` nem o campo `base`. A consulta (`texto`) vai em string literal,
@@ -20,6 +21,7 @@ import pathlib
 import re
 
 from .. import arquivos as A
+from .. import cache
 from .. import adaptadores as AD
 from ..dominio.expressoes import PAPEL_CONTROLE
 from ..config import relativo
@@ -54,8 +56,9 @@ def exportacao(cfg, c):
 
 def caminho_do_cache(cfg, sigla, identificador):
     """O cache da exportação de uma execução: `<[temporarios] execucoes>/<sigla>/<identificador>.ris`.
-    O único ponto que monta esse caminho."""
-    return cfg.caminho("temporarios.execucoes") / str(sigla or "") / f"{identificador}.ris"
+    O caminho é resolvido no ponto único dos caches (`cache.py`); este nome é o da
+    exportação para os consumidores do registro."""
+    return cache.caminho_da_execucao(cfg, sigla, identificador)
 
 
 def falta_exportacao(caminho, execucao):

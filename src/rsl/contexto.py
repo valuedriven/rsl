@@ -10,6 +10,7 @@ alterada) sem reimportar nada.
 
 from . import config as _config
 from . import arquivos
+from . import cache
 from .erros import FonteMudou
 from .integracoes import Integracoes
 from .integracoes.zotero import biblioteca as ZB
@@ -257,7 +258,7 @@ class Contexto:
 
     def _zotero_do_instantaneo(self):
         from .erros import DadosInvalidos                          # noqa: PLC0415
-        doc = le_copia(self.config.caminho("temporarios.zotero"))
+        doc = le_copia(cache.caminho_das_sementes(self.config))
         biblioteca = self.config.biblioteca()
         colecao = self.config.valor("zotero.seeds_collection")
         if (doc["biblioteca"], doc["colecao"]) != (biblioteca, colecao):

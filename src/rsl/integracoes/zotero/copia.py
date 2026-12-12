@@ -241,12 +241,13 @@ def origem_das_sementes(z):
 
 def copia(ctx, cliente):
     """Lê a coleção, relata a diferença para a cópia anterior e grava a nova cópia."""
+    from ... import cache                                      # noqa: PLC0415
     biblioteca, colecao = configurado(ctx)
     # A conferência precede a leitura: na via local, chave morta responde 200 sem itens, e a
     # cópia seria gravada vazia. `completa` não a repete: ele planeja sobre a cópia e não abre
     # a coleção, então não precisa de pedido ao Zotero.
     confere_colecao(cliente, biblioteca, colecao)
-    destino = ctx.config.caminho("temporarios.zotero")
+    destino = cache.caminho_das_sementes(ctx.config)
     anterior = le_copia(destino) if destino.exists() else None
     nova = le_colecao(cliente, biblioteca, colecao)
     linhas = diferencas(anterior, nova)

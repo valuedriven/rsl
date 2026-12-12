@@ -250,7 +250,7 @@ def registro_coerente(d, extras=(), atuais=None, caminhos=None):
 def grupos():
     from . import (adaptadores, arquivos, arquivos_protocolo, gravadores_protocolo,
                    atualizacao, avaliacao,
-                   busca, catalogo, configuracao, corpus,
+                   busca, cache, catalogo, configuracao, corpus,
                    dados, derivado, direcao, dominio_do_protocolo, entidades, garantia_leitura,
                    geracao, gramatica,
                    indicadores, independencia, interface, lote,
@@ -358,6 +358,7 @@ def grupos():
          garantia_leitura.casos),
         ("dono do registro das execuções: caminhos e predicado da vazia", "busca",
          registros.casos),
+        ("ponto único dos caches locais: fora de `cache.py`", "configuracao", cache.casos),
         ("independência do estado local do projeto: leitura do instantâneo, do cache e do "
          "registro", "configuracao", independencia.casos),
         ("direção das dependências: `termos` não importa `coerencia`", "validacao",

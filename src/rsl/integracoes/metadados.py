@@ -26,6 +26,7 @@ import urllib.parse
 import urllib.request
 
 from ..dominio.comum import nome_arquivo, normaliza
+from .. import cache
 from ..arquivos import grava
 from ..erros import FonteExterna
 
@@ -60,7 +61,7 @@ FONTES = {
 
 def pasta(ctx, fonte=OPENALEX):
     """Subpasta da fonte no cache `[temporarios] metadados`."""
-    return ctx.config.caminho("temporarios.metadados") / FONTES[fonte]["subpasta"]
+    return cache.pasta_dos_metadados(ctx.config) / FONTES[fonte]["subpasta"]
 
 
 def marcador(nome_json):
@@ -127,11 +128,10 @@ RESUMO = {OPENALEX: resumo_openalex, CROSSREF: resumo_crossref}
 def estado(ctx, fonte, doi):
     """O que está gravado para o DOI na fonte: ("resposta", dict), ("sem registro", None) ou
     ("não consultada", None) — esta cobre a consulta interrompida."""
-    nome = nome_arquivo(doi)
-    arq = pasta(ctx, fonte) / nome
+    arq = cache.caminho_da_resposta(ctx.config, fonte, doi)
     if arq.exists():
         return "resposta", json.loads(arq.read_text(encoding="utf-8"))
-    if (pasta(ctx, fonte) / marcador(nome)).exists():
+    if (arq.parent / marcador(arq.name)).exists():
         return "sem registro", None
     return "não consultada", None
 

@@ -16,6 +16,7 @@ import pathlib
 import shutil
 import time
 
+from . import cache
 from .dominio.comum import normaliza
 
 from .erros import DadosInvalidos, ErroRSL, FonteExterna
@@ -174,7 +175,7 @@ def completa(ctx, cliente, gravar=False):
     regrava a cópia. Os campos vêm de `[metadados] campos`, e só o campo vazio no item entra
     no plano. Não devolve nada: o plano, para inspeção, é `plano()`."""
     biblioteca, colecao = configurado(ctx)
-    destino = ctx.config.caminho("temporarios.zotero")
+    destino = cache.caminho_das_sementes(ctx.config)
     doc = le_copia(destino)
     if (doc["biblioteca"], doc["colecao"]) != (biblioteca, colecao):
         raise DadosInvalidos(f"a cópia {ctx.config.relativo(destino)} é de {doc['colecao']} em "
@@ -198,7 +199,7 @@ def completa(ctx, cliente, gravar=False):
     print(f"Campos do complemento: {', '.join(pedidos)}.")
     if sem_cache:
         print(f"Nenhuma resposta da OpenAlex nem do Crossref no cache "
-              f"{ctx.config.relativo(ctx.config.caminho('temporarios.metadados'))} ([temporarios] metadados) para as "
+              f"{ctx.config.relativo(cache.pasta_dos_metadados(ctx.config))} ([temporarios] metadados) para as "
               f"sementes: o plano não completa campo algum. A etapa de metadados de  "
               f"{CMD_COPIAR}  as consulta antes do complemento.")
     imprime_plano(acoes, fora)
@@ -355,7 +356,7 @@ def sincroniza(ctx, cliente, sementes, gravar=False, pausa=None):
     if not a_gravar(p):
         print("Nada a alinhar: nenhum ponto de restauração.")
         return p
-    destino = ctx.config.caminho("temporarios.zotero")
+    destino = cache.caminho_das_sementes(ctx.config)
     alvo = ponto_de_restauracao(ctx, destino, doc)
     print(f"Ponto de restauração: {ctx.config.relativo(alvo)}  ({acesso(cliente)})")
     grava_sincronizacao(cliente, biblioteca, colecao, p)

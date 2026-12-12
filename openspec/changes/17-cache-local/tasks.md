@@ -18,21 +18,21 @@ Pré-condição: changes `14-selecao-das-execucoes` e `16-autoteste-hermetico` a
 
 ## 2. Ponto único de acesso aos caches
 
-- [ ] 2.1 Criar `src/rsl/cache.py`: caminho do instantâneo das sementes, da cópia e do
+- [x] 2.1 Criar `src/rsl/cache.py`: caminho do instantâneo das sementes, da cópia e do
       marcador de cada execução e da resposta de metadados por fonte e DOI, todos resolvidos de
       `[temporarios]`; leitura e gravação delegadas aos módulos de integração, que continuam
       donos da forma dos arquivos. O modo (`usar_cache`) é lido aqui e só aqui.
-- [ ] 2.2 Migrar para `cache.py`, sem mudar comportamento, os acessos diretos a
+- [x] 2.2 Migrar para `cache.py`, sem mudar comportamento, os acessos diretos a
       `temporarios.zotero`, `temporarios.execucoes` e `temporarios.metadados` em `contexto.py`,
       `dominio/__init__.py`, `integracoes/zotero/copia.py`, `sincronizacao_sementes.py`,
       `busca/registro.py`, `busca/copias.py`, `relatorio.py` e `integracoes/metadados.py`
       (conferir com `grep -rn 'temporarios\.\(zotero\|execucoes\|metadados\)' src/rsl`). Os
       grupos existentes continuam passando.
-- [ ] 2.3 Caso de autoteste da garantia, no molde de `autoteste/registros.py` e da D3 da change
+- [x] 2.3 Caso de autoteste da garantia, no molde de `autoteste/registros.py` e da D3 da change
       14: varre `src/rsl` (fora de `cache.py` e de `autoteste/`) e reprova acesso àqueles
       caminhos, nomeando arquivo e linha. Demonstrar que reprova reintroduzindo um acesso
       direto em `relatorio.py`; relatar no commit. Cenário "Leitura direta reintroduzida".
-- [ ] 2.4 Rodar o autoteste completo e commitar o bloco.
+- [x] 2.4 Rodar o autoteste completo e commitar o bloco.
 
 ## 3. Conferência sem download
 

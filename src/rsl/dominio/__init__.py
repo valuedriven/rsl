@@ -163,6 +163,7 @@ def carrega(ctx, com_zotero=True):
     from . import procedimentos as PR                               # noqa: PLC0415
     from . import revocacao as RV                                   # noqa: PLC0415
     from . import sementes as SE                                    # noqa: PLC0415
+    from .. import cache                                            # noqa: PLC0415
     from .controle_terminologico import instrumentos_do_quadro, quadro  # noqa: PLC0415
     from .questoes import ancoras, facetas, questoes                 # noqa: PLC0415
 
@@ -207,7 +208,7 @@ def carrega(ctx, com_zotero=True):
         copia = ctx.zotero
         fora_do_arquivo = SE.junta_zotero(est, copia)
         zotero = {"versao": copia["versao"], "lida_em": copia["lida_em"],
-                  "arquivo": ctx.config.valor("temporarios.zotero"), "fora": fora_do_arquivo,
+                  "arquivo": cache.valor_das_sementes(ctx.config), "fora": fora_do_arquivo,
                   "biblioteca": copia["biblioteca"], "colecao": copia["colecao"],
                   "via": copia.get("via") or "web", "instantaneo": ctx.copia}
     else:
