@@ -1435,8 +1435,12 @@ def sondagens(ctx, g):
             bool(na_nota(f"apurada por medição, com as sondagens no "
                          f"`{A.arquivo('sondagens')}`", cs)))
     from ..busca.registro import Registro                        # noqa: PLC0415
-    so_exec = Registro(ctx, d["bases"], {bd0: {"execucoes": [{"id": rid}]}})
-    vazio = Registro(ctx, d["bases"], {})
+    # O registro de ensaio parte do cenário (`cx`), nunca do `ctx` da montagem: os dois
+    # registros abaixo são só dado em memória, e a leitura do registro real é conferida pelo
+    # caso estático da independência.
+    cx = com_fonte(ctx, sigla, dado_r)
+    so_exec = Registro(cx, d["bases"], {bd0: {"execucoes": [{"id": rid}]}})
+    vazio = Registro(cx, d["bases"], {})
     g.testa(f"reprovou: citação de sondagem existente só no registro das execuções [{sigla}]",
             bool(na_nota(f"medido ({bd0}/{rid})", cs, sem_resultado=True))
             and not na_nota(f"medido ({bd0}/{rid})", problemas_citacoes_execucoes, so_exec))

@@ -7,22 +7,29 @@ Ali, nenhum módulo de `autoteste/` pode:
 - pôr o contexto-base em `--copia` (`copia=True`);
 - ler o instantâneo das sementes do projeto (`le_copia` de caminho que deriva de `ctx`);
 - montar `caminho("temporarios.…")`/`caminho("saidas.…")` sobre `ctx`/`ctx.config`, nem
-  copiar com `copytree` o cache real;
-- ler o registro das execuções do projeto (`caminho_do_registro`/`arquivo_da_base(...,
-  "execucoes")` sobre `ctx`).
+  copiar com `copytree` o cache real.
+
+A leitura do registro das execuções do projeto é proibida em **todo** o módulo, e não só na
+montagem: `arquivos_das_bases(ctx, …)`, `Registro.le(ctx, …)`/`Registro(ctx, …)`,
+`caminho_do_registro(ctx.config, …)`, `arquivo_da_base(ctx.…, "execucoes")` e o acesso a
+`["execucoes"]` a partir de `ctx.fonte_bruta(…)` são acusados onde estiverem. A leitura
+legítima parte de um contexto de cenário (`cx`) ou da configuração (`cfg`), nunca do `ctx`
+herdado da montagem.
 
 Fora da montagem, `ctx.config` é a configuração do processo de grupo, cuja pasta de
 temporários é própria e sintética: os casos que provam a leitura de cópia e de cache usam
-`cx`/`cfg` e passam (o controle). Por isso a conferência restringe as formas ao escopo em
-que `ctx` é a configuração do projeto, e não ao texto do módulo inteiro.
+`cx`/`cfg` e passam (o controle). Por isso a conferência restringe as formas de
+`[temporarios]`/`[saidas]` ao escopo em que `ctx` é a configuração do projeto, e não ao texto
+do módulo inteiro.
 
-Prova de que reprova: cada forma num módulo sintético de montagem é acusada, nomeando o
-arquivo e a linha; os controles — a gravação do instantâneo sintético em `cfg`, o cenário em
-`--copia` e a leitura de cópia em `cx` — passam.
+Prova de que reprova: cada forma num módulo sintético é acusada, nomeando o arquivo e a
+linha; os controles — a gravação do instantâneo sintético em `cfg`, o cenário em `--copia` e
+a leitura de cópia e do registro em `cx` — passam.
 """
 
 import ast
 import pathlib
+import types
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 PASTA = "autoteste"
@@ -119,48 +126,124 @@ def _nos_proprios(funcao):
             pilha.append(filho)
 
 
+def _fonte_bruta_do_projeto(no):
+    """A expressão é, ou deriva de, `ctx.fonte_bruta(...)` sobre a configuração do projeto."""
+    if isinstance(no, ast.Call):
+        if _chamada(no) == "fonte_bruta" and isinstance(no.func, ast.Attribute) \
+                and _sobre_ctx(no.func.value):
+            return True
+        return (isinstance(no.func, (ast.Attribute, ast.Subscript))
+                and _fonte_bruta_do_projeto(no.func.value))
+    if isinstance(no, (ast.Attribute, ast.Subscript)):
+        return _fonte_bruta_do_projeto(no.value)
+    if isinstance(no, ast.BoolOp):
+        return any(_fonte_bruta_do_projeto(x) for x in no.values)
+    if isinstance(no, ast.IfExp):
+        return any(_fonte_bruta_do_projeto(x) for x in (no.body, no.orelse))
+    return False
+
+
+def _da_bruta(no, brutas):
+    """A expressão deriva de um nome marcado como `ctx.fonte_bruta(...)`."""
+    if isinstance(no, ast.Name):
+        return no.id in brutas
+    if isinstance(no, (ast.Attribute, ast.Subscript)):
+        return _da_bruta(no.value, brutas)
+    if isinstance(no, ast.Call):
+        if _chamada(no) == "fonte_bruta" and isinstance(no.func, ast.Attribute) \
+                and _sobre_ctx(no.func.value):
+            return True
+        return (isinstance(no.func, (ast.Attribute, ast.Subscript))
+                and _da_bruta(no.func.value, brutas))
+    if isinstance(no, ast.BoolOp):
+        return any(_da_bruta(x, brutas) for x in no.values)
+    if isinstance(no, ast.IfExp):
+        return any(_da_bruta(x, brutas) for x in (no.body, no.orelse))
+    return False
+
+
+def _le_execucoes(no, brutas):
+    """O nó lê a chave `execucoes` de uma fonte bruta do projeto: `fonte[...]["execucoes"]`
+    ou `fonte...get("execucoes")`."""
+    if isinstance(no, ast.Subscript):
+        return _constante(no.slice, "execucoes") and _da_bruta(no.value, brutas)
+    if isinstance(no, ast.Call) and _chamada(no) == "get" and no.args \
+            and _constante(no.args[0], "execucoes"):
+        return _da_bruta(no.func.value, brutas)
+    return False
+
+
+def _registro_do_projeto(no):
+    """`Registro(ctx, ...)`, `X.Registro(ctx, ...)` ou `Registro.le(ctx, ...)` — a leitura do
+    registro parte do `ctx` do projeto, e não de um contexto de cenário (`cx`) nem de `cfg`."""
+    if not no.args or not _sobre_ctx(no.args[0]):
+        return False
+    if _chamada(no) == "Registro":
+        return True
+    func = no.func
+    return (isinstance(func, ast.Attribute) and func.attr == "le"
+            and isinstance(func.value, ast.Name) and func.value.id == "Registro")
+
+
 def _violacoes_da_funcao(funcao, caminho):
     achados = []
 
     def marca(no, motivo):
         achados.append(f"{caminho}:{no.lineno}: {motivo}")
 
-    base = funcao.name in BASE
-    # Nome atribuído a um caminho proibido: `copytree(real, ...)` sobre o cache real.
+    montagem = _de_montagem(funcao.name)
+    # Nome atribuído a um caminho proibido (`copytree(real, ...)` sobre o cache real) e nome
+    # atribuído a uma fonte bruta do projeto (a chave `execucoes` lida dela).
     taint = {}
+    brutas = set()
     for no in _nos_proprios(funcao):
-        valor = no.value if isinstance(no, (ast.Assign, ast.AnnAssign)) else None
-        chave = _chave_do_caminho(valor) if valor is not None else None
-        if not chave:
+        if not isinstance(no, (ast.Assign, ast.AnnAssign)):
             continue
-        marca(valor, f'caminho("{chave}") sobre a configuração do projeto')
+        valor = no.value
         alvos = no.targets if isinstance(no, ast.Assign) else [no.target]
-        for alvo in alvos:
-            if isinstance(alvo, ast.Name):
-                taint[alvo.id] = chave
+        if montagem:
+            chave = _chave_do_caminho(valor)
+            if chave:
+                marca(valor, f'caminho("{chave}") sobre a configuração do projeto')
+                for alvo in alvos:
+                    if isinstance(alvo, ast.Name):
+                        taint[alvo.id] = chave
+        if _fonte_bruta_do_projeto(valor):
+            for alvo in alvos:
+                if isinstance(alvo, ast.Name):
+                    brutas.add(alvo.id)
     for no in _nos_proprios(funcao):
-        if not isinstance(no, ast.Call):
-            continue
-        nome = _chamada(no)
-        chave = _chave_do_caminho(no)
-        if chave:
-            marca(no, f'caminho("{chave}") sobre a configuração do projeto')
-            continue
-        if base and any(k.arg == "copia" and _verdadeiro(k.value) for k in no.keywords):
-            marca(no, MOTIVO_COPIA)
-        if nome == "le_copia" and any(_do_projeto(a, taint) for a in no.args):
-            marca(no, MOTIVO_INSTANTANEO)
-        if nome == "copytree":
-            origem = no.args[0] if no.args else None
-            chave = (taint.get(origem.id) if isinstance(origem, ast.Name)
-                     else _chave_do_caminho(origem) if origem is not None else None)
-            if chave and chave.startswith("temporarios.execucoes"):
-                marca(no, MOTIVO_CACHE)
-        if nome == "caminho_do_registro" and no.args \
-                and _do_projeto(no.args[0], taint):
-            marca(no, MOTIVO_REGISTRO)
-        if nome == "arquivo_da_base" and len(no.args) > 1 \
-                and _constante(no.args[1], "execucoes") and _sobre_ctx(no.func.value):
+        if isinstance(no, ast.Call):
+            nome = _chamada(no)
+            chave = _chave_do_caminho(no)
+            if montagem and chave:
+                marca(no, f'caminho("{chave}") sobre a configuração do projeto')
+                continue
+            if montagem and funcao.name in BASE \
+                    and any(k.arg == "copia" and _verdadeiro(k.value) for k in no.keywords):
+                marca(no, MOTIVO_COPIA)
+            if montagem and nome == "le_copia" and any(_do_projeto(a, taint) for a in no.args):
+                marca(no, MOTIVO_INSTANTANEO)
+            if montagem and nome == "copytree":
+                origem = no.args[0] if no.args else None
+                chave = (taint.get(origem.id) if isinstance(origem, ast.Name)
+                         else _chave_do_caminho(origem) if origem is not None else None)
+                if chave and chave.startswith("temporarios.execucoes"):
+                    marca(no, MOTIVO_CACHE)
+            if montagem and nome == "caminho_do_registro" and no.args \
+                    and _do_projeto(no.args[0], taint):
+                marca(no, MOTIVO_REGISTRO)
+            if montagem and nome == "arquivo_da_base" and len(no.args) > 1 \
+                    and _constante(no.args[1], "execucoes") and _sobre_ctx(no.func.value):
+                marca(no, MOTIVO_REGISTRO)
+            # A leitura do registro das execuções do projeto é proibida em todo o módulo, e
+            # não só na montagem: um caso fora dela também não pode partir do registro real.
+            if nome == "arquivos_das_bases" and no.args \
+                    and _do_projeto(no.args[0], taint):
+                marca(no, MOTIVO_REGISTRO)
+            if _registro_do_projeto(no):
+                marca(no, MOTIVO_REGISTRO)
+        if _le_execucoes(no, brutas):
             marca(no, MOTIVO_REGISTRO)
     return achados
 
@@ -170,14 +253,21 @@ def _linha(achado):
 
 
 def violacoes(fonte, caminho):
-    """As formas proibidas da montagem que o módulo `caminho` (relativo ao pacote) faz,
-    nomeando arquivo e linha, ordenadas por linha."""
+    """As formas proibidas que o módulo `caminho` (relativo ao pacote) faz, nomeando arquivo e
+    linha, ordenadas por linha. As de `caminho(...)`, `copytree` e `le_copia` são da montagem;
+    a leitura do registro do projeto é proibida em todo o módulo, e a varredura parte da raiz
+    — inclusive o que está fora de função."""
     if not caminho.startswith(PASTA + "/"):
         return []
+    arvore = ast.parse(fonte)
     achados = []
-    for no in ast.walk(ast.parse(fonte)):
-        if isinstance(no, (ast.FunctionDef, ast.AsyncFunctionDef)) and _de_montagem(no.name):
+    for no in ast.walk(arvore):
+        if isinstance(no, (ast.FunctionDef, ast.AsyncFunctionDef)):
             achados += _violacoes_da_funcao(no, caminho)
+    soltos = [s for s in arvore.body
+              if not isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
+    if soltos:
+        achados += _violacoes_da_funcao(types.SimpleNamespace(body=soltos, name=""), caminho)
     return sorted(set(achados), key=lambda x: (_linha(x), x))
 
 
@@ -214,6 +304,17 @@ PROIBICOES = (
      '    return shutil.copytree(real, pasta)\n', MOTIVO_CACHE),
     ('def _com_registro_do_projeto(ctx, cx):\n'
      '    return caminho_do_registro(ctx.config, "wos").read_text()\n', MOTIVO_REGISTRO),
+    # A leitura do registro do projeto fora da montagem, e pelas formas que a fazem sem
+    # `caminho_do_registro`: a varredura parte da raiz e não do nome da função.
+    ('def casos(ctx, g):\n'
+     '    return arquivos_das_bases(ctx, ctx.protocolo()["bases"])\n', MOTIVO_REGISTRO),
+    ('def _cenario_de_registro(ctx, pasta):\n'
+     '    return Registro.le(ctx, ctx.protocolo()["bases"])\n', MOTIVO_REGISTRO),
+    ('def casos(ctx, g):\n'
+     '    return Registro(ctx, ctx.protocolo()["bases"], {})\n', MOTIVO_REGISTRO),
+    ('def casos(ctx, g):\n'
+     '    bruta = ctx.fonte_bruta("wos", ctx.config.fonte("wos"))\n'
+     '    return bruta["arquivos"]["execucoes"]\n', MOTIVO_REGISTRO),
 )
 
 CONTROLES = (
@@ -232,18 +333,32 @@ CONTROLES = (
      '    return le_copia(caminho)\n'),
     ('def casos(ctx, g):\n'
      '    g.testa("x", ctx.config.caminho("temporarios.zotero").exists())\n'),
+    # As leituras legítimas partem de `cx`/`cfg`: passam onde as formas proibidas reprovam.
+    ('def casos(ctx, g):\n'
+     '    cx = ctx.com_config(ctx.config)\n'
+     '    return arquivos_das_bases(cx, cx.protocolo()["bases"])\n'),
+    ('def casos(ctx, g):\n'
+     '    cx = ctx.com_config(ctx.config)\n'
+     '    return Registro(cx, cx.protocolo()["bases"], {})\n'),
+    ('def casos(ctx, g):\n'
+     '    cx = ctx.com_config(ctx.config)\n'
+     '    bruta = cx.fonte_bruta("wos", cx.config.fonte("wos"))\n'
+     '    return bruta["arquivos"]["execucoes"]\n'),
+    ('def casos(ctx, g):\n'
+     '    bruta = ctx.fonte_bruta("wos", ctx.config.fonte("wos"))\n'
+     '    return bruta["arquivos"]["sondagens"]\n'),
 )
 
 
 def casos(_ctx, g):
-    """O pacote real aprova; cada proibição num módulo sintético de montagem reprova,
-    nomeando arquivo e linha; os controles passam."""
+    """O pacote real aprova; cada proibição num módulo sintético reprova, nomeando arquivo e
+    linha; os controles passam."""
     arvore = _arvore()
     g.testa("a árvore conferida é a de `src/rsl/autoteste` e tem módulos",
             len(arvore) > 20 and all(c.startswith(PASTA + "/") for c in arvore),
             f"{len(arvore)}")
     real = fora_da_independencia(arvore)
-    g.testa("nenhuma montagem do autoteste lê o instantâneo, o cache, os metadados ou o "
+    g.testa("nenhum módulo do autoteste lê o instantâneo, o cache, os metadados ou o "
             "registro das execuções do projeto", not real, f"{real}")
     for fonte, esperado in PROIBICOES:
         achado = fora_da_independencia({SINTETICO: fonte})
