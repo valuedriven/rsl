@@ -32,9 +32,9 @@ from ..busca.derivacao import (carrega_facetas, derivar, facetas_atingidas, padr
 from ..busca.fidelidade import fidelidade
 from ..adaptadores.leitores import (SEPARADOR_VALORES, TIPOS_RIS, le_arquivo, le_ris,
                               le_wos_txt, ris_de)
-from ..busca.registro import (OBTER_DO_ZOTERO, caminho_do_registro, chave_dedup,
-                              identificador_execucao, le_texto, problemas_registro,
-                              texto_do_registro)
+from ..busca.registro import (OBTER_DO_ZOTERO, caminho_do_cache, caminho_do_registro,
+                              chave_dedup, identificador_execucao, le_texto,
+                              problemas_registro, texto_do_registro)
 from ..busca.sensibilidade import sensibilidade
 from ..busca.simulacao import diagnostica, simula_base, valida_termos
 from ..busca.simulacao import candidatos as candidatos_da_amostra
@@ -1373,7 +1373,7 @@ def sensibilidade_analise(ctx, g):
             return rel
 
         rel = escreve_amostra(amostra)
-        bx = Busca(com_registro(ctx.com_config(cfg), registro).com_zotero(None))
+        bx = Busca(com_registro(_contexto_copia(ctx, cfg), registro).com_zotero(None))
         cod, texto, erro = _roda_analise(lambda: diagnostica(bx, sigla))
         g.testa("amostra inteira casada com a perda e analisada",
                 cod == Saida.OK and "CASAMENTO LOCAL NA AMOSTRA — 3 registros" in texto,
@@ -2078,7 +2078,7 @@ def sensibilidade_analise(ctx, g):
                 for e in base["execucoes"]:
                     if e["id"] == "EX2":
                         e["registros_lidos"] = n
-            bx = Busca(com_registro(ctx.com_config(cfg), registro).com_zotero(None))
+            bx = Busca(com_registro(_contexto_copia(ctx, cfg), registro).com_zotero(None))
 
         extras = [(f"Registro extra {i:03d}", 2020, f"10.0000/sim.x{i:03d}", "", "")
                   for i in range(1, 103)]
@@ -2129,7 +2129,7 @@ def sensibilidade_analise(ctx, g):
         dado2 = cfg.com("busca.amostra_sensibilidade", 2)
         copia_da_entidade(dado2, "execucao", outra / "execucao")
         cfg2 = Configuracao(dado2, cfg.arquivo)
-        bx2 = Busca(com_registro(ctx.com_config(cfg2), registro).com_zotero(None))
+        bx2 = Busca(com_registro(_contexto_copia(ctx, cfg2), registro).com_zotero(None))
         rel2 = cfg2.execucao("sensibilidade", base=sigla)
         _roda_analise(lambda: sensibilidade(bx2, sigla))
         conjunto_a = {chave_da_entrada(x) for x in le(rel2)["amostra"]}
@@ -2168,7 +2168,7 @@ def sensibilidade_analise(ctx, g):
         rel3 = cfg3.execucao("sensibilidade", base=sigla)
         rel3.unlink(missing_ok=True)
         cod, texto, erro = _roda_analise(
-            lambda: sensibilidade(Busca(com_registro(ctx.com_config(cfg3), registro).com_zotero(None)),
+            lambda: sensibilidade(Busca(com_registro(_contexto_copia(ctx, cfg3), registro).com_zotero(None)),
                                       sigla))
         g.testa("sem o instantâneo, `--copia` sai com DADOS, nomeia `sementes sincronizar "
                 "--gravar` e não grava a amostra",
@@ -2906,15 +2906,22 @@ def _registro_nas_pastas(ctx, cfg, registro):
 
 
 def _cenario_de_registro(ctx, pasta):
-    """Configuração com o cache e as saídas dentro de `pasta`, sem execução registrada."""
+    """Configuração com o cache, as saídas e o instantâneo sintético das sementes dentro de
+    `pasta`, sem execução registrada. A fonte que o contexto-base trazia em memória com o
+    registro das execuções é descartada antes de tudo: `com_config` preserva as fontes em
+    memória, e uma fonte sem a chave `execucoes` também esconderia o registro sintético
+    gravado no disco depois."""
     pasta.mkdir(parents=True, exist_ok=True)
     dado = copy.deepcopy(ctx.config.dado)
     temporarios_em(dado, pasta / "tmp")
     (pasta / "tmp").mkdir(parents=True, exist_ok=True)
-    shutil.copy(ctx.config.caminho("temporarios.zotero"),
-                pasta / "tmp" / pathlib.Path(dado["temporarios"]["zotero"]).name)
+    ZP.grava_json(pasta / "tmp" / pathlib.Path(dado["temporarios"]["zotero"]).name, ctx.zotero)
     copia_da_entidade(dado, "execucao", pasta / "execucao")
     cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo))
+    herdadas = {s for s, b in cx._fontes.items()
+                if "execucoes" in ((b or {}).get("arquivos") or {})}
+    if herdadas:
+        cx = cx._copia(fontes={s: b for s, b in cx._fontes.items() if s not in herdadas})
     # O cenário parte sem execução registrada: os `execucoes.toml` da cópia saem.
     for x in cx.protocolo()["bases"]:
         (cx.config.raiz / cx.config.arquivo_da_base(x["sigla"], "execucoes")).unlink(
@@ -2948,45 +2955,24 @@ def _cenario_de_registro_em_memoria(ctx, pasta, registro=None):
     return cx, Busca(cx)
 
 
-def _com_registro_do_projeto(ctx, cx):
-    """Cópia de `cx` com o registro das execuções do projeto em memória: os `execucoes.toml`
-    do disco entram em `com_fontes`, e o destino nasce com eles, para a primeira gravação
-    conferir contra o lido. Nenhum arquivo de registro é lido da pasta da cópia."""
-    fontes = {}
-    for x in cx.protocolo()["bases"]:
-        bruta = cx.fonte_bruta(x["sigla"], cx.config.fonte(x["sigla"])) or {}
-        arquivo = caminho_do_registro(ctx.config, x["sigla"])
-        texto = arquivo.read_text(encoding="utf-8") if arquivo.exists() else None
-        fontes[x["sigla"]] = {**bruta, "arquivos": {
-            **(bruta.get("arquivos") or {}), "execucoes": texto},
-            "estranhos": bruta.get("estranhos") or []}
-    cx = cx.com_fontes(fontes).com_destino_em_memoria()
-    for x in cx.protocolo()["bases"]:
-        texto = fontes[x["sigla"]]["arquivos"]["execucoes"]
-        if texto is None:
-            continue
-        alvo = ("fonte", x["sigla"], "execucoes")
-        cx._lidos[alvo] = texto
-        cx._destino[alvo] = texto
-    return cx, Busca(cx)
-
-
-def _cenario_com_registro_real(ctx, pasta):
-    """Cenário com o registro do projeto em memória e sem o cache das execuções; a cópia das
-    sementes vem de `_cenario_de_registro`."""
-    cx, _ = _cenario_de_registro(ctx, pasta)
-    return _com_registro_do_projeto(ctx, cx)
-
-
-def _cenario_com_cache_real(ctx, pasta):
-    """Cenário com o registro do projeto em memória e o cache das execuções correntes
-    copiado para `pasta`, dentro dos temporários; a cópia das sementes vem de
-    `_cenario_de_registro`."""
-    cx, bx = _cenario_com_registro_real(ctx, pasta)
-    real = ctx.config.caminho("temporarios.execucoes")
-    if real.exists():
-        shutil.copytree(real, cx.config.caminho("temporarios.execucoes"), dirs_exist_ok=True)
+def _cenario_sintetico(ctx, pasta, com_cache=True):
+    """Cenário com o registro e o cache sintéticos das execuções: a cópia das sementes, a
+    pasta de `[execucao]` e os temporários vêm de `_cenario_de_registro`; o registro e, com
+    `com_cache`, a exportação e o marcador de cada execução são gravados por
+    `sinteticos.grava`. Sem `com_cache`, o registro existe e o cache está ausente, para o caso
+    que prova a exportação ausente no cache."""
+    from . import sinteticos                                         # noqa: PLC0415
+    cx, bx = _cenario_de_registro(ctx, pasta)
+    sinteticos.grava(cx, cx.config, com_cache=com_cache)
     return cx, bx
+
+
+def _contexto_copia(ctx, cfg):
+    """Contexto de ensaio sobre `cfg` na leitura `--copia`: as sementes vêm do instantâneo
+    gravado na pasta do caso, não da leitura viva. O contexto-base do autoteste não é
+    `copia=True`; os casos que provam `--copia` o impõem aqui, e o `com_zotero(None)` seguinte
+    relê o instantâneo do disco, como o comando faria."""
+    return ctx.com_config(cfg)._copia(copia=True)
 
 
 def execucao_de_teste(ident, quando, estado, status="valida", lidos=10,
@@ -4194,12 +4180,38 @@ def leitura_sem_registros(ctx, g):
     from .procedimentos import _desligada
 
     with tempfile.TemporaryDirectory() as tmp:
-        cx, bx = _cenario_com_cache_real(ctx, pathlib.Path(tmp))
+        cx, bx = _cenario_sintetico(ctx, pathlib.Path(tmp))
         b, sigla_comp, motivos = _base_que_compoe(cx)
         if sigla_comp is None:
             g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
                           quantos=6)
             return
+        # O caso precisa, na mesma base, da executada e de uma expressão derivável
+        # registradas. O gerador sintético traz só a executada e a de controle; a derivável
+        # entra aqui, com a exportação no cache do identificador, como `execucoes importar`
+        # gravaria.
+        conferencia = next((e for e in sorted(b.derivaveis)
+                            if _texto_vigente(cx, sigla_comp, e)), None)
+        if conferencia is not None:
+            bd_comp = b.bd_de[sigla_comp]
+            quando = "2026-01-05T10:00:00-03:00"
+            ris = _ris_sim([(f"Registro derivável de {sigla_comp}", 2021,
+                             f"10.0000/autoteste.{sigla_comp}.derivavel", "autoteste",
+                             "registro da expressão derivável")])
+            lidos = le_ris(ris)
+            ident_der = identificador_execucao(sigla_comp, conferencia, quando, lidos)
+            destino = caminho_do_cache(cx.config, sigla_comp, ident_der)
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            from ..integracoes.zotero.copia import grava_texto         # noqa: PLC0415
+            grava_texto(destino, ris)
+            execucoes_comp = _execucoes_gravadas(bx, bd_comp)
+            execucoes_comp.append(entrada_do_registro(
+                "EX0", quando, estado="ativa", lidos=len(lidos), expressao=conferencia,
+                colecao=cx.config.valor("zotero.search_collection"),
+                texto=_texto_vigente(cx, sigla_comp, conferencia),
+                identificador=ident_der))
+            _grava_execucoes_da_base(bx, sigla_comp, execucoes_comp)
+            b = Busca(bx.ctx)
         ativas, _, _, _ = R.versao_ativa(b.registro.consultas())
         validas = [c for c in ativas if c.get("status") in R.STATUS_VALIDOS]
         por_base = {}

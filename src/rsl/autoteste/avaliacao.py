@@ -487,11 +487,11 @@ def defasagem(ctx, g):
     # As contagens leem a mesma execução e sofrem a mesma defasagem.
     import pathlib
     import tempfile
-    from .busca import _cenario_com_cache_real                    # noqa: PLC0415
+    from .busca import _cenario_sintetico                         # noqa: PLC0415
     antes_defasadas = R._defasadas
     R._defasadas = lambda _b, _c: [("wos", "EB4", "teste")]
     with tempfile.TemporaryDirectory() as tmp:
-        cx, _ = _cenario_com_cache_real(ctx, pathlib.Path(tmp))
+        cx, _ = _cenario_sintetico(ctx, pathlib.Path(tmp))
         try:
             m = R._medida_contagens(cx)
         finally:
@@ -524,6 +524,7 @@ def cli_json(ctx, g):
     import contextlib
     import io
     import json
+    from types import SimpleNamespace
 
     from ..__main__ import _fecha, main
 
@@ -536,9 +537,12 @@ def cli_json(ctx, g):
                 esperado_saida in saida.getvalue() and esperado_erro in erro.getvalue(),
                 f"out={saida.getvalue()!r} err={erro.getvalue()!r}")
 
+    # O dossiê inteiro é montado sobre o contexto hermético do grupo, como o comando faz na
+    # leitura `--copia`: `main()` leria o projeto do diretório corrente, e o caso depende do
+    # contexto do autoteste, não do dado real.
     saida, erro = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
-        codigo = main(["projeto", "avaliar", "--json", "--copia"])
+        codigo = C.cmd_avaliar(ctx, SimpleNamespace(json=True))
     try:
         base = json.loads(saida.getvalue())
         puro = True
@@ -546,7 +550,7 @@ def cli_json(ctx, g):
         base = None
         puro = False
     g.testa("avaliar --json mantém stdout em JSON puro",
-            puro and (codigo == 0 or "Código de saída" in erro.getvalue()),
+            puro and codigo in (int(Saida.OK), int(Saida.REPROVADO)),
             f"codigo={codigo} out={saida.getvalue()[:80]!r} err={erro.getvalue()!r}")
 
     # Todo `mostrar` e `validar`: o stdout inteiro é um documento JSON, e o código de saída é
@@ -591,7 +595,6 @@ def cli_json(ctx, g):
     g.testa("`projeto mostrar --configuracao --pendencias`: USO pelo atributo em conflito",
             cod == int(Saida.USO), f"código {cod}")
 
-    from types import SimpleNamespace                             # noqa: PLC0415
     r = _rubrica(_dado(ctx))
     secao = next(s for s in r.secoes if any(c.tipo == "medida" for c in s.criterios))
     usados = {c.verificacao for c in secao.criterios if c.tipo == "medida"}
@@ -668,16 +671,33 @@ def cli_json(ctx, g):
             setattr(os, nome, funcao)
     g.testa("avaliar não grava arquivo", not escritas, f"{escritas[:3]}")
 
-    saida = io.StringIO()
-    with contextlib.redirect_stdout(saida):
-        codigo = main(["projeto", "mostrar", "--dependencias", "--componente", "FCT9",
-                       "--copia"])
-    g.testa("componente desconhecido termina com USO",
-            codigo == 2 and "USO" in saida.getvalue(), f"codigo={codigo}")
-
     import os
     import pathlib
     import tempfile
+
+    from ..arquivos import documento                              # noqa: PLC0415
+
+    # `main` lê o projeto do diretório corrente: a configuração do caso vai por `RSL_CONFIG`,
+    # com os temporários do contexto hermético (instantâneo sintético incluído), para o
+    # comando chegar à validação do componente sem depender de dado real.
+    with tempfile.TemporaryDirectory() as pasta_cfg:
+        arquivo_cfg = pathlib.Path(pasta_cfg) / "config.toml"
+        arquivo_cfg.write_text(documento(ctx.config.dado), encoding="utf-8")
+        antes = os.environ.get("RSL_CONFIG")
+        os.environ["RSL_CONFIG"] = str(arquivo_cfg)
+        try:
+            saida = io.StringIO()
+            with contextlib.redirect_stdout(saida):
+                codigo = main(["projeto", "mostrar", "--dependencias", "--componente", "FCT9",
+                               "--copia"])
+        finally:
+            if antes is None:
+                del os.environ["RSL_CONFIG"]
+            else:
+                os.environ["RSL_CONFIG"] = antes
+    g.testa("componente desconhecido termina com USO",
+            codigo == 2 and "USO" in saida.getvalue(), f"codigo={codigo}")
+
     with tempfile.TemporaryDirectory() as pasta:
         arquivo = pathlib.Path(pasta) / "config.toml"
         arquivo.write_text("[documentos]\nfoo = 1\n", encoding="utf-8")
@@ -944,10 +964,10 @@ def panorama(ctx, g):
                 f"{s3['execucoes']['estado']}")
 
     # Exportação ausente: a execução continua listada, com o cache marcado. As pastas das
-    # bases vêm da cópia do ensaio, com o registro do projeto em memória.
-    from .busca import _cenario_com_registro_real                 # noqa: PLC0415
+    # bases vêm do cenário sintético, com o registro das execuções e sem o cache.
+    from .busca import _cenario_sintetico                         # noqa: PLC0415
     with tempfile.TemporaryDirectory() as pasta:
-        cx, _ = _cenario_com_registro_real(ctx, pathlib.Path(pasta) / "bases")
+        cx, _ = _cenario_sintetico(ctx, pathlib.Path(pasta) / "bases", com_cache=False)
         cfg_cache = Configuracao(
             cx.config.com("temporarios.execucoes",
                           str(cx.config.caminho("temporarios.pasta") / "cache")),

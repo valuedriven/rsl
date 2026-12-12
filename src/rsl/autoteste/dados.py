@@ -139,19 +139,37 @@ def pasta_fechada(ctx, g):
                     f"{probs[:1]}")
 
 
+def _contexto_do_registro(ctx, pasta):
+    """Contexto de ensaio com a pasta de `[execucao]` copiada para `pasta` e o registro
+    sintético das execuções gravado nela, sobre os temporários do processo de grupo. É dele
+    que a conferência lê; o registro do projeto não é lido nem gravado."""
+    from . import copia_da_entidade                                 # noqa: PLC0415
+    from . import sinteticos                                         # noqa: PLC0415
+    dado = copy.deepcopy(ctx.config.dado)
+    copia_da_entidade(dado, "execucao", pasta / "execucao")
+    cfg = Configuracao(dado, ctx.config.arquivo)
+    cx = ctx.com_config(cfg)
+    sinteticos.grava(cx, cfg)
+    return cx
+
+
 def casos(ctx, g):
     registro_ausente(ctx, g)
     pasta_fechada(ctx, g)
     from .. import adaptadores as A                                 # noqa: PLC0415
     from ..busca.registro import arquivos_das_bases                # noqa: PLC0415
     d = ctx.protocolo()
-    cfg = ctx.config
+    # A conferência parte de um cenário próprio: a pasta de `[execucao]` é copiada para uma
+    # pasta do grupo e o registro sintético das execuções é gravado nela. O registro do
+    # projeto não é lido nem gravado.
+    temporarios = tempfile.TemporaryDirectory(prefix="rsl-dados-")
+    cx = _contexto_do_registro(ctx, pathlib.Path(temporarios.name))
     bases = d["bases"]
     bds = [b["id"] for b in bases]
     siglas = [b["sigla"] for b in bases]
     bd_de = dict(zip(siglas, bds))
     caminho_reg = A.arquivo("execucoes")
-    arquivos, erros = arquivos_das_bases(ctx, bases)
+    arquivos, erros = arquivos_das_bases(cx, bases)
     com_arquivo = [bd for bd, dado in arquivos.items() if dado is not None]
 
     def registro_reprova(transforma, trecho=None):
@@ -160,7 +178,7 @@ def casos(ctx, g):
         def caso():
             copia = copy.deepcopy(arquivos)
             transforma(copia)
-            probs = problemas_registro(ctx, copia, bases)
+            probs = problemas_registro(cx, copia, bases)
             if trecho is None:
                 return bool(probs)
             novos = set(probs) - set(base_pr)
@@ -172,7 +190,7 @@ def casos(ctx, g):
         def caso():
             copia = copy.deepcopy(arquivos)
             transforma(copia)
-            probs = problemas_registro(ctx, copia, bases)
+            probs = problemas_registro(cx, copia, bases)
             if trecho is None:
                 return bool(probs)
             novos = set(probs) - set(base_pr)
@@ -186,7 +204,7 @@ def casos(ctx, g):
         base.setdefault("execucoes", []).append(entrada)
         c[bd] = base
         sigla_bd = next(b["sigla"] for b in bases if b["id"] == bd)
-        BR.Registro(ctx, bases, c).recalcula(sigla_bd, d["executada"])
+        BR.Registro(cx, bases, c).recalcula(sigla_bd, d["executada"])
 
     def execucao_extra(cache, lidos, **extra):
         return lambda c: acrescenta(c, {
@@ -202,7 +220,7 @@ def casos(ctx, g):
         def caso():
             copia = copy.deepcopy(arquivos)
             transforma(copia)
-            novos = set(problemas_registro(ctx, copia, bases)) - set(base_pr)
+            novos = set(problemas_registro(cx, copia, bases)) - set(base_pr)
             return not any(trecho in x for x in novos) if trecho is not None else not novos
         return caso
 
@@ -221,9 +239,9 @@ def casos(ctx, g):
         """A citação injetada na fonte de `alvo` (nota do primeiro elemento de sintaxe)
         reprova só essa base."""
         def caso():
-            dado = fonte_de(ctx, d, alvo)
+            dado = fonte_de(cx, d, alvo)
             dado["sintaxe"][0]["nota"] = linha
-            p = problemas_citacoes_execucoes(com_fonte(ctx, alvo, dado), d, reg)
+            p = problemas_citacoes_execucoes(com_fonte(cx, alvo, dado), d, reg)
             return bool(p) and not [x for x in p if not x.startswith(alvo + ":")]
         return caso
 
@@ -241,13 +259,15 @@ def casos(ctx, g):
 
     if erros:
         g.nao_executa(next(iter(erros.values())), quantos=24)
+        temporarios.cleanup()
         return
     if not com_arquivo:
         g.nao_executa("nenhum `execucoes.toml` nas pastas das bases", quantos=24)
+        temporarios.cleanup()
         return
     bd = com_arquivo[0]
-    reg = BR.Registro(ctx, bases, arquivos, erros)
-    base_pr = problemas_registro(ctx, arquivos, bases)
+    reg = BR.Registro(cx, bases, arquivos, erros)
+    base_pr = problemas_registro(cx, arquivos, bases)
     if base_pr:
         g.falha(f"o arquivo alimentado corrente já está reprovado: {base_pr[0]}")
 
@@ -267,7 +287,7 @@ def casos(ctx, g):
                                  "fora do esquema ['observacao']")()),
         ("base sem arquivo não reprova (o arquivo nasce na primeira importação)",
          (lambda: not [x for x in problemas_registro(
-             ctx, {**arquivos, bd: None}, bases) if x not in base_pr])()),
+             cx, {**arquivos, bd: None}, bases) if x not in base_pr])()),
         ("execução com identificador e exportação ausente do cache é aceita: a conferência não "
          "exige o cache (a leitura recupera)",
          lambda: registro_aceita(execucao_extra(None, 1))()),
@@ -320,3 +340,4 @@ def casos(ctx, g):
     for nome, caso in lista:
         g.testa(f"reprovou: {nome}", caso() if callable(caso) else caso,
                 "aprovou indevidamente")
+    temporarios.cleanup()

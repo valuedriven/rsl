@@ -34,7 +34,7 @@ from ..arquivos import le_toml
 from ..memo import Memo
 from ..adaptadores import da_base
 from ..saida import Saida
-from .busca import _cenario_com_cache_real, _em_cache, _ris, _ris_sim, _roda_analise
+from .busca import _cenario_sintetico, _em_cache, _ris, _ris_sim, _roda_analise
 from .fontes import com_registro
 from . import dado_protocolo as DP, resultado
 
@@ -696,10 +696,10 @@ def casos(ctx, g):
             guarda.tentativas == ["arquivo-do-autoteste"], repr(guarda.tentativas))
     _sintetico(ctx, g)
     chamadas_rede = []
-    # Os casos seguintes usam os dados correntes: registro e cache copiados para os
-    # temporários, com o registro do projeto materializado nas pastas das bases.
+    # Os casos seguintes usam os dados sintéticos: registro e cache das execuções na pasta do
+    # caso, com as sementes sintéticas.
     dados_reais = tempfile.TemporaryDirectory()
-    ctx, _ = _cenario_com_cache_real(ctx, pathlib.Path(dados_reais.name))
+    ctx, _ = _cenario_sintetico(ctx, pathlib.Path(dados_reais.name))
     b = Busca(ctx.com_integracoes(**sem_rede(chamadas_rede.append)))
 
     # A base inteira é calculada uma vez; a prova da marca desligada recalcula só o
@@ -802,15 +802,8 @@ def casos(ctx, g):
     def com_defasagem(lista):
         return [r for r in lista if r["estado"] == "defasado"]
 
-    defasados = com_defasagem(registros)
-    if not defasados:
-        # A ausência de defasagem é estado do dado (execuções vigentes), não defeito: a
-        # marca é provada no caso sintético acima, e aqui a cobertura perdida fica visível.
-        g.nao_executa("nenhuma execução defasada nos dados correntes: a marca de defasagem "
-                      "é provada no caso sintético", quantos=1)
-    else:
-        g.testa("a execução defasada é nomeada e marcada",
-                all(r["defasagens"] for r in defasados), repr(defasados[:1]))
+    # A execução defasada do dado corrente não é prova de conferência, é medição: a marca é
+    # provada pelos casos sintéticos (`registro_def` e os que desligam `I.defasadas`).
     sem_marca = sem_defas
     g.testa("com a marca de defasagem desligada, o caso falha (nenhum defasado)",
             not com_defasagem(sem_marca), repr(com_defasagem(sem_marca)[:1]))
