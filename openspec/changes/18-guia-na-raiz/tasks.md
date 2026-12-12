@@ -2,7 +2,7 @@
 
 ## 1. Seção `[guia]` e arquivos
 
-- [ ] 1.1 Criar a branch `18-guia-na-raiz` e o worktree `../rsl-guia` a partir do `main`
+- [x] 1.1 Criar a branch `18-guia-na-raiz` e o worktree `../rsl-guia` a partir do `main`
       (OPENCODE.md, "Git das changes").
 - [ ] 1.2 `git mv docs/protocolo/guia_execucao.md guia/fluxo.md`. Extrair de `guia/fluxo.md`,
       sem reescrever o texto, as seções "Índices da localização dos estudos" →
