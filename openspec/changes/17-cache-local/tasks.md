@@ -4,7 +4,7 @@ Pré-condição: changes `14-selecao-das-execucoes` e `16-autoteste-hermetico` a
 
 ## 1. Configuração e marcador
 
-- [ ] 1.1 Criar a branch `17-cache-local` e o worktree `../rsl-cache` a partir do `main`
+- [x] 1.1 Criar a branch `17-cache-local` e o worktree `../rsl-cache` a partir do `main`
       (OPENCODE.md, "Git das changes").
 - [ ] 1.2 `config.toml`: chave `[temporarios] usar_cache = false`, com comentário. Leitura e
       validação booleana na configuração (onde `projeto validar --configuracao` confere
