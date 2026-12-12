@@ -490,10 +490,17 @@ def _elo(elo, base, motivo, correcao="", expressao=None, execucao=None):
 
 
 def _elos_da_geracao(ctx, d, siglas):
-    """Os elos da STR (toda base) e do procedimento (as `siglas`), sem levantar."""
+    """Os elos da STR (toda base) e do procedimento (as `siglas`), sem levantar.
+
+    O elo do procedimento não se avalia quando o protocolo foi lido sem a coleção de
+    sementes (`com_zotero=False`, a leitura de `corpus contar`): a geração do procedimento
+    inclui a tabela de sementes, cujos dados bibliográficos vêm do Zotero, e o comando não
+    os lê. O elo do texto de cada execução continua sendo conferido."""
     from ..geracao import problemas_str                            # noqa: PLC0415
     from ..adaptadores import problemas_igualdade                  # noqa: PLC0415
     elos = [_elo(ELO_STR, None, texto) for texto in problemas_str(d)]
+    if d.get("zotero") is None:
+        return elos
     alvo = {str(s) for s in siglas}
     elos += [_elo(ELO_PROCEDIMENTO, sigla, texto)
              for sigla, texto in problemas_igualdade(ctx, d) if sigla in alvo]

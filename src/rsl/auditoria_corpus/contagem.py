@@ -11,6 +11,7 @@ reprova, sem corrigir conjunto algum.
 
 import datetime
 import json
+import sys
 
 from .. import arquivos as A
 from ..busca import Busca
@@ -272,6 +273,13 @@ def cmd_contar(ctx, a=None):
         raise Uso("`--gravar` lê o Zotero e grava o instantâneo; `--copia` lê o "
                   "instantâneo e não acessa o Zotero — as duas opções se excluem")
     b = Busca(ctx, com_zotero=False)
+    # A Leitura do corpus é construída antes de ler o Zotero e antes de gravar (D5); a
+    # defasagem é registrada e o comando prossegue. Com `--json`, o relato vai ao stderr.
+    leitura = b.registro.corpus()
+    if como_json:
+        leitura.relata(saida=lambda linha: print(linha, file=sys.stderr))
+    else:
+        leitura.relata()
     ident = _identificacao(b)
     mapeamento = _mapeamento(ctx)
     if do_instantaneo:

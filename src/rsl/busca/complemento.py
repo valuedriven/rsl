@@ -204,9 +204,10 @@ def _plano(ctx, itens, pedidos):
 def complementar(ctx, a, pausa=FM.PAUSA):
     """`corpus complementar`: o plano e, com `--gravar`, a gravação do complemento."""
     tipo, _ = _alvos(a)
-    b = None
-    if tipo == "base":
-        b = Busca(ctx)
+    # A Leitura do corpus é construída antes de qualquer acesso ao Zotero, também sem
+    # `--gravar` (D5); a leitura é sem sementes, sem tocar a coleção viva.
+    Busca(ctx, com_zotero=False).registro.corpus().relata()
+    b = Busca(ctx) if tipo == "base" else None
     pedidos = _campos(a.campos, ctx.config.valor("metadados.campos"))
     biblioteca = _biblioteca(a.biblioteca, ctx.config)
     cliente = ctx.integracoes.zotero()

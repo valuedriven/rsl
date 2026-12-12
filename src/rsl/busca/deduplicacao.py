@@ -25,7 +25,7 @@ from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
 from .importacao import chave_vazia
-from .registro import (Registro, STATUS_VALIDOS, chave_dedup, exige_ativa,
+from .registro import (STATUS_VALIDOS, chave_dedup, exige_ativa,
                        selecao_do_corpus, versao_ativa, vazia)
 
 NOME_DUPLICATAS = "duplicatas"
@@ -213,14 +213,17 @@ def _relato(p, registro, consultas, verbo):
 
 
 def deduplicar(b, gravar=False):
-    registro, erros = Registro.le(b.ctx, b.d["bases"])
-    if erros:
-        raise DadosInvalidos(next(iter(erros.values())))
+    registro = b.registro
+    if registro.erros:
+        raise DadosInvalidos(next(iter(registro.erros.values())))
     if not registro.existe:
         raise DadosInvalidos(
             f"nenhuma execução de {b.executada} (a executada) registrada em "
             f"`{nome_do_arquivo('execucoes')}` das pastas das bases: não há corpus a "
             f"deduplicar")
+    # A Leitura do corpus é construída antes de qualquer acesso ao Zotero, também no ensaio
+    # sem `--gravar` (D5): a defasagem é registrada e o comando prossegue.
+    registro.corpus().relata()
     consultas = corpus(b, registro)
     cliente = b.ctx.integracoes.zotero()
     p = plano(_entradas(b, cliente, consultas))
@@ -252,4 +255,5 @@ def deduplicar(b, gravar=False):
 
 
 def cmd_deduplicar(ctx, a):
-    return deduplicar(Busca(ctx), a.gravar)
+    # Sem as sementes: nenhuma leitura do Zotero antes da Leitura do corpus (D5).
+    return deduplicar(Busca(ctx, com_zotero=False), a.gravar)

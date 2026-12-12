@@ -69,16 +69,16 @@ defasagem — prossegue com as últimas informações disponíveis e registra ca
 
 ## 4. Comandos do corpus pela `Leitura`
 
-- [ ] 4.1 `derivacao.py` (~197, `corpus derivar` e `corpus filtrar`): usar `corpus()`.
+- [x] 4.1 `derivacao.py` (~197, `corpus derivar` e `corpus filtrar`): usar `corpus()`.
       `deduplicacao.py` e `complemento.py`: em `cmd_deduplicar` e `cmd_complementar`, construir
       a `Leitura` antes de qualquer acesso ao Zotero, também sem `--gravar` (D5).
       `auditoria_corpus/contagem.py` (~190, `corpus contar`): o mesmo, antes de ler o Zotero e
       antes de gravar. Pronto quando `--grupo busca` e `--grupo corpus` aprovam.
-- [ ] 4.2 Casos de autoteste dos cenários "Corpus sobre executada defasada" e "Deduplicação não
+- [x] 4.2 Casos de autoteste dos cenários "Corpus sobre executada defasada" e "Deduplicação não
       toca o Zotero": o comando prossegue, registra a defasagem e sai OK; o segundo usa o
       adapter em memória do Zotero e exige zero chamadas. Demonstrar que cada caso falha sem o
       relato. Pronto quando `--grupo corpus` e `--grupo busca` aprovam.
-- [ ] 4.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 4.3 Rodar o autoteste completo e commitar o bloco.
 
 ## 5. Autoteste, garantia por construção e limpeza
 

@@ -624,6 +624,31 @@ def corpus(ctx, g):
     g.testa("semente só na expressão de controle não conta na recuperação das sementes; a da executada conta",
             casados == {"SX1": False, "SX2": True}, str(casados))
 
+    # Corpus sobre executada defasada (cenário da spec): a execução registrada com o texto
+    # de antes da mudança das STRs prossegue, grava as saídas e registra o elo no relato.
+    antigo = "texto da execução de antes da mudança das STRs"
+    cfg.saida("registros").unlink(missing_ok=True)
+    cod_def, texto_def, erro_def = _roda_analise(
+        lambda: derivar(variante("derivada_defasada", com_texto(b.executada, valor=antigo))))
+    g.testa("corpus sobre executada defasada: deriva com a execução disponível, grava as "
+            "saídas e registra a base e a execução com o motivo",
+            cod_def == Saida.OK and cfg.saida("registros").exists()
+            and f"execução {sigla}: {b.executada}" in texto_def
+            and "texto diferente do vigente" in texto_def,
+            f"{cod_def.name} {texto_def[-200:]}")
+    original = RG.RELATA_DEFASAGENS
+    RG.RELATA_DEFASAGENS = False
+    try:
+        cod_sem, texto_sem, _ = _roda_analise(
+            lambda: derivar(variante("derivada_defasada_sem_relato",
+                                     com_texto(b.executada, valor=antigo))))
+    finally:
+        RG.RELATA_DEFASAGENS = original
+    g.testa("corpus sobre executada defasada: sem o relato da Leitura, o caso falharia (a "
+            "derivação continua e grava)",
+            cod_sem == Saida.OK and "texto diferente do vigente" not in texto_sem,
+            f"{cod_sem.name} {texto_sem[-160:]}")
+
 
 def acoes_da_derivacao(ctx, g):
     """Cada ação grava só o seu arquivo, com o conteúdo do cálculo único; e a condição do
@@ -2255,17 +2280,18 @@ def exportacao_do_cache(ctx, g):
         bx = Busca(cx)
         chamadas = []
         with _sem_zotero(chamadas, bx):
-            cod_d, _, erro_d = _roda_analise(lambda: derivar(bx))
+            cod_d, texto_d, erro_d = _roda_analise(lambda: derivar(bx))
             cod_s, texto_s, erro_s = _roda_analise(lambda: sensibilidade(bx, sigla))
             arquivos = {x["id"]: {"execucoes": (registro["bases"].get(x["id"])
                                                 or {}).get("execucoes", [])}
                         for x in b.d["bases"]}
             problemas = problemas_registro(cx, arquivos, b.d["bases"])
         esperado = cfg.caminho("temporarios.execucoes") / sigla / f"{ids['EX1']}.ris"
-        g.testa("cache vazio: `expressoes derivar` sai com DADOS, nomeia a execução e indica a "
-                "obtenção do Zotero",
-                cod_d == Saida.DADOS and f"{bd}/EX1" in erro_d and OBTER_DO_ZOTERO in erro_d
-                and esperado.name in erro_d, f"{cod_d.name} {erro_d[:160]}")
+        g.testa("cache vazio: `expressoes derivar` prossegue sem DADOS, registra a execução "
+                "com a baixa explícita e indica a obtenção do Zotero",
+                cod_d == Saida.OK and f"{bd}/EX1" in texto_d
+                and OBTER_DO_ZOTERO in texto_d and esperado.name in texto_d,
+                f"{cod_d.name} {texto_d[-200:]}")
         g.testa("cache vazio: `sensibilidade medir` prossegue com o que há e indica a "
                 "obtenção do Zotero",
                 cod_s == Saida.OK and "ausente no cache" in texto_s
@@ -4193,10 +4219,11 @@ def leitura_sem_registros(ctx, g):
         cod, out, erro = _roda_analise(mede)
         g.testa("indicadores da base leem a execução vazia como zero, sem DADOS",
                 cod == Saida.OK, f"{cod.name} {erro[:160]}")
-        cod, _ = _desligada(R, "vazia", lambda c: False,
-                            lambda: DV.derivar(bx))
-        g.testa("com o atalho vazio desligado, a derivação sairia DADOS (o caso falharia)",
-                cod == Saida.DADOS, f"{cod}")
+        cod_v, texto_v = _desligada(R, "vazia", lambda c: False,
+                                    lambda: DV.derivar(bx))
+        g.testa("com o atalho vazio desligado, a derivação não leria a execução vazia e o "
+                "caso falharia", f"{alvo}: 0 registros" not in texto_v,
+                f"{cod_v} {texto_v[-160:]}")
 
 
 def dedup_e_obtencao_sem_registros(ctx, g):
@@ -4205,7 +4232,7 @@ def dedup_e_obtencao_sem_registros(ctx, g):
     b, sigla, motivos = _base_que_compoe(ctx)
     if sigla is None:
         g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
-                      quantos=4)
+                      quantos=6)
         return
     bd = b.bd_de[sigla]
     quando, filtros = "2026-01-01T10:00:00-03:00", {"ano": "2020-2026"}
@@ -4232,6 +4259,33 @@ def dedup_e_obtencao_sem_registros(ctx, g):
         g.testa("deduplicação da única execução vazia: não há duplicata a mover",
                 "Nenhuma duplicata" in out_d or "Duplicatas: 0." in out_d,
                 out_d[-160:])
+
+        # A cadeia defasada com `--gravar` prossegue, registra o elo e não acessa o Zotero: a
+        # execução vazia não tem coleção a abrir nem exportação a exigir (D5).
+        from ..busca import registro as RG                              # noqa: PLC0415
+        fake_g = _FakeZotero(chave)
+        cod_g, out_g, erro_g = _roda_analise(
+            lambda: D.deduplicar(Busca(bx.ctx.com_integracoes(zotero=fake_g),
+                                       com_zotero=False), gravar=True))
+        g.testa("deduplicação --gravar de executada defasada: prossegue, registra o elo e "
+                "não acessa o Zotero",
+                cod_g == Saida.OK and not fake_g.pedidos
+                and "texto diferente do vigente" in out_g and f"execução {sigla}" in out_g,
+                f"{cod_g.name} {len(fake_g.pedidos)} {erro_g[:120]} {out_g[-160:]}")
+        original = RG.RELATA_DEFASAGENS
+        RG.RELATA_DEFASAGENS = False
+        try:
+            fake_sem = _FakeZotero(chave)
+            cod_sem, out_sem, _ = _roda_analise(
+                lambda: D.deduplicar(Busca(bx.ctx.com_integracoes(zotero=fake_sem),
+                                           com_zotero=False), gravar=True))
+        finally:
+            RG.RELATA_DEFASAGENS = original
+        g.testa("deduplicação --gravar de executada defasada: sem o relato da Leitura, o "
+                "caso falharia (o comando continua sem tocar o Zotero)",
+                cod_sem == Saida.OK and not fake_sem.pedidos
+                and "texto diferente do vigente" not in out_sem,
+                f"{cod_sem.name} {len(fake_sem.pedidos)} {out_sem[-160:]}")
 
         bx2, cod, erro = vazia("obter")
         chamadas = []
