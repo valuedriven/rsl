@@ -1014,6 +1014,46 @@ def _openalex(cx, g, sementes):
             FM.respostas_gravadas(consulta, [dois[1]]).get(dois[1], {}).get("resumo")
             == "Texto do resumo & mais.")
 
+    # Data da consulta nos metadados: a resposta 200 traz o `.consulta` ao lado, com a data e
+    # hora; a resposta anterior (sem o arquivo) é aceita com a data desconhecida; e a resposta
+    # antiga é lida do cache primeiro nos dois modos, sem requisição e sem obsolescência.
+    import datetime as _dt                                       # noqa: PLC0415
+    from .. import consulta_de_itens as CI                        # noqa: PLC0415
+    data_ctx = ctx_metadados(cx, "metadados_data")
+    resposta = sinteticos.metadados(cx)["openalex"][dois[0]]
+    arq = FM.grava_resultado(FM.pasta(data_ctx), dois[0], 200,
+                             json.dumps(resposta, ensure_ascii=False))
+    data_gravada = FM.data_da_consulta(arq)
+    g.testa("Resposta nova: a resposta 200 grava a data e hora da consulta no `.consulta`",
+            FM.arquivo_da_consulta(arq).exists()
+            and FM.arquivo_da_consulta(arq).read_text(encoding="utf-8").strip()
+            == data_gravada and bool(data_gravada), f"{data_gravada!r}")
+    FM.arquivo_da_consulta(arq).unlink()
+    k_ant, _ = FM.estado(data_ctx, FM.OPENALEX, dois[0])
+    lida_ant = FM.respostas_gravadas(data_ctx, [dois[0]]).get(dois[0], {})
+    g.testa("Resposta anterior: sem o `.consulta`, a leitura aceita a resposta e relata a "
+            "data desconhecida",
+            k_ant == "resposta" and "consultado_em" in lida_ant
+            and lida_ant["consultado_em"] == "", f"{k_ant} {lida_ant.get('consultado_em')!r}")
+    antiga = ctx_metadados(cx, "metadados_antiga")
+    antiga = antiga.com_config(Configuracao(
+        antiga.config.com("temporarios.usar_cache", False), antiga.config.arquivo))
+    arq = FM.grava_resultado(FM.pasta(antiga), dois[0], 200,
+                             json.dumps(resposta, ensure_ascii=False))
+    um_ano = (_dt.datetime.now().astimezone()
+              - _dt.timedelta(days=365)).isoformat(timespec="seconds")
+    FM.arquivo_da_consulta(arq).write_text(f"{um_ano}\n", encoding="utf-8")
+    srv_antiga = Servidor("", "", [], openalex={})
+    linhas_antigas, sem_antigos = CI.consulta_lista(
+        antiga.com_integracoes(metadados=Metadados(srv_antiga)), FM.OPENALEX, [dois[0]],
+        pausa=0)
+    lida = FM.respostas_gravadas(antiga, [dois[0]]).get(dois[0], {})
+    g.testa("Resposta antiga no modo padrão: a leitura usa a resposta gravada, sem "
+            "requisição, e não a relata obsoleta",
+            not srv_antiga.pedidos and not linhas_antigas and not sem_antigos
+            and lida.get("consultado_em") == um_ano and lida.get("resumo"),
+            f"{len(srv_antiga.pedidos)} pedidos {linhas_antigas[:1]} {sem_antigos[:1]}")
+
 
 def _completar(cx, g, biblioteca, colecao, sementes):
     # O contexto-base traz os metadados sintéticos do processo; o complemento parte de uma

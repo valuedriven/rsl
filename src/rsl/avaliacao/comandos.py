@@ -792,6 +792,7 @@ def _imprime_panorama(s, resumo=False):
     for x in s["execucoes"].get("itens", []):
         print(f"  {x['base']}/{x['id']} {x['expressao']} {x['data_hora']}: "
               f"retorno {x['retorno']}, cache {x['cache']}")
+    _imprime_nao_verificadas(s)
     print("\nMÉTRICAS:")
     for m in s["metricas"]:
         print(f"  {m['id']:<24} {m['estado']:<10} valor {_num(m.get('valor'))}"
@@ -859,12 +860,25 @@ def _imprime_artefatos_resumidos(artefatos):
                 print(f"      [{x['estado']}] {x['caminho']} — {x['consequencia']}")
 
 
+def _imprime_nao_verificadas(s):
+    """As cópias usadas sem conferência no modo cache, com a data da última verificação e o
+    comando que as renova; só o marcador é lido, sem acessar o Zotero."""
+    itens = s.get("nao_verificadas") or []
+    print("\nCÓPIAS NÃO VERIFICADAS (última leitura sem resposta do Zotero):")
+    for x in itens:
+        print(f"  {x['rotulo']}: {x['caminho']}; última verificação em "
+              f"{x['verificada_em'] or 'desconhecida'}; renova com {x['comando']}")
+    if not itens:
+        print("  —")
+
+
 def _imprime_falhas(s):
     """Só o que exige ação. Nomeada para que o autoteste a confira contra a visão geral."""
     print("PANORAMA DO PROJETO — o que exige ação")
     print(f"  etapa inferida: {s['etapa']['id']} — {s['etapa']['nome']}")
     if s.get("erro_protocolo"):
         print(f"  protocolo não lido: {s['erro_protocolo']}")
+    _imprime_nao_verificadas(s)
     ausentes = [x for x in s["artefatos"] if _exige_acao(x)]
     print("\nARTEFATOS AUSENTES QUE NÃO SÃO SAÍDA REGENERÁVEL:")
     for x in ausentes:

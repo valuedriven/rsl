@@ -243,8 +243,11 @@ restauracao = "tmp/restauracao"
 # instantâneo das sementes e das cópias de execução em `pasta`, como se `--copia` fosse dado;
 # falso, a leitura segue o comportamento normal. Com o Zotero respondendo, cada cópia é
 # conferida pela versão da biblioteca e a obsoleta ou ausente é baixada antes do cálculo; sem
-# resposta, a cópia presente é usada e relatada não verificada. A resposta da OpenAlex e do
-# Crossref é lida do cache primeiro nos dois modos, sem obsolescência.
+# resposta, a cópia presente é usada e relatada não verificada, com a data da última
+# verificação. A resposta da OpenAlex e do Crossref é lida do cache primeiro nos dois modos,
+# sem obsolescência (renová-la é apagar a resposta e consultar de novo). A leitura e a gravação
+# dos três caches — instantâneo, cópias de execução e metadados — passam por `src/rsl/cache.py`,
+# o ponto único que resolve o caminho e o modo.
 usar_cache = false
 
 [saidas]

@@ -60,17 +60,17 @@ Pré-condição: changes `14-selecao-das-execucoes` e `16-autoteste-hermetico` a
 
 ## 4. Metadados e panorama
 
-- [ ] 4.1 `integracoes/metadados.py`, `grava_resultado` (pelo caminho de `cache.py`): grava
+- [x] 4.1 `integracoes/metadados.py`, `grava_resultado` (pelo caminho de `cache.py`): grava
       `<nome>.consulta` com a data e hora; leitura da data, desconhecida sem o arquivo; sem
       obsolescência e cache primeiro nos dois modos. Grupo `zotero` (casos de metadados).
       Cenários "Resposta nova", "Resposta anterior" e "Resposta antiga no modo padrão".
-- [ ] 4.2 Panorama (`projeto mostrar` e `--falhas`): lista as cópias com marcador
+- [x] 4.2 Panorama (`projeto mostrar` e `--falhas`): lista as cópias com marcador
       `nao_verificada`, sem acessar o Zotero, com a data da última verificação e o comando que
       renova. Grupo `avaliacao`. Cenário "Não verificada no panorama".
-- [ ] 4.3 README ("Leitura viva, `--copia`, `--rebaixar` e complemento") e o comentário de
+- [x] 4.3 README ("Leitura viva, `--copia`, `--rebaixar` e complemento") e o comentário de
       `[temporarios]` no `config.toml`: o modo cache (conferência, renovação da obsoleta, uso
       não verificado sem o Zotero), os metadados sem obsolescência e o ponto único.
-- [ ] 4.4 Rodar o autoteste completo e commitar o bloco.
+- [x] 4.4 Rodar o autoteste completo e commitar o bloco.
 
 ## 5. Autoteste pelo caminho do cache
 
