@@ -32,13 +32,13 @@ esperadas.
 
 ## 3. Chamadores da busca
 
-- [ ] 3.0 Reescrita adiantada da 5.1 (decisão do pesquisador em 2026-12-11, após BLOQUEIO do
+- [x] 3.0 Reescrita adiantada da 5.1 (decisão do pesquisador em 2026-12-11, após BLOQUEIO do
       bloco 3): os casos que misturam caminho migrado e legado no mesmo `b` — `registro_por_base`
       (~4314), `registro_e_dedup` (~3196), o stub `plano_de_duplicatas` (~3138) e
       `_cenario_de_registro` — passam a montar o registro por `com_fontes` e
       `com_destino_em_memoria`, sem monkeypatch do registro. Pronto quando `--grupo busca`
       aprova; a 3.2 depende disto.
-- [ ] 3.1 `src/rsl/busca/execucao.py`:
+- [x] 3.1 `src/rsl/busca/execucao.py`:
       - `importa_preparada` (~536) passa a usar `b.registro.por_identificador`, `registra`,
         `recalcula` e `salva`;
       - `registrada` (~526) passa a usar `por_identificador`;
@@ -47,11 +47,11 @@ esperadas.
         últimos só depois que a 3.2 deixa de importá-los (`deduplicacao.py` L27/L166).
 
       Pronto quando `--grupo busca` aprova.
-- [ ] 3.2 `src/rsl/busca/deduplicacao.py` (`aplica` ~140, `_execucao` ~133, leitura ~218):
+- [x] 3.2 `src/rsl/busca/deduplicacao.py` (`aplica` ~140, `_execucao` ~133, leitura ~218):
       usar `acrescenta_duplicata` e `salva` a cada movimento (design D3), sem importar nome
       privado. `src/rsl/busca/complemento.py` (~90) e `src/rsl/busca/recuperacao.py` (~57):
       usar `b.registro.consultas()`. Pronto quando `--grupo busca` aprova.
-- [ ] 3.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 3.3 Rodar o autoteste completo e commitar o bloco.
 
 ## 4. Leitores fora da busca
 

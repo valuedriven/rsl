@@ -23,8 +23,7 @@ from ..erros import DadosInvalidos, Uso
 from ..saida import Saida
 from ..adaptadores import arquivo as nome_do_arquivo
 from . import Busca
-from .registro import (EXPURGADA, STATUS_VALIDOS, consultas_todas, exige_ativa, le_registro,
-                       versao_ativa, vazia)
+from .registro import (EXPURGADA, STATUS_VALIDOS, exige_ativa, versao_ativa, vazia)
 
 
 def _campos(valor, configurados):
@@ -87,8 +86,7 @@ def _execucoes_da_base(b, base, expressao, execucao):
     Só a versão ativa de cada par entra; vencidas, expurgadas e status inválido ficam de
     fora com o motivo."""
     bd, sigla = b.exige_bd(base)
-    dado = le_registro(b)
-    todas = consultas_todas(b, dado)
+    todas = b.registro.consultas()
     ativas, vencidas, expurgadas, sem_ativa = versao_ativa(todas)
     exige_ativa(sem_ativa)
     alvo = b.exige_expressao(expressao) if expressao else None
