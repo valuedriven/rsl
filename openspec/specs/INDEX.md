@@ -3,7 +3,7 @@
 Uma linha por capacidade: o que ela garante e quanto custa ler. Serve para abrir **só** a
 spec que a mudança toca — `openspec show <capacidade> --no-scenarios` dá a visão sem os
 cenários, e o `grep` acha o requisito dentro do arquivo. As contagens e os tamanhos foram
-medidos nos arquivos em 2026-12-11 (KB = 1.000 bytes); a autoridade é sempre a spec.
+medidos nos arquivos em 2026-12-12 (KB = 1.000 bytes); a autoridade é sempre a spec.
 
 | Capacidade | Propósito | Req. | Cen. | KB |
 | --- | --- | ---: | ---: | ---: |
@@ -37,11 +37,12 @@ medidos nos arquivos em 2026-12-11 (KB = 1.000 bytes); a autoridade é sempre a 
 | `pasta-de-busca-por-base` | Uma pasta por base, com um arquivo por natureza de conteúdo e um só autor para cada. | 6 | 15 | 6,4 |
 | `protocolo-legivel` | Gerar dos arquivos do protocolo um documento Markdown legível, que não é fonte de nenhum valor. | 3 | 5 | 2,3 |
 | `registro-das-execucoes` | Registrar cada execução com o mínimo do PRISMA-S e o vínculo à coleção do Zotero. | 20 | 63 | 24,7 |
-| `relatorio-de-indicadores` | Reunir num relatório regenerável os indicadores da busca, por base e na união, com o conjunto medido, o numerador, o denominador, o limiar e a origem. | 18 | 33 | 15,9 |
+| `relatorio-de-indicadores` | Reunir num relatório regenerável os indicadores da busca, por base e na união, com o conjunto medido, o numerador, o denominador, o limiar e a origem. | 18 | 34 | 16,3 |
 | `sondagens-por-base` | Descrever, por base, cada teste de sintaxe e recurso como roteiro executável, ligado ao elemento verificado e ao resultado registrado. | 34 | 97 | 42,4 |
 | `validacao-terminologica` | `termos validar` confere o quadro e aplica as decisões do ReT com `--gravar`; `termos buscar` consulta os instrumentos e grava o resultado. | 72 | 235 | 93,1 |
+| `vigencia-das-execucoes` | Garantir que a defasagem da cadeia (STR, procedimento, execução) é registrada no relato e nunca interrompe o comando que consome execuções. | 6 | 11 | 5,9 |
 
-**Total:** 33 capacidades, 524 requisitos, 1.531 cenários, 601,5 KB.
+**Total:** 34 capacidades, 530 requisitos, 1.543 cenários, 607,8 KB.
 
 Ao criar ou remover capacidade, atualizar a linha correspondente — nenhuma conferência do
 projeto mede a defasagem deste índice, ao contrário do bloco do guia.

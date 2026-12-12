@@ -232,11 +232,13 @@ demais saídas das conferências (fidelidade, candidatos, registros, contagens, 
 filtragem, anatomia) são regeneráveis: ficam em `[saidas] pasta`, dentro de
 `[temporarios] pasta` (`tmp/`), e não se versionam nem se editam.
 
-`indicadores medir --sensibilidade`, `indicadores medir --fidelidade`, `indicadores diagnosticar --sensibilidade` e
-`indicadores simular --sensibilidade` recusam com
-REPROVADO a execução cujo texto registrado não é o vigente da expressão (ou não tem texto),
-antes de gravar; a correção é reexecutar a busca pelo procedimento vigente e importar o
-resultado.
+`indicadores medir --sensibilidade`, `indicadores medir --fidelidade`, `indicadores diagnosticar` e
+`indicadores simular` **não interrompem** pela defasagem da cadeia: prosseguem com as últimas
+informações disponíveis e registram no relato cada elo defasado, com a base e o comando que o
+corrige — a STR fora do quadro (`termos validar --gravar`), o procedimento fora da geração
+(`buscas gerar --base B --gravar`) e a execução com texto diferente do vigente, sem texto ou
+com a exportação ausente no cache (reexecutar e importar com `buscas importar`, ou
+`buscas obter`). A leitura é do cache local e vem antes de gravar; o comando sai OK.
 
 **Limiar: a divergência simétrica máxima `divergencia_fidelidade`** — o valor que o
 protocolo declara, ou, na falta dele, o padrão do `config.toml`; o valor em uso e a sua

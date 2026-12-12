@@ -18,7 +18,7 @@ from .copias import baixa_execucao
 from .importacao import importa
 from ..adaptadores import le_exportacao
 from .registro import (EXPURGADA, caminho_do_cache, caminho_do_registro, exige_ativa,
-                       identificador_execucao, versao_ativa, vazia)
+                       identificador_execucao, problemas_defasagem, versao_ativa, vazia)
 
 
 def _filtros(pares, sem_filtro=False):
@@ -415,20 +415,6 @@ def cmd_versoes(ctx, a):
 
 class Divergente(Reprovado):
     """Retorno declarado diferente do lido, sem justificativa: a execução é recusada."""
-
-
-def problemas_defasagem(ctx, d, sigla, ligada=True):
-    """[texto] das divergências entre a execução e a geração, pelas conferências que já
-    existem: cada STR do protocolo contra a STR gerada do quadro e o procedimento gravado da
-    base da execução contra a geração. A STR defasada bloqueia toda base; o procedimento
-    defasado bloqueia só a sua. `ligada=False` desliga a guarda (para o autoteste provar que
-    o caso falharia sem ela)."""
-    if not ligada:
-        return []
-    from ..geracao import problemas_str                            # noqa: PLC0415
-    from ..adaptadores import problemas_igualdade                 # noqa: PLC0415
-    return list(problemas_str(d)) + [texto for s, texto in problemas_igualdade(ctx, d)
-                                     if s == sigla]
 
 
 def exige_arquivo_ou_retorno_zero(arquivo, retorno):

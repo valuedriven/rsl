@@ -23,6 +23,8 @@ from ..integracoes.memoria import CHAVE_SINTETICA, sem_rede
 from ..integracoes.zotero import cliente as ZC
 from ..busca import Busca
 from ..busca import indicadores as I
+from ..busca import registro as RG
+from ..busca.registro import OBTER_DO_ZOTERO
 from ..busca import sensibilidade as S
 from ..dominio.expressoes import satisfaz_em
 from ..busca.derivacao import carrega_facetas, facetas_atingidas
@@ -101,12 +103,12 @@ def _sintetico(ctx, g):
             motivos.append(f"{sigla}: {str(e)[:60]}")
     else:
         g.nao_executa("ensaio sintético: nenhuma base com composição legível — "
-                      + "; ".join(motivos), quantos=24)
+                      + "; ".join(motivos), quantos=28)
         return
 
     titulo2 = _titulo_que_satisfaz(b0, sigla, I._expr_calibracao(b0), vocab)
     if not titulo2:
-        g.nao_executa(f"ensaio sintético: {sigla} sem termo em todos os grupos", quantos=24)
+        g.nao_executa(f"ensaio sintético: {sigla} sem termo em todos os grupos", quantos=28)
         return
     semente = next(e for e in b0.d["sementes"] if sigla in e["bases"])
     sementes_base = sum(1 for e in b0.d["sementes"] if sigla in e["bases"])
@@ -187,8 +189,9 @@ def _sintetico(ctx, g):
 
         # `--copia`: as sementes vêm do instantâneo e as cópias de execução já conferidas
         # não consultam o Zotero. Sem `--copia`, a leitura viva falha antes do cálculo.
-        from ..busca.registro import carrega_consultas             # noqa: PLC0415
-        caminhos = [str(c["exportacao"]) for c in carrega_consultas(base)[1]]
+        from ..busca.registro import exportacao, versao_ativa           # noqa: PLC0415
+        ativas, _, _, _ = versao_ativa(base.registro.consultas())
+        caminhos = [str(exportacao(base.config, c)) for c in ativas]
         chamadas_copia = []
         cx_copia = com_registro(
             Contexto(cfg, copia=True).com_integracoes(**sem_rede(chamadas_copia.append)),
@@ -212,6 +215,57 @@ def _sintetico(ctx, g):
                 zotero=zotero_fechado), conferir=True)))
         g.testa("`indicadores gerar` sem --copia com o Zotero desligado: FONTE_EXTERNA",
                 cod == Saida.FONTE_EXTERNA, f"{cod.name} {msgs[:1]}")
+
+        # Comando de relatório com execução defasada: a execução de antes da mudança das
+        # STRs aparece no relato da Leitura com a base e a correção, e o comando prossegue.
+        # Desligado o relato, o elo some e o caso falharia.
+        import types                                                # noqa: PLC0415
+        registro_def = copy.deepcopy(registro)
+        registro_def["bases"][bd]["execucoes"][0]["texto"] = (
+            "texto da execução de antes da mudança das STRs")
+        cx_def = com_registro(
+            Contexto(cfg, copia=True).com_integracoes(**sem_rede(chamadas_copia.append)),
+            registro_def)
+        cx_def._copias_conferidas = set(caminhos)
+        ns = types.SimpleNamespace(base=None, json=False, rebaixar=False, recuperacao=True)
+
+        def comando(funcao):
+            return _roda_analise(lambda: funcao(cx_def, ns))
+
+        for rotulo, funcao in (("indicadores gerar", I.cmd_indicadores),
+                               ("indicadores medir --recuperacao", I.cmd_medir)):
+            cod, out, erro = comando(funcao)
+            g.testa(f"execução defasada: `{rotulo}` prossegue, registra no relato o elo do "
+                    "texto com a base e a correção, e sai OK",
+                    cod == Saida.OK and "Defasagem da cadeia" in out
+                    and "texto diferente do vigente" in out
+                    and sigla in out and "buscas importar" in out,
+                    f"{cod.name} {erro[:120]} {out[-200:]}")
+            original = RG.RELATA_DEFASAGENS
+            RG.RELATA_DEFASAGENS = False
+            try:
+                cod_s, out_s, _ = comando(funcao)
+            finally:
+                RG.RELATA_DEFASAGENS = original
+            g.testa(f"execução defasada: sem o relato da Leitura, o elo some em `{rotulo}` "
+                    "e o caso falharia (o comando continua OK)",
+                    cod_s == Saida.OK and "Defasagem da cadeia" not in out_s,
+                    f"{cod_s.name} {out_s[-160:]}")
+
+        # O relatório que `indicadores gerar` grava leva a marca `defasado` do indicador da
+        # base defasada: a seção da base é recortada para a marca de outra seção não servir
+        # de prova. Sem a marca no arquivo gravado, o relatório esconderia a defasagem.
+        relatorio = cfg.saida("indicadores")
+        gravado = relatorio.read_text(encoding="utf-8") if relatorio.exists() else ""
+        nome_da_base = next(x["nome"] for x in b0.d["bases"] if x["sigla"] == sigla)
+        titulo_da_base = f"## {nome_da_base}"
+        inicio = gravado.find(titulo_da_base)
+        fim = gravado.find("\n## ", inicio + len(titulo_da_base)) if inicio >= 0 else -1
+        secao = gravado[inicio:fim if fim >= 0 else len(gravado)] if inicio >= 0 else ""
+        g.testa("execução defasada: o relatório gravado por `indicadores gerar` marca "
+                "`defasado` o indicador da base defasada",
+                inicio >= 0 and "- estado: defasado" in secao,
+                f"{relatorio.exists()} {inicio} {secao[-200:]}")
 
         def um(indicador, nome_base=sigla):
             return next((r for r in regs if r["indicador"] == indicador
@@ -419,20 +473,20 @@ def _sintetico(ctx, g):
                         "texto": ptexto}]
             fora = [dict(vigente[0], texto="texto que não é o vigente")]
             g.testa("partição: execução com o texto de uma consulta vigente não é defasada",
-                    not I.defasagens(b0, vigente), repr(I.defasagens(b0, vigente)))
+                    not RG.defasagens(b0, vigente), repr(RG.defasagens(b0, vigente)))
             g.testa("partição: execução fora das consultas vigentes sai defasada, "
                     "nomeando-a",
-                    I.defasagens(b0, fora) == [(psigla, pexpr, "EX1",
-                                                "texto diferente do vigente")]
+                    RG.defasagens(b0, fora) == [(psigla, pexpr, "EX1",
+                                                 "texto diferente do vigente")]
                     and I.defasadas(b0, fora) == [(psigla, pexpr,
                                                    "texto diferente do vigente")],
-                    repr(I.defasagens(b0, fora)))
-            original = I._textos_vigentes
-            I._textos_vigentes = (lambda _b, _c, _s, _e, _t=pprimeiro: {_t})
+                    repr(RG.defasagens(b0, fora)))
+            original = RG._textos_vigentes
+            RG._textos_vigentes = (lambda _b, _c, _s, _e, _t=pprimeiro: {_t})
             try:
-                so_primeira = I.defasagens(b0, vigente)
+                so_primeira = RG.defasagens(b0, vigente)
             finally:
-                I._textos_vigentes = original
+                RG._textos_vigentes = original
             g.testa("partição: desligado o tratamento das demais consultas, o caso falharia",
                     bool(so_primeira), repr(so_primeira))
 
@@ -487,21 +541,24 @@ def _sintetico(ctx, g):
                 f"{erro_i2[:80]} {erro_s2[:80]}; "
                 f"{[a == b for a, b in zip(antes_arq, depois_arq)]}")
 
-        # Controle: sem o cache, os dois comandos reprovam, ainda que o registro exista — a
-        # fonte é o cache, e não o arquivo exportado pela base (já apagado).
+        # Controle: sem o cache, os dois comandos prosseguem com o que há e relatam a
+        # obtenção — a fonte é o cache, e não o arquivo exportado pela base (já apagado); a
+        # exportação ausente é defasagem registrada, não DADOS.
         caches = [cfg.caminho("temporarios.execucoes") / sigla / f"{c['identificador']}.ris"
                   for c in base.registro.consultas() if c["base"] == sigla]
         guardados = [(c, c.read_bytes()) for c in caches]
         for c in caches:
             c.unlink()
-        cod_i, _, erro_i = _roda_analise(lambda: I.calcula(Busca(cx)))
-        cod_s, _, erro_s = _roda_analise(lambda: S.sensibilidade(Busca(cx), sigla))
+        regs_i, erro_i, cod_i = indicadores_de(Busca(cx))
+        texto_s, erro_s, cod_s = sensibilidade_de(Busca(cx), sigla)
         for c, conteudo in guardados:
             c.write_bytes(conteudo)
-        g.testa("exportação da base apagada: sem o cache, os dois comandos reprovam — a "
-                "fonte é o cache, não o arquivo exportado pela base",
-                cod_i != Saida.OK and cod_s != Saida.OK,
-                f"{cod_i.name}/{cod_s.name} {erro_i[:80]} {erro_s[:80]}")
+        g.testa("exportação da base apagada: sem o cache, os dois comandos prosseguem com o "
+                "que há e relatam a obtenção — a fonte é o cache, não o arquivo exportado "
+                "pela base",
+                cod_i == Saida.OK and cod_s == Saida.OK and regs_i is not None
+                and "ausente no cache" in texto_s and OBTER_DO_ZOTERO in texto_s,
+                f"{cod_i.name}/{cod_s.name} {texto_s[-120:]} {erro_s[:80]}")
 
         # Exportação vazia não vira 0,0%: o indicador sai não medido, com motivo.
         def vazia(indice, nome_arquivo, indicadores, rotulo):

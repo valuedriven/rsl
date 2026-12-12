@@ -24,7 +24,7 @@ from ..integracoes.memoria import (CHAVE_SINTETICA, ServidorVersoes,
                                    credenciais_sinteticas)
 from ..integracoes.zotero import cliente as ZC
 from ..saida import Saida
-from .busca import entrada_do_registro
+from .busca import entrada_do_registro, _texto_vigente
 from .dados import _so_as_chaves
 from .fontes import com_registro
 
@@ -59,7 +59,12 @@ def _cenario(ctx, pasta):
 
 def _com_execucoes(cx, por_sigla):
     """O contexto com o `execucoes.toml` de cada base em memória; a base sem entrada fica sem
-    arquivo."""
+    arquivo. A execução sem texto recebe o texto vigente da expressão na sua base, para o
+    caso não nascer defasado; o texto explicitado (o da execução de antes da mudança) fica."""
+    for x in cx.protocolo()["bases"]:
+        for e in por_sigla.get(x["sigla"]) or []:
+            if not e.get("texto"):
+                e["texto"] = _texto_vigente(cx, x["sigla"], e.get("expressao") or "")
     return com_registro(cx, {"bases": {
         x["id"]: {"base": x["sigla"], "execucoes": por_sigla.get(x["sigla"]) or []}
         for x in cx.protocolo()["bases"]}})
@@ -131,6 +136,32 @@ def _identificacao(ctx, g):
                 f"{cod.name} {erro[:120]} {contagens}")
         g.testa("sem etapa mapeada: o comando não acessa o Zotero (nenhum pedido)",
                 srv.pedidos == [], f"{len(srv.pedidos)} pedido(s)")
+
+        # Execução defasada: a Leitura do corpus é construída antes de ler o Zotero e a
+        # defasagem vai ao relato; o comando prossegue. Sem o relato, o elo some e o caso
+        # falharia.
+        from ..busca import registro as RG                            # noqa: PLC0415
+        executada = cx.protocolo()["papeis"]["executada"]
+        antigo = "texto da execução de antes da mudança das STRs"
+        cx_d = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 100, expressao=executada,
+                                                         texto=antigo)],
+                                   siglas[1]: [_execucao("EX1", 150,
+                                                         duplicatas_removidas=30)]})
+        cod, out, erro = _roda(lambda: CT.cmd_contar(cx_d, _args()))
+        g.testa("execução defasada: `corpus contar` prossegue, registra o elo do texto e "
+                "sai OK", cod == Saida.OK and "texto diferente do vigente" in out
+                and siglas[0] in out and "buscas importar" in out,
+                f"{cod.name} {erro[:120]} {out[-200:]}")
+        original = RG.RELATA_DEFASAGENS
+        RG.RELATA_DEFASAGENS = False
+        try:
+            cod_s, out_s, _ = _roda(lambda: CT.cmd_contar(cx_d, _args()))
+        finally:
+            RG.RELATA_DEFASAGENS = original
+        g.testa("execução defasada: sem o relato da Leitura, o elo some e o caso falharia "
+                "(o comando continua OK)",
+                cod_s == Saida.OK and "texto diferente do vigente" not in out_s,
+                f"{cod_s.name} {out_s[-160:]}")
         # A prova acima vale também no modo padrão de produção; o caso seguinte desliga a
         # cópia e injeta o cliente, para que a leitura viva das sementes apareceria como
         # pedido ao servidor se `corpus contar` ainda carregasse o protocolo com o Zotero.
