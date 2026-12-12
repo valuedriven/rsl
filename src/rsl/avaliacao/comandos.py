@@ -185,6 +185,24 @@ def _achados(rubrica, estados, detalhes):
     return saida
 
 
+def _infraestrutura(rubrica, checagens):
+    """As conferências do estado que reprovaram e não são critério da rubrica.
+
+    São a infraestrutura do projeto (o catálogo entre elas): relatadas à parte, sem peso,
+    sem entrar nas seções pontuadas nem no índice; cada uma com o comando que a regenera.
+    """
+    de_criterio = {c.verificacao for secao in rubrica.secoes for c in secao.criterios}
+    itens = []
+    for c in checagens or []:
+        if c.get("estado") != "reprovado" or c.get("id") in de_criterio:
+            continue
+        problemas = c.get("problemas") or [""]
+        itens.append({"id": c["id"],
+                      "problema": "; ".join(str(p) for p in problemas[:4]),
+                      "comando": R.comando(c["id"])})
+    return itens
+
+
 def _nao_medidos(rubrica, estados, detalhes):
     sem, nao_apl, manual = [], [], []
     for secao in rubrica.secoes:
@@ -232,6 +250,7 @@ def dossie(ctx, rubrica, ligada=True):
         "secoes": secoes,
         "metricas": s["metricas"],
         "achados": _achados(rubrica, estados, detalhes),
+        "infraestrutura": _infraestrutura(rubrica, s.get("checagens")),
         "nao_medido": sem, "nao_aplicavel": nao_apl, "manual": manual,
         "mede": "consistência verificável e estado; não mede qualidade científica",
         "nao_mede": list(S.NAO_MEDE),
@@ -302,6 +321,13 @@ def _imprime_dossie(d, detalhado=False, secao=None):
         print(f"       verificação: {a['verificacao']} (`{a['comando']}`); "
               f"classe: {a['classe']}; dependentes: "
               f"{', '.join(a['dependentes']) or '—'}")
+    print("\nCONFERÊNCIAS DE INFRAESTRUTURA REPROVADAS (sem peso; não entram no índice nem "
+          "na cobertura):")
+    for x in d["infraestrutura"]:
+        print(f"  {x['id']}: {x['problema'][:150]}")
+        print(f"       regenera com `{x['comando']}`")
+    if not d["infraestrutura"]:
+        print("  —")
     print("\nNÃO MEDIDO (sem dado; não conta como aprovado):")
     for x in d["nao_medido"]:
         print(f"  - {x['secao']}/{x['criterio']} {x['componente']}: {x['evidencia'][:120]}")

@@ -977,6 +977,72 @@ def panorama(ctx, g):
             isinstance(erro, DadosInvalidos),
             f"{type(erro).__name__ if erro else None}")
 
+    # Catálogo defasado no panorama: a conferência `catalogo_atual` reprova e `--falhas` a
+    # lista, com o comando que regenera o arquivo. O catálogo é injetado em memória; nenhum
+    # arquivo do projeto é tocado. Desligada a conferência, o relato some.
+    import dataclasses                                             # noqa: PLC0415
+    from .. import catalogo as CAT                                 # noqa: PLC0415
+    entradas = CAT.carrega(ctx.config)
+
+    def carrega_defasado(_cfg=None, _raiz=None):
+        return dataclasses.replace(entradas,
+                                   catalogo=(entradas.catalogo or "") + "\nDEFASADO\n")
+    with _trocada(CAT, "carrega", carrega_defasado):
+        s_cat = S.coletar(ctx)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        C._imprime_falhas(s_cat)
+    falhas_cat = buf.getvalue()
+    g.testa("catálogo defasado: `--falhas` lista `catalogo_atual` entre as conferências "
+            "reprovadas, com o comando que o regenera",
+            any(c["id"] == "catalogo_atual" and c["estado"] == "reprovado"
+                for c in s_cat["checagens"])
+            and "catalogo_atual" in falhas_cat
+            and "projeto gerar --catalogo" in falhas_cat, falhas_cat[-300:])
+    desligada = {**R.CHECKS, "catalogo_atual": dataclasses.replace(
+        R.CHECKS["catalogo_atual"], executa=lambda _ctx: [])}
+    with _trocada(CAT, "carrega", carrega_defasado), _trocada(R, "CHECKS", desligada):
+        s_cat_off = S.coletar(ctx)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        C._imprime_falhas(s_cat_off)
+    g.testa("catálogo defasado: com a conferência desligada, o caso falharia (`--falhas` "
+            "não lista)", "catalogo_atual" not in buf.getvalue(), buf.getvalue()[-200:])
+
+    # Catálogo defasado no dossiê: `projeto avaliar` o relata na lista de infraestrutura
+    # (sem peso; fora das seções pontuadas) e o índice e a cobertura não mudam. A conferência
+    # desligada faz o caso falhar.
+    r_cat = _rubrica(_dado(ctx))
+    d0 = C.dossie(ctx, r_cat)
+    with _trocada(CAT, "carrega", carrega_defasado):
+        d1 = C.dossie(ctx, r_cat)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        C._imprime_dossie(d1)
+    texto_dossie = buf.getvalue()
+    g.testa("catálogo defasado: `projeto avaliar` o relata na lista de infraestrutura, com o "
+            "comando que o regenera",
+            any(x["id"] == "catalogo_atual"
+                and x["comando"] == "projeto gerar --catalogo"
+                for x in d1["infraestrutura"])
+            and "CONFERÊNCIAS DE INFRAESTRUTURA" in texto_dossie
+            and "projeto gerar --catalogo" in texto_dossie,
+            f"{d1['infraestrutura']} {texto_dossie[-300:]}")
+    g.testa("catálogo defasado: o índice e a cobertura do dossiê não mudam por causa da "
+            "conferência de infraestrutura",
+            d1["indice_global"] == d0["indice_global"]
+            and d1["cobertura"] == d0["cobertura"]
+            and not any(c["verificacao"] == "catalogo_atual"
+                        for s in d1["secoes"] for c in s["criterios"]),
+            f"{d0['indice_global']}×{d1['indice_global']} "
+            f"{d0['cobertura']}×{d1['cobertura']}")
+    with _trocada(CAT, "carrega", carrega_defasado), _trocada(R, "CHECKS", desligada):
+        d2 = C.dossie(ctx, r_cat)
+    g.testa("catálogo defasado: com a conferência desligada, o caso do dossiê falharia (não "
+            "lista por infraestrutura)",
+            not any(x["id"] == "catalogo_atual" for x in d2["infraestrutura"]),
+            f"{d2['infraestrutura']}")
+
     # As degradações partem do estado já coletado e recalculam só a parte afetada; a
     # coleta completa não se repete. A contagem prova o reúso.
     coletas_degradacao = []

@@ -71,7 +71,7 @@ muda o denominador; recall de antes e de depois só se comparam com o registro d
 na mensagem do commit (ver `definir-conjunto-semente`, §4). A entrada externa é a coleção do
 Zotero, cuja cópia é conferida antes do cálculo: a importação leva cada exportação à coleção
 da execução no Zotero, o cache fica em `[temporarios] execucoes` e a execução se registra com
-`buscas importar` antes do teste; sinopse em `[protocolo] guia`, M3/E2, e caminhos no
+`buscas importar` antes do teste; sinopse em `[guia] fluxo`, M3/E2, e caminhos no
 `README.md`, seção Mapa.
 
 Antes de executar a busca, o **ensaio seco** antecipa o que cada semente entrega às facetas:

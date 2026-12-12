@@ -34,7 +34,8 @@ ESQUEMA = {
     "termos": ("pausa", "novas_tentativas", "espera_nova_tentativa"),
     "protocolo": ("pasta", "questoes", "controle_terminologico", "expressoes", "criterios",
                   "revocacao", "fontes", "procedimentos", "instrumentos", "analise", "geral",
-                  "guia", "sementes", "glossario", "termos"),
+                  "sementes", "glossario", "termos"),
+    "guia": ("pasta", "fluxo", "conferencias", "indices", "apoio", "catalogo"),
     "gestao": ("pasta", "avaliacao",
                {"plano": ("introducao", "escopo", "cronograma", "recursos", "custos",
                           "qualidade", "riscos", "uso_ia")}),
@@ -52,8 +53,9 @@ ESQUEMA = {
 }
 # As entidades versionadas, cada uma com a sua `pasta` fechada, e a seção dos temporários.
 # Toda chave de caminho de uma entidade fica dentro da sua pasta. `relato` guarda as saídas
-# finais da revisão, geradas a partir das demais (o protocolo de busca legível).
-ENTIDADES = ("protocolo", "gestao", "execucao", "relato")
+# finais da revisão, geradas a partir das demais (o protocolo de busca legível); `guia` guarda
+# o guia de procedimentos, na pasta própria da raiz.
+ENTIDADES = ("protocolo", "gestao", "execucao", "relato", "guia")
 # Chaves do protocolo de busca: um arquivo TOML por entidade da revisão, na ordem do protocolo
 # legível.
 CHAVES_DO_PROTOCOLO = ("questoes", "controle_terminologico", "expressoes", "criterios",
@@ -193,6 +195,7 @@ GUARDA = {
     "gestao": "a gestão da revisão",
     "execucao": "o artefato da execução",
     "relato": "o relato",
+    "guia": "o guia de procedimentos",
 }
 
 
@@ -232,7 +235,7 @@ class DadoDeEnsaio(dict):
 
 
 def _entidades(dado, nome, gitignore, dentro=True):
-    """As três pastas versionadas e a pasta de temporários.
+    """As pastas versionadas e a pasta de temporários.
 
     Cada entidade tem `pasta`, e toda chave de caminho dela fica dentro. Nenhuma pasta
     versionada fica dentro dos temporários, é ignorada pelo `.gitignore` ou se sobrepõe a

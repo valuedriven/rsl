@@ -64,7 +64,7 @@ def evidencia(ctx, d=None):
     # procedimentos pertencem à mesma etapa.
     for chave in ARQUIVOS_DO_PROTOCOLO:
         acrescenta("M3/E1", chave, cfg.caminho(chave))
-    for chave in ("protocolo.sementes", "protocolo.guia"):
+    for chave in ("protocolo.sementes", "guia.fluxo"):
         acrescenta("M3/E1", chave, cfg.caminho(chave))
     for base in (d or {}).get("bases", []):
         for papel in A.ARQUIVOS_DA_PASTA:

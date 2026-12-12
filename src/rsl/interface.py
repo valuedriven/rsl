@@ -114,11 +114,32 @@ def confere_comandos_de_arquivo(caminhos, regeneracao=(), mapa=None):
 
     `caminhos`: os `componente verbo` que a tabela declara; `regeneracao`: os comandos de
     `COMANDOS_DE_REGENERACAO`; `mapa`: id da verificação → comando, de `avaliacao.registro`.
+    O valor pode vir na forma do caminho da tabela seguido das opções que aquele comando
+    declara (`projeto gerar --catalogo`); o caminho base tem de estar em `caminhos` e cada
+    opção, na declaração do comando.
     """
-    problemas = [f"comando de regeneração fora da tabela: `{cmd}`"
-                 for cmd in regeneracao if cmd not in caminhos]
-    problemas += [f"comando da verificação fora da tabela: `{ident}` → `{cmd}`"
-                  for ident, cmd in sorted((mapa or {}).items()) if cmd not in caminhos]
+    def fora(cmd):
+        base, opcoes = T.partes_de_comando(cmd)
+        if base not in caminhos:
+            return "caminho"
+        declaradas = T.opcoes_de(base) or frozenset()
+        return [o for o in opcoes if o not in declaradas] or None
+
+    problemas = []
+    for cmd in regeneracao:
+        f = fora(cmd)
+        if f == "caminho":
+            problemas.append(f"comando de regeneração fora da tabela: `{cmd}`")
+        elif f:
+            problemas.append(f"opção fora da tabela no comando de regeneração `{cmd}`: "
+                             f"{', '.join(f)}")
+    for ident, cmd in sorted((mapa or {}).items()):
+        f = fora(cmd)
+        if f == "caminho":
+            problemas.append(f"comando da verificação fora da tabela: `{ident}` → `{cmd}`")
+        elif f:
+            problemas.append(f"opção fora da tabela no comando da verificação `{ident}` "
+                             f"(`{cmd}`): {', '.join(f)}")
     return problemas
 
 

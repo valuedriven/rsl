@@ -167,13 +167,13 @@ regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de
 ### Requirement: Documentos do projeto localizados pela configuração
 O protocolo de busca SHALL ser localizado pelas chaves de arquivo de `[protocolo]` do
 `config.toml` (`[protocolo] questoes`, `[protocolo] controle_terminologico`, `[protocolo] expressoes`, `[protocolo] criterios`, `[protocolo] revocacao`, `[protocolo] fontes`, `[protocolo] procedimentos` e `[protocolo] instrumentos`),
-e o protocolo de análise, por `[protocolo] analise`; as informações gerais e o guia de execução,
-por `[protocolo] geral` e `[protocolo] guia`; o plano, pelas chaves de `[gestao.plano]`; todos
+e o protocolo de análise, por `[protocolo] analise`; as informações gerais, por `[protocolo] geral`;
+o guia de procedimentos, pelas chaves de `[guia]`; o plano, pelas chaves de `[gestao.plano]`; todos
 com caminho relativo à raiz. Nenhum subcomando SHALL localizar esses documentos por caminho
 fixo no código.
 
 #### Scenario: Guia localizado pela chave
-- **WHEN** `[protocolo] guia` aponta outro arquivo, numa cópia, e se executa `projeto gerar --catalogo`
+- **WHEN** `[guia] fluxo` aponta outro arquivo, numa cópia, e se executa `projeto gerar --catalogo`
 - **THEN** o catálogo é derivado desse arquivo
 
 #### Scenario: Nomes do projeto

@@ -69,11 +69,14 @@ D_ACAO_ARESTA = CampoFonte(T_ARESTAS, "acao", "texto",
 COMANDOS_DE_REGENERACAO = _T.regeneracao()
 C_COMANDO_ARESTA = CampoFonte(
     T_ARESTAS, "comando", "texto", OPCIONAL,
-    descricao=f"só em aresta `construcao` com ação `regenerar`: o subcomando do rsl que "
-              f"regenera o destino a partir da fonte, executado por `projeto atualizar "
-              f"--gravar` com `--gravar`; um de {{{', '.join(COMANDOS_DE_REGENERACAO)}}}. Fora "
-              f"do conjunto, ou em outra aresta, reprova o grafo com PROTOCOLO_ILEGIVEL, "
-              f"nomeando a aresta e o comando; sem ele, a aresta se regenera à mão")
+    descricao=f"só em aresta `construcao` com ação `regenerar`: o caminho do comando da "
+              f"tabela que regenera o destino a partir da fonte, seguido das opções "
+              f"declaradas desse comando (ex.: `projeto gerar --catalogo`), executado por "
+              f"`projeto atualizar --gravar` com `--gravar`; o caminho base é um de "
+              f"{{{', '.join(COMANDOS_DE_REGENERACAO)}}}. Caminho fora do conjunto, opção "
+              f"não declarada para o comando, ou outra aresta, reprova o grafo com "
+              f"PROTOCOLO_ILEGIVEL, nomeando a aresta e o comando; sem ele, a aresta se "
+              f"regenera à mão")
 
 T_SECOES = TabelaFonte("avaliacao.secoes", V, "secoes", multipla=True,
                        descricao="uma seção por item, na ordem da rubrica")

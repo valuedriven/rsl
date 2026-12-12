@@ -361,13 +361,13 @@ COMANDOS = (
     Comando("projeto", "gerar",
             "deriva do guia de procedimentos o catálogo de skills e "
             "comandos por passo, imprime-o e confere as citações, a cobertura, a contagem "
-            "de passos e o bloco gerado do guia; sem --gravar, nada é gravado",
+            "de passos e o arquivo gerado do catálogo; sem --gravar, nada é gravado",
             "catalogo", "cmd_gerar", contexto=False,
             opcoes=(
                 op("catalogo", atributo=True, ajuda="gera o catálogo de skills e comandos por "
                    "passo do guia de procedimentos"),
-                op("gravar", "regrava o bloco gerado do guia de procedimentos, de forma "
-                   "atômica; recusado se alguma conferência reprovar"),
+                op("gravar", "regrava o arquivo do catálogo, de forma atômica, sem tocar os "
+                   "arquivos autorais do guia; recusado se alguma conferência reprovar"),
                 op("json", "emite o catálogo e os problemas em JSON"),
             ),
             requer_atributo=True, grava=True, regenera=True),
@@ -864,6 +864,25 @@ SEM_COPIA = frozenset({("sementes", "sincronizar")})
 def regeneracao(comandos=COMANDOS):
     """Os caminhos dos comandos marcados como regeneração segura de saída de geração."""
     return tuple(c.caminho for c in comandos if c.regenera)
+
+
+def partes_de_comando(texto):
+    """(caminho base, opções) de um comando escrito em arquivo.
+
+    O caminho base são as duas primeiras palavras (`componente verbo`); as opções são os
+    tokens seguintes que começam por `--`, sem o `=valor`. O valor solto de uma opção
+    (`--base wos`) não é opção.
+    """
+    palavras = str(texto).split()
+    base = " ".join(palavras[:2])
+    opcoes = tuple(p.split("=", 1)[0] for p in palavras[2:] if p.startswith("--"))
+    return base, opcoes
+
+
+def opcoes_de(caminho):
+    """As opções declaradas do comando de `caminho`; None se ele não está na tabela."""
+    c = next((c for c in COMANDOS if c.caminho == caminho), None)
+    return None if c is None else frozenset(o.nome for o in c.opcoes)
 
 
 def executa(modulo, funcao, contexto=True):

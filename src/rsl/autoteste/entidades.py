@@ -29,8 +29,8 @@ def caminho_literal(ctx, g):
     O caminho do caso não é o do projeto: a chave é apontada para um nome de ensaio."""
     d = ctx.protocolo()
     from ..config import Configuracao                               # noqa: PLC0415
-    ensaio = f"{ctx.config.valor('protocolo.pasta')}/guia_do_ensaio.md"
-    cfg = Configuracao(ctx.config.com("protocolo.guia", ensaio), ctx.config.arquivo)
+    ensaio = f"{ctx.config.valor('guia.pasta')}/guia_do_ensaio.md"
+    cfg = Configuracao(ctx.config.com("guia.fluxo", ensaio), ctx.config.arquivo)
     # As citações se montam das chaves, sem escrever o caminho no fonte: o próprio autoteste é
     # arquivo versionado, e um caminho literal aqui reprovaria a conferência que ele prova.
     perda = f"{cfg.valor('saidas.pasta')}/{cfg.valor('saidas.perda')}".replace("{base}",
@@ -39,10 +39,10 @@ def caminho_literal(ctx, g):
     endereco = "https://exemplo.org/" + cfg.valor("relato.protocolo")
     with tempfile.TemporaryDirectory() as tmp:
         raiz = pathlib.Path(tmp)
-        cfg = Configuracao(ctx.config.com("protocolo.guia", ensaio), ctx.config.arquivo,
+        cfg = Configuracao(ctx.config.com("guia.fluxo", ensaio), ctx.config.arquivo,
                            raiz=raiz)
         (raiz / "a.md").write_text(f"linha 1\nver {ensaio} para o guia\n", encoding="utf-8")
-        (raiz / "b.md").write_text("ver `[protocolo] guia` para o guia\n", encoding="utf-8")
+        (raiz / "b.md").write_text("ver `[guia] fluxo` para o guia\n", encoding="utf-8")
         (raiz / "m.md").write_text(
             "\n".join(f"a perda em `{forma}`" for forma in formas) + "\n", encoding="utf-8")
         (raiz / "n.md").write_text(
@@ -58,7 +58,7 @@ def caminho_literal(ctx, g):
     textos = [str(p) for p in achados]
     g.testa("caminho literal: o arquivo versionado que escreve o caminho reprova, nomeando "
             "arquivo, linha e a chave a citar",
-            any("a.md:2" in t and "`[protocolo] guia`" in t for t in textos), f"{textos}")
+            any("a.md:2" in t and "`[guia] fluxo`" in t for t in textos), f"{textos}")
     g.testa("caminho literal: o caminho com marcador reprova em cada forma (`<base>`, `{base}`, "
             "`*`), nomeando a chave da saída",
             all(any(f"m.md:{n}:" in t and "`[saidas] perda`" in t for t in textos)

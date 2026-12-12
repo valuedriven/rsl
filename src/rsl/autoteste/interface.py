@@ -133,6 +133,15 @@ def casos(_ctx, g):
     g.testa("nomes de comando em arquivo: os da tabela são aceitos",
             not I.confere_comandos_de_arquivo(caminhos, AE.COMANDOS_DE_REGENERACAO,
                                               R.COMANDOS), "")
+    g.testa("nomes de comando em arquivo: caminho da tabela seguido de opção declarada "
+            "(`projeto gerar --catalogo`) é aceito",
+            not I.confere_comandos_de_arquivo(
+                caminhos, AE.COMANDOS_DE_REGENERACAO + ("projeto gerar --catalogo",),
+                {**R.COMANDOS, "catalogo_atual": "projeto gerar --catalogo"}), "")
+    achados = I.confere_comandos_de_arquivo(
+        caminhos, AE.COMANDOS_DE_REGENERACAO + ("projeto gerar --nao-declarada",))
+    g.testa("opção não declarada no comando de regeneração: reprova",
+            any("--nao-declarada" in x for x in achados), "; ".join(achados))
     regeneracao = AE.COMANDOS_DE_REGENERACAO + ("base gerar antigo",)
     achados = I.confere_comandos_de_arquivo(caminhos, regeneracao)
     g.testa("aresta de regeneração com comando fora da tabela: reprova",
@@ -143,6 +152,10 @@ def casos(_ctx, g):
     achados = I.confere_comandos_de_arquivo(caminhos, mapa=mapa)
     g.testa("mapa de verificações com comando fora da tabela: reprova",
             any("comando retirado" in x for x in achados), "; ".join(achados))
+    mapa = {**R.COMANDOS, "x": "projeto gerar --nao-declarada"}
+    achados = I.confere_comandos_de_arquivo(caminhos, mapa=mapa)
+    g.testa("mapa de verificações com opção não declarada: reprova",
+            any("--nao-declarada" in x and "`x`" in x for x in achados), "; ".join(achados))
     g.testa("mapa de verificações fora da tabela: com a conferência desligada, falharia",
             not _desligada(), "")
 

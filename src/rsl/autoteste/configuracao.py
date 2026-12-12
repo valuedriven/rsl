@@ -78,7 +78,7 @@ def casos(ctx, g):
           valida(cfg.com("execucao.buscas", "buscas")),
           ("execucao.buscas", C.MARCADORES["execucao.buscas"]))
     for chave in ("gestao.plano.escopo", "protocolo.geral",
-                  "protocolo.analise", "protocolo.guia"):
+                  "protocolo.analise", "guia.fluxo"):
         testa(f"documento do projeto sem chave ({chave})", valida(cfg.sem(chave)), chave)
     for marca in C.MARCADORES["saidas.fidelidade"]:
         sem_marca = cfg.valor("saidas.fidelidade").replace(marca, "")
@@ -382,9 +382,9 @@ def _documentos_ausentes(ctx, g):
     from .. import coerencia                                        # noqa: PLC0415
     cfg = ctx.config
     chaves = C.documentos()
-    g.testa("a regra de documento ausente cobre plano, informações gerais, guia e os "
-            "arquivos dos protocolos",
-            {"gestao.plano.escopo", "protocolo.geral", "protocolo.guia",
+    g.testa("a regra de documento ausente cobre plano, informações gerais e os arquivos "
+            "dos protocolos",
+            {"gestao.plano.escopo", "protocolo.geral",
              *C.ARQUIVOS_DO_PROTOCOLO, "protocolo.analise"} <= set(chaves), f"{chaves}")
 
     def acusa(funcao, trechos):

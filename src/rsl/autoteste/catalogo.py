@@ -27,6 +27,11 @@ def _executa(desligadas=()):
     return lambda e: [m for _r, m in C.confere(e, desligadas=frozenset(desligadas))]
 
 
+def _texto(e, chave, texto):
+    """`e` com o texto de um arquivo autoral de `[guia]` trocado."""
+    return dataclasses.replace(e, textos={**e.textos, chave: texto})
+
+
 def _caso(g, nome, mutante, original, regra, trecho, codigo=R):
     """O defeito reprova com `codigo` e `trecho`; com `regra` desligada, o trecho some."""
     g.espera(nome, mutante, original, _executa(), codigo, trecho)
@@ -114,7 +119,7 @@ def _casos_forma(g, e, g0, t):
     nova = "skill-nova-autoteste"
 
     def le(x):
-        return C.le_guia(x.guia, x.grupos, x.comandos, x.nome_guia)
+        return C.le_guia(x.textos["fluxo"], x.grupos, x.comandos, x.nome("fluxo"))
 
     def sem_defasado(x):
         return [m for _r, m in C.confere(x, desligadas=frozenset({"defasado"}))]
@@ -136,19 +141,20 @@ def _casos_forma(g, e, g0, t):
 
     # itens aninhados sob rótulo no plural
     m = dataclasses.replace(e, skills={**e.skills, nova: f"---\nname: {nova}\n---\n"},
-                            guia=_apos_linha(t, com.linha, f"  - Skills:\n    - `{nova}`\n"
-                                                           f"    - `{skill}`"))
+                            textos={**e.textos, "fluxo": _apos_linha(
+                                t, com.linha, f"  - Skills:\n    - `{nova}`\n"
+                                              f"    - `{skill}`")})
     aceita("itens aninhados sob `Skills:` são citados", m,
            lambda x: nova in passo_de(x, com).skills, (C, "ITEM_GUIA", nunca))
 
     texto = "texto livre aninhado do autoteste"
-    m = dataclasses.replace(e, guia=_apos_linha(t, com.linha, f"  - Documentos:\n    - {texto}"))
+    m = _texto(e, "fluxo", _apos_linha(t, com.linha, f"  - Documentos:\n    - {texto}"))
     aceita("texto livre aninhado sob `Documentos:` é aceito como documento", m,
            lambda x: texto in passo_de(x, com).fonte, (C, "ITEM_GUIA", nunca))
 
     # subpasso
     sub = "Subpasso do autoteste, sem rótulo."
-    m = dataclasses.replace(e, guia=_apos_linha(t, sem.linha, f"  - {sub}"))
+    m = _texto(e, "fluxo", _apos_linha(t, sem.linha, f"  - {sub}"))
     aceita("linha sem rótulo é subpasso, fora da contagem, e cobre o passo", m,
            lambda x: sub in passo_de(x, sem).subpassos
            and len(le(x).passos) == len(g0.passos),
@@ -165,11 +171,11 @@ def _casos_forma(g, e, g0, t):
             ("rótulo em três espaços (`   - Scripts:`)", "   - Scripts:",
              "indentação fora dos níveis do subitem"),
             ("item aninhado sem rótulo acima", f"    - `{folha}`", "item sem rótulo acima")):
-        m = dataclasses.replace(e, guia=_apos_linha(t, com.linha, linha))
+        m = _texto(e, "fluxo", _apos_linha(t, com.linha, linha))
         g.espera(nome, m, e, le, D, trecho)
 
     # rótulo fora da gramática: DADOS; com a regra desligada (o rótulo na lista), é aceito
-    m = dataclasses.replace(e, guia=_apos_linha(t, com.linha, "  - Anotacao: `docs/plano.md`"))
+    m = _texto(e, "fluxo", _apos_linha(t, com.linha, "  - Anotacao: `docs/plano.md`"))
     g.espera("rótulo `Anotacao:` fora da gramática", m, e, le, D,
              f"passo '{com.nome}': subitem 'Anotacao' fora da gramática")
     cod, _ = _desligado(C, "ROTULOS_GUIA", C.ROTULOS_GUIA + ("Anotacao",), lambda: le(m))
@@ -177,19 +183,19 @@ def _casos_forma(g, e, g0, t):
             "`Anotacao:` fora da gramática", cod == OK, f"código {cod.name}")
 
     # citação no item de script
-    m = dataclasses.replace(e, guia=_apos_linha(
+    m = _texto(e, "fluxo", _apos_linha(
         t, com.linha, f"  - Script: `{folha}` — descrição que cita `--gravar` e `BASE`"))
     aceita("crase da descrição do item de script não é citação", m,
            lambda x: len([c for c in passo_de(x, com).scripts if not c.erro])
            == len(com.scripts) + 1,
            (C, "_trechos_de_comando", C._CRASE.findall))
 
-    m = dataclasses.replace(e, guia=_apos_linha(t, com.linha,
-                                                f"  - Script: `{grupo} inexistente-autoteste`"))
+    m = _texto(e, "fluxo", _apos_linha(t, com.linha,
+                                       f"  - Script: `{grupo} inexistente-autoteste`"))
     _caso(g, "citação sem o prefixo `python3 -m rsl` é reconhecida", m, e, "comando_existe",
           f"caminho inexistente: `{grupo} inexistente-autoteste`")
 
-    m = dataclasses.replace(e, guia=_apos_linha(
+    m = _texto(e, "fluxo", _apos_linha(
         t, com.linha, f"  - Scripts:\n    - `{folha}` — item do autoteste\n"
                       f"      continuação do autoteste"))
     _caso(g, "item aninhado de script com linha de continuação", m, e, "script_linha",
@@ -243,9 +249,9 @@ def _casos_lock(ctx, g, e):
 
 
 def _guia_pela_chave(ctx, g, t, g0):
-    """O guia é o de `[protocolo] guia`: apontada a chave para uma cópia, numa configuração
-    em memória, o catálogo deriva da cópia. A cópia difere do guia corrente no nome do
-    primeiro passo, e o catálogo gerado traz o nome alterado."""
+    """O guia é o das chaves de `[guia]`: apontada `[guia] fluxo` para uma cópia, numa
+    configuração em memória, o catálogo deriva da cópia. A cópia difere do guia corrente no
+    nome do primeiro passo, e o catálogo gerado traz o nome alterado."""
     p0 = g0.passos[0]
     linha = t.split("\n")[p0.linha - 1]
     novo = f"{p0.nome} (cópia do autoteste)"
@@ -253,26 +259,26 @@ def _guia_pela_chave(ctx, g, t, g0):
         copia = os.path.join(tmp, "guia_autoteste.md")
         with open(copia, "w", encoding="utf-8") as fh:
             fh.write(_troca_linha(t, p0.linha, linha.replace(p0.nome, novo, 1)))
-        cfg = config.Configuracao(ctx.config.com("protocolo.guia", copia), ctx.config.arquivo)
+        cfg = config.Configuracao(ctx.config.com("guia.fluxo", copia), ctx.config.arquivo)
         e2 = C.carrega(cfg)
-        g2 = C.le_guia(e2.guia, e2.grupos, e2.comandos, e2.nome_guia)
+        g2 = C.le_autorais(e2)
         texto = C.renderiza(e2, g2)
-        g.testa("guia apontado por `[protocolo] guia` noutra cópia é o lido",
-                e2.nome_guia == copia and novo in texto and copia in texto,
-                f"lido {e2.nome_guia!r}")
-    cfg = config.Configuracao(ctx.config.com("protocolo.guia", "guia-ausente-autoteste.md"),
+        g.testa("fluxo apontado por `[guia] fluxo` noutra cópia é o lido",
+                e2.caminhos["fluxo"] == copia and novo in texto and copia in texto,
+                f"lido {e2.caminhos['fluxo']!r}")
+    cfg = config.Configuracao(ctx.config.com("guia.fluxo", "guia-ausente-autoteste.md"),
                               ctx.config.arquivo)
     cod, msgs = resultado(lambda: C.carrega(cfg))
-    g.testa("`[protocolo] guia` que aponta arquivo ausente sai com DADOS, nomeando o caminho",
+    g.testa("`[guia] fluxo` que aponta arquivo ausente sai com DADOS, nomeando o caminho",
             cod == D and any("guia-ausente-autoteste.md" in m for m in msgs),
             f"código {cod.name}, {msgs[:1]}")
 
 
 def casos(ctx, g):
     e0 = C.carrega(ctx.config)
-    g0 = C.le_guia(e0.guia, e0.grupos, e0.comandos, e0.nome_guia)
-    e = dataclasses.replace(e0, guia=C._com_bloco(e0.guia, C.renderiza_bloco(e0, g0)))
-    t = e.guia
+    g0 = C.le_autorais(e0)
+    e = dataclasses.replace(e0, catalogo=C.renderiza_catalogo(e0, g0))
+    t = e.textos["fluxo"]
 
     corrente = _executa()(e)
     g.testa("o guia corrente é aprovado pelas conferências do catálogo", not corrente,
@@ -282,7 +288,7 @@ def casos(ctx, g):
     # skills
     n_skill = _primeira(t, "  - Skill:")
     inexistente = "skill-inexistente-autoteste"
-    m = dataclasses.replace(e, guia=_troca_linha(
+    m = _texto(e, "fluxo", _troca_linha(
         t, n_skill, t.split("\n")[n_skill - 1] + f"; `{inexistente}`"))
     _caso(g, "skill citada inexistente", m, e, "skill_existe",
           f"skill citada inexistente `{inexistente}`")
@@ -294,11 +300,12 @@ def casos(ctx, g):
 
     # skills de terceiros (entrada em skills-lock.json): fora do catálogo
     terc = "skill-terceiros-autoteste"
-    m = dataclasses.replace(e, terceiros=e.terceiros | {terc}, guia=_troca_linha(
-        t, n_skill, t.split("\n")[n_skill - 1] + f"; `{terc}`"))
+    m = dataclasses.replace(e, terceiros=e.terceiros | {terc},
+                            textos={**e.textos, "fluxo": _troca_linha(
+                                t, n_skill, t.split("\n")[n_skill - 1] + f"; `{terc}`")})
     _caso(g, "skill de terceiros citada", m, e, "skill_terceiros",
           f"skill de terceiros `{terc}`")
-    gm = C.le_guia(m.guia, m.grupos, m.comandos, m.nome_guia)
+    gm = C.le_autorais(m)
     g.testa("skill de terceiros citada não aparece no índice por skill",
             all(x["skill"] != terc for x in C.visoes(m, gm)["skills"]), "aparece")
     m = dataclasses.replace(e, terceiros=e.terceiros | {terc})
@@ -327,17 +334,17 @@ def casos(ctx, g):
     n_script = _primeira(t, "  - Script:")
     grupo = " ".join(sorted(e.grupos)[0])
     folha = " ".join(sorted(e.comandos)[0])
-    m = dataclasses.replace(e, guia=_apos_linha(
+    m = _texto(e, "fluxo", _apos_linha(
         t, n_script, f"  - Script: `python3 -m rsl {grupo} inexistente`"))
     _caso(g, "comando inexistente", m, e, "comando_existe",
           f"caminho inexistente: `{grupo} inexistente`")
 
-    m = dataclasses.replace(e, guia=_apos_linha(
+    m = _texto(e, "fluxo", _apos_linha(
         t, n_script, f"  - Script: `python3 -m rsl {folha} --opcao-que-nao-existe`"))
     _caso(g, "opção inexistente", m, e, "comando_opcao",
           "opção inexistente `--opcao-que-nao-existe`")
 
-    m = dataclasses.replace(e, guia=_apos_linha(
+    m = _texto(e, "fluxo", _apos_linha(
         t, n_script, f"  - Script: `python3 -m rsl {folha} BASE`"))
     msgs = _executa()(m)
     g.testa("placeholder (`BASE`) não é tratado como comando nem como opção, e reprova "
@@ -351,13 +358,13 @@ def casos(ctx, g):
     while n_fim < len(linhas_script) and linhas_script[n_fim].startswith("    "):
         n_fim += 1
 
-    _caso(g, "citação com placeholder", dataclasses.replace(
-        e, guia=_apos_linha(t, n_fim, f"  - Script: `python3 -m rsl {folha} BASE`")),
+    _caso(g, "citação com placeholder", _texto(e, "fluxo", _apos_linha(
+        t, n_fim, f"  - Script: `python3 -m rsl {folha} BASE`")),
         e, "comando_citacao", "token fora da citação `BASE`")
 
-    _caso(g, "subitem de script com linha de continuação", dataclasses.replace(
-        e, guia=_apos_linha(t, n_fim, "  - Script: `python3 -m rsl projeto mostrar`\n"
-                                       "    continuação do autoteste")),
+    _caso(g, "subitem de script com linha de continuação", _texto(e, "fluxo", _apos_linha(
+        t, n_fim, "  - Script: `python3 -m rsl projeto mostrar`\n"
+                  "    continuação do autoteste")),
         e, "script_linha", "com linha de continuação")
 
     novo = ("grupo-autoteste", "novo")
@@ -369,15 +376,15 @@ def casos(ctx, g):
     # contagem
     primeiro = g0.passos[0]
     extra = f"- Passo extra do autoteste\n  - Skill: `{pasta}`"
-    m = dataclasses.replace(e, guia=_apos_linha(t, primeiro.linha - 1, extra))
+    m = _texto(e, "fluxo", _apos_linha(t, primeiro.linha - 1, extra))
     _caso(g, "passo extra sem marca de adaptação", m, e, "contagem",
           f"passos sem a marca {C.MARCA_ADAPTACAO}")
 
     extra_ad = (f"- Passo extra do autoteste {C.MARCA_ADAPTACAO}\n"
                 f"  - Skill: `{pasta}`")
-    m = dataclasses.replace(e, guia=_apos_linha(t, primeiro.linha - 1, extra_ad))
+    m = _texto(e, "fluxo", _apos_linha(t, primeiro.linha - 1, extra_ad))
     cod, msgs = resultado(lambda: C.confere(m, desligadas=frozenset({"defasado"})))
-    lido = C.le_guia(m.guia, m.grupos, m.comandos, m.nome_guia)
+    lido = C.le_autorais(m)
     ad = next((p for p in lido.passos if p.nome == "Passo extra do autoteste"), None)
     g.testa("63 passos do modelo + 1 de adaptação é aceito, com a origem registrada",
             cod == OK and not msgs and ad is not None and ad.origem == "adaptação"
@@ -388,7 +395,7 @@ def casos(ctx, g):
     # declarado, é mutado a partir de uma linha inserida — não de um Apoio do guia.
     ad = (f"- Passo sem apoio do autoteste {C.MARCA_ADAPTACAO}\n"
           f"  - Documento: `docs/plano.md` §1.1")
-    m = dataclasses.replace(e, guia=_apos_linha(t, primeiro.linha - 1, ad))
+    m = _texto(e, "fluxo", _apos_linha(t, primeiro.linha - 1, ad))
     cod, msgs = resultado(lambda: C.confere(m, desligadas=frozenset({"defasado"})))
     g.testa("passo sem skill, script, subpasso ou Apoio é aceito",
             cod == OK and not msgs, f"{cod.name} {msgs[:2]}")
@@ -396,7 +403,7 @@ def casos(ctx, g):
     sem = next((p for p in g0.passos if not (p.skills or p.scripts)), None)
 
     def com_apoio(valor):
-        return dataclasses.replace(e, guia=_apos_linha(t, sem.linha, f"  - {valor}"))
+        return _texto(e, "fluxo", _apos_linha(t, sem.linha, f"  - {valor}"))
 
     if sem is None:
         g.nao_executa("nenhum passo sem skill ou script para injetar `Apoio:`", quantos=3)
@@ -420,74 +427,57 @@ def casos(ctx, g):
               f"com tipo fora de {C.TIPOS_APOIO}: {sem.onde}")
 
     com = next(p for p in g0.passos if p.skills or p.scripts)
-    m = dataclasses.replace(e, guia=_apos_linha(
+    m = _texto(e, "fluxo", _apos_linha(
         t, com.linha, "  - Apoio: manual — razão do autoteste"))
     _caso(g, "marcador de apoio em passo que já tem skill ou script", m, e, "cobertura",
           f"`Apoio:` em passo que já tem skill ou script: {com.onde}")
 
-    # bloco gerado do guia
-    ini, fim, _erro = C._marcadores(t)
-    n_conta = _primeira(t, "Passos:")
-    conta = t.split("\n")[n_conta - 1]
-    m = dataclasses.replace(e, guia=_troca_linha(
-        t, n_conta, conta.replace("Passos:", "Passos: editado", 1)))
-    _caso(g, "bloco gerado editado à mão", m, e, "defasado",
-          f"bloco gerado de {e.nome_guia} defasado")
+    # arquivo do catálogo: inteiro saída de geração
+    n_conta = _primeira(e.catalogo, "Passos:")
+    conta = e.catalogo.split("\n")[n_conta - 1]
+    m = dataclasses.replace(e, catalogo=_troca_linha(
+        e.catalogo, n_conta, conta.replace("Passos:", "Passos: editado", 1)))
+    _caso(g, "arquivo do catálogo editado à mão", m, e, "defasado", e.nome_catalogo)
 
     alvo = next(p for p in g0.passos if p.skills)
     linha_passo = t.split("\n")[alvo.linha - 1]
-    m = dataclasses.replace(e, guia=_troca_linha(
+    m = _texto(e, "fluxo", _troca_linha(
         t, alvo.linha, linha_passo.replace(alvo.nome, alvo.nome + " (alterado)", 1)))
-    _caso(g, "passo alterado sem regravar o bloco", m, e, "defasado",
-          f"bloco gerado de {e.nome_guia} defasado")
+    _caso(g, "fluxo alterado sem regravar o catálogo", m, e, "defasado", e.nome_catalogo)
 
-    # o bloco não é lido: uma citação dentro dele não conta como citação
+    chave_cmd = sorted(e.comandos)[0]
+    m = dataclasses.replace(e, comandos={**e.comandos, chave_cmd: C.Comando(
+        e.comandos[chave_cmd].opcoes, e.comandos[chave_cmd].ajuda + " (alterada)")})
+    _caso(g, "ajuda de comando alterada sem regravar o catálogo", m, e, "defasado",
+          e.nome_catalogo)
+
+    m = dataclasses.replace(e, catalogo=None)
+    _caso(g, "catálogo ausente", m, e, "defasado", e.nome_catalogo)
+
+    # o arquivo gerado não é lido: uma citação dentro dele não conta como citação
     cmd_fantasma = next(c.caminho for p in g0.passos for c in p.scripts if not c.erro)
 
     def citam(gx):
         return sum(any(c.caminho == cmd_fantasma for c in p.scripts) for p in gx.passos)
-    dentro = _apos_linha(t, fim, "- Passo fantasma do bloco gerado\n"
-                                  f"  - Script: `{' '.join(cmd_fantasma)}`")
-    g1 = C.le_guia(dentro, e.grupos, e.comandos, e.nome_guia)
-    fantasma = [p for p in g1.passos if "fantasma" in p.nome]
-    g.testa("citação de comando dentro do bloco não é lida nem conta como citação",
-            not fantasma and len(g1.passos) == len(g0.passos) and citam(g1) == citam(g0),
-            f"{len(fantasma)} passo(s), {citam(g1)} × {citam(g0)} passo(s) que citam")
-
-    # marcador ausente, repetido ou fora de ordem: DADOS, sem gravar
-    def _caso_marcador(nome, mutante, trecho):
-        g.espera(nome, mutante, e, lambda x: C.gera(x, gravar=True, saida=lambda *_: None),
-                 D, trecho)
-        _cod, msgs = resultado(lambda: _executa({"marcador"})(mutante))
-        g.testa(f"com a conferência 'marcador' desligada, o caso falha: {nome}",
-                not any(trecho in x for x in msgs), f"ainda acusa: {msgs[:1]}")
-
-    m = dataclasses.replace(e, guia=_troca_linha(t, fim + 1, None))
-    _caso_marcador("marcador de fim ausente", m, C.BLOCO_FIM)
-
-    m = dataclasses.replace(e, guia=_apos_linha(t, ini + 1, C.BLOCO_INICIO))
-    _caso_marcador("marcador de início repetido", m, "marcador de início do bloco gerado "
-                                                     "repetido")
-
-    linhas = t.split("\n")
-    linhas[ini], linhas[fim] = linhas[fim], linhas[ini]
-    m = dataclasses.replace(e, guia="\n".join(linhas))
-    _caso_marcador("marcadores fora de ordem", m, "antes do de início")
+    fantasma = dataclasses.replace(e, catalogo=e.catalogo + (
+        "\n- Passo fantasma do catálogo\n"
+        f"  - Script: `{' '.join(cmd_fantasma)}`\n"))
+    gf = C.le_autorais(fantasma)
+    g.testa("citação no arquivo do catálogo não é lida nem conta como citação",
+            len(gf.passos) == len(g0.passos) and citam(gf) == citam(g0),
+            f"{len(gf.passos)} × {len(g0.passos)} passos, {citam(gf)} × {citam(g0)}")
 
     # forma do guia
-    m = dataclasses.replace(e, guia=_apos_linha(t, primeiro.linha, "  - Rotulo-errado: x"))
+    m = _texto(e, "fluxo", _apos_linha(t, primeiro.linha, "  - Rotulo-errado: x"))
     g.espera("subitem fora da gramática do guia", m, e,
              lambda x: C.gera(x, saida=lambda *_: None), D, "fora da gramática")
-    m = dataclasses.replace(e, guia=None)
-    g.espera("guia ausente", m, e, lambda x: C.gera(x, saida=lambda *_: None), D,
-             e.nome_guia)
 
     # contrato de forma na gramática
     linhas = CT.contrato()
-    g.testa("gramatica mostrar traz o grupo do guia, com títulos, rótulos e marcadores",
+    g.testa("gramatica mostrar traz o grupo do guia, com títulos e rótulos",
             all(x in linhas for x in (C.GUIA, "## M<n> — ", "### E<n> — ",
                                       *(f"  - {r}: <valor>" for r in C.ROTULOS_GUIA),
-                                      "    - <item>", C.BLOCO_INICIO, C.BLOCO_FIM)),
+                                      "    - <item>")),
             "falta um literal do grupo")
     original = C.ROTULOS_GUIA
     try:
@@ -498,7 +488,7 @@ def casos(ctx, g):
     g.testa("rótulo acrescentado ao leitor aparece na gramática sem editar o guia",
             "  - Rótulo novo: <valor>" in novo, "não apareceu")
 
-    # gravação
+    # gravação do arquivo do catálogo
     fd, caminho = tempfile.mkstemp(prefix="rsl_autoteste_", suffix=".md")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
@@ -506,47 +496,42 @@ def casos(ctx, g):
         ruim = com_apoio("Apoio: manual —")
         cod, _x = _grava_em(ruim, caminho)
         with open(caminho, encoding="utf-8") as fh:
-            g.testa("conferência reprovada durante --gravar deixa o guia anterior intacto",
+            g.testa("conferência reprovada durante --gravar deixa o catálogo anterior intacto",
                     cod == R and fh.read() == "anterior\n", f"código {cod}")
+        # Com a conferência desligada, a gravação passaria e o arquivo mudaria: o caso acima
+        # falharia. É a prova de que é ela que recusa a gravação.
+        original_confere = C.confere
+        C.confere = lambda *a, **k: []
+        try:
+            _grava_em(ruim, caminho)
+        finally:
+            C.confere = original_confere
+        with open(caminho, encoding="utf-8") as fh:
+            g.testa("com a conferência desligada, a falha gravaria (o caso falharia)",
+                    fh.read() != "anterior\n")
+        with open(caminho, "w", encoding="utf-8") as fh:
+            fh.write("anterior\n")
         cod, erro = _grava_em(e, caminho, interrompe=True)
         with open(caminho, encoding="utf-8") as fh:
-            g.testa("gravação interrompida deixa o guia anterior intacto",
+            g.testa("gravação interrompida deixa o catálogo anterior intacto",
                     erro is not None and fh.read() == "anterior\n", f"código {cod}")
         saidas = []
-        cod, _x = C.gera(e, gravar=True, caminho=caminho, saida=saidas.append), None
+        cod = C.gera(e, gravar=True, caminho=caminho, saida=saidas.append)
         with open(caminho, encoding="utf-8") as fh:
             novo = fh.read()
-        fora = C.sem_bloco(novo)
-        g.testa("--gravar grava só o bloco: o texto autoral fica idêntico byte a byte",
-                cod == OK and fora == C.sem_bloco(t), f"fora difere em "
-                f"{len(fora)} × {len(C.sem_bloco(t))} bytes")
-        g.testa("o guia gravado não traz a visão por passo nem a cobertura por etapa",
+        g.testa("--gravar grava o arquivo do catálogo: os arquivos autorais ficam idênticos",
+                cod == OK and novo == C.renderiza_catalogo(e, g0)
+                and C.carrega(ctx.config).textos == e0.textos, f"código {cod}")
+        g.testa("o arquivo do catálogo não traz a visão por passo nem a cobertura por etapa",
                 "## Por passo" not in novo and "## Cobertura por etapa" not in novo,
-                "visão por passo ou cobertura no guia")
+                "visão por passo ou cobertura no arquivo")
         g.testa("a visão por passo e a cobertura saem na saída impressa de --gravar",
                 "## Por passo" in "\n".join(saidas)
                 and "## Cobertura por etapa" in "\n".join(saidas), "faltam na saída")
-        depois = dataclasses.replace(e, guia=novo)
+        depois = dataclasses.replace(e, catalogo=novo)
         resto = _executa()(depois)
         g.testa("gravação seguida de conferência sai OK", cod == OK and not resto,
                 f"código {cod}, {resto[:1]}")
-    finally:
-        os.unlink(caminho)
-
-    # primeira gravação: sem marcadores, o bloco é acrescentado no fim
-    fd, caminho = tempfile.mkstemp(prefix="rsl_autoteste_", suffix=".md")
-    autoral = C.sem_bloco(t)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(autoral)
-        sem = dataclasses.replace(e, guia=autoral)
-        cod, _x = _grava_em(sem, caminho)
-        with open(caminho, encoding="utf-8") as fh:
-            novo = fh.read()
-        g.testa("guia sem marcadores recebe o bloco no fim, com os dois marcadores",
-                cod == OK and novo.startswith(autoral)
-                and novo.count(C.BLOCO_INICIO) == 1 and novo.count(C.BLOCO_FIM) == 1,
-                f"código {cod}")
     finally:
         os.unlink(caminho)
 

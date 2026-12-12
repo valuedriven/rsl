@@ -1,10 +1,12 @@
 """Catálogo de apoio: deriva do guia de procedimentos as visões por passo, por skill e por
 comando, e confere a integridade das citações.
 
-A fonte é o guia de procedimentos, localizado por `[protocolo] guia`. O fim do guia traz um
-bloco gerado entre marcadores, com a contagem de passos e os índices por skill e por comando;
-`projeto gerar --catalogo --gravar` regrava só esse bloco, e `projeto gerar --catalogo` reprova quando ele está
-defasado. Não existe segundo arquivo de mapeamento.
+A fonte é o guia de procedimentos, localizado pelas chaves de `[guia]`: os passos em
+`[guia] fluxo`, e as citações em todos os arquivos autorais da seção (`fluxo`, `conferencias`,
+`indices` e `apoio`). O arquivo `[guia] catalogo`, inteiro saída de geração, traz a contagem de
+passos e os índices por skill e por comando; `projeto gerar --catalogo --gravar` o regrava, e
+`projeto gerar --catalogo` reprova quando ele falta ou está defasado. A leitura ignora o
+arquivo gerado. Não existe segundo arquivo de mapeamento.
 
 Gramática de leitura do guia (a forma do guia é contrato, exibida por `projeto mostrar --gramatica`):
 
@@ -32,10 +34,10 @@ Gramática de leitura do guia (a forma do guia é contrato, exibida por `projeto
 - em item de skill, cada trecho em crase é uma skill;
 - `Apoio: manual — <razão>` ou `Apoio: lacuna — <razão>`, só no passo sem skill nem script.
 
-Skill, script, subpasso e `Apoio:` são opcionais: o passo pode ter só a fonte. O bloco
-gerado fica entre `BLOCO_INICIO` e `BLOCO_FIM`, no fim do guia; o leitor dos passos e
-das seções o ignora. Fora dos módulos, o guia traz a tabela da seção "Conferências
-transversais"; a contagem de passos é calculada da estrutura lida, não declarada no topo.
+Skill, script, subpasso e `Apoio:` são opcionais: o passo pode ter só a fonte. Fora dos
+módulos, `[guia] conferencias` traz a tabela da seção "Conferências transversais", e as
+citações de comando da primeira coluna contam; as dos demais arquivos autorais não contam. A
+contagem de passos é calculada da estrutura lida, não declarada no topo.
 
 As conferências são funções puras sobre `Entradas`; o autoteste as executa sobre cópias em
 memória e com uma regra desligada por vez.
@@ -56,6 +58,9 @@ COMANDO = "python3 -m rsl projeto gerar --catalogo --gravar"
 # O RS Banyan tem 63 passos (plano §1.4). É o modelo, não parâmetro do projeto.
 MODELO = 63
 GUIA = "guia de procedimentos"
+# Os arquivos autorais de `[guia]`, na ordem de leitura: os passos vêm do fluxo; as citações,
+# só da tabela de conferências transversais. O catálogo gerado fica fora.
+CHAVES_AUTORAIS = ("fluxo", "conferencias", "indices", "apoio")
 
 TITULO_MODULO = re.compile(r"^## (M\d+) — (.+)$")
 TITULO_ETAPA = re.compile(r"^### (E\d+) — (.+)$")
@@ -66,8 +71,6 @@ ROTULOS_GUIA = ("Documento", "Documentos", "Script", "Scripts", "Skill", "Skills
 # O plural tem o mesmo significado do singular: o leitor normaliza antes de classificar.
 SINGULAR_GUIA = {"Documentos": "Documento", "Scripts": "Script", "Skills": "Skill"}
 MARCA_ADAPTACAO = "(adaptação do projeto)"
-BLOCO_INICIO = "<!-- catalogo: gerado por projeto gerar --catalogo --gravar; não editar -->"
-BLOCO_FIM = "<!-- catalogo: fim -->"
 
 _FONTE = "documento e seção onde a decisão está; prevalece sobre o guia"
 _SCRIPT = ("comando do passo; cada item ocupa uma só linha, sem continuação: o primeiro "
@@ -110,12 +113,6 @@ def forma_guia():
          "até duas palavras e sem crase, e rótulo fora da lista termina com DADOS; o subpasso "
          "não conta como passo e cobre o passo"),
     ]
-    linhas += [
-        ("marcador — início do bloco gerado", BLOCO_INICIO,
-         "o bloco gerado começa aqui; o leitor dos passos não o lê"),
-        ("marcador — fim do bloco gerado", BLOCO_FIM,
-         "encerra o bloco gerado; ausente, repetido ou fora de ordem termina com DADOS"),
-    ]
     return linhas
 
 
@@ -151,7 +148,7 @@ SECAO_TRANSVERSAIS = "Conferências transversais"
 # desliga uma por vez.
 REGRAS = ("contagem", "cobertura", "skill_existe", "skill_terceiros", "skill_nome",
           "skill_orfa", "script_linha", "comando_existe", "comando_opcao", "comando_citacao",
-          "comando_orfao", "marcador", "defasado")
+          "comando_orfao", "defasado")
 
 
 # ------------------------------------------------------------------------ entradas
@@ -164,13 +161,34 @@ class Comando:
 @dataclasses.dataclass(frozen=True)
 class Entradas:
     """Tudo o que o catálogo lê. O autoteste substitui um campo por uma cópia alterada."""
-    guia: str | None
+    textos: dict          # chave de [guia] → texto do arquivo autoral (fluxo, conferencias, …)
     skills: dict          # pasta → texto do SKILL.md ("" se ausente)
     grupos: frozenset     # prefixos de caminho que são grupo, como tuplas
     comandos: dict        # caminho (tupla) → Comando, só as folhas
-    caminho_guia: str = ""  # arquivo do guia, para a gravação
-    nome_guia: str = "[protocolo] guia"   # caminho do guia lido, para as mensagens
+    catalogo: str | None = None   # texto de [guia] catalogo; ausente é None
+    caminhos: dict = dataclasses.field(default_factory=dict)  # chave → arquivo resolvido
+    nomes: dict = dataclasses.field(default_factory=dict)     # chave → caminho configurado
     terceiros: frozenset = frozenset()    # pastas com entrada no lock: fora do catálogo
+
+    def nome(self, chave):
+        """O arquivo de uma chave, para as mensagens: o caminho configurado em `[guia]`."""
+        return self.nomes.get(chave, chave)
+
+    def rotulo(self, chave):
+        """A chave em forma de citação, para as mensagens: `[guia] fluxo`."""
+        return f"[guia] {chave}"
+
+    @property
+    def nome_catalogo(self):
+        return self.nome("catalogo")
+
+    @property
+    def rotulo_catalogo(self):
+        return self.rotulo("catalogo")
+
+    @property
+    def caminho_catalogo(self):
+        return self.caminhos.get("catalogo", "")
 
 
 def arvore(ap):
@@ -210,16 +228,27 @@ def _terceiros(raiz):
 
 
 def carrega(cfg=None, raiz=None):
-    """As entradas do projeto, lidas do disco. O guia é o de `[protocolo] guia` de `cfg`
-    (a configuração do projeto, sem `cfg`)."""
+    """As entradas do projeto, lidas do disco. Os arquivos autorais e o catálogo são os das
+    chaves de `[guia]` de `cfg` (a configuração do projeto, sem `cfg`). O catálogo ausente não
+    é erro aqui: a conferência o relata como defasado."""
     from . import tabela_de_comandos as T                            # noqa: PLC0415
     cfg = cfg or _config.carrega()
     raiz = raiz or cfg.raiz
-    guia = cfg.caminho("protocolo.guia")
-    nome = cfg.valor("protocolo.guia")
-    if not guia.is_file():
-        raise DadosInvalidos(f"guia de procedimentos ausente: {nome} "
-                             f"(`[protocolo] guia` do {cfg.nome})")
+    textos, caminhos, nomes = {}, {}, {}
+    for chave in CHAVES_AUTORAIS:
+        caminho = cfg.caminho(f"guia.{chave}")
+        nome = cfg.valor(f"guia.{chave}")
+        if not caminho.is_file():
+            raise DadosInvalidos(f"guia de procedimentos ausente: {nome} "
+                                 f"(`[guia] {chave}` do {cfg.nome})")
+        textos[chave] = caminho.read_text(encoding="utf-8")
+        caminhos[chave] = str(caminho)
+        nomes[chave] = nome
+    caminho_catalogo = cfg.caminho("guia.catalogo")
+    caminhos["catalogo"] = str(caminho_catalogo)
+    nomes["catalogo"] = cfg.valor("guia.catalogo")
+    catalogo = (caminho_catalogo.read_text(encoding="utf-8")
+                if caminho_catalogo.is_file() else None)
     skills = {}
     pasta = raiz / SKILLS
     terceiros = set()
@@ -234,9 +263,8 @@ def carrega(cfg=None, raiz=None):
     ap, _ = T.parser()
     grupos, comandos = arvore(ap)
     return Entradas(
-        guia=guia.read_text(encoding="utf-8"), skills=skills, grupos=grupos,
-        comandos=comandos, caminho_guia=str(guia), nome_guia=nome,
-        terceiros=frozenset(terceiros))
+        textos=textos, skills=skills, grupos=grupos, comandos=comandos, catalogo=catalogo,
+        caminhos=caminhos, nomes=nomes, terceiros=frozenset(terceiros))
 
 
 # ---------------------------------------------------------------------- leitura do guia
@@ -332,52 +360,6 @@ def _celulas(linha):
     return [c.strip() for c in linha.strip().strip("|").split("|")]
 
 
-def _marcadores(texto):
-    """(linha de início, linha de fim, erro) do bloco gerado, 0-based.
-
-    Sem nenhum dos dois marcadores, é a primeira gravação: `(None, None, "")`. Com um só,
-    repetido ou fora de ordem, `erro` nomeia o marcador; a recusa cabe a quem chama."""
-    linhas = texto.split("\n")
-    ini = [n for n, linha in enumerate(linhas) if linha.strip() == BLOCO_INICIO]
-    fim = [n for n, linha in enumerate(linhas) if linha.strip() == BLOCO_FIM]
-    if not ini and not fim:
-        return None, None, ""
-    if len(ini) > 1:
-        return None, None, f"marcador de início do bloco gerado repetido: `{BLOCO_INICIO}`"
-    if not ini:
-        return None, None, f"marcador de início do bloco gerado ausente: `{BLOCO_INICIO}`"
-    if len(fim) > 1:
-        return None, None, f"marcador de fim do bloco gerado repetido: `{BLOCO_FIM}`"
-    if not fim:
-        return None, None, f"marcador de fim do bloco gerado ausente: `{BLOCO_FIM}`"
-    if fim[0] < ini[0]:
-        return None, None, (f"marcador de fim do bloco gerado antes do de início: "
-                            f"`{BLOCO_FIM}`")
-    return ini[0], fim[0], ""
-
-
-def sem_bloco(texto):
-    """O texto do guia sem o bloco gerado, para a leitura dos passos, das seções e da
-    contagem. Com marcador deformado, o texto volta inteiro: a recusa é da conferência."""
-    ini, fim, erro = _marcadores(texto)
-    if erro or ini is None:
-        return texto
-    linhas = texto.split("\n")
-    return "\n".join(linhas[:ini] + linhas[fim + 1:])
-
-
-def _com_bloco(texto, bloco):
-    """`texto` com o bloco gerado substituído (ou acrescentado no fim); o texto fora do bloco
-    fica idêntico byte a byte."""
-    ini, fim, erro = _marcadores(texto)
-    if erro:
-        raise DadosInvalidos(erro)
-    if ini is None:
-        return texto + ("" if texto.endswith("\n") else "\n") + bloco + "\n"
-    linhas = texto.split("\n")
-    return "\n".join(linhas[:ini] + bloco.split("\n") + linhas[fim + 1:])
-
-
 def _rotulo(conteudo):
     """(rótulo, valor) se `conteudo` (a linha do subitem sem `  - `) começa por rótulo, senão
     None. É rótulo o texto antes do primeiro `:` com até duas palavras e sem crase."""
@@ -393,10 +375,9 @@ def _trechos_de_comando(valor):
     return _CRASE.findall(valor)[:1]
 
 
-def le_guia(texto, grupos, comandos, arquivo="[protocolo] guia"):
-    """O guia lido pela gramática do módulo. Forma ilegível levanta DadosInvalidos com a
-    linha e o passo. O bloco gerado não é lido."""
-    texto = sem_bloco(texto)
+def le_guia(texto, grupos, comandos, arquivo="[guia] fluxo"):
+    """Um arquivo do guia lido pela gramática do módulo. Forma ilegível levanta DadosInvalidos
+    com o arquivo, a linha e o passo."""
     passos, modulos, etapas = [], [], []
     modulo = etapa = None
     prosa = False
@@ -507,6 +488,22 @@ def le_guia(texto, grupos, comandos, arquivo="[protocolo] guia"):
     return Guia(passos, transversais, modulos, etapas)
 
 
+def le_autorais(e):
+    """O guia lido dos arquivos autorais de `[guia]`: os passos vêm só do `fluxo`; as citações
+    da tabela de conferências transversais vêm de todos os arquivos autorais. O arquivo gerado
+    `[guia] catalogo` não é lido."""
+    fluxo = le_guia(e.textos["fluxo"], e.grupos, e.comandos, e.nome("fluxo"))
+    transversais = []
+    for chave in CHAVES_AUTORAIS:
+        texto = e.textos.get(chave)
+        if texto is None:
+            continue
+        lido = fluxo if chave == "fluxo" else le_guia(
+            texto, e.grupos, e.comandos, e.nome(chave))
+        transversais.extend(lido.transversais)
+    return Guia(fluxo.passos, transversais, fluxo.modulos, fluxo.etapas)
+
+
 def _frontmatter_nome(texto):
     m = re.match(r"---\n(.*?)\n---", texto, re.S)
     if not m:
@@ -528,7 +525,7 @@ def _apoio(valor):
 
 def confere(e, g=None, desligadas=frozenset()):
     """Lista de (regra, mensagem). `g` é o guia já lido; `desligadas`, regras puladas."""
-    g = g or le_guia(e.guia, e.grupos, e.comandos, e.nome_guia)
+    g = g or le_autorais(e)
     problemas = []
 
     def acusa(regra, msg):
@@ -603,20 +600,15 @@ def confere(e, g=None, desligadas=frozenset()):
             acusa("comando_orfao", f"comando não citado em passo nem declarado transversal: "
                                    f"`{' '.join(caminho)}`")
 
-    # bloco gerado no guia
-    if "marcador" not in desligadas:
-        ini, fim, erro = _marcadores(e.guia)
-        if erro:
-            acusa("marcador", f"{e.nome_guia}: {erro}")
-        elif "defasado" not in desligadas:
-            if ini is None:
-                acusa("defasado", f"{e.nome_guia} sem bloco gerado do catálogo: "
-                                  f"rode `{COMANDO}`")
-            else:
-                gravado = "\n".join(e.guia.split("\n")[ini:fim + 1])
-                if gravado.replace("\r\n", "\n") != renderiza_bloco(e, g):
-                    acusa("defasado", f"bloco gerado de {e.nome_guia} defasado em relação "
-                                      f"aos passos: rode `{COMANDO}`")
+    # arquivo do catálogo: inteiro saída de geração; ausente ou diferente do gerado é defasado
+    if "defasado" not in desligadas:
+        gerado = renderiza_catalogo(e, g)
+        if e.catalogo is None:
+            acusa("defasado", f"{e.rotulo_catalogo} ausente ({e.nome_catalogo}): "
+                              f"rode `{COMANDO}`")
+        elif e.catalogo.replace("\r\n", "\n") != gerado:
+            acusa("defasado", f"{e.rotulo_catalogo} defasado em relação ao guia "
+                              f"({e.nome_catalogo}): rode `{COMANDO}`")
     return problemas
 
 
@@ -701,28 +693,25 @@ def _contagem(c):
             f"{c['total']}.")
 
 
-def renderiza_bloco(e, g):
-    """O bloco gerado do guia: contagem e índices por skill e por comando. Sem data: o mesmo
-    guia dá o mesmo bloco."""
+def renderiza_catalogo(e, g):
+    """O arquivo `[guia] catalogo`, inteiro saída de geração: a primeira linha diz que é
+    gerado, e seguem a contagem e os índices por skill e por comando. Sem data: o mesmo guia
+    dá o mesmo texto."""
     v = visoes(e, g)
     out = [
-        BLOCO_INICIO,
+        f"<!-- gerado por {COMANDO}; não editar à mão: altera-se o guia e regenera-se -->",
         "",
-        "## Catálogo de apoio — índices por skill e por comando",
-        "",
-        f"Gerado do guia de procedimentos (`[protocolo] guia`) por `{COMANDO}`. **Não editar à mão**: altera-se o guia e "
-        "regenera-se.",
+        "# Catálogo de apoio — índices por skill e por comando",
         "",
         _contagem(v["contagem"]),
         "",
-        "### Por skill",
+        "## Por skill",
         "",
     ]
     out += _tabela_skills(v)
-    out += ["", "### Por comando", ""]
+    out += ["", "## Por comando", ""]
     out += _tabela_comandos(v)
-    out += [BLOCO_FIM]
-    return "\n".join(out)
+    return "\n".join(out) + "\n"
 
 
 def renderiza(e, g):
@@ -732,8 +721,9 @@ def renderiza(e, g):
     out = [
         "# Catálogo de apoio — visão por passo, por skill e por comando",
         "",
-        f"Derivado de `{e.nome_guia}`. O guia traz, no fim, só o bloco gerado com a contagem "
-        f"e os índices por skill e por comando; as demais visões saem só aqui.",
+        f"Derivado de {', '.join(f'`{e.nome(c)}`' for c in CHAVES_AUTORAIS)}. O arquivo "
+        f"`{e.nome_catalogo}`, com a contagem e os índices por skill e por comando, é saída de "
+        "geração; as demais visões saem só aqui.",
         "",
         _contagem(v["contagem"]),
         "",
@@ -782,19 +772,13 @@ def renderiza(e, g):
 
 # ------------------------------------------------------------------------- comando
 def gera(e, gravar=False, como_json=False, caminho=None, saida=print):
-    """Imprime o relatório e confere; com `gravar`, regrava o bloco gerado do guia de forma
-    atômica.
+    """Imprime o relatório e confere; com `gravar`, regrava `[guia] catalogo` inteiro, de forma
+    atômica, sem tocar os arquivos autorais.
 
-    Devolve o código de saída. Com `gravar`, a regra de bloco defasado não se aplica (é o que
-    se vai corrigir); a recusa por marcador ausente, repetido ou fora de ordem vale sempre e
-    termina com DADOS. Qualquer outro problema recusa a gravação."""
-    g = le_guia(e.guia, e.grupos, e.comandos, e.nome_guia) if e.guia is not None else None
-    if g is None:
-        raise DadosInvalidos(f"guia de procedimentos ausente: {e.nome_guia}")
+    Devolve o código de saída. Com `gravar`, a regra do defasado não se aplica (é o que se vai
+    corrigir); qualquer outro problema recusa a gravação e deixa o arquivo anterior intacto."""
+    g = le_autorais(e)
     problemas = confere(e, g, desligadas=frozenset({"defasado"}) if gravar else frozenset())
-    marcador = next((m for r, m in problemas if r == "marcador"), None)
-    if marcador:
-        raise DadosInvalidos(marcador)
     lacunas = [(p, _apoio(a)[1]) for p in g.passos for a in p.apoio
                if _apoio(a)[0] == "lacuna"]
     texto = renderiza(e, g)
@@ -820,9 +804,9 @@ def gera(e, gravar=False, como_json=False, caminho=None, saida=print):
         return Saida.REPROVADO
     if gravar:
         from .arquivos import grava                                  # noqa: PLC0415
-        destino = caminho or e.caminho_guia
-        grava(destino, _com_bloco(e.guia, renderiza_bloco(e, g)))
-        saida(f"Gravado: bloco gerado de {e.nome_guia}.")
+        destino = caminho or e.caminho_catalogo
+        grava(destino, renderiza_catalogo(e, g))
+        saida(f"Gravado: {e.rotulo_catalogo} ({e.nome_catalogo}).")
     return Saida.OK
 
 

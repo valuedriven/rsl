@@ -140,6 +140,14 @@ def _check_procedimento(ctx):
     return [f"{sigla}: {texto}" for sigla, texto in problemas_igualdade(ctx, d)]
 
 
+def _check_catalogo_atual(ctx):
+    """A conferência do catálogo sem gravar: o arquivo de `[guia] catalogo` é o gerado do
+    guia de procedimentos. A reprovação nomeia `CAT`, o destino da aresta `GUIA → CAT`."""
+    from .. import catalogo as CAT                                # noqa: PLC0415
+    e = CAT.carrega(ctx.config)
+    return [f"CAT: {mensagem}" for _regra, mensagem in CAT.confere(e)]
+
+
 # -------------------------------------------------------------------------- métricas
 def _data_de_arquivo(caminho):
     try:
@@ -413,6 +421,11 @@ CHECKS = {
         "engine_autoteste", "check",
         "O engine é provado pelo autoteste do engine/adaptador",
         executa=None, prova=_impoe_eng_adp, prova_autoteste=True),
+    "catalogo_atual": Verificacao(
+        "catalogo_atual", "check",
+        "O arquivo do catálogo é o gerado do guia de procedimentos",
+        executa=_check_catalogo_atual,
+        prova=lambda de, para, d=None: de == "GUIA" and para == "CAT"),
 }
 
 MEDIDAS = {
@@ -456,6 +469,7 @@ COMANDOS = {
     "coerencia_expressoes": "protocolo validar",
     "procedimento_igual_geracao": "buscas validar",
     "engine_autoteste": "projeto validar",
+    "catalogo_atual": "projeto gerar --catalogo",
     "recuperacao_sementes": "indicadores medir",
     "fidelidade": "indicadores medir",
     "sensibilidade": "indicadores medir",

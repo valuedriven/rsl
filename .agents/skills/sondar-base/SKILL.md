@@ -193,7 +193,7 @@ referência, porque a expressão pode mudar depois. O retorno se anota como veio
 arredondar.
 
 A sondagem se registra pelo mesmo comando, `buscas sondar --base <sigla> --sondagem SDn`, agora com `--retorno`
-(sinopse em `[protocolo] guia`), com a data e a hora, o retorno de cada consulta, a mensagem da interface, a leitura observada e,
+(sinopse em `[guia] fluxo`), com a data e a hora, o retorno de cada consulta, a mensagem da interface, a leitura observada e,
 quando houver, a exportação. A leitura calculada dispensa `--leitura`; a que declara
 `conferir` exige `--conferido`, dado só depois de feita a verificação qualitativa.
 
