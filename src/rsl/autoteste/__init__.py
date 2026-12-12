@@ -350,6 +350,7 @@ def grupos():
          busca.dedup_e_obtencao_sem_registros),
         ("importação recusa STR e procedimento defasados", "busca",
          busca.defasagem_na_importacao),
+        ("leitura da cadeia e defasagem registrada", "busca", busca.leitura_da_cadeia),
         ("dono do registro das execuções: caminhos e predicado da vazia", "busca",
          registros.casos),
         ("direção das dependências: `termos` não importa `coerencia`", "validacao",

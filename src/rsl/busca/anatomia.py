@@ -25,8 +25,8 @@ from . import Busca
 from .copias import relata_status
 from .recuperacao import casa_sementes
 from ..adaptadores import le_exportacao
-from .registro import carrega_consultas
-from .sensibilidade import registros_da_expressao
+from .registro import (carrega_consultas, execucoes_da_expressao, motivo_sem_leitura,
+                       registros_da_expressao)
 
 CAUSA_NAO_INDEXADA = "não indexada"
 CAUSA_FILTRO = "filtro"
@@ -111,32 +111,6 @@ def monta_niveis(b, sigla, sementes):
     niveis.append({"nivel": 5, "texto": f"{dois} AND {executada}", "expressao": b.executada,
                    "texto_expressao": executada, "rotulo": "mais a executada"})
     return fonte, comp, niveis
-
-
-def execucoes_da_expressao(b, sigla, ident, validas):
-    """Consultas registradas e válidas de `ident` na base."""
-    return [c for c in validas if c.get("base") == sigla and c.get("expressao") == ident]
-
-
-def _espacos(texto):
-    return " ".join(str(texto or "").split())
-
-
-def motivo_sem_leitura(b, sigla, nivel, validas):
-    """Por que a execução registrada do nível não se lê, ou None.
-
-    Lê-se só a execução cujo texto registrado é o texto vigente da expressão: com as strings
-    alteradas depois da execução, ler a exportação misturaria dois vocabulários entre os
-    níveis. Execução sem texto registrado também não se lê: a igualdade não se confere."""
-    if nivel["expressao"] is None:
-        return None
-    for c in execucoes_da_expressao(b, sigla, nivel["expressao"], validas):
-        if not _espacos(c.get("texto")):
-            return f"{c['execucao']} sem texto registrado: a igualdade ao vigente não se confere"
-        if _espacos(c["texto"]) != _espacos(nivel["texto_expressao"]):
-            return (f"{c['execucao']} registrada com texto diferente do vigente; as strings "
-                    f"mudaram depois da execução")
-    return None
 
 
 def leitura_registrada(b, sigla, nivel, validas):

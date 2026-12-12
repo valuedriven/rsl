@@ -34,7 +34,8 @@ from . import Busca
 from ..dominio.expressoes import satisfaz_em
 from .copias import relata_status
 from .derivacao import carrega_facetas, termos_atingidos, texto_do
-from .registro import (carrega_consultas, chave_dedup, coleta, exige_vigentes)
+from .registro import (carrega_consultas, chave_dedup, exige_vigentes,
+                       registros_da_expressao)
 
 # Ordem dos campos de cada tabela: o que se lê vem primeiro e `elegivel` fecha a entrada.
 CAMPOS = ("doi", "ano", "titulo", "palavras_chave", "resumo", "facetas", "nota", "elegivel")
@@ -538,21 +539,6 @@ def relata_lacuna(b, entradas):
     print(f"    entradas por classificar: {total - classificadas} "
           f"({por_revisar} com sugestão de termos por revisar)")
     print(f"    Descritivo: sem limiar e sem leitura de regra; mede só a amostra da {C.EXPRESSAO_CONTROLE}.")
-
-
-def registros_da_expressao(b, base, ident, validas):
-    """Registros distintos (por chave de deduplicação) de uma expressão, numa base, com o
-    recorte local da base aplicado à leitura."""
-    consultas = [c for c in validas if c.get("base") == base and c.get("expressao") == ident]
-    if not consultas:
-        return None
-    chaves, registros = set(), []
-    for r in coleta(b, consultas):
-        k = chave_dedup(r)
-        if k not in chaves:
-            chaves.add(k)
-            registros.append(r)
-    return registros
 
 
 def sensibilidade(b, base=None):

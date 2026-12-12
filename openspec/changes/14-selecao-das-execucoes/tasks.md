@@ -18,7 +18,7 @@ defasagem — prossegue com as últimas informações disponíveis e registra ca
 
 ## 2. A `Leitura` com o relato da defasagem
 
-- [ ] 2.1 `src/rsl/busca/registro.py`:
+- [x] 2.1 `src/rsl/busca/registro.py`:
       - `Registro.leitura(sigla, expressao)` e `Registro.corpus()`, conforme o design (D2 e
         D4): selecionam as últimas informações disponíveis, conferem os três elos e preenchem
         `Leitura.defasagens`, sem levantar nada;
@@ -34,7 +34,7 @@ defasagem — prossegue com as últimas informações disponíveis e registra ca
         `Leitura` e a `saida`.
 
       Pronto quando `--grupo busca` aprova.
-- [ ] 2.2 Casos novos em `src/rsl/autoteste/busca.py`, sobre registro e protocolo em memória.
+- [x] 2.2 Casos novos em `src/rsl/autoteste/busca.py`, sobre registro e protocolo em memória.
       Um caso por elo, exigindo que o comando prossiga, registre o elo no relato e saia com OK:
       - STR fora do quadro;
       - procedimento fora da geração;
@@ -48,7 +48,7 @@ defasagem — prossegue com as últimas informações disponíveis e registra ca
 
       Demonstrar que os casos de relato falham quando o relato da defasagem é retirado da
       `Leitura`. Pronto quando `--grupo busca` aprova.
-- [ ] 2.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 2.3 Rodar o autoteste completo e commitar o bloco.
 
 ## 3. Indicadores pela `Leitura`
 
@@ -93,7 +93,7 @@ defasagem — prossegue com as últimas informações disponíveis e registra ca
       - todo consumo de execuções passa pela `Leitura` e relata as suas `defasagens`.
 
       Demonstrar que o caso reprova quando um módulo de `busca/` importa `coleta`. Pronto
-      quando `--grupo busca` aprova.
+      quando `--grupo bUsca` aprova.
 - [ ] 5.3 `src/rsl/busca/registro.py`: remover `carrega_consultas`, `exige_vigentes`,
       `consultas_do_corpus` e `selecao_do_corpus` como interface, depois de `grep -rn` sem uso.
       Medir com `--tempo` contra a linha de base: se algum grupo ficar mais de 20% mais lento,

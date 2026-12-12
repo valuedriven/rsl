@@ -21,16 +21,15 @@ from ..dominio import comum as C
 from ..arquivos import grava
 from ..erros import DadosInvalidos
 from ..memo import digest
-from ..adaptadores import da_base
 from . import Busca
 from .copias import bibliotecas_conferidas, relata_status
 from .recuperacao import avalia_recuperacao, recupera_sementes
 from ..dominio.expressoes import satisfaz_em
 from .derivacao import carrega_facetas, facetas_atingidas
 from .fidelidade import mede_divergencia
-from .registro import carrega_consultas, chave_dedup, coleta
-from .sensibilidade import (conta_lacuna, elegivel_de,
-                            le_arquivo_sensibilidade, registros_da_expressao)
+from .registro import (carrega_consultas, chave_dedup, coleta, defasagens,
+                       registros_da_expressao)
+from .sensibilidade import (conta_lacuna, elegivel_de, le_arquivo_sensibilidade)
 
 # Nome com que o registro de integridade descreve cada relação.
 EXECUTADA_CONTIDA_CONTROLE = "executada ⊆ controle"
@@ -63,54 +62,6 @@ def _consultas(validas, sigla, expr=None):
 def _execucoes(consultas):
     return [{"id": c.get("execucao", ""), "data_hora": c.get("data_hora", "")}
             for c in consultas]
-
-
-def _textos_vigentes(b, cache, sigla, expr):
-    """Textos vigentes da expressão na fonte da base, normalizados; None quando não se
-    determinam (composição da base ou expressão inexistente). Nomeada para o autoteste
-    desligar o tratamento da partição e provar que o caso falharia."""
-    if sigla not in cache:
-        try:
-            cache[sigla] = da_base(b.ctx, b.d, sigla).composicao
-        except Exception:                                           # noqa: BLE001
-            cache[sigla] = None
-    comp = cache[sigla]
-    if comp is None:
-        return None
-    try:
-        consultas = comp.expressoes[expr]["consultas"]
-    except (KeyError, TypeError):
-        return None
-    textos = {" ".join(str(c.get("texto") or "").split()) for c in consultas}
-    textos.discard("")
-    return textos or None
-
-
-def defasagens(b, consultas):
-    """[(base, expressão, execução, motivo)] das execuções cujo texto não é o vigente.
-
-    O texto vigente é o de qualquer consulta da expressão na fonte da base, o que cobre a
-    expressão particionada. A execução só se compara ao limiar quando o texto submetido é
-    esse; sem texto registrado ou sem texto vigente conferível, a igualdade não se confere.
-    """
-    cache, achados = {}, []
-    for c in consultas or []:
-        sigla, expr = c.get("base"), c.get("expressao")
-        if not sigla or not expr:
-            continue
-        vigentes = _textos_vigentes(b, cache, sigla, expr)
-        if vigentes is None:
-            motivo = "texto vigente indeterminável"
-        else:
-            registrado = " ".join(str(c.get("texto") or "").split())
-            if not registrado:
-                motivo = "sem texto registrado"
-            elif registrado not in vigentes:
-                motivo = "texto diferente do vigente"
-            else:
-                continue
-        achados.append((sigla, expr, str(c.get("execucao") or c.get("id") or ""), motivo))
-    return achados
 
 
 def defasadas(b, consultas):

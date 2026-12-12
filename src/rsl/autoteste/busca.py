@@ -3814,6 +3814,153 @@ def defasagem_na_importacao(ctx, g):
                     "importadas (o caso falharia)", cod == Saida.OK, f"{cod}")
 
 
+def leitura_da_cadeia(ctx, g):
+    """A `Leitura` seleciona as últimas informações disponíveis e registra cada elo defasado
+    sem interromper: STR fora do quadro, procedimento fora da geração, texto diferente do
+    vigente, texto ausente e exportação ausente no cache. O relato nomeia o elo e o comando
+    que o corrige; mudança do quadro que não altera a STR não registra defasagem. Cada caso de
+    relato se demonstra com o relato desligado: ele deixa de nomear o elo."""
+    from ..dominio.controle_terminologico import R_LIVRE
+    from ..busca import registro as R
+    from ..geracao import problemas_str
+    from . import dado_protocolo as DP
+
+    b, sigla, comp = _base_que_compoe(ctx)
+    if sigla is None:
+        g.nao_executa("nenhuma base com composição legível — " + "; ".join(comp), quantos=11)
+        return
+    d = ctx.protocolo()
+    bd = b.bd_de[sigla]
+    expressao = b.executada
+    vigente = _texto_vigente(ctx, sigla, expressao)
+    fid = d["tabelas"][0]["id"]
+    idioma = d["idiomas"][0]
+    termo_novo = "termo novo do autoteste de defasagem"
+    quando = "2026-01-01T00:00:00-03:00"
+
+    def entrada(texto, lidos=0, ident="EX1"):
+        return {"bases": {bd: {"base": sigla, "execucoes": [
+            {"id": ident, "identificador": f"ident-{ident}", "expressao": expressao,
+             "texto": texto, "data_hora": quando, "retorno": lidos,
+             "registros_lidos": lidos, "colecao_zotero": "" if lidos == 0 else "COL",
+             "duplicatas_removidas": 0, "duplicatas": [], "status": "valida",
+             "estado": "ativa"}]}}}
+
+    def cenario(registro, protocolo=None, procedimentos=None):
+        cx = ctx
+        if protocolo is not None:
+            cx = DP.com_dados(cx, protocolo)
+        if procedimentos is not None:
+            cx = cx.com_procedimentos(procedimentos)
+        return Busca(com_registro(cx, registro))
+
+    def roda(bx):
+        """Constrói a Leitura, relata as defasagens e lê os registros disponíveis: o comando
+        prossegue, e o retorno é OK quando nada levanta."""
+        leitura = bx.registro.leitura(sigla, expressao)
+        leitura.relata()
+        leitura.registros()
+        return leitura
+
+    def relato(bx):
+        cod, texto, erro = _roda_analise(lambda: (roda(bx), Saida.OK)[1])
+        return cod, texto + erro
+
+    def desligado(funcao):
+        original = R.RELATA_DEFASAGENS
+        R.RELATA_DEFASAGENS = False
+        try:
+            return funcao()
+        finally:
+            R.RELATA_DEFASAGENS = original
+
+    # Quadro editado com as STRs ainda não regeneradas: a STR defasada é o elo que a
+    # conferência da execução sozinha não vê, e a execução continua com o texto da STR antiga.
+    protocolo_str = DP.troca_lista(DP.textos(ctx), fid, R_LIVRE.interno, idioma,
+                                   lambda c: c + [termo_novo])
+    bx = cenario(entrada(vigente), protocolo=protocolo_str)
+    cod, texto = relato(bx)
+    leitura = bx.registro.leitura(sigla, expressao)
+    g.testa("STR fora do quadro: a leitura prossegue com a execução vigente contra a STR "
+            "gravada e registra o elo STR com `termos validar --gravar`",
+            cod == Saida.OK and any(x["elo"] == R.ELO_STR for x in leitura.defasagens)
+            and "termos validar --gravar" in texto, f"{cod.name} {texto[-200:]}")
+    _, sem_relato = desligado(lambda: relato(bx))
+    g.testa("STR fora do quadro: sem o relato da Leitura, o caso falharia (o elo some)",
+            "termos validar --gravar" not in sem_relato, sem_relato[-160:])
+
+    # Procedimento gravado fora da geração: só a base lida.
+    defasado = "procedimento defasado pelo autoteste\n"
+    bx = cenario(entrada(vigente), procedimentos={sigla: defasado})
+    cod, texto = relato(bx)
+    g.testa("procedimento fora da geração: a leitura prossegue e registra o elo do "
+            "procedimento com `buscas gerar --gravar`",
+            cod == Saida.OK and f"buscas gerar --base {sigla} --gravar" in texto,
+            f"{cod.name} {texto[-200:]}")
+    _, sem_relato = desligado(lambda: relato(bx))
+    g.testa("procedimento fora da geração: sem o relato da Leitura, o caso falharia (o elo "
+            "some)", f"buscas gerar --base {sigla} --gravar" not in sem_relato,
+            sem_relato[-160:])
+
+    # Execução com texto diferente do vigente.
+    bx = cenario(entrada("texto da execução anterior à mudança"))
+    cod, texto = relato(bx)
+    leitura = bx.registro.leitura(sigla, expressao)
+    g.testa("texto diferente do vigente: a leitura prossegue e registra a execução com o "
+            "motivo e a reexecução com importação",
+            cod == Saida.OK and any(x["elo"] == R.ELO_EXECUCAO
+                                    and "texto diferente do vigente" in x["motivo"]
+                                    and "buscas importar" in x["correcao"]
+                                    for x in leitura.defasagens),
+            f"{cod.name} {texto[-200:]}")
+    _, sem_relato = desligado(lambda: relato(bx))
+    g.testa("texto diferente do vigente: sem o relato da Leitura, o caso falharia (o elo "
+            "some)", "texto diferente do vigente" not in sem_relato, sem_relato[-160:])
+
+    # Execução sem texto registrado.
+    bx = cenario(entrada(""))
+    cod, texto = relato(bx)
+    leitura = bx.registro.leitura(sigla, expressao)
+    g.testa("sem texto: a leitura prossegue e registra a execução sem texto registrado",
+            cod == Saida.OK and any(x["elo"] == R.ELO_EXECUCAO
+                                    and "sem texto registrado" in x["motivo"]
+                                    for x in leitura.defasagens),
+            f"{cod.name} {texto[-200:]}")
+    _, sem_relato = desligado(lambda: relato(bx))
+    g.testa("sem texto: sem o relato da Leitura, o caso falharia (o elo some)",
+            "sem texto registrado" not in sem_relato, sem_relato[-160:])
+
+    # Mudança do quadro que não altera a STR: termo subsumido por um da própria STR.
+    subsumido = d["strings"][fid]["literais"][0] + " subsumido pelo autoteste"
+    protocolo_sub = DP.troca_lista(DP.textos(ctx), fid, R_LIVRE.interno, idioma,
+                                   lambda c: c + [subsumido])
+    cx_sub = DP.com_dados(ctx, protocolo_sub)
+    nao_mudou = not problemas_str(cx_sub.protocolo())
+    bx = cenario(entrada(vigente), protocolo=protocolo_sub)
+    cod, texto = relato(bx)
+    leitura = bx.registro.leitura(sigla, expressao)
+    g.testa("mudança do quadro que não altera a STR não registra defasagem",
+            nao_mudou and cod == Saida.OK and leitura.defasagens == [],
+            f"{cod.name} {leitura.defasagens} {texto[-160:]}")
+
+    # Ausência de exportação no cache local: é defasagem registrada, e a leitura prossegue
+    # com as últimas informações sem DADOS.
+    bx = cenario(entrada(vigente, lidos=5))
+    cod, texto = relato(bx)
+    leitura = bx.registro.leitura(sigla, expressao)
+    g.testa("ausência de exportação no cache: a leitura prossegue sem DADOS e registra a "
+            "execução com a baixa explícita",
+            cod == Saida.OK and leitura.execucoes
+            and any(x["elo"] == R.ELO_EXECUCAO
+                    and "exportação" in x["motivo"] and "ausente no cache" in x["motivo"]
+                    and "buscas obter" in x["correcao"]
+                    for x in leitura.defasagens)
+            and leitura.registros() == [], f"{cod.name} {texto[-200:]}")
+    _, sem_relato = desligado(lambda: relato(bx))
+    g.testa("ausência de exportação no cache: sem o relato da Leitura, o caso falharia "
+            "(o elo some)", "ausente no cache" not in sem_relato, sem_relato[-160:])
+
+
 def importacao_sem_registros(ctx, g):
     """`execucoes importar` da execução de retorno zero: ARQUIVO dispensado só com retorno zero,
     registro sem cliente do Zotero e sem cache, identificador com o texto submetido e o

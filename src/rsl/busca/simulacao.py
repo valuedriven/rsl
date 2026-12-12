@@ -24,9 +24,10 @@ from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
 from .derivacao import carrega_facetas, facetas_atingidas, padrao, segmentos_do
-from .registro import carrega_consultas, chave_dedup, exige_vigentes
+from .registro import (carrega_consultas, chave_dedup, exige_vigentes,
+                       registros_da_expressao)
 from .copias import relata_status
-from .sensibilidade import le_arquivo_sensibilidade, registros_da_expressao
+from .sensibilidade import le_arquivo_sensibilidade
 
 SIM = ("yes",)
 NAO = ("no",)

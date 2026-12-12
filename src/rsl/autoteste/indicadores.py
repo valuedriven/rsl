@@ -23,6 +23,7 @@ from ..integracoes.memoria import CHAVE_SINTETICA, sem_rede
 from ..integracoes.zotero import cliente as ZC
 from ..busca import Busca
 from ..busca import indicadores as I
+from ..busca import registro as RG
 from ..busca import sensibilidade as S
 from ..dominio.expressoes import satisfaz_em
 from ..busca.derivacao import carrega_facetas, facetas_atingidas
@@ -419,20 +420,20 @@ def _sintetico(ctx, g):
                         "texto": ptexto}]
             fora = [dict(vigente[0], texto="texto que não é o vigente")]
             g.testa("partição: execução com o texto de uma consulta vigente não é defasada",
-                    not I.defasagens(b0, vigente), repr(I.defasagens(b0, vigente)))
+                    not RG.defasagens(b0, vigente), repr(RG.defasagens(b0, vigente)))
             g.testa("partição: execução fora das consultas vigentes sai defasada, "
                     "nomeando-a",
-                    I.defasagens(b0, fora) == [(psigla, pexpr, "EX1",
-                                                "texto diferente do vigente")]
+                    RG.defasagens(b0, fora) == [(psigla, pexpr, "EX1",
+                                                 "texto diferente do vigente")]
                     and I.defasadas(b0, fora) == [(psigla, pexpr,
                                                    "texto diferente do vigente")],
-                    repr(I.defasagens(b0, fora)))
-            original = I._textos_vigentes
-            I._textos_vigentes = (lambda _b, _c, _s, _e, _t=pprimeiro: {_t})
+                    repr(RG.defasagens(b0, fora)))
+            original = RG._textos_vigentes
+            RG._textos_vigentes = (lambda _b, _c, _s, _e, _t=pprimeiro: {_t})
             try:
-                so_primeira = I.defasagens(b0, vigente)
+                so_primeira = RG.defasagens(b0, vigente)
             finally:
-                I._textos_vigentes = original
+                RG._textos_vigentes = original
             g.testa("partição: desligado o tratamento das demais consultas, o caso falharia",
                     bool(so_primeira), repr(so_primeira))
 

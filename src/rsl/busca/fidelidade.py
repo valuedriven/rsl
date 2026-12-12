@@ -17,8 +17,8 @@ from .derivacao import carrega_facetas, facetas_atingidas
 from ..adaptadores import le_exportacao
 from ..dados import CMD_IMPORTAR
 from .registro import (carrega_consultas, chave_dedup, coleta, consultas_do_corpus,
-                       exige_vigentes, identifica, recorta_local, selecao_do_corpus)
-from .sensibilidade import registros_da_expressao
+                       exige_vigentes, identifica, recorta_local, registros_da_expressao,
+                       selecao_do_corpus)
 
 
 def mede_divergencia(b, base, expr, caminho=None, saida=print):
