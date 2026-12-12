@@ -204,7 +204,7 @@ def _identificacao(b):
     if not registro.existe:
         raise _registro_ausente(b)
     # A forma dos arquivos lidos: o leitor legado reprovava um TOML válido fora da forma,
-    # em vez de ler zero. As duas mensagens são as de `le_registro_agregado`, na mesma ordem.
+    # em vez de ler zero. As duas mensagens são as do leitor do registro, na mesma ordem.
     for x in b.d["bases"]:
         lido = registro.arquivos.get(x["id"])
         if lido is None:

@@ -944,17 +944,16 @@ def panorama(ctx, g):
                 f"{s3['execucoes']['estado']}")
 
     # Exportação ausente: a execução continua listada, com o cache marcado. As pastas das
-    # bases vêm da cópia do ensaio, com o registro do projeto materializado nelas.
-    from .busca import _cenario_de_registro, _registro_do_projeto  # noqa: PLC0415
+    # bases vêm da cópia do ensaio, com o registro do projeto em memória.
+    from .busca import _cenario_com_registro_real                 # noqa: PLC0415
     with tempfile.TemporaryDirectory() as pasta:
-        cx, _ = _cenario_de_registro(ctx, pathlib.Path(pasta) / "bases")
-        _registro_do_projeto(ctx, cx.config)
+        cx, _ = _cenario_com_registro_real(ctx, pathlib.Path(pasta) / "bases")
         cfg_cache = Configuracao(
             cx.config.com("temporarios.execucoes",
                           str(cx.config.caminho("temporarios.pasta") / "cache")),
             cx.config.arquivo)
         with _trocada(S, "coletar", conta_degradacao):
-            ctx4 = ctx.com_config(cfg_cache)
+            ctx4 = cx.com_config(cfg_cache)
             s4 = dict(s, execucoes=S.execucoes(ctx4, ctx4.protocolo()),
                       metricas=S.metricas(ctx4))
     itens_cache = s4["execucoes"]["itens"]

@@ -29,22 +29,13 @@ CMD_BUSCAR = "python3 -m rsl termos buscar --gravar"
 
 def _ids(registro, d):
     """{BDn: ids das execuções} do registro das execuções, por base: o registro responde só
-    pelas suas citações. A leitura normal é a do `Registro`; o dict agregado ainda é aceito
-    enquanto o autoteste antigo o monta em memória."""
-    if hasattr(registro, "consultas"):
-        bd_de = {x["sigla"]: x["id"] for x in d["bases"]}
-        ids = {}
-        for c in registro.consultas():
-            bd = bd_de.get(c.get("base"))
-            if bd is not None:
-                ids.setdefault(bd, set()).add(c.get("execucao_id"))
-        return ids
+    pelas suas citações."""
+    bd_de = {x["sigla"]: x["id"] for x in d["bases"]}
     ids = {}
-    if isinstance(registro, dict) and isinstance(registro.get("bases"), dict):
-        for bd, base in registro["bases"].items():
-            if isinstance(base, dict) and isinstance(base.get("execucoes"), list):
-                ids.setdefault(bd, set()).update(
-                    e.get("id") for e in base["execucoes"] if isinstance(e, dict))
+    for c in registro.consultas():
+        bd = bd_de.get(c.get("base"))
+        if bd is not None:
+            ids.setdefault(bd, set()).add(c.get("execucao_id"))
     return ids
 
 

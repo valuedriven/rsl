@@ -143,7 +143,7 @@ def casos(ctx, g):
     registro_ausente(ctx, g)
     pasta_fechada(ctx, g)
     from .. import adaptadores as A                                 # noqa: PLC0415
-    from ..busca.registro import agrega_registro, arquivos_das_bases  # noqa: PLC0415
+    from ..busca.registro import arquivos_das_bases                # noqa: PLC0415
     d = ctx.protocolo()
     cfg = ctx.config
     bases = d["bases"]
@@ -158,21 +158,14 @@ def casos(ctx, g):
         """Com `trecho`, exige um problema novo que o contenha: o registro corrente pode já
         reprovar por outro motivo, e então qualquer problema aprovaria o caso."""
         def caso():
-            copia = copy.deepcopy(reg)
+            copia = copy.deepcopy(arquivos)
             transforma(copia)
-            probs = problemas_registro(ctx, arquivos_de(copia), bases)
+            probs = problemas_registro(ctx, copia, bases)
             if trecho is None:
                 return bool(probs)
             novos = set(probs) - set(base_pr)
             return any(trecho in x for x in novos)
         return caso
-
-    def arquivos_de(agregado):
-        """A forma que `problemas_registro` recebe, a partir do agregado de ensaio."""
-        existentes = agregado.get("bases") or {}
-        return {b["id"]: ({"execucoes": (existentes.get(b["id"]) or {}).get("execucoes", [])}
-                          if b["id"] in existentes else None)
-                for b in bases}
 
     def arquivo_reprova(transforma, trecho=None):
         """O mesmo, sobre os arquivos das bases: um arquivo ausente não reprova."""
@@ -189,9 +182,11 @@ def casos(ctx, g):
     def acrescenta(c, entrada):
         """Acrescenta a execução e materializa o estado do par, como `execucoes versoes`
         faria: o `estado` da entrada nova e das vizinhas não vira problema de coerência."""
-        from ..busca.registro import recalcula_par                    # noqa: PLC0415
-        c["bases"][bd]["execucoes"].append(entrada)
-        recalcula_par(c, bd, d["executada"])
+        base = c.get(bd) or {"execucoes": []}
+        base.setdefault("execucoes", []).append(entrada)
+        c[bd] = base
+        sigla_bd = next(b["sigla"] for b in bases if b["id"] == bd)
+        BR.Registro(ctx, bases, c).recalcula(sigla_bd, d["executada"])
 
     def execucao_extra(cache, lidos, **extra):
         return lambda c: acrescenta(c, {
@@ -205,9 +200,9 @@ def casos(ctx, g):
     def registro_aceita(transforma, trecho=None):
         """Sem problema novo na cópia; com `trecho`, também nenhum problema novo o contém."""
         def caso():
-            copia = copy.deepcopy(reg)
+            copia = copy.deepcopy(arquivos)
             transforma(copia)
-            novos = set(problemas_registro(ctx, arquivos_de(copia), bases)) - set(base_pr)
+            novos = set(problemas_registro(ctx, copia, bases)) - set(base_pr)
             return not any(trecho in x for x in novos) if trecho is not None else not novos
         return caso
 
@@ -233,8 +228,7 @@ def casos(ctx, g):
         return caso
 
     def inexistente():
-        ids = {e.get("id") for base in reg.get("bases", {}).values()
-               for e in base.get("execucoes", []) if isinstance(e, dict)}
+        ids = {c.get("execucao_id") for c in reg.consultas()}
         x = "execucao-inexistente-99"
         while x in ids:
             x += "-x"
@@ -252,7 +246,7 @@ def casos(ctx, g):
         g.nao_executa("nenhum `execucoes.toml` nas pastas das bases", quantos=24)
         return
     bd = com_arquivo[0]
-    reg = agrega_registro(arquivos, bases)
+    reg = BR.Registro(ctx, bases, arquivos, erros)
     base_pr = problemas_registro(ctx, arquivos, bases)
     if base_pr:
         g.falha(f"o arquivo alimentado corrente já está reprovado: {base_pr[0]}")

@@ -64,7 +64,7 @@ esperadas.
 
 ## 5. Autoteste sem pastas temporárias nem monkeypatch do registro
 
-- [ ] 5.1 `src/rsl/autoteste/busca.py`:
+- [x] 5.1 `src/rsl/autoteste/busca.py`:
       - retirar os monkeypatches de `R.grava_toml` e `R.bases_a_gravar` (~4273–4323);
       - trocar `_registro_nas_pastas`, `_cenario_de_registro` e `_registro_do_projeto`
         (~2855–2890) por contextos com `com_fontes` e `com_destino_em_memoria`, onde o caso
@@ -75,10 +75,10 @@ esperadas.
       Fazer o mesmo nos pontos que indexam o dict em `autoteste/indicadores.py`, `dados.py` e
       `fontes.py`. Pronto quando os grupos `busca`, `indicadores` e `dados` aprovam com a
       mesma quantidade de casos ou mais.
-- [ ] 5.2 `src/rsl/busca/registro.py`: remover `bases_a_gravar`, `grava_registro`,
+- [x] 5.2 `src/rsl/busca/registro.py`: remover `bases_a_gravar`, `grava_registro`,
       `le_registro_agregado` e `agrega_registro`, e tirar `le_registro` da interface. Antes,
       `grep -rn` sem uso em `src/rsl`. Pronto quando o autoteste completo aprova.
-- [ ] 5.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 5.3 Rodar o autoteste completo e commitar o bloco.
 
 ## Workflow follow-up
 

@@ -423,43 +423,26 @@ class Registro:
         self._alteradas.clear()
 
 
-def agrega_registro(arquivos, bases):
-    """A forma em memória que o registro central dava, a partir dos arquivos das bases:
-    `{"bases": {BDn: {"base": sigla, "execucoes": [...]}}}`. O arquivo sem a lista
-    `execucoes` fica de fora (a conferência o reprova)."""
-    dado = {"bases": {}}
-    for x in bases:
-        lido = arquivos.get(x["id"])
-        if not isinstance(lido, dict) or not isinstance(lido.get("execucoes"), list):
-            continue
-        # O `id` é único na base; o arquivo não guarda a sigla, que vem da pasta.
-        dado["bases"][x["id"]] = {"base": x["sigla"], "execucoes": lido["execucoes"]}
-    return dado
+def _le_registro(b):
+    """O registro das execuções em memória, ou DadosInvalidos quando nenhuma base tem arquivo.
 
-
-def le_registro_agregado(ctx, bases):
-    """A leitura agregada dos `execucoes.toml` das bases: a mesma estrutura em memória que o
-    registro central dava, `{"bases": {BDn: {"base": sigla, "execucoes": [...]}}}`. A base
-    sem arquivo não entra; a ausência não reprova. Arquivo ilegível ou sem a lista
-    `execucoes` é DadosInvalidos."""
-    arquivos, erros = arquivos_das_bases(ctx, bases)
+    A base sem arquivo não entra; arquivo ilegível ou sem a lista `execucoes` é
+    DadosInvalidos. A forma devolvida é a agregada que `consultas_do_registro` e
+    `consultas_todas` leem; a interface pública é o `Registro`."""
+    arquivos, erros = arquivos_das_bases(b.ctx, b.d["bases"])
     if erros:
         raise DadosInvalidos(next(iter(erros.values())))
-    for x in bases:
+    dado = {"bases": {}}
+    for x in b.d["bases"]:
         lido = arquivos.get(x["id"])
         if lido is None:
             continue
-        onde = relativo(caminho_do_registro(ctx.config, x["sigla"]))
+        onde = relativo(caminho_do_registro(b.config, x["sigla"]))
         if not isinstance(lido, dict):
             raise DadosInvalidos(f"{onde}: o registro não é um objeto TOML")
         if not isinstance(lido.get("execucoes"), list):
             raise DadosInvalidos(f"{onde}: sem a lista `execucoes`")
-    return agrega_registro(arquivos, bases)
-
-
-def le_registro(b):
-    """O registro agregado das execuções, ou DadosInvalidos quando nenhuma base tem arquivo."""
-    dado = le_registro_agregado(b.ctx, b.d["bases"])
+        dado["bases"][x["id"]] = {"base": x["sigla"], "execucoes": lido["execucoes"]}
     if not dado["bases"]:
         pastas = ", ".join(b.config.relativo(b.config.raiz / b.config.busca(x["sigla"]))
                            for x in b.d["bases"])
@@ -469,31 +452,6 @@ def le_registro(b):
     return dado
 
 
-def bases_a_gravar(b, sigla=None):
-    """As bases cujo `execucoes.toml` a gravação toca: só a pedida, ou todas sem `sigla`.
-    Nomeada para o autoteste desligar a seleção e provar que o arquivo das demais seria
-    gravado."""
-    return [x for x in b.d["bases"] if sigla is None or x["sigla"] == sigla]
-
-
-def grava_registro(b, dado, sigla=None):
-    """Grava o `execucoes.toml` da base (ou de todas, sem `sigla`), só o arquivo dela. A base
-    cuja execução mudou tem o arquivo reescrito; o das demais fica byte a byte. O texto atual
-    vem do `ctx` (`fonte_bruta`), e `ctx.grava` confere o arquivo contra o lido antes de
-    gravar."""
-    for x in bases_a_gravar(b, sigla):
-        base = (dado.get("bases") or {}).get(x["id"])
-        if base is None:
-            continue
-        bruta = b.ctx.fonte_bruta(x["sigla"], b.config.fonte(x["sigla"]))
-        atual = None if bruta is None else (bruta["arquivos"] or {}).get("execucoes")
-        execucoes = base.get("execucoes") or []
-        if not execucoes and atual is None:
-            continue
-        texto = grava_toml(b.ctx, x["sigla"], execucoes)
-        b.ctx.grava(("fonte", x["sigla"], "execucoes"), texto)
-
-
 def _descreve_registro(b):
     """As pastas das bases, para a mensagem de um registro vazio."""
     return ", ".join(b.config.relativo(b.config.raiz / b.config.busca(x["sigla"]))
@@ -501,7 +459,7 @@ def _descreve_registro(b):
 
 
 def carrega_consultas(b, exigir=True):
-    dado = le_registro(b)
+    dado = _le_registro(b)
     validas = [c for c in consultas_do_registro(b, dado) if c.get("status") in STATUS_VALIDOS]
     if exigir and not validas:
         raise DadosInvalidos(

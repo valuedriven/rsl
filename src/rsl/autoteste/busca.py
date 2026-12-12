@@ -2579,7 +2579,7 @@ def copias_conferidas(ctx, g):
                         "publicationTitle": "Revista"}},
     }
     with tempfile.TemporaryDirectory() as tmp:
-        cx, _ = _cenario_de_registro(ctx, pathlib.Path(tmp) / "principal")
+        cx, _ = _cenario_de_registro_em_memoria(ctx, pathlib.Path(tmp) / "principal")
         cx = cx.com_integracoes(zotero=fake)
         cache = cx.config.caminho("temporarios.execucoes") / "wos" / "COPIA1.ris"
         cache.parent.mkdir(parents=True, exist_ok=True)
@@ -2773,7 +2773,7 @@ def recuperacao_com_copia_renovada(ctx, g):
     bd = b0.bd_de[sigla]
     with tempfile.TemporaryDirectory() as tmp:
         pasta = pathlib.Path(tmp)
-        cx, _ = _cenario_de_registro(ctx, pasta / "principal")
+        cx, _ = _cenario_de_registro_em_memoria(ctx, pasta / "principal")
         # Uma execução da executada cujo cache casa a semente pelo título velho e por outro
         # DOI: só o título a recupera, e a medição depende do título que as sementes fornecem.
         registro = {"bases": {x["id"]: {"base": x["sigla"], "execucoes": []}
@@ -2851,9 +2851,20 @@ def recuperacao_com_copia_renovada(ctx, g):
 
 
 def _grava_execucoes_da_base(bx, sigla, execucoes):
-    """Materializa as execuções no `execucoes.toml` da base, na forma do registro (ensaio)."""
-    caminho_do_registro(bx.config, sigla).write_text(texto_do_registro(execucoes),
-                                                     encoding="utf-8")
+    """Materializa as execuções no registro da base (ensaio): no destino em memória, quando é
+    o caso, e senão no `execucoes.toml` do disco, para os casos que provam a gravação."""
+    texto = texto_do_registro(execucoes)
+    if getattr(bx.ctx, "_destino", None) is not None:
+        alvo = ("fonte", sigla, "execucoes")
+        bruta = bx.ctx._fontes.get(sigla) or {}
+        bx.ctx = bx.ctx.com_fontes({sigla: {
+            **bruta, "arquivos": {**(bruta.get("arquivos") or {}), "execucoes": texto},
+            "estranhos": bruta.get("estranhos") or []}})
+        bx.ctx._lidos[alvo] = texto
+        bx.ctx._destino[alvo] = texto
+        bx._registro = None
+        return
+    caminho_do_registro(bx.config, sigla).write_text(texto, encoding="utf-8")
 
 
 def _registro_nas_pastas(ctx, cfg, registro):
@@ -2913,29 +2924,44 @@ def _cenario_de_registro_em_memoria(ctx, pasta, registro=None):
     return cx, Busca(cx)
 
 
-def _registro_do_projeto(ctx, cfg):
-    """Materializa nas pastas da cópia o registro do projeto: copia os `execucoes.toml` de
-    cada base."""
-    bases = ctx.protocolo()["bases"]
-    if any((caminho_do_registro(cfg, x["sigla"])).exists() for x in bases):
-        return
-    for x in bases:
-        fonte = ctx.config.raiz / ctx.config.arquivo_da_base(x["sigla"], "execucoes")
-        if not fonte.exists():
+def _com_registro_do_projeto(ctx, cx):
+    """Cópia de `cx` com o registro das execuções do projeto em memória: os `execucoes.toml`
+    do disco entram em `com_fontes`, e o destino nasce com eles, para a primeira gravação
+    conferir contra o lido. Nenhum arquivo de registro é lido da pasta da cópia."""
+    fontes = {}
+    for x in cx.protocolo()["bases"]:
+        bruta = cx.fonte_bruta(x["sigla"], cx.config.fonte(x["sigla"])) or {}
+        arquivo = caminho_do_registro(ctx.config, x["sigla"])
+        texto = arquivo.read_text(encoding="utf-8") if arquivo.exists() else None
+        fontes[x["sigla"]] = {**bruta, "arquivos": {
+            **(bruta.get("arquivos") or {}), "execucoes": texto},
+            "estranhos": bruta.get("estranhos") or []}
+    cx = cx.com_fontes(fontes).com_destino_em_memoria()
+    for x in cx.protocolo()["bases"]:
+        texto = fontes[x["sigla"]]["arquivos"]["execucoes"]
+        if texto is None:
             continue
-        destino = caminho_do_registro(cfg, x["sigla"])
-        destino.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(fonte, destino)
+        alvo = ("fonte", x["sigla"], "execucoes")
+        cx._lidos[alvo] = texto
+        cx._destino[alvo] = texto
+    return cx, Busca(cx)
+
+
+def _cenario_com_registro_real(ctx, pasta):
+    """Cenário com o registro do projeto em memória e sem o cache das execuções; a cópia das
+    sementes vem de `_cenario_de_registro`."""
+    cx, _ = _cenario_de_registro(ctx, pasta)
+    return _com_registro_do_projeto(ctx, cx)
 
 
 def _cenario_com_cache_real(ctx, pasta):
-    """Configuração com o registro e o cache das execuções correntes copiados para `pasta`,
-    dentro dos temporários; a cópia das sementes vem de `_cenario_de_registro`."""
-    cx, bx = _cenario_de_registro(ctx, pasta)
+    """Cenário com o registro do projeto em memória e o cache das execuções correntes
+    copiado para `pasta`, dentro dos temporários; a cópia das sementes vem de
+    `_cenario_de_registro`."""
+    cx, bx = _cenario_com_registro_real(ctx, pasta)
     real = ctx.config.caminho("temporarios.execucoes")
     if real.exists():
         shutil.copytree(real, cx.config.caminho("temporarios.execucoes"), dirs_exist_ok=True)
-    _registro_do_projeto(ctx, cx.config)
     return cx, bx
 
 
@@ -3166,7 +3192,7 @@ def _arquivos_das_pastas(bx):
 
 
 def _re_semeia_o_registro(bx):
-    """Refaz a semeadura das fontes (o que os leitores legados, `le_registro`, veem) a
+    """Refaz a semeadura das fontes (o que os leitores do `Contexto`, `_le_registro`, veem) a
     partir do destino em memória, onde `E.registrar` e a deduplicação gravaram o registro
     corrente, e descarta o memo do registro: a próxima leitura de `bx.registro` o
     reconstruirá da semente, e o objeto memo antigo não fica defasado."""
@@ -3987,7 +4013,7 @@ def leitura_sem_registros(ctx, g):
         sigla, conferencia = alvo
         texto = _texto_vigente(ctx, sigla, b.executada)
         bd = bx.bd_de[sigla]
-        execucoes = execucoes_gravadas(bx, sigla)
+        execucoes = _execucoes_gravadas(bx, bd)
         ids = {e.get("id") for e in execucoes if isinstance(e, dict)}
         n = 1
         while f"EX{n}" in ids:
@@ -4046,11 +4072,12 @@ def dedup_e_obtencao_sem_registros(ctx, g):
         raiz = pathlib.Path(tmp)
 
         def vazia(nome):
-            _, bx = _cenario_de_registro(ctx, raiz / nome)
+            _, bx = _cenario_de_registro_em_memoria(ctx, raiz / nome)
             with _sem_zotero([], bx):
                 cod, _, erro = _roda_analise(lambda: E.registrar(
                     bx, sigla, bx.executada, None, 0, data_hora=quando, filtros=filtros,
                     texto="consulta sem retorno"))
+            _re_semeia_o_registro(bx)
             return bx, cod, erro
 
         bx, cod, erro = vazia("dedup")
@@ -4407,9 +4434,10 @@ def registro_pelo_contexto(ctx, g, entrada):
         g.testa("sem o registro posto, a mesma pasta vazia não tem registro (o caso anterior "
                 "distingue a leitura do `Contexto` da do disco)",
                 all(v is None for v in vazio.values()), str(vazio))
-        agregado = R.le_registro_agregado(com, bases)
+        registro, erros = R.Registro.le(com, bases)
         g.testa("o registro agregado vem da cópia em memória",
-                list(agregado["bases"]) == [bases[0]["id"]], str(agregado))
+                not erros and [c["execucao_id"] for c in registro.consultas()]
+                == ["EX1"], str(erros))
         ruim = cx.com_fontes({sigla: {"arquivos": {"execucoes": "execucoes = ["},
                                       "estranhos": []}})
         _, erros = R.arquivos_das_bases(ruim, bases)
@@ -4534,10 +4562,15 @@ def registro_como_modulo(ctx, g):
     def com_registros(por_sigla):
         """Contexto com o `execucoes.toml` de cada sigla do protocolo em memória e o destino
         em memória; a sigla fora de `por_sigla` fica com o arquivo ausente (None), para
-        `Registro.le` não tocar no disco."""
+        `Registro.le` não tocar no disco. O registro de leituras nasce da própria semente,
+        sem herdar o da cópia de fora."""
         fontes = {x["sigla"]: {"arquivos": {"execucoes": por_sigla.get(x["sigla"])},
                                "estranhos": []} for x in bases}
-        return ctx.com_fontes(fontes).com_destino_em_memoria()
+        cx = ctx.com_config(ctx.config).com_fontes(fontes)
+        for sigla, texto in por_sigla.items():
+            if texto is not None:
+                cx._lidos[("fonte", sigla, "execucoes")] = texto
+        return cx.com_destino_em_memoria()
 
     texto1 = R.texto_do_registro([{**campos("idex1"), "id": "EX1"}])
     texto2 = R.texto_do_registro([{**campos("idd1"), "id": "EX1"}])
@@ -4555,28 +4588,18 @@ def registro_como_modulo(ctx, g):
             r.por_identificador(sigla1, "idex1") is not None
             and r.por_identificador(sigla2, "idex2") is None, "")
 
-    escritas = []
-    original_toml = R.grava_toml
-
-    def espia(ctx_, sigla, execucoes):
-        escritas.append(sigla)
-        return original_toml(ctx_, sigla, execucoes)
-
-    R.grava_toml = espia
-    try:
-        cx2 = com_registros({sigla1: texto1, sigla2: texto2})
-        r2, _ = R.Registro.le(cx2, bases)
-        r2.registra(sigla1, campos("idex2", texto="c"))
-        antes2 = cx2._destino[alvo2]
-        r2.salva()
-        g.testa("salva grava só a base alterada (a outra fica byte a byte no destino)",
-                escritas == [sigla1] and cx2._destino[alvo2] == antes2
-                and cx2._destino[alvo1] != texto1, f"{escritas}")
-    finally:
-        R.grava_toml = original_toml
+    cx2 = com_registros({sigla1: texto1, sigla2: texto2})
+    r2, _ = R.Registro.le(cx2, bases)
+    r2.registra(sigla1, campos("idex2", texto="c"))
+    antes2 = cx2._destino[alvo2]
+    r2.salva()
+    g.testa("salva grava só a base alterada (a outra fica byte a byte no destino)",
+            cx2._destino[alvo2] == antes2 and cx2._destino[alvo1] != texto1,
+            f"{cx2._destino[alvo2] == antes2} {cx2._destino[alvo1] != texto1}")
 
     # Demonstração (por construção): com `salva` gravando todas as bases, o caso de cima
     # reprovaria; a troca é desfeita em seguida.
+    escritas = []
     original_salva = R.Registro.salva
 
     def grava_todas(self):
