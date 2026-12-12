@@ -42,7 +42,7 @@ medidos nos arquivos em 2026-12-12 (KB = 1.000 bytes); a autoridade é sempre a 
 | `validacao-terminologica` | `termos validar` confere o quadro e aplica as decisões do ReT com `--gravar`; `termos buscar` consulta os instrumentos e grava o resultado. | 72 | 235 | 93,1 |
 | `vigencia-das-execucoes` | Garantir que a defasagem da cadeia (STR, procedimento, execução) é registrada no relato e nunca interrompe o comando que consome execuções. | 6 | 11 | 5,9 |
 
-**Total:** 34 capacidades, 530 requisitos, 1.543 cenários, 607,9 KB.
+**Total:** 34 capacidades, 530 requisitos, 1.543 cenários, 607,8 KB.
 
 Ao criar ou remover capacidade, atualizar a linha correspondente — nenhuma conferência do
 projeto mede a defasagem deste índice, ao contrário do bloco do guia.

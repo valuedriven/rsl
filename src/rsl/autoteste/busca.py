@@ -2998,11 +2998,15 @@ def execucao_de_teste(ident, quando, estado, status="valida", lidos=10,
 
 
 def entrada_do_registro(ident, quando, estado=None, status="valida", lidos=0,
-                        expressao="EB1", colecao="", **extra):
+                        expressao="EB1", colecao="", texto=None, ctx=None, sigla=None,
+                        **extra):
     """Entrada crua do registro, com os campos que a conferência exige; `estado` ausente
-    quando None."""
+    quando None. `texto` omitido é o texto vigente da expressão na base (`ctx` e `sigla`),
+    para a execução sintética não nascer defasada; sem eles, vazio."""
+    if texto is None:
+        texto = _texto_vigente(ctx, sigla, expressao) if ctx is not None else ""
     e = {"id": ident, "identificador": f"ident{ident}", "expressao": expressao,
-         "texto": "T", "filtros": {}, "data_hora": quando, "retorno": lidos,
+         "texto": texto, "filtros": {}, "data_hora": quando, "retorno": lidos,
          "registros_lidos": lidos, "colecao_zotero": colecao,
          "duplicatas_removidas": 0, "duplicatas": [], "status": status}
     if estado is not None:
@@ -3021,6 +3025,7 @@ def versoes_das_execucoes(ctx, g):
     from .. import dados as DADOS                                    # noqa: PLC0415
     from ..busca import registro as R                                # noqa: PLC0415
 
+    sigla0 = ctx.protocolo()["bases"][0]["sigla"]
     c = execucao_de_teste
     # Empate no maior instante: as três do grupo vencem juntas.
     todas = [c("EX1", "2026-01-01T10:00", "vencido"),
@@ -3063,10 +3068,10 @@ def versoes_das_execucoes(ctx, g):
             f"{ativas} {vencidas} {erro}")
     # Materialização do par: ativa/vencido/expurgada, e a expurgada não muda.
     dado = {"bases": {"BD1": {"base": "wos", "execucoes": [
-        entrada_do_registro("EX1", "2026-01-01T10:00"),
-        entrada_do_registro("EX2", "2026-01-04T10:00"),
-        entrada_do_registro("EX3", "2026-01-04T10:00"),
-        entrada_do_registro("EX4", "2026-01-02T10:00", estado="expurgada")]}}}
+        entrada_do_registro("EX1", "2026-01-01T10:00", ctx=ctx, sigla=sigla0),
+        entrada_do_registro("EX2", "2026-01-04T10:00", ctx=ctx, sigla=sigla0),
+        entrada_do_registro("EX3", "2026-01-04T10:00", ctx=ctx, sigla=sigla0),
+        entrada_do_registro("EX4", "2026-01-02T10:00", estado="expurgada", ctx=ctx, sigla=sigla0)]}}}
     R.recalcula_par(dado, "BD1", "EB1")
     estados = {e["id"]: e.get("estado") for e in dado["bases"]["BD1"]["execucoes"]}
     g.testa("materialização: o grupo de maior instante fica ativa, a anterior vencida e a "
@@ -3075,8 +3080,8 @@ def versoes_das_execucoes(ctx, g):
                         "EX4": "expurgada"}, str(estados))
     # Coerência conferida pelo `dados validar`.
     coerente = {"bases": {"BD1": {"base": "wos", "execucoes": [
-        entrada_do_registro("EX1", "2026-01-01T10:00", "vencido"),
-        entrada_do_registro("EX2", "2026-01-04T10:00", "ativa")]}}}
+        entrada_do_registro("EX1", "2026-01-01T10:00", "vencido", ctx=ctx, sigla=sigla0),
+        entrada_do_registro("EX2", "2026-01-04T10:00", "ativa", ctx=ctx, sigla=sigla0)]}}}
     g.testa("coerência: estado gravado igual ao calculado não reprova",
             R._problemas_versao_ativa(coerente, {"BD1": "wos"}, "registro") == [],
             str(R._problemas_versao_ativa(coerente, {"BD1": "wos"}, "registro")))
@@ -3096,7 +3101,7 @@ def versoes_das_execucoes(ctx, g):
     recente = copy.deepcopy(coerente)
     recente["bases"]["BD1"]["execucoes"].append(
         entrada_do_registro("EX3", "2026-01-05T10:00", "expurgada",
-                            colecao="COLX"))
+                            colecao="COLX", ctx=ctx, sigla=sigla0))
     probs = R._problemas_versao_ativa(recente, {"BD1": "wos"}, "registro")
     g.testa("coerência: expurgada mais recente que o grupo ativo reprova, nomeando a "
             "execução e o grupo",
@@ -3104,7 +3109,8 @@ def versoes_das_execucoes(ctx, g):
             str(probs))
     invalido = copy.deepcopy(coerente)
     invalido["bases"]["BD1"]["execucoes"].append(
-        entrada_do_registro("EX4", "2026-01-05T10:00", "ativa", status="falhou"))
+        entrada_do_registro("EX4", "2026-01-05T10:00", "ativa", status="falhou",
+                            ctx=ctx, sigla=sigla0))
     probs = R._problemas_versao_ativa(invalido, {"BD1": "wos"}, "registro")
     g.testa("coerência: par sem versão ativa por status inválido reprova",
             any("sem versão ativa" in x and "EX4" in x for x in probs), str(probs))
@@ -3113,7 +3119,7 @@ def versoes_das_execucoes(ctx, g):
     bases = ctx.protocolo()["bases"]
     bd = bases[0]["id"]
     minimo = {bd: {"execucoes": [
-        entrada_do_registro("EX1", "2026-01-01T10:00", "ativa")]}}
+        entrada_do_registro("EX1", "2026-01-01T10:00", "ativa", ctx=ctx, sigla=sigla0)]}}
     sem_estado = copy.deepcopy(minimo)
     sem_estado[bd]["execucoes"][0].pop("estado")
     probs = problemas_registro(ctx, sem_estado, bases)
@@ -3136,8 +3142,10 @@ def versoes_das_execucoes(ctx, g):
         reg = {"bases": {x["id"]: {"base": x["sigla"], "execucoes": []}
                          for x in bx.d["bases"]}}
         reg["bases"][bd]["execucoes"] = [
-            entrada_do_registro("EX1", "2026-01-01T10:00", "ativa", expressao=expr),
-            entrada_do_registro("EX2", "2026-01-04T10:00", None, expressao=expr)]
+            entrada_do_registro("EX1", "2026-01-01T10:00", "ativa", expressao=expr,
+                                ctx=ctx, sigla=sigla),
+            entrada_do_registro("EX2", "2026-01-04T10:00", None, expressao=expr,
+                                ctx=ctx, sigla=sigla)]
         _registro_nas_pastas(ctx, cx.config, reg)
         antes = arquivo.read_bytes()
         cod, saida, erro = _roda_analise(lambda: E.cmd_versoes(
@@ -3157,8 +3165,10 @@ def versoes_das_execucoes(ctx, g):
         # Filtro por expressão: o outro par fica fora da saída e intocado.
         outro = {"bases": {bd: {"base": sigla, "execucoes": list(gravado)}}}
         outro["bases"][bd]["execucoes"] += [
-            entrada_do_registro("EX3", "2026-01-02T10:00", "ativa", expressao=expr2),
-            entrada_do_registro("EX4", "2026-01-05T10:00", "ativa", expressao=expr2)]
+            entrada_do_registro("EX3", "2026-01-02T10:00", "ativa", expressao=expr2,
+                                ctx=ctx, sigla=sigla),
+            entrada_do_registro("EX4", "2026-01-05T10:00", "ativa", expressao=expr2,
+                                ctx=ctx, sigla=sigla)]
         _registro_nas_pastas(ctx, cx.config, outro)
         # Nova invocação, novo contexto: a leitura desta execução é a do disco reescrito
         # (como o `__main__` cria um Contexto por comando); o snapshot da invocação
@@ -3174,9 +3184,10 @@ def versoes_das_execucoes(ctx, g):
                                "EX4": "ativa"}, f"{cod.name} {erro[:120]} {depois}")
         # Versão impossível de gravar: REPROVADO nomeando a execução, sem gravar.
         invalido = {"bases": {bd: {"base": sigla, "execucoes": [
-            entrada_do_registro("EX1", "2026-01-01T10:00", "ativa", expressao=expr),
+            entrada_do_registro("EX1", "2026-01-01T10:00", "ativa", expressao=expr,
+                                ctx=ctx, sigla=sigla),
             entrada_do_registro("EX2", "2026-01-04T10:00", "ativa", status="falhou",
-                                expressao=expr)]}}}
+                                expressao=expr, ctx=ctx, sigla=sigla)]}}}
         _registro_nas_pastas(ctx, cx.config, invalido)
         cx = cx._copia(lidos={}, destino=None)
         antes = arquivo.read_bytes()
@@ -3746,6 +3757,7 @@ def defasagem_na_importacao(ctx, g):
     caso deixa de reprovar."""
     from .procedimentos import _desligada
     from . import dado_protocolo as DP
+    from ..busca import registro as R
 
     b, sigla, motivos = _base_que_compoe(ctx)
     if sigla is None:
@@ -3783,6 +3795,26 @@ def defasagem_na_importacao(ctx, g):
 
         def sem_guarda(funcao):
             return _desligada(E, "problemas_defasagem", lambda *a, **k: [], funcao)
+
+        # Reexecução depois da mudança (spec `vigencia-das-execucoes`): a execução anterior
+        # da base está defasada pela STR antiga, e as STRs e o procedimento estão vigentes;
+        # `buscas importar` da nova execução segue, importa e sai OK. A execução defasada no
+        # registro não entra na conferência de importação, que só olha STR e procedimento.
+        def cenario_em_memoria(nome, execucoes):
+            cx, _ = _cenario_de_registro_em_memoria(
+                ctx, raiz / nome, registro={sigla: R.texto_do_registro(execucoes)})
+            return Busca(cx), _FakeZotero(chave)
+
+        antiga = entrada_do_registro("EX0", "2025-12-01T10:00", expressao=b.executada,
+                                     texto="texto da execução de antes da mudança",
+                                     ctx=ctx, sigla=sigla)
+        bx, fake = cenario_em_memoria("reexecucao", [antiga])
+        cod, out, erro = importa(bx, fake)
+        g.testa("execução defasada registrada e STR e procedimento vigentes: "
+                "`buscas importar` da nova execução segue, importa e sai OK",
+                cod == Saida.OK and bd in out
+                and len(_execucoes_gravadas(bx, bd)) == 2,
+                f"{cod.name} {erro[:160]} {out[-200:]}")
 
         bx, fake = cenario("str", texto=defasada)
         cod, out, erro = importa(bx, fake)

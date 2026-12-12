@@ -103,12 +103,12 @@ def _sintetico(ctx, g):
             motivos.append(f"{sigla}: {str(e)[:60]}")
     else:
         g.nao_executa("ensaio sintético: nenhuma base com composição legível — "
-                      + "; ".join(motivos), quantos=24)
+                      + "; ".join(motivos), quantos=28)
         return
 
     titulo2 = _titulo_que_satisfaz(b0, sigla, I._expr_calibracao(b0), vocab)
     if not titulo2:
-        g.nao_executa(f"ensaio sintético: {sigla} sem termo em todos os grupos", quantos=24)
+        g.nao_executa(f"ensaio sintético: {sigla} sem termo em todos os grupos", quantos=28)
         return
     semente = next(e for e in b0.d["sementes"] if sigla in e["bases"])
     sementes_base = sum(1 for e in b0.d["sementes"] if sigla in e["bases"])
@@ -215,6 +215,42 @@ def _sintetico(ctx, g):
                 zotero=zotero_fechado), conferir=True)))
         g.testa("`indicadores gerar` sem --copia com o Zotero desligado: FONTE_EXTERNA",
                 cod == Saida.FONTE_EXTERNA, f"{cod.name} {msgs[:1]}")
+
+        # Comando de relatório com execução defasada: a execução de antes da mudança das
+        # STRs aparece no relato da Leitura com a base e a correção, e o comando prossegue.
+        # Desligado o relato, o elo some e o caso falharia.
+        import types                                                # noqa: PLC0415
+        registro_def = copy.deepcopy(registro)
+        registro_def["bases"][bd]["execucoes"][0]["texto"] = (
+            "texto da execução de antes da mudança das STRs")
+        cx_def = com_registro(
+            Contexto(cfg, copia=True).com_integracoes(**sem_rede(chamadas_copia.append)),
+            registro_def)
+        cx_def._copias_conferidas = set(caminhos)
+        ns = types.SimpleNamespace(base=None, json=False, rebaixar=False, recuperacao=True)
+
+        def comando(funcao):
+            return _roda_analise(lambda: funcao(cx_def, ns))
+
+        for rotulo, funcao in (("indicadores gerar", I.cmd_indicadores),
+                               ("indicadores medir --recuperacao", I.cmd_medir)):
+            cod, out, erro = comando(funcao)
+            g.testa(f"execução defasada: `{rotulo}` prossegue, registra no relato o elo do "
+                    "texto com a base e a correção, e sai OK",
+                    cod == Saida.OK and "Defasagem da cadeia" in out
+                    and "texto diferente do vigente" in out
+                    and sigla in out and "buscas importar" in out,
+                    f"{cod.name} {erro[:120]} {out[-200:]}")
+            original = RG.RELATA_DEFASAGENS
+            RG.RELATA_DEFASAGENS = False
+            try:
+                cod_s, out_s, _ = comando(funcao)
+            finally:
+                RG.RELATA_DEFASAGENS = original
+            g.testa(f"execução defasada: sem o relato da Leitura, o elo some em `{rotulo}` "
+                    "e o caso falharia (o comando continua OK)",
+                    cod_s == Saida.OK and "Defasagem da cadeia" not in out_s,
+                    f"{cod_s.name} {out_s[-160:]}")
 
         def um(indicador, nome_base=sigla):
             return next((r for r in regs if r["indicador"] == indicador
