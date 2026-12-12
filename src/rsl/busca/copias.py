@@ -108,9 +108,12 @@ def bibliotecas_conferidas(ctx):
 
 
 def _linha(item):
+    sufixo = ""
+    if item.get("estado") == NAO_VERIFICADA and item.get("verificada_em"):
+        sufixo = f"; última verificação em {item['verificada_em']}"
     if item.get("motivo"):
-        return f"  {item['rotulo']}: {item['estado']}: {item['motivo']}"
-    return f"  {item['rotulo']}: {item['estado']}"
+        return f"  {item['rotulo']}: {item['estado']}: {item['motivo']}{sufixo}"
+    return f"  {item['rotulo']}: {item['estado']}{sufixo}"
 
 
 def relata_status(ctx, saida=print):

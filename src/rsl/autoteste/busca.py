@@ -2870,12 +2870,16 @@ def modo_cache_das_execucoes(ctx, g):
         # FONTE_EXTERNA.
         cx_off = cx.com_integracoes(zotero=ZC.Cliente("web", "SINTETICA1234567890", fechado))
         antes_marca, _ = ZP.le_marcador(cache)
+        antes_marca["verificada_em"] = "2021-02-03T04:05:06-03:00"
+        ZP.grava_marcador(cache, antes_marca)
         cod, saida, erro = confere(cx_off)
         marca, motivo = ZP.le_marcador(cache)
         g.testa("Zotero indisponível: a cópia presente é usada, relatada não verificada com "
                 "a data da última verificação",
                 cod == Saida.OK and ultimo(cx_off).get("estado") == "não verificada"
-                and "não verificada" in saida and (marca or {}).get("nao_verificada") is True
+                and "não verificada" in saida
+                and "última verificação em 2021-02-03T04:05:06-03:00" in saida
+                and (marca or {}).get("nao_verificada") is True
                 and cache.read_text(encoding="utf-8") == texto_antes,
                 f"{cod.name} {erro} {saida[-160:]!r} {motivo} {marca}")
 
