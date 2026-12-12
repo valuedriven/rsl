@@ -7,8 +7,8 @@ Indicador calculado sobre execução cujo texto registrado difere do texto vigen
 na base SHALL sair marcado `defasado`, nomeando a execução, e MUST NOT ser comparado ao
 limiar. Em expressão particionada, o texto vigente é o de qualquer uma das suas consultas na
 fonte da base; execução sem texto registrado também é defasada.
-Havendo indicador marcado `defasado`, `indicadores gerar` SHALL gravar o relatório com as marcas
-e sair com REPROVADO.
+Havendo indicador marcado `defasado`, `indicadores gerar` SHALL gravar o relatório com as
+marcas e sair com OK: a defasagem não interrompe o processamento (decisão de 2026-12-12).
 
 
 #### Scenario: Strings mudaram depois da execução
@@ -26,6 +26,6 @@ e sair com REPROVADO.
 - **WHEN** cada execução registrada da EB4 da ERIC tem o texto de uma das consultas vigentes
 - **THEN** nenhuma é marcada `defasado`
 
-#### Scenario: Relatório com indicador defasado reprova
+#### Scenario: Relatório com indicador defasado
 - **WHEN** algum indicador do relatório sai `defasado`
-- **THEN** `indicadores gerar` grava o relatório com a marca e o código é REPROVADO
+- **THEN** `indicadores gerar` grava o relatório com a marca e o código é OK

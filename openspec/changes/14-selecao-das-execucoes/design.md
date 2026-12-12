@@ -16,23 +16,37 @@ seleção está repetida em cada análise:
 | `corpus deduplicar`, `complementar`, `contar` (`deduplicacao.py`, `complemento.py`, `auditoria_corpus/contagem.py`) | `b.registro` | ignora | próprias |
 | dossiê e panorama (`avaliacao/registro.py` ~157–241, ~334) | `calcula`, `defasadas` | marca `defasado` | — |
 
-Já existem os três elos da conferência da cadeia:
-- `busca/execucao.problemas_defasagem` (~449) confere as STRs contra o quadro (`geracao.problemas_str`) e o procedimento contra a geração (`adaptadores.problemas_igualdade`). Hoje só a importação usa essa conferência;
-- `busca/indicadores.defasagens` (~89) confere o texto de cada execução contra o vigente;
-- o texto vigente é calculado da composição da base (`_textos_vigentes` ~68), a partir das STRs gravadas.
+A regra passa a ser uma só (decisão do pesquisador, 2026-12-12): **nenhum comando interrompe
+por defasagem**. Todo comando que consome execuções lê o cache local, prossegue com as últimas
+informações disponíveis e registra no relato cada elo defasado — STR fora do quadro,
+procedimento fora da geração, execução fora do texto vigente —, saindo com OK.
 
-Falta à análise apenas o primeiro elo. Sem ele, um quadro editado sem as STRs regeneradas
-deixa as execuções "vigentes" contra a STR antiga.
+Já existem os três elos da conferência da cadeia:
+- `problemas_defasagem` (~449, em `busca/execucao.py`) confere as STRs contra o quadro
+  (`geracao.problemas_str`) e o procedimento contra a geração
+  (`adaptadores.problemas_igualdade`). Hoje só a importação usa essa conferência;
+- `busca/indicadores.defasagens` (~89) confere o texto de cada execução contra o vigente;
+- o texto vigente é calculado da composição da base (`_textos_vigentes` ~68), a partir das
+  STRs gravadas.
+
+A análise hoje não confere o primeiro elo; sem ele, um quadro editado sem as STRs regeneradas
+deixa as execuções "vigentes" contra a STR antiga. A `Leitura` reúne os três elos e os
+registra.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- a regra única da proposta;
-- uma só leitura das execuções, que aplica a regra;
-- a garantia de que um comando novo que consome execuções não escapa da regra.
+- a regra da proposta: defasagem registrada, nunca interrupção;
+- uma só leitura das execuções, no registro, que seleciona as últimas informações disponíveis
+  e aplica a regra;
+- a garantia de que um comando novo que consome execuções não escapa do relato da defasagem.
 
 **Non-Goals:**
+- interromper o processamento por defasagem — nenhum elo reprova;
 - marcar ou guardar estado de obsolescência em arquivo;
+- baixar execuções do Zotero dentro do fluxo (a baixa é passo explícito do pesquisador);
+- disparar regeneração automática ou manual parametrizada das etapas defasadas (change
+  seguinte);
 - tocar a triagem e a extração;
 - mudar o panorama e o dossiê além da troca da carga.
 
@@ -44,53 +58,57 @@ descartada:* gravar uma marca "obsoleto" nas etapas posteriores quando o quadro 
 marca é estado que diverge da fonte (`AGENTS.md` §7 e §8: garantia por construção, número
 calculado), exige um gatilho em todo gravador do quadro e não desfaz a marca quando a mudança
 é revertida. O cálculo cobre também o caso em que a mudança não altera a STR (termo
-subsumido), que não deve obsoletar nada.
+subsumido), que não registra defasagem.
 
-**D2. Interface.** `b.registro.leitura(sigla, expressao, modo="reprova")` e
-`b.registro.corpus(modo="reprova")` devolvem uma `Leitura` com:
-- `execucoes`;
+**D2. Interface.** `b.registro.leitura(sigla, expressao)` e `b.registro.corpus()` devolvem uma
+`Leitura` com:
+- `execucoes` — as últimas informações disponíveis da expressão (a mais recente válida, ou
+  vazia quando não há leitura);
 - `fora` (lista de `(consulta, motivo)`);
-- `defasagens`;
+- `defasagens` — os três elos (STR, procedimento, execução), cada um com motivo e comando
+  corretor;
 - `registros()`;
-- `identificados(saida)`.
+- `identificados(saida)` e o relato das `defasagens` por onde a saída vai.
 
 A conferência dos três elos fica dentro da `Leitura`. Ela reúne `problemas_defasagem`, que sai
-de `execucao.py` para o registro, e `defasagens`. Os modos:
-- `reprova`, o padrão, levanta `CadeiaDefasada(Reprovado)` com todos os elos;
-- `marca` devolve a leitura com `defasagens` preenchido e não levanta nada. Só `calcula` (o
-  relatório) e os leitores de diagnóstico (`avaliacao/`) o usam.
+de `execucao.py` para o registro, e `defasagens`. A `Leitura` **nunca levanta** por defasagem:
+preenche `defasagens` e devolve a seleção com o que há. Ausência de exportação no cache local
+também é defasagem registrada (a baixa é passo explícito do pesquisador), nunca DADOS.
 
-Não existe modo que ignore a defasagem.
+Não existe modo que interrompa por defasagem.
 
 **D3. Garantia por construção para comando novo.** O único caminho para os registros de uma
 execução passa a ser a `Leitura`. `coleta`, `identifica`, `registros_da_expressao`,
 `mais_recentes`, `selecao_do_corpus` e `carrega_consultas` deixam de ser interface do
-registro e ficam internos a ele. Um caso de autoteste exige que o modo `marca` só apareça em
-`busca/indicadores.py` (`calcula`) e em `avaliacao/`. Esse caso precisa provar que reprova
-quando um módulo de `busca/` passa a usar `marca`.
+registro e ficam internos a ele, e todo comando que consome execuções relata as `defasagens`
+da sua leitura. Um caso de autoteste varre `src/rsl` e exige que os internos só se importem de
+`busca/registro.py`, e os casos por comando provam o relato e falham quando ele é retirado da
+`Leitura`.
 
-**D4. Alcance.** A STR defasada bloqueia todas as bases. O procedimento ou a execução
-defasados bloqueiam só a sua base. Os comandos por base (sensibilidade, simulação, anatomia
-com `--base` ausente) capturam `CadeiaDefasada` por base, imprimem a recusa, seguem e saem
-com o código mais grave, como a sensibilidade faz hoje. Os comandos da união (`corpus *`,
-recuperação da união) deixam a exceção subir.
+**D4. Alcance.** Nenhum elo interrompe: a STR defasada, o procedimento defasado e a execução
+defasada são registrados por base, e os comandos prosseguem — por base e na união — com as
+últimas informações disponíveis. O comando que processa base por base registra a defasagem de
+cada base e sai com OK.
 
-**D5. Ordem.** A `Leitura` é construída antes de qualquer acesso ao Zotero e antes de qualquer
+**D5. Ordem.** A `Leitura` é construída antes de qualquer acesso externo e antes de qualquer
 gravação. Na deduplicação e no complemento, isso quer dizer no início de `cmd_*`, também no
 ensaio sem `--gravar`.
 
 ## Risks / Trade-offs
 
 - [Muitos casos do autoteste montam execuções sintéticas cujo texto talvez não seja o vigente
-  (`indicadores`, `busca`, `corpus`).] → No bloco 1, medir quantos casos reprovam ligando a
-  regra. Corrigir os fixtures para registrar o texto vigente da composição, e nunca afrouxar a
-  regra para um caso passar.
+  (`indicadores`, `busca`, `corpus`).] → No bloco 1, medir quantos casos tocam a regra.
+  Corrigir os fixtures para registrar o texto vigente da composição, e nunca afrouxar o relato
+  da defasagem para um caso passar.
 - [A conferência do procedimento (`problemas_igualdade`) gera o procedimento de cada base a
   cada comando.] → Ela já roda na importação. O `memo` do contexto guarda a geração. Medir com
   `--tempo` no bloco 1 e no fim.
-- [A anatomia deixa de pular o nível defasado e passa a recusar a base.] → É a decisão do
-  pesquisador. A mensagem nomeia o nível e a execução.
-- [O projeto real pode estar hoje com execuções defasadas, e todos os comandos da lista
-  passariam a reprovar.] → No bloco 1, rodar `projeto mostrar` no projeto real, que relata a
-  cadeia sem recusar, e relatar ao pesquisador quais elos estão defasados antes de seguir. Corrigi-los é passo dele
-  (reexecução nas bases).
+- [A anatomia deixa de pular o nível defasado.] → Passa a processá-lo com o que há e a
+  registrar a defasagem do nível. A mensagem nomeia o nível e a execução.
+- [Resultado calculado sobre dado defasado pode ser lido como corrente.] → O relato registra
+  cada elo defasado com nome e motivo; `indicadores gerar` mantém a marca `defasado`. O
+  panorama e o dossiê relatam o estado sem recusar.
+- [O projeto real está hoje com execuções defasadas e sem exportação no cache local.] →
+  Nenhum comando reprova por isso: prossegue com as últimas informações e registra a
+  defasagem. A reexecução e a baixa são passo do pesquisador; a regeneração automática ou
+  manual (parametrizada) fica para change seguinte.

@@ -2,33 +2,39 @@
 
 ## Purpose
 
-Garantir que nenhum resultado seja calculado sobre execuções de uma estratégia que já não é a
-vigente: uma alteração no controle terminológico torna obsoletas, por cálculo, as etapas que
-consomem as execuções.
+Garantir que a defasagem da cadeia nunca interrompa o processamento: alteração no controle
+terminológico ou nas STRs torna obsoletas, por cálculo, as etapas posteriores, e todo comando
+que consome execuções prossegue com as últimas informações disponíveis e registra no relato as
+defasagens — STR fora do quadro, procedimento fora da geração, execução fora do texto vigente.
+A defasagem pode disparar regeneração automática ou manual (parametrizada), mecanismo de
+change seguinte.
 
 ## ADDED Requirements
 
-### Requirement: Cadeia vigente exigida por quem consome execuções
+### Requirement: Defasagem registrada, nunca interrupção
 Os comandos `indicadores medir`, `indicadores diagnosticar`, `indicadores simular`,
-`corpus deduplicar`, `corpus complementar`, `corpus derivar`, `corpus filtrar` e
-`corpus contar` SHALL conferir a cadeia antes de ler os registros e antes de qualquer gravação
-ou acesso ao Zotero. Cadeia defasada MUST fazê-los sair com REPROVADO, sem gravar.
-`indicadores gerar` SHALL fazer o mesmo diante de STR ou procedimento defasado; diante da
-execução defasada, segue a marca de `relatorio-de-indicadores`.
+`indicadores gerar`, `corpus deduplicar`, `corpus complementar`, `corpus derivar`,
+`corpus filtrar` e `corpus contar` SHALL ler as execuções pela `Leitura` do registro, do cache
+local, antes de qualquer gravação ou acesso externo. Cadeia defasada MUST NOT interrompê-los:
+SHALL prosseguir com as últimas informações disponíveis, registrar cada elo defasado no
+relato, nomeando o elo, a base e o comando que o corrige, e sair com OK. A ausência da
+exportação no cache local (a baixa é passo explícito do pesquisador, `buscas importar`/
+`buscas obter`) nunca sai DADOS: também é defasagem registrada, com o que houver.
 
 #### Scenario: Execução defasada na anatomia
 - **WHEN** a execução de um nível da anatomia da Scopus tem texto diferente do vigente
-- **THEN** `indicadores diagnosticar --recuperacao --base scopus` sai com REPROVADO, nomeando
-  a execução e o motivo, em vez de pular o nível
+- **THEN** `indicadores diagnosticar --recuperacao --base scopus` não pula nem recusa o nível,
+  processa com o que há, registra a execução e o motivo no relato, e sai com OK
 
 #### Scenario: Corpus sobre executada defasada
 - **WHEN** a EB4 da WoS está registrada com o texto de antes da mudança das STRs
-- **THEN** `corpus derivar` sai com REPROVADO, nomeia a WoS, a EB4 e a execução, e não grava
-  nenhuma saída
+- **THEN** `corpus derivar` deriva sobre a execução disponível, registra no relato a defasagem
+  da WoS (a EB4 e a execução), grava as saídas e sai com OK
 
 #### Scenario: Deduplicação não toca o Zotero
 - **WHEN** a cadeia está defasada e se executa `corpus deduplicar --gravar`
-- **THEN** o comando sai com REPROVADO sem acessar o Zotero e sem gravar o registro
+- **THEN** o comando lê o cache local, registra as defasagens e prossegue — com `--gravar` ou
+  no ensaio sem `--gravar` — sem acessar o Zotero nem exigir baixa
 
 ### Requirement: Elos da cadeia
 A cadeia está defasada quando qualquer um destes elos está defasado:
@@ -37,38 +43,40 @@ A cadeia está defasada quando qualquer um destes elos está defasado:
 - uma execução lida tem texto registrado diferente do texto vigente da expressão na fonte da
   base, ou não tem texto registrado.
 
-A recusa SHALL nomear cada elo defasado e o comando que o corrige: `termos validar --gravar`,
-`buscas gerar --base B --gravar`, ou reexecução e `buscas importar`.
+O registro da defasagem SHALL nomear cada elo defasado e o comando que o corrige: `termos
+validar --gravar`, `buscas gerar --base B --gravar`, ou reexecução e `buscas importar`.
 
 #### Scenario: Quadro editado, STRs ainda não regeneradas
 - **WHEN** o pesquisador acrescenta um termo ao quadro da FCT3 e não regenera as STRs
-- **THEN** todo comando da lista reprova, nomeando a STR3 e `termos validar --gravar`, mesmo
-  que o texto das execuções seja igual ao da STR antiga
+- **THEN** todo comando da lista prossegue e registra a STR3 defasada com `termos validar
+  --gravar`, mesmo que o texto das execuções seja igual ao da STR antiga
 
 #### Scenario: STRs regeneradas, buscas não reexecutadas
 - **WHEN** as STRs e os procedimentos foram regenerados depois da mudança do quadro e as
   execuções não foram refeitas
-- **THEN** todo comando da lista reprova, nomeando as execuções com o motivo "texto diferente
-  do vigente" e a reexecução com importação
+- **THEN** todo comando da lista prossegue e registra as execuções com o motivo "texto
+  diferente do vigente" e a reexecução com importação
 
 #### Scenario: Mudança do quadro que não altera a STR
 - **WHEN** a mudança do quadro não altera a STR gerada (termo subsumido)
-- **THEN** nenhuma execução fica defasada, e os comandos seguem
+- **THEN** nenhuma execução fica defasada, e os comandos não registram defasagem
 
-### Requirement: Alcance da recusa
-A STR defasada SHALL bloquear todas as bases. O procedimento defasado e a execução defasada
-SHALL bloquear só a sua base. O comando que processa base por base SHALL processar as demais e
-sair com o código mais grave. O comando que calcula sobre a união das bases SHALL reprovar
-inteiro.
+### Requirement: Registro por base e na união
+A defasagem SHALL ser registrada por base. O comando que processa base por base SHALL
+processar todas as bases com as últimas informações disponíveis e registrar a defasagem da sua
+base em cada uma. O comando que calcula sobre a união SHALL registrar a defasagem de cada base
+defasada e prosseguir. Nenhuma defasagem bloqueia base ou comando.
 
 #### Scenario: Uma base defasada entre várias na medida por base
 - **WHEN** só a Scopus tem execução defasada e se executa `indicadores medir --sensibilidade`
   sem base
-- **THEN** a WoS é medida, a Scopus é recusada, e o código é REPROVADO
+- **THEN** a WoS é medida e a Scopus é processada com o que há, registrando a defasagem, e o
+  código é OK
 
 #### Scenario: Uma base defasada na união
 - **WHEN** só a Scopus tem execução defasada e se executa `corpus derivar`
-- **THEN** o comando reprova inteiro, sem gravar
+- **THEN** o comando deriva sobre a união, registra a defasagem da Scopus no relato e sai com
+  OK
 
 ### Requirement: Diagnóstico e manutenção relatam sem recusar
 `projeto mostrar` e `projeto avaliar` SHALL relatar a cadeia defasada como estado, sem recusar.
@@ -80,11 +88,12 @@ eles que a corrigem.
 - **WHEN** as execuções da Scopus estão defasadas e as STRs e o procedimento estão vigentes
 - **THEN** `buscas importar` da nova execução da Scopus segue
 
-### Requirement: Autoteste prova a cadeia
-O autoteste SHALL provar, para cada comando da lista, a recusa por cada elo defasado. SHALL
-provar também que a mudança do quadro que não altera a STR não reprova. Cada caso MUST falhar
-quando a conferência da cadeia é retirada da leitura das execuções.
+### Requirement: Autoteste prova o relato, não a interrupção
+O autoteste SHALL provar, para cada comando da lista, que a defasagem por cada elo não o
+interrompe e fica registrada no relato, com o elo, a base e o motivo, e que o código é OK.
+SHALL provar também que a mudança do quadro que não altera a STR não registra defasagem. Cada
+caso MUST falhar quando o relato da defasagem é retirado da leitura das execuções.
 
-#### Scenario: Conferência retirada
-- **WHEN** o autoteste desliga a conferência da cadeia na leitura das execuções
-- **THEN** os casos de recusa falham, nomeando o comando
+#### Scenario: Relato retirado
+- **WHEN** o autoteste desliga o relato da defasagem na leitura das execuções
+- **THEN** os casos de relato falham, nomeando o comando
