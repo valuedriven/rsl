@@ -866,6 +866,25 @@ def regeneracao(comandos=COMANDOS):
     return tuple(c.caminho for c in comandos if c.regenera)
 
 
+def partes_de_comando(texto):
+    """(caminho base, opções) de um comando escrito em arquivo.
+
+    O caminho base são as duas primeiras palavras (`componente verbo`); as opções são os
+    tokens seguintes que começam por `--`, sem o `=valor`. O valor solto de uma opção
+    (`--base wos`) não é opção.
+    """
+    palavras = str(texto).split()
+    base = " ".join(palavras[:2])
+    opcoes = tuple(p.split("=", 1)[0] for p in palavras[2:] if p.startswith("--"))
+    return base, opcoes
+
+
+def opcoes_de(caminho):
+    """As opções declaradas do comando de `caminho`; None se ele não está na tabela."""
+    c = next((c for c in COMANDOS if c.caminho == caminho), None)
+    return None if c is None else frozenset(o.nome for o in c.opcoes)
+
+
 def executa(modulo, funcao, contexto=True):
     """Adia a importação do módulo do subcomando até ele ser executado."""
     def chama(ctx, a):

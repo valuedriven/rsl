@@ -12,8 +12,9 @@
 # O campo opcional `estado` do componente diz como o mapa apura o seu estado: `presenca`
 # (padrão para artefato), `procedimento`, `execucao` ou `metricas`; sem ele, o mapa não
 # depende do id do componente.
-# O campo opcional `comando` da aresta de construção com ação `regenerar` nomeia o
-# subcomando que regenera o destino a partir da fonte; `projeto atualizar --gravar` o
+# O campo opcional `comando` da aresta de construção com ação `regenerar` nomeia o caminho
+# do comando da tabela que regenera o destino a partir da fonte, seguido das opções que
+# aquele comando declara (`projeto gerar --catalogo`); `projeto atualizar --gravar` o
 # executa, com `--gravar`, na ordem do grafo. Sem ele, a aresta se regenera à mão.
 
 versao = "1.0"
@@ -199,6 +200,18 @@ nome = "Métricas da busca e da avaliação"
 fonte = "artefato"
 chave = "gestao.avaliacao"
 estado = "metricas"
+
+[[componentes]]
+id = "GUIA"
+nome = "Guia de procedimentos"
+fonte = "artefato"
+chave = "guia.fluxo"
+
+[[componentes]]
+id = "CAT"
+nome = "Catálogo de skills e comandos do guia"
+fonte = "artefato"
+chave = "guia.catalogo"
 
 # ------------------------------------------------------------------------------- arestas
 [[arestas]]
@@ -473,6 +486,14 @@ para = "EB4"
 tipo = "construcao"
 verificacao = "coerencia_expressoes"
 acao = "regenerar"
+
+[[arestas]]
+de = "GUIA"
+para = "CAT"
+tipo = "construcao"
+verificacao = "catalogo_atual"
+acao = "regenerar"
+comando = "projeto gerar --catalogo"
 
 # -------------------------------------------------------------------------------- seções
 [[secoes]]

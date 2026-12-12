@@ -35,17 +35,17 @@
 
 ## 3. Catálogo no estado do projeto
 
-- [ ] 3.1 `avaliacao/registro.py`: verificação `catalogo_atual` (executa a conferência do
+- [x] 3.1 `avaliacao/registro.py`: verificação `catalogo_atual` (executa a conferência do
       catálogo sem gravar) e `COMANDOS["catalogo_atual"] = "projeto gerar --catalogo"`.
       `docs/gestao/avaliacao.toml`: componente `GUIA`, aresta `GUIA → CAT`, construção,
       `acao = "regenerar"`, `comando = "projeto gerar --catalogo"`. Conferir
       `projeto validar --dependencias` e `projeto avaliar` antes e depois; relatar no commit
       qualquer mudança de índice ou cobertura.
-- [ ] 3.2 Casos no grupo `avaliacao`: com o catálogo defasado injetado, `projeto mostrar
+- [x] 3.2 Casos no grupo `avaliacao`: com o catálogo defasado injetado, `projeto mostrar
       --falhas` o lista entre as conferências reprovadas; `projeto atualizar` o lista com o
       comando; `projeto atualizar --gravar` o regrava e a conferência seguinte sai OK. Cada
       caso falha com a verificação desligada (cenário "Relato desligado").
-- [ ] 3.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 3.3 Rodar o autoteste completo e commitar o bloco.
 
 ## 4. Remissões
 

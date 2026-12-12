@@ -160,6 +160,24 @@ def comando_da_aresta(ctx, g):
             set(AE.COMANDOS_DE_REGENERACAO) == {"expressoes gerar", "buscas gerar",
                                                 "projeto gerar"})
 
+    # Caminho da tabela seguido das opções declaradas: aceito; opção não declarada reprova.
+    guia = next(a for a in dado["arestas"] if a["de"] == "GUIA" and a["para"] == "CAT")
+    original = guia["comando"]
+    cod, texto = _quieto(lambda: RUB.le_dado(dado))
+    g.testa("o comando `projeto gerar --catalogo` (caminho da tabela + opção declarada) é "
+            "aceito", not isinstance(cod, Saida) or cod != P, texto[-120:])
+    guia["comando"] = "projeto gerar --nao-declarada"
+    cod, texto = _quieto(lambda: RUB.le_dado(dado))
+    g.testa("opção não declarada no comando reprova com PROTOCOLO_ILEGIVEL, nomeando a "
+            "aresta e o comando",
+            cod == P and "GUIA → CAT" in texto and "--nao-declarada" in texto,
+            f"{cod} {texto[-160:]}")
+    with _trocada(RUB, "comando_fora", lambda a: None):
+        cod2, _ = _quieto(lambda: RUB.le_dado(dado))
+    g.testa("com a recusa do comando desligada, o caso da opção não declarada falharia",
+            cod2 != P, f"{cod2}")
+    guia["comando"] = original
+
 
 def atualizar(ctx, g):
     d = ctx.protocolo()
@@ -228,6 +246,59 @@ def atualizar(ctx, g):
                                           recarrega=lambda: ctx))
     g.testa("sem aresta defasada: nada a atualizar, OK", cod == Saida.OK
             and not executados[1:] and "nada a atualizar" in out, f"{cod} {out[-160:]}")
+
+    # Catálogo defasado: a aresta GUIA → CAT entra no relato e na regeneração, com o
+    # catálogo injetado em memória; nenhum arquivo do projeto é tocado.
+    from .. import catalogo as CAT                                 # noqa: PLC0415
+    entradas = CAT.carrega(ctx.config)
+    fase = {"defasado": True}
+
+    def carrega_defasado(_cfg=None, _raiz=None):
+        return dataclasses.replace(
+            entradas, catalogo=((entradas.catalogo or "") + "\nDEFASADO\n")
+            if fase["defasado"] else entradas.catalogo)
+
+    def executa_catalogo(comando, _ctx):
+        executados.append(comando)
+        if comando == "projeto gerar --catalogo":
+            fase["defasado"] = False
+        else:
+            estado["ctx"] = ctx
+        return Saida.OK
+
+    desligada = {**R.CHECKS, "catalogo_atual": dataclasses.replace(
+        R.CHECKS["catalogo_atual"], executa=lambda _ctx: [])}
+
+    fase["defasado"] = True
+    with _trocada(CAT, "carrega", carrega_defasado):
+        cod, out = roda(False)
+    g.testa("catálogo defasado: `projeto atualizar` lista GUIA → CAT como aresta defasada, "
+            "com o comando que o regenera",
+            cod == Saida.OK and "GUIA → CAT" in out
+            and "`python3 -m rsl projeto gerar --catalogo --gravar`" in out
+            and not executados, f"{cod} {executados} {out[-240:]}")
+    fase["defasado"] = True
+    with _trocada(CAT, "carrega", carrega_defasado), _trocada(R, "CHECKS", desligada):
+        cod2, out2 = roda(False)
+    g.testa("catálogo defasado: com a conferência desligada, o caso falharia (não lista "
+            "GUIA → CAT)", "GUIA → CAT" not in out2, f"{cod2} {out2[-200:]}")
+
+    fase["defasado"] = True
+    with _trocada(CAT, "carrega", carrega_defasado):
+        cod, out = roda(True, executa_catalogo)
+    g.testa("catálogo defasado: `projeto atualizar --gravar` o regrava, confere de novo e "
+            "termina OK",
+            cod == Saida.OK and "projeto gerar --catalogo" in executados
+            and any("GUIA → CAT" in linha and "ok depois da regeneração" in linha
+                    for linha in out.splitlines())
+            and not fase["defasado"], f"{cod} {executados} {out[-300:]}")
+    fase["defasado"] = True
+    with _trocada(CAT, "carrega", carrega_defasado), _trocada(R, "CHECKS", desligada):
+        cod2, out2 = roda(True, executa_catalogo)
+    g.testa("catálogo defasado: com a conferência desligada, o caso da regeneração falharia "
+            "(o comando não é executado nem a aresta conferida)",
+            "projeto gerar --catalogo" not in executados and "GUIA → CAT" not in out2,
+            f"{cod2} {executados} {out2[-200:]}")
 
 
 def panorama_resumo_falhas(ctx, g):

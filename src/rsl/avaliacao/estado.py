@@ -19,6 +19,7 @@ from . import rubrica as RUB
 
 CONSEQUENCIA = {
     "protocolo": "documento do protocolo ausente",
+    "guia": "documento do guia de procedimentos ausente",
     "gestao": "documento de gestão ausente",
     "execucao": "artefato da execução ausente",
     "temporarios": "temporário ausente",
@@ -70,7 +71,7 @@ def artefatos(ctx, d=None):
     cfg = ctx.config
     marcas = _marcas(d)
     saida = []
-    for secao in ("protocolo", "gestao", "execucao", "temporarios", "saidas"):
+    for secao in ("protocolo", "guia", "gestao", "execucao", "temporarios", "saidas"):
         for completo in _config.folhas(secao):
             chave = completo.split(".", 1)[1]
             valor = cfg.valor(completo)

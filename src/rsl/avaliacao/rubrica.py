@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 from ..dominio.esquema import AVALIACAO, valida_esquema
 from .. import adaptadores as A
+from .. import tabela_de_comandos as T
 from . import esquema as AE
 from ..arquivos import TOMLDecodeError, le_toml
 from ..erros import DadosInvalidos, ProtocoloInvalido
@@ -91,16 +92,25 @@ def le_dado(dado, caminho=""):
 
 
 def comando_fora(a):
-    """O `comando` da aresta pertence ao conjunto fechado da gramática e só aparece em aresta
-    `construcao` com ação `regenerar`; senão PROTOCOLO_ILEGIVEL, nomeando a aresta e o
-    comando. Nomeada para que o autoteste a desligue e prove que o caso falharia."""
+    """O `comando` da aresta pertence ao conjunto fechado da gramática, na forma do caminho da
+    tabela seguido das opções que aquele comando declara (`projeto gerar --catalogo`), e só
+    aparece em aresta `construcao` com ação `regenerar`; senão PROTOCOLO_ILEGIVEL, nomeando a
+    aresta e o comando. Nomeada para que o autoteste a desligue e prove que o caso falharia."""
     if a.comando is None:
         return
-    if a.comando not in AE.COMANDOS_DE_REGENERACAO:
+    base, opcoes = T.partes_de_comando(a.comando)
+    if base not in AE.COMANDOS_DE_REGENERACAO:
         raise ProtocoloInvalido(AE.C_COMANDO_ARESTA, f"aresta {a.de} → {a.para}: comando "
                                                     f"{a.comando!r} fora do conjunto "
                                                     f"{list(AE.COMANDOS_DE_REGENERACAO)}",
                                 AVALIACAO)
+    declaradas = T.opcoes_de(base) or frozenset()
+    fora = [o for o in opcoes if o not in declaradas]
+    if fora:
+        raise ProtocoloInvalido(AE.C_COMANDO_ARESTA, f"aresta {a.de} → {a.para}: comando "
+                                                    f"{a.comando!r} com opção fora das "
+                                                    f"declaradas para {base!r}: "
+                                                    f"{', '.join(fora)}", AVALIACAO)
     if (a.tipo, a.acao) != ("construcao", "regenerar"):
         raise ProtocoloInvalido(AE.C_COMANDO_ARESTA, f"aresta {a.de} → {a.para}: comando "
                                                     f"{a.comando!r} em aresta {a.tipo} com "
