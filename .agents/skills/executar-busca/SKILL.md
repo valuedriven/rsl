@@ -80,13 +80,13 @@ O que vem depois não é desta skill:
 | medir recall contra o conjunto-semente | `avaliar-busca` |
 | coerência entre expressões, fidelidade, cobertura de campo | `avaliar-busca` |
 
-## Cópia conferida e `--force`
+## Cópia conferida e `--rebaixar`
 
 As coleções das execuções e a coleção de sementes são a fonte dos dados: a cópia em
 `[temporarios] execucoes` e `[temporarios] zotero` é cache de leitura, com marcador `.versao.json`. Antes
 de ler, os subcomandos de análise conferem a cópia contra a coleção viva em dois níveis — a
 versão da biblioteca e o mapa de versões da coleção — e só baixam o que mudou; mudança em
-outra coleção não baixa a cópia. `--force` baixa de novo mesmo com a cópia atualizada. Se a
+outra coleção não baixa a cópia. `--rebaixar` baixa de novo mesmo com a cópia atualizada. Se a
 coleção mudar a contagem em relação a `registros_lidos`, a conferência para com DADOS e não
 aceita a cópia nova em silêncio: investigar antes de prosseguir.
 

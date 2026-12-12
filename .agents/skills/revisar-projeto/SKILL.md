@@ -55,6 +55,12 @@ validação do protocolo, decisão terminológica, pertinência dos resultados, 
 emendas). Responder cada uma contra o artefato citado, marcando o estatuto epistêmico; elas
 não entram no índice e não se apresentam como verificadas por código.
 
+Cada pergunta traz a skill que a responde (`pergunta ao revisor — skill X`). Acionar essa
+skill antes de responder e seguir o procedimento dela; quando ela é esta, responder aqui. A
+skill acionada continua sob a regra 3 de "Três regras próprias": sem gravar, sem fonte externa e sem decidir.
+Pergunta que a skill não fecha sem ação do pesquisador sai como pendente, com a ação, e não
+como respondida.
+
 ## 2. Conferências automáticas
 
 Executar, **só em leitura**, as conferências e os autotestes que `[protocolo] guia`

@@ -38,7 +38,7 @@ id = "CE6"
 dimensao = "Adequação temática"
 acao = "Incluir"
 criterio = "Estudos que propõem, especificam, aplicam ou avaliam modelos conceituais, ontologias ou demais sistemas de organização do conhecimento destinados a estruturar, representar ou integrar conceitos, relações ou propriedades relativos às práticas do processo de ensino-aprendizagem e/ou aos fatores situacionais associados à sua aplicação no domínio educacional."
-justificativa = "Regra única de inclusão temática, derivada diretamente dos componentes População (P) e Conceito (C) da QGR no protocolo PCC. Sem prática educacional nem fator situacional, o estudo não responde a QER2 nem a QER3; a disjunção \"e/ou\" é decisão de projeto, pois é da comparação entre soluções parciais que se enunciam as lacunas de integração (QER4). Como formalização entende-se qualquer modelo conceitual, ontologia ou SOC que descreva práticas e/ou fatores."
+justificativa = "Regra única de inclusão temática, derivada diretamente dos componentes População (P) e Conceito (C) da QGR no protocolo PCC. Sem prática educacional nem fator situacional, o estudo não responde a QER2 nem a QER3; a disjunção \"e/ou\" é decisão de projeto, pois é da comparação entre soluções parciais que se enunciam as lacunas de integração (QER4). Como formalização entende-se qualquer modelo conceitual, ontologia ou SOC que descreva práticas e/ou fatores. O CE6 basta para o contra-escopo (`[gestao] escopo`, 2.2): instanciação e operacionalização computacional, evidências e proveniência, e apoio à decisão docente não têm critério de exclusão próprio; o estudo desses temas que não atende ao CE6 é excluído por ele."
 
 [[criterios]]
 id = "CE7"

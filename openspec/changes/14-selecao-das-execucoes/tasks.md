@@ -80,7 +80,8 @@ disponível. Esta change aplica a regra única de vigência que o pesquisador de
       registrar o texto da composição (`autoteste/busca.py`, `indicadores.py`, `corpus.py`,
       `dados.py`). Retirar as neutralizações de `exige_vigentes` (`F.` ~555, `S.` ~1421 e
       ~1449, `SIM.` ~1513). Nenhum caso pode passar por afrouxamento da regra. Pronto quando os
-      grupos aprovam.
+      grupos aprovam. Com a change 16 arquivada, os casos que usam o cenário sintético já
+      registram o texto vigente; resta corrigir os fixtures montados à mão.
 - [ ] 5.2 Caso de autoteste da garantia D3. Ele varre `src/rsl` e exige:
       - `modo="marca"` só em `busca/indicadores.py` e em `avaliacao/`;
       - nenhum import de `coleta`, `identifica`, `registros_da_expressao` ou

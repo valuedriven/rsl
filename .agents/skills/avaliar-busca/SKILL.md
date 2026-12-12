@@ -31,7 +31,7 @@ Calcula todos os indicadores, por base e na união, imprime o relatório e o gra
 `[saidas] indicadores`, de forma atômica. Cada linha traz o
 conjunto medido, as execuções lidas com a data, o numerador, o denominador, o valor, o limiar
 com a origem e a leitura da regra. Confere a cópia das execuções e a das sementes contra a
-coleção viva do Zotero antes de calcular (e `--force` baixa de novo), sem consultar a OpenAlex
+coleção viva do Zotero antes de calcular (e `--rebaixar` baixa de novo), sem consultar a OpenAlex
 nem o Crossref. Sem `BASE`, cobre todas as
 bases e a união. O detalhe de cada indicador continua nos comandos abaixo.
 

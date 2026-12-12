@@ -6,7 +6,7 @@
 
 #### Cobertura conceitual
 
-Examinar a representação de práticas, técnicas, intervenções, fatores situacionais e relações entre esses elementos. Registrar conceitos, categorias, propriedades e relações identificados. As dimensões não constituem uma taxonomia obrigatória.
+Examinar a representação de práticas, técnicas, intervenções, fatores situacionais e relações entre esses elementos. Registrar conceitos, categorias, propriedades e relações identificados. As dimensões não constituem uma taxonomia obrigatória. A não identificação de métodos pelo artefato — sem distinguir método de prática, estratégia, técnica, atividade, intervenção e abordagem — é registrada como achado ou lacuna (QER2).
 
 #### Granularidade
 

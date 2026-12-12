@@ -33,6 +33,10 @@ A questão de caracterização cobre directamente as três; a de avaliação com
 análise de avaliação, alinhamento, reuso, manutenção e lacunas. As questões de
 representação descrevem **o que** os artefatos representam, e não o foco da comparação.
 
+Artefato que não identifica métodos — nem os distingue de prática, estratégia, técnica,
+atividade, intervenção e abordagem — tem isso registrado como achado ou lacuna (QER2;
+`[protocolo] analise`, Cobertura conceitual), e não como dado faltante a ignorar.
+
 ## 3. A análise da distribuição é achado, não metadado
 
 Distribuição por comunidade de origem — Ciência da Informação contra Educação —, por

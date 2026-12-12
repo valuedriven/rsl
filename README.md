@@ -2,7 +2,7 @@
 
 Revisão sistemática de literatura sobre modelos conceituais, ontologias e outros sistemas de
 organização do conhecimento que representam formalmente práticas do processo de
-ensino-aprendizagem e os fatores situacionais que condicionam a sua aplicação.
+ensino-aprendizagem e/ou os fatores situacionais que condicionam a sua aplicação.
 
 Conduzida pelo **RS Banyan**, com o **PRISMA** como diretriz de apresentação.
 
@@ -80,7 +80,7 @@ curl -d '{ "appName": "<nome da aplicação>" }' -H "Content-Type: application/j
 Os dois valores vão para o `.env` (`ZOTERO_SERVER_ID=…` e `ZOTERO_LOCAL_API_KEY=…`), nunca
 para arquivo versionado nem para a conversa com o agente.
 
-### Leitura viva, `--copia`, `--force` e complemento
+### Leitura viva, `--copia`, `--rebaixar` e complemento
 
 O Zotero é a fonte única dos dados dos estudos. As sementes e os registros das execuções
 saem das coleções dele; o instantâneo das sementes em `[temporarios]` é cache de leitura, não se
@@ -98,7 +98,7 @@ coleção viva, em dois níveis: a versão da biblioteca (`If-Modified-Since-Ver
 versões da coleção. Só o que mudou é baixado, e o marcador `<arquivo>.versao.json` guarda
 biblioteca, coleção, via, versão de cada item e a data da leitura e da verificação; uma mudança
 em outra coleção reaproveita a cópia sem baixar. Os subcomandos de análise que usam cópias de
-execução aceitam `--force`, que as baixa de novo mesmo com elas atualizadas; `--force` não
+execução aceitam `--rebaixar`, que as baixa de novo mesmo com elas atualizadas; `--rebaixar` não
 baixa nem regrava o instantâneo das sementes. `buscas importar` grava a cópia baixada da coleção com
 marcador, em vez da exportação da base, e `buscas obter` recompõe o cache pela mesma via.
 
