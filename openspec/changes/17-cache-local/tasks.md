@@ -36,12 +36,12 @@ Pré-condição: changes `14-selecao-das-execucoes` e `16-autoteste-hermetico` a
 
 ## 3. Conferência sem download
 
-- [ ] 3.1 `busca/copias.py`: extrair dos dois níveis uma função que compara cópia e marcador
+- [x] 3.1 `busca/copias.py`: extrair dos dois níveis uma função que compara cópia e marcador
       com o Zotero e devolve atual, obsoleta (com motivo) ou não verificada (sem resposta),
       sem baixar e sem nova tentativa. O caminho atual (download da divergente) passa a usá-la,
       sem mudar o comportamento. Grupo `busca`; os casos existentes de cópia conferida
       continuam passando.
-- [ ] 3.2 Modo cache nas execuções, por `cache.py` e pelo `Registro` da change 14: com
+- [x] 3.2 Modo cache nas execuções, por `cache.py` e pelo `Registro` da change 14: com
       `usar_cache`, confere pela função de 3.1; atual → usa e grava `verificada_em`;
       obsoleta ou ausente → baixa pelo download existente antes do cálculo (falha → sai sem
       calcular, cópia e marcador intactos); sem resposta → usa a presente, grava
@@ -49,12 +49,12 @@ Pré-condição: changes `14-selecao-das-execucoes` e `16-autoteste-hermetico` a
       cliente do Zotero em memória: "Cópia de execução atual", "Cópia ausente com Zotero
       disponível", "Download da renovação falha", "Zotero indisponível", "Zotero indisponível
       sem cópia".
-- [ ] 3.3 Modo cache nas sementes, por `cache.py`: com `usar_cache`, parte do instantâneo,
+- [x] 3.3 Modo cache nas sementes, por `cache.py`: com `usar_cache`, parte do instantâneo,
       confere pela mesma função; obsoleto ou ausente → regrava pela etapa de cópia de
       `sementes sincronizar` (`integracoes/zotero/copia.py`, `copia`), sem as etapas
       encadeadas; sem resposta → usa o presente, relatado não verificado. `--copia` sem o modo
       continua sem rede. Grupo `sementes`. Cenário "Instantâneo obsoleto renovado".
-- [ ] 3.4 Demonstrar que os casos de 3.2 e 3.3 reprovam com a renovação desligada (o cálculo
+- [x] 3.4 Demonstrar que os casos de 3.2 e 3.3 reprovam com a renovação desligada (o cálculo
       sobre a cópia obsoleta tem de ser detectado); relatar no commit. Rodar o autoteste
       completo e commitar o bloco.
 

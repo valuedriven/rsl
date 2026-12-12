@@ -210,7 +210,10 @@ def carrega(ctx, com_zotero=True):
         zotero = {"versao": copia["versao"], "lida_em": copia["lida_em"],
                   "arquivo": cache.valor_das_sementes(ctx.config), "fora": fora_do_arquivo,
                   "biblioteca": copia["biblioteca"], "colecao": copia["colecao"],
-                  "via": copia.get("via") or "web", "instantaneo": ctx.copia}
+                  "via": copia.get("via") or "web",
+                  "instantaneo": ctx.copia or cache.modo(ctx.config),
+                  "modo_cache": cache.modo(ctx.config),
+                  "cache_estado": getattr(ctx, "_cache_estado", "")}
     else:
         zotero = None
     params["sementes"] = {"valor": [f"{e['id']}: {', '.join(e['bases'])}" for e in est],

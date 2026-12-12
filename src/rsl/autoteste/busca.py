@@ -13,6 +13,7 @@ import re
 import shutil
 import tempfile
 import tomllib
+import urllib.error
 import urllib.parse
 
 from ..dominio.controle_terminologico import MARCADOR_DOI
@@ -2750,6 +2751,215 @@ def copias_conferidas(ctx, g):
                     cod == Saida.DADOS and any("registros" in m for m in
                                                ([erro] if erro else []))
                     and depois_marca == antes_marca, f"{cod.name} {erro}")
+
+
+def modo_cache_das_execucoes(ctx, g):
+    """A conferência das cópias de execução no modo cache (`[temporarios] usar_cache`).
+
+    A cópia atual é usada sem download e a verificação vai ao marcador; a ausente, com o
+    Zotero respondendo, é baixada antes da leitura; a divergente cujo download se interrompe
+    sai sem calcular, com cópia e marcador intactos; sem resposta do Zotero, a presente é
+    usada e relatada não verificada, e a ausente sai com DADOS nomeando `buscas obter`. Cada
+    caso exige o comportamento observável: o status relatado, o marcador e o download."""
+    import types                                                    # noqa: PLC0415
+    from ..busca import copias as CP                                # noqa: PLC0415
+
+    fake = _FakeZotero("COL1")
+    fake.versao_forcada = 9
+    fake.itens = {
+        "A1": {"key": "A1", "version": 1,
+               "data": {"key": "A1", "title": "Estudo A1", "DOI": "10.0000/a1",
+                        "collections": ["COL1"], "creators": [], "date": "2020",
+                        "abstractNote": "", "tags": [], "language": "",
+                        "publicationTitle": "Revista"}},
+        "A2": {"key": "A2", "version": 2,
+               "data": {"key": "A2", "title": "Estudo A2", "DOI": "10.0000/a2",
+                        "collections": ["COL1"], "creators": [], "date": "2021",
+                        "abstractNote": "", "tags": [], "language": "",
+                        "publicationTitle": "Revista"}},
+    }
+
+    def fechado(req, timeout=None):
+        raise urllib.error.URLError(ConnectionRefusedError(111, "Connection refused"))
+
+    with tempfile.TemporaryDirectory() as tmp:
+        base, _ = _cenario_de_registro_em_memoria(ctx, pathlib.Path(tmp) / "principal")
+        dado = copy.deepcopy(base.config.dado)
+        dado["temporarios"]["usar_cache"] = True
+        cfg = Configuracao(dado, base.config.arquivo)
+        cx = base.com_config(cfg).com_integracoes(zotero=fake)
+        cache = cx.config.caminho("temporarios.execucoes") / "wos" / "COPIA1.ris"
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        c = {"id": "EX1", "execucao": "wos/EX1", "identificador": "COPIA1",
+             "colecao_zotero": "COL1", "exportacao": cache, "registros_lidos": 2,
+             "duplicatas": []}
+        b = types.SimpleNamespace(ctx=cx, config=cx.config, conferir=True, force=False)
+
+        def confere(contexto=None):
+            contexto = contexto or cx
+            for attr in ("_copias_conferidas", "_copias_status"):
+                if hasattr(contexto, attr):
+                    delattr(contexto, attr)
+            b.ctx, b.config = contexto, contexto.config
+
+            def executa():
+                CP.confere_execucoes(b, [c])
+                CP.relata_status(contexto)
+                return Saida.OK
+            return _roda_analise(executa)
+
+        def ultimo(contexto=None):
+            status = CP._status(contexto or cx)
+            return status[-1] if status else {}
+
+        def mexe(chave, **campos):
+            fake.itens[chave]["data"].update(campos)
+            fake.itens[chave]["version"] += 1
+            fake.versao_forcada += 1
+
+        # "Cópia de execução atual": a versão da biblioteca não mudou desde a verificação
+        # marcada. O marcador nasce do download e recebe uma verificação antiga, para o caso
+        # distinguir a gravação nova.
+        CP.baixa_execucao(b, c, fake)
+        marca, _ = ZP.le_marcador(cache)
+        marca["verificada_em"] = "2020-01-01T00:00:00-03:00"
+        ZP.grava_marcador(cache, marca)
+        antes = fake.ris_baixados
+        cod, saida, erro = confere()
+        marca, motivo = ZP.le_marcador(cache)
+        g.testa("Cópia de execução atual: sem download, e o marcador recebe a nova "
+                "verificação",
+                cod == Saida.OK and fake.ris_baixados == antes
+                and ultimo().get("estado") == "atualizada"
+                and (marca or {}).get("verificada_em") != "2020-01-01T00:00:00-03:00"
+                and (marca or {}).get("nao_verificada") is False,
+                f"{cod.name} {erro} {motivo} {marca}")
+
+        # "Cópia ausente com Zotero disponível": a cópia e o marcador são baixados antes da
+        # leitura.
+        cache.unlink(missing_ok=True)
+        ZP.caminho_do_marcador(cache).unlink(missing_ok=True)
+        antes = fake.ris_baixados
+        cod, saida, erro = confere()
+        marca, motivo = ZP.le_marcador(cache)
+        g.testa("Cópia ausente com Zotero disponível: a cópia é baixada, com o marcador, "
+                "antes do cálculo",
+                cod == Saida.OK and cache.exists() and marca is not None
+                and fake.ris_baixados == antes + 1 and ultimo().get("estado") == "baixada",
+                f"{cod.name} {erro} {motivo}")
+
+        # "Download da renovação falha": a conferência aponta a cópia divergente e o
+        # download é interrompido; nada é gravado e nada é calculado.
+        antes_marca, _ = ZP.le_marcador(cache)
+        texto_antes = cache.read_text(encoding="utf-8")
+        mexe("A1", title="Mudança que não deve ser gravada")
+        fake.falhar_ris = True
+        cod, saida, erro = confere()
+        depois_marca, _ = ZP.le_marcador(cache)
+        fake.falhar_ris = False
+        g.testa("Download da renovação falha: sai sem calcular, com a cópia e o marcador "
+                "anteriores intactos",
+                cod == Saida.FONTE_EXTERNA
+                and cache.read_text(encoding="utf-8") == texto_antes
+                and depois_marca == antes_marca, f"{cod.name} {erro}")
+
+        # "Zotero indisponível": a cópia presente é usada e relatada não verificada, sem
+        # FONTE_EXTERNA.
+        cx_off = cx.com_integracoes(zotero=ZC.Cliente("web", "SINTETICA1234567890", fechado))
+        antes_marca, _ = ZP.le_marcador(cache)
+        cod, saida, erro = confere(cx_off)
+        marca, motivo = ZP.le_marcador(cache)
+        g.testa("Zotero indisponível: a cópia presente é usada, relatada não verificada com "
+                "a data da última verificação",
+                cod == Saida.OK and ultimo(cx_off).get("estado") == "não verificada"
+                and "não verificada" in saida and (marca or {}).get("nao_verificada") is True
+                and cache.read_text(encoding="utf-8") == texto_antes,
+                f"{cod.name} {erro} {saida[-160:]!r} {motivo} {marca}")
+
+        # "Zotero indisponível sem cópia": DADOS, nomeando o arquivo e `buscas obter`.
+        cache.unlink(missing_ok=True)
+        ZP.caminho_do_marcador(cache).unlink(missing_ok=True)
+        cod, saida, erro = confere(cx_off)
+        g.testa("Zotero indisponível sem cópia: DADOS, nomeando o arquivo e `buscas obter`",
+                cod == Saida.DADOS and "buscas obter" in erro
+                and "COPIA1.ris" in erro, f"{cod.name} {erro}")
+
+
+def instantaneo_renovado_em_cache(ctx, g):
+    """O instantâneo das sementes no modo cache: obsoleto, é renovado antes do cálculo.
+
+    Um item da coleção de sementes muda no Zotero simulado. No modo cache, a conferência
+    aponta a cópia obsoleta, a etapa de cópia de `sementes sincronizar` a regrava e o cálculo
+    passa a ver o título atual; o relato diz que a cópia foi renovada e por quê. Fora do modo,
+    com `--copia`, o instantâneo é usado como está, sem acesso à rede e sem conferência."""
+    from ..contexto import Contexto                                 # noqa: PLC0415
+    from ..integracoes.memoria import EspiaoZotero                  # noqa: PLC0415
+
+    base = ctx.zotero
+    fake = _FakeZotero(base["colecao"])
+    fake.cols[base["colecao"]] = ("sementes", None)
+    fake.itens = {i["key"]: copy.deepcopy(i) for i in base["itens"]}
+    fake.versao_forcada = max(int(i.get("version") or 1) for i in fake.itens.values())
+    alvo = next(iter(fake.itens.values()))
+    novo = "Título atualizado no Zotero pelo autoteste"
+    with tempfile.TemporaryDirectory() as tmp:
+        dado = copy.deepcopy(ctx.config.dado)
+        pasta = pathlib.Path(tmp) / "tmp"
+        pasta.mkdir(parents=True, exist_ok=True)
+        temporarios_em(dado, pasta, zotero="zotero.json")
+        caminho = pathlib.Path(dado["temporarios"]["zotero"])
+        ZP.grava_json(caminho, base)
+        ZP.grava_marcador(caminho, ZP.marcador_de_doc(base))
+
+        # Controle: `--copia` sem o modo lê o instantâneo como está, sem rede e sem
+        # conferência.
+        tocados = []
+        copia = Contexto(Configuracao(dado, ctx.config.arquivo), copia=True).com_integracoes(
+            zotero=EspiaoZotero(tocados.append))
+
+        def le_copia():
+            copia.zotero
+            return Saida.OK
+        cod_c, out_c, erro_c = _roda_analise(le_copia)
+        sem_rede = not tocados and "sem conferência" in out_c
+
+        # Modo cache: o item mudou; o instantâneo e o marcador são regravados antes do
+        # cálculo, que vê o título novo.
+        fake.itens[alvo["key"]]["data"]["title"] = novo
+        fake.itens[alvo["key"]]["version"] += 1
+        fake.versao_forcada = max(int(i.get("version") or 1) for i in fake.itens.values())
+        dado_cache = copy.deepcopy(dado)
+        dado_cache["temporarios"]["usar_cache"] = True
+        cfg = Configuracao(dado_cache, ctx.config.arquivo)
+        cx = Contexto(cfg, copia=False).com_integracoes(zotero=fake)
+        lido = {}
+
+        def le():
+            lido["doc"] = cx.zotero
+            return Saida.OK
+        cod, saida, erro = _roda_analise(le)
+        doc = lido.get("doc") or {}
+        gravado = ZP.le_copia(caminho)
+        marca, motivo = ZP.le_marcador(caminho)
+        título = lambda d: next((i["data"]["title"] for i in (d.get("itens") or [])
+                                 if i["key"] == alvo["key"]), "")
+        g.testa("`--copia` sem o modo cache: usa o instantâneo como está, sem rede e sem "
+                "conferência", cod_c == Saida.OK and sem_rede,
+                f"{cod_c.name} {erro_c} {out_c[-120:]!r} {tocados}")
+        g.testa("Instantâneo obsoleto renovado: o cálculo usa o título atual, e o instantâneo "
+                "e o marcador são regravados",
+                cod == Saida.OK and título(doc) == novo and título(gravado) == novo,
+                f"{cod.name} {erro} {título(doc)!r} {saida[-160:]!r}")
+        g.testa("Instantâneo obsoleto renovado: o marcador novo guarda a versão do item "
+                "alterado",
+                (marca or {}).get("itens", {}).get(alvo["key"])
+                == fake.itens[alvo["key"]]["version"]
+                and (marca or {}).get("versao_biblioteca") == fake._versao(),
+                f"{motivo} {marca}")
+        g.testa("Instantâneo obsoleto renovado: o relato diz que a cópia foi renovada e por "
+                "quê",
+                "renovada" in saida and "a coleção mudou desde a cópia" in saida,
+                saida[-200:])
 
 
 def recuperacao_com_copia_renovada(ctx, g):

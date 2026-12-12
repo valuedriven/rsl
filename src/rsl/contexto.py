@@ -42,6 +42,7 @@ class Contexto:
         self.copia = bool(self.copia_padrao if copia is None else copia)
         self._saida = saida or print
         self._origem_dita = False
+        self._cache_estado = ""
         # Memo das primitivas puras, compartilhado pelas cópias do mesmo comando e
         # descartado com o contexto. A chave de cada entrada deriva do conteúdo.
         self.memo = memo if memo is not None else Memo()
@@ -242,19 +243,69 @@ class Contexto:
 
     @property
     def zotero(self):
-        """As sementes: a coleção viva do Zotero, pela via de `[zotero] acesso`, por padrão,
-        ou o instantâneo de `[temporarios] zotero` com `copia`.
+        """As sementes: no modo cache, o instantâneo de `[temporarios] zotero`, conferido e
+        renovado pela coleção viva; fora dele, a coleção viva do Zotero, pela via de
+        `[zotero] acesso`, por padrão, ou o instantâneo com `copia`.
 
         A coleção em memória (`com_zotero`) é devolvida como está, sem acesso e sem relato.
-        A leitura viva confere o par biblioteca/coleção e falha com FONTE_EXTERNA, sem cair no
-        instantâneo. O instantâneo ausente ou ilegível é DADOS, e o de outra biblioteca ou
-        coleção também, nomeando as duas. A origem é relatada uma vez por contexto.
+        No modo cache, a cópia atual é usada e a verificação vai ao marcador; a obsoleta ou
+        ausente é renovada pela etapa de cópia de `sementes sincronizar`; sem resposta do
+        Zotero, a presente é usada e relatada não verificada, e a ausente sai com DADOS. A
+        leitura viva confere o par biblioteca/coleção e falha com FONTE_EXTERNA, sem cair no
+        instantâneo. O instantâneo ausente ou ilegível, com `copia`, é DADOS, e o de outra
+        biblioteca ou coleção também, nomeando as duas. A origem é relatada uma vez por
+        contexto.
         """
         if self._zotero is None:
-            self._zotero = (self._zotero_do_instantaneo() if self.copia
-                            else self._zotero_vivo())
+            if cache.modo(self.config):
+                self._zotero = self._zotero_do_cache()
+            else:
+                self._zotero = (self._zotero_do_instantaneo() if self.copia
+                                else self._zotero_vivo())
             self._diz_origem()
         return self._zotero
+
+    def _zotero_do_cache(self):
+        """O instantâneo no modo cache: parte dele, confere com o Zotero e o renova pela
+        etapa de cópia quando obsoleto ou ausente. Sem resposta do Zotero, usa o presente e o
+        relata não verificado; ausente, sai com DADOS nomeando `sementes sincronizar
+        --gravar`. O instantâneo de outra biblioteca ou coleção é renovado como obsoleto."""
+        import datetime                                                # noqa: PLC0415
+        from .busca.copias import ATUAL, OBSOLETA, Conferencia, confere_copia  # noqa: PLC0415
+        from .erros import DadosInvalidos, FonteExterna                 # noqa: PLC0415
+        from .integracoes.zotero.copia import (copia as copia_da_colecao,  # noqa: PLC0415
+                                               le_marcador, regrava_verificacao)
+        caminho = cache.caminho_das_sementes(self.config)
+        biblioteca = self.config.biblioteca()
+        colecao = self.config.valor("zotero.seeds_collection")
+        marca, motivo = le_marcador(caminho)
+        presente = le_copia(caminho) if caminho.exists() else None
+        cli = self.integracoes.zotero()
+        if presente is None:
+            conf = Conferencia(OBSOLETA, "cópia ausente")
+        else:
+            conf = confere_copia(caminho, marca, cli, biblioteca, colecao, motivo=motivo)
+        if conf.estado == ATUAL:
+            agora = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            regrava_verificacao(caminho, verificada_em=agora, nao_verificada=False)
+            self._cache_estado = f"conferida com o Zotero em {agora}; sem mudança"
+            return presente
+        if conf.estado == OBSOLETA:
+            try:
+                nova = copia_da_colecao(self, cli)
+            except FonteExterna:
+                if presente is None:
+                    raise DadosInvalidos(
+                        f"cópia da coleção do Zotero {self.config.relativo(caminho)} "
+                        f"ausente no cache — gravá-la com  {CMD_COPIAR}") from None
+                raise
+            self._cache_estado = f"renovada ({conf.motivo})"
+            return nova
+        regrava_verificacao(caminho, nao_verificada=True)
+        quando = (marca or {}).get("verificada_em") or (marca or {}).get("lida_em")
+        self._cache_estado = ("não verificada (" + conf.motivo + ")"
+                              + (f"; última verificação em {quando}" if quando else ""))
+        return presente
 
     def _zotero_do_instantaneo(self):
         from .erros import DadosInvalidos                          # noqa: PLC0415
@@ -286,7 +337,11 @@ class Contexto:
             return
         self._origem_dita = True
         doc = self._zotero
-        if self.copia:
+        if cache.modo(self.config):
+            estado = self._cache_estado or "sem conferência"
+            self._saida(f"Sementes: instantâneo de {doc['colecao']} em {doc['biblioteca']}, "
+                        f"lido em {doc['lida_em']} (via {via_da_copia(doc)}); {estado}")
+        elif self.copia:
             self._saida(f"Sementes: instantâneo de {doc['colecao']} em {doc['biblioteca']}, "
                         f"lido em {doc['lida_em']} (via {via_da_copia(doc)}); sem "
                         f"conferência")

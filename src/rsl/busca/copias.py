@@ -1,17 +1,20 @@
 """Cópias de execução conferidas com o Zotero: marcador, conferência em dois níveis e
 download.
 
-As cópias das execuções são conferidas antes da leitura. A coleção de sementes não passa por
-aqui: o padrão é a leitura viva, e o instantâneo de `--copia` é lido como está.
+As cópias das execuções são conferidas antes da leitura. O instantâneo das sementes usa a
+mesma conferência (`confere_copia`) no modo cache; fora dele, o padrão é a leitura viva, e o
+instantâneo de `--copia` é lido como está.
 O nível 1 é um pedido condicional por biblioteca (`If-Modified-Since-Version`); o nível 2 é
 o mapa `{chave: versão}` da coleção, que diz se entrou, saiu ou mudou item. Uma mudança da
 biblioteca só em outra coleção não baixa a cópia: o mapa da coleção confirma que ela está
 igual, e o marcador passa a guardar essa verificação para o próximo caminho barato.
 
-Baixar de novo só acontece quando a cópia ou o marcador faltam, a via, a biblioteca ou a
-coleção diferem do marcado, a coleção mudou ou `--force` foi pedido. O download de uma
-execução relê a coleção em RIS, recompõe os itens que a deduplicação moveu, confere
-`registros_lidos` e só então grava a cópia e, depois dela, o marcador.
+A conferência (`confere_copia`) não baixa nem repete pedido: devolve `atual`, `obsoleta`
+(com o motivo) ou `não verificada` (o Zotero não respondeu). Baixar de novo só acontece
+quando a cópia ou o marcador faltam, a via, a biblioteca ou a coleção diferem do marcado, a
+coleção mudou ou `--force` foi pedido. O download de uma execução relê a coleção em RIS,
+recompõe os itens que a deduplicação moveu, confere `registros_lidos` e só então grava a
+cópia e, depois dela, o marcador.
 """
 
 import datetime
@@ -19,8 +22,31 @@ import pathlib
 
 from ..arquivos import temporaria
 from ..integracoes.zotero import biblioteca as ZB, copia as ZP
-from ..erros import DadosInvalidos
-from .registro import vazia
+from ..erros import DadosInvalidos, FonteExterna
+from .registro import falta_exportacao, vazia
+
+
+# Resultado da conferência de uma cópia, sem download: a cópia e o marcador estão iguais ao
+# Zotero, divergem (com o motivo) ou não puderam ser conferidos (o Zotero não respondeu).
+ATUAL, OBSOLETA, NAO_VERIFICADA = "atual", "obsoleta", "não verificada"
+
+
+class Conferencia:
+    """O que a conferência apurou sobre uma cópia, sem baixar nem repetir pedido.
+
+    `estado` é `atual`, `obsoleta` (com `motivo`) ou `não verificada`; `versao` é a versão da
+    biblioteca que confirma a cópia atual e `marcou` diz se a confirmação veio do nível 2 (o
+    mapa da coleção), que regrava a verificação no marcador. O nível 1 (304) não regrava."""
+
+    def __init__(self, estado, motivo="", versao=None, marcou=False):
+        self.estado = estado
+        self.motivo = motivo
+        self.versao = versao
+        self.marcou = marcou
+
+    def __repr__(self):
+        return (f"Conferencia({self.estado!r}, {self.motivo!r}, {self.versao!r}, "
+                f"{self.marcou!r})")
 
 
 def _agora():
@@ -190,14 +216,14 @@ def baixa_execucao(b, c, cliente):
     return n, doc
 
 
-def _copia_igual(cliente, biblioteca, c, doc, mapa):
+def _copia_igual(cliente, biblioteca, movidas, doc, mapa):
     """A cópia marcada corresponde à coleção viva e aos itens movidos?"""
     chaves = [str(k) for k in doc.get("colecao_chaves") or []]
     if set(chaves) != set(mapa):
         return False
     if _marcado(doc, chaves) != mapa:
         return False
-    movidas = _movidas(c)
+    movidas = [str(k) for k in movidas]
     marcadas = {k: int(v) for k, v in (doc.get("itens") or {}).items()
                 if k not in set(chaves)}
     if set(marcadas) != set(movidas):
@@ -211,68 +237,110 @@ def _copia_igual(cliente, biblioteca, c, doc, mapa):
     return True
 
 
+def confere_copia(arquivo, doc, cliente, biblioteca, colecao, movidas=(), motivo="",
+                  force=False):
+    """Compara uma cópia e o marcador com o Zotero, sem baixar e sem nova tentativa.
+
+    `arquivo` é a cópia; `doc` e `motivo`, o marcador lido por `le_marcador`; `biblioteca` e
+    `colecao`, o par esperado; `movidas`, as chaves que a deduplicação moveu (só nas cópias
+    de execução). Devolve `Conferencia`: `atual`, com a versão que confirma a cópia (e
+    `marcou` quando a confirmação veio do nível 2, que regrava a verificação no marcador);
+    `obsoleta`, com o motivo de baixar; ou `não verificada`, quando o Zotero não respondeu.
+    O nível 1 é o pedido condicional da biblioteca; o nível 2, o mapa de versões da coleção.
+    Qualquer resposta fora do esperado do Zotero vira `não verificada`, e nada se repete."""
+    if force:
+        return Conferencia(OBSOLETA, "forçada (--force)")
+    razao = _motivo_estrutural(arquivo, doc, motivo, biblioteca, colecao, cliente)
+    if razao:
+        return Conferencia(OBSOLETA, razao)
+    try:
+        status, versao = ZB.versao_biblioteca(cliente, biblioteca, _desde(doc))
+        if status == 304:
+            return Conferencia(ATUAL, versao=_desde(doc))
+        mapa, _ = ZB.versoes_da_colecao(cliente, biblioteca, colecao)
+        if _copia_igual(cliente, biblioteca, movidas, doc, mapa):
+            return Conferencia(ATUAL, versao=versao, marcou=True)
+        return Conferencia(OBSOLETA, "a coleção mudou desde a cópia")
+    except FonteExterna as e:
+        return Conferencia(NAO_VERIFICADA, str(e))
+
+
 def confere_execucoes(b, consultas, force=False):
     """Confere (e, se preciso, baixa) cada cópia de execução; só as consultas recebidas.
 
-    As cópias de uma mesma biblioteca que precisam de conferência vão juntas no nível 1; se
-    ele responde 304, todas se reaproveitam. Se a biblioteca mudou, cada coleção é comparada
-    pelo mapa de versões. Cópia de execução sem coleção no Zotero não é conferida: é lida do
-    arquivo registrado, como antes."""
+    A conferência (`confere_copia`) não baixa: a cópia igual é reaproveitada, a divergente ou
+    ausente é baixada de novo antes da leitura, e o download interrompido sai sem gravar
+    cópia nem marcador. No modo cache (`[temporarios] usar_cache`), a cópia atual tem a nova
+    verificação gravada no marcador; a cópia presente que o Zotero não respondeu é usada e
+    marcada não verificada; e a ausente, sem resposta, sai com DADOS, nomeando `buscas obter`.
+    Fora do modo cache, a falta de resposta do Zotero termina com FONTE_EXTERNA, como antes.
+    Cópia de execução sem coleção no Zotero não é conferida: é lida do arquivo registrado."""
+    from .. import cache                                                # noqa: PLC0415
     ctx = b.ctx
+    usar_cache = cache.modo(b.config)
     feitas = _conferidas(ctx)
     cliente = None
-    grupos, baixar = {}, []
     for c in consultas:
         if vazia(c) or not c.get("colecao_zotero"):
             continue
-        caminho = str(c["exportacao"])
-        if caminho in feitas:
-            continue
-        if force:
-            baixar.append((c, "forçada (--force)"))
+        arquivo = str(c["exportacao"])
+        if arquivo in feitas:
             continue
         if cliente is None:
             cliente = ctx.integracoes.zotero()
         biblioteca = b.config.biblioteca("zotero.search_library")
         colecao = str(c["colecao_zotero"])
         doc, motivo = ZP.le_marcador(c["exportacao"])
-        razao = _motivo_estrutural(c["exportacao"], doc, motivo, biblioteca, colecao,
-                                   cliente)
-        if razao:
-            baixar.append((c, razao))
-        else:
-            grupos.setdefault(str(doc["biblioteca"]), []).append((c, doc))
-
-    if cliente is None and (grupos or baixar):
-        cliente = ctx.integracoes.zotero()
-    for biblioteca, itens in grupos.items():
-        desde = min((_desde(doc) for _, doc in itens if _desde(doc) is not None),
-                    default=None)
-        status, versao = ZB.versao_biblioteca(cliente, biblioteca, desde)
+        conf = confere_copia(c["exportacao"], doc, cliente, biblioteca, colecao,
+                             movidas=_movidas(c), motivo=motivo, force=force)
         agora = _agora()
-        if status == 304:
-            for c, doc in itens:
-                rotulo = _rotulo_execucao(c)
-                _anota(ctx, rotulo, "atualizada", "", doc, "execucao", biblioteca,
-                       str(c["colecao_zotero"]), versao=_desde(doc), quando=agora)
-                feitas.add(str(c["exportacao"]))
-            continue
-        for c, doc in itens:
-            colecao = str(c["colecao_zotero"])
-            mapa, _ = ZB.versoes_da_colecao(cliente, biblioteca, colecao)
-            if _copia_igual(cliente, biblioteca, c, doc, mapa):
-                _atualiza_verificacao(doc, versao, agora)
-                ZP.grava_marcador(c["exportacao"], doc)
-                _anota(ctx, _rotulo_execucao(c), "atualizada", "", doc, "execucao",
-                       biblioteca, colecao, versao=versao, quando=agora)
-                feitas.add(str(c["exportacao"]))
-            else:
-                baixar.append((c, "a coleção mudou desde a cópia"))
+        if conf.estado == ATUAL:
+            _reaproveita(b, c, doc, biblioteca, colecao, conf, agora, usar_cache)
+            feitas.add(arquivo)
+        elif conf.estado == OBSOLETA:
+            _baixa(b, c, cliente, conf.motivo, usar_cache)
+            feitas.add(arquivo)
+        elif usar_cache:
+            _usa_nao_verificada(b, c, doc, biblioteca, colecao, conf.motivo)
+            feitas.add(arquivo)
+        else:
+            raise FonteExterna(conf.motivo)
 
-    for c, razao in baixar:
-        colecao = str(c["colecao_zotero"])
-        biblioteca = b.config.biblioteca("zotero.search_library")
+
+def _reaproveita(b, c, doc, biblioteca, colecao, conf, agora, usar_cache):
+    """Reaproveita a cópia conferida: no modo cache, grava a verificação no marcador; fora
+    dele, só o nível 2 regrava (o nível 1 confirmou pela versão da biblioteca)."""
+    if usar_cache:
+        ZP.regrava_verificacao(c["exportacao"], verificada_em=agora, nao_verificada=False)
+        doc = dict(doc or {}, verificada_em=agora, nao_verificada=False)
+    elif conf.marcou:
+        _atualiza_verificacao(doc, conf.versao, agora)
+        ZP.grava_marcador(c["exportacao"], doc)
+    _anota(b.ctx, _rotulo_execucao(c), "atualizada", "", doc, "execucao", biblioteca,
+           colecao, versao=conf.versao, quando=agora)
+
+
+def _baixa(b, c, cliente, razao, usar_cache):
+    """Baixa a cópia divergente ou ausente; a falha sai sem calcular, sem tocar a cópia nem
+    o marcador. No modo cache, a cópia ausente sem resposta do Zotero é DADOS, nomeando o
+    comando que a obtém."""
+    colecao = str(c["colecao_zotero"])
+    biblioteca = b.config.biblioteca("zotero.search_library")
+    try:
         _, doc = baixa_execucao(b, c, cliente)
-        _anota(ctx, _rotulo_execucao(c), "baixada", razao, doc, "execucao", biblioteca,
-               colecao)
-        feitas.add(str(c["exportacao"]))
+    except FonteExterna:
+        if usar_cache and not pathlib.Path(c["exportacao"]).exists():
+            raise DadosInvalidos(falta_exportacao(c["exportacao"], c.get("execucao"))) \
+                from None
+        raise
+    _anota(b.ctx, _rotulo_execucao(c), "baixada", razao, doc, "execucao", biblioteca,
+           colecao)
+    return doc
+
+
+def _usa_nao_verificada(b, c, doc, biblioteca, colecao, motivo):
+    """Usa a cópia presente sem resposta do Zotero: grava a marca no marcador e relata não
+    verificada, com a data da última verificação que o marcador traz."""
+    ZP.regrava_verificacao(c["exportacao"], nao_verificada=True)
+    _anota(b.ctx, _rotulo_execucao(c), NAO_VERIFICADA, motivo, doc, "execucao", biblioteca,
+           colecao)

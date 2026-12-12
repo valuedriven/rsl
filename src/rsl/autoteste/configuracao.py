@@ -344,10 +344,14 @@ def _modo_cache_na_configuracao(ctx, g, cfg, testa, passa, valida):
     g.testa("`[temporarios] usar_cache = true` vale verdadeiro",
             com_cache.usar_cache() is True, f"{com_cache.usar_cache()!r}")
     # `configuracao mostrar` exibe o valor e a origem: falso quando ausente e verdadeiro
-    # quando ligado. O contexto é novo porque o original já tem o protocolo em memória.
+    # quando ligado. O contexto é novo porque o original já tem o protocolo em memória; o
+    # documento lido é o do contexto-base, porque o caso confere só a linha da configuração e
+    # não precisa abrir o Zotero para ler as sementes (a leitura em modo cache tem caso
+    # próprio).
+    protocolo = ctx.protocolo()
     esperados = ((ctx, "false"), (Contexto(com_cache), "true"))
     for contexto, valor in esperados:
-        texto = relatorio.relatorio(contexto, contexto.protocolo())
+        texto = relatorio.relatorio(contexto, protocolo)
         linha = next((l for l in texto.splitlines() if "usar_cache" in l), "")
         g.testa(f"`configuracao mostrar` exibe o valor ({valor}) e a origem de "
                 f"`[temporarios] usar_cache`",

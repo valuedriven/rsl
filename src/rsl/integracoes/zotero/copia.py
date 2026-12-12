@@ -232,6 +232,10 @@ def via_da_copia(doc):
 def origem_das_sementes(z):
     """A origem das sementes de `d["zotero"]`, para os relatórios: a coleção viva, com via,
     coleção, versão e data e hora, ou o instantâneo, com via e data e hora."""
+    if z.get("modo_cache"):
+        estado = z.get("cache_estado") or "sem conferência"
+        return (f"instantâneo de {z['colecao']} em {z['biblioteca']}, lido em {z['lida_em']} "
+                f"(via {z['via']}); {estado}")
     if z.get("instantaneo"):
         return (f"instantâneo de {z['colecao']} em {z['biblioteca']}, lido em {z['lida_em']} "
                 f"(via {z['via']}); sem conferência")
