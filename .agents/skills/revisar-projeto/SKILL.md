@@ -18,7 +18,7 @@ afrouxando a verificação.
 
 ## 1. Estado
 
-Ler o `README.md` e `[protocolo] guia` e dizer em que módulo e etapa o projeto está.
+Ler o `README.md` e `[guia] fluxo` e dizer em que módulo e etapa o projeto está.
 A primeira leitura é **um comando só**, que não grava e lê as sementes do Zotero vivo (ou do
 instantâneo com `--copia`):
 
@@ -63,8 +63,8 @@ como respondida.
 
 ## 2. Conferências automáticas
 
-Executar, **só em leitura**, as conferências e os autotestes que `[protocolo] guia`
-declara (seção Conferências transversais). A skill não fixa comandos: eles estão no guia e
+Executar, **só em leitura**, as conferências e os autotestes que `[guia] conferencias`
+declara. A skill não fixa comandos: eles estão no guia e
 mudam com o projeto. Para o estado das arestas e o impacto de uma emenda que se esteja
 julgando, usar `python3 -m rsl projeto validar --dependencias` e
 `python3 -m rsl projeto mostrar --dependencias <componente>`; o mesmo grafo de
@@ -243,7 +243,7 @@ Não copiar para o relatório as classes nem as regras de `validar-protocolo`: r
 
 ## Remissões
 
-Mapa e precedência: `README.md`; etapas e comandos: `[protocolo] guia`. Classes de achado e medição do que se raciocina:
+Mapa e precedência: `README.md`; etapas e comandos: `[guia] fluxo`. Classes de achado e medição do que se raciocina:
 `validar-protocolo`. Vocabulário, facetas e strings: `destacar-termos-da-questao`,
 `gerar-strings-de-busca` e `elaborar-expressoes-de-busca`. Sementes: `definir-conjunto-semente`.
 Critérios: `definir-criterios-de-elegibilidade`. Decisão e propagação: `registrar-decisao`.

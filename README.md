@@ -9,7 +9,7 @@ Conduzida pelo **RS Banyan**, com o **PRISMA** como diretriz de apresentação.
 Este arquivo é a **porta de entrada** do repositório: como executar, onde fica cada coisa e
 quem a escreve. **O que se faz, em que ordem e com que apoio** — módulos, etapas, passos,
 comandos com os parâmetros e índices da busca — está no
-guia de procedimentos (`[protocolo] guia`). Nenhum dos dois repete o conteúdo dos
+guia de procedimentos (`[guia] fluxo`). Nenhum dos dois repete o conteúdo dos
 documentos que indexam.
 
 ## Como executar
@@ -30,7 +30,7 @@ comentários do próprio `config.toml`; a forma que o leitor exige do protocolo,
 do arquivo de sementes, do guia de procedimentos, em `python3 -m rsl projeto mostrar --gramatica`; o
 valor em uso de cada parâmetro e a
 sua origem, em `python3 -m rsl projeto mostrar --configuracao`. O que cada subcomando faz e aceita está na sua ajuda (`-h`) e,
-como contrato, em `openspec/specs/`; a ordem de uso, no guia de procedimentos (`[protocolo] guia`).
+como contrato, em `openspec/specs/`; a ordem de uso, no guia de procedimentos (`[guia] fluxo`).
 
 A bateria de provas é `python3 -m rsl projeto validar --autoteste`: por padrão ela traz uma linha por grupo, com o
 resultado, as falhas sob o grupo e a conclusão; `--verbose` lista as falhas, os casos não executados
@@ -226,7 +226,7 @@ DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
 ## Mapa
 
 O caminho de cada artefato se escreve só no `config.toml`; aqui, como em todo documento, cita-se a
-chave (`projeto mostrar --configuracao` imprime o caminho de cada uma). Os artefatos se organizam em três
+chave (`projeto mostrar --configuracao` imprime o caminho de cada uma). Os artefatos se organizam em cinco
 entidades versionadas, cada uma com a sua pasta fechada (`pasta`), e numa pasta de temporários
 fora do controle de versão. Artefato marcado *sob demanda* é criado quando o primeiro arquivo
 chega. A chave de documento que aponta arquivo ausente reprova: os arquivos do protocolo de busca já na
@@ -252,7 +252,6 @@ inclusive com marcador (`<base>`, `{base}`, `*`).
 | `[protocolo] instrumentos` | instrumentos, ferramentas e extração dos dados | pesquisador |
 | `[protocolo] analise` | protocolo de análise: parâmetros de análise dos artefatos (cobertura conceitual, granularidade, formalização, avaliação, limitações), síntese dos resultados, busca retrospectiva e rastreabilidade; fonte da análise de conteúdo (M4/E1) | pesquisador; a skill `analisar-conteudo-dos-estudos` aplica |
 | `[protocolo] geral` | informações gerais: tópicos preliminares, delimitação do assunto e objeto | pesquisador |
-| `[protocolo] guia` | guia de procedimentos: módulos, etapas e passos, com fonte, script, skill e apoio; fonte do catálogo de apoio, que fica no bloco gerado no fim do arquivo | pesquisador e agente, a pedido; o bloco gerado, `projeto gerar --catalogo --gravar` |
 | `[protocolo] sementes` | conjunto-semente, uma tabela `[[sementes]]` por estudo, com o controle e o juízo do pesquisador; os dados de cada semente ficam no Zotero, ligados pelo DOI | pesquisador; nenhum subcomando grava |
 | `[protocolo] glossario` | glossário das métricas da busca: pergunta, conjunto, numerador, denominador, cálculo, parâmetro e consequência de cada uma, e os procedimentos que as alimentam; sem valor medido nem valor de limiar | pesquisador e agente, a pedido; nenhum subcomando lê nem grava |
 | `[protocolo] termos` | arquivo de termos: uma tabela `[[termos]]` por termo do quadro, com a decisão do pesquisador (`recusa_padronizacao`, `termo_adotado`, `aceite_ReT`, `equivale`, `nota_escopo`) e a contagem de número (`contagem`, `formas`, `origem`); e tabelas `[[palavras]]` com a contagem da palavra principal de uma locução (em `en`, a última palavra; em `pt` e `es`, a primeira) | pesquisador e agente, a pedido; `termos validar --gravar` só acrescenta a tabela do termo novo e retira a do termo que saiu do quadro, sem reescrever o resto |
@@ -262,6 +261,16 @@ precedência; o ensaio de `buscas gerar` mostra a origem de cada forma. Contagem
 da sua palavra é redundante, e várias locuções com a mesma palavra e a mesma contagem são
 palavra candidata: as duas se relatam em `protocolo validar --termos`, sem reprovar. `aceite_ReT` do
 termo consultado sem sugestões vale como aceito e não se grava.
+
+**Guia** (`[guia] pasta`): o guia de procedimentos, na raiz.
+
+| Chave | O que contém | Quem escreve |
+| --- | --- | --- |
+| `[guia] fluxo` | módulos, etapas e passos, com fonte, script, skill e apoio | pesquisador e agente, a pedido |
+| `[guia] conferencias` | as conferências transversais, que valem em qualquer etapa; as citações de comando da tabela entram no catálogo | pesquisador e agente, a pedido |
+| `[guia] indices` | os índices da localização dos estudos: o que mede, o limiar e a origem de cada um | pesquisador e agente, a pedido |
+| `[guia] apoio` | o catálogo de apoio: passo → skill e comando, e as regras da conferência | pesquisador e agente, a pedido |
+| `[guia] catalogo` | o catálogo do guia, gerado: contagem de passos e índices por skill e por comando | `projeto gerar --catalogo --gravar`; não se edita à mão |
 
 **Relato** (`[relato] pasta`): as saídas finais da revisão, geradas, versionadas e não editadas à mão.
 `[relato] protocolo` é o protocolo de busca legível, montado por `protocolo gerar --gravar` só a partir
@@ -376,10 +385,10 @@ registros os transcreve.
   campos do script, e do parecer do pesquisador, nos campos dele; a resposta bruta da
   consulta não é versionada, e a evidência vale até o parecer.
 - **Saídas de geração** — a tabela "Strings de busca por faceta" do protocolo (STR
-  visual), o `procedimento.md` de cada base, o bloco do catálogo de apoio no fim do guia e a
+  visual), o `procedimento.md` de cada base, o catálogo do guia (`[guia] catalogo`) e a
   instantâneo da coleção de sementes — não se editam à mão: altera-se a fonte (quadro
   terminológico, pasta da base, guia, Zotero) e regenera-se, na ordem que
-  o guia de procedimentos (`[protocolo] guia`) dá para cada passo. Saída editada à mão ou defasada da fonte
+  o guia de procedimentos (`[guia] fluxo`) dá para cada passo. Saída editada à mão ou defasada da fonte
   reprova em `protocolo validar`, `buscas validar` ou `projeto gerar --catalogo`.
 - O resultado de uma sondagem se registra só por `buscas sondar --retorno`; a situação dos
   elementos e o estado das capacidades são calculados dele.

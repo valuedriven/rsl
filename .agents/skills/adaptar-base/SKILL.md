@@ -128,7 +128,7 @@ a criar: apresentar a lacuna e pedir a decisão.
 Na ordem, e sempre a **versão corrente** — o procedimento pode ter sido editado pelo pesquisador
 desde a última leitura, e essa edição é o ponto de partida:
 
-1. `README.md` — mapa, nomes de arquivo e precedência; `[protocolo] guia` — comandos;
+1. `README.md` — mapa, nomes de arquivo e precedência; `[guia] fluxo` — comandos;
    `python3 -m rsl projeto mostrar --configuracao` — limiares em uso e a origem de cada um.
 2. O protocolo de estratégia: questão, facetas e âncoras, controle terminológico por linha e
    idioma, strings, expressões (a executada e a expressão de controle, identificadas pela composição) e as
@@ -394,8 +394,8 @@ provar com o autoteste, não algo a contornar no procedimento.
 
 1. Gerar em ensaio e revisar a diferença: cada forma de número acrescentada, com a origem;
    cada mudança de texto. Gravar só depois. Rodar a conferência do documento, a dos dados e
-   o autoteste do projeto (comandos em `[protocolo] guia`, seção Conferências
-   transversais). Reprovação aponta incoerência: corrige-se a fonte ou se registra a
+   o autoteste do projeto (comandos em `[guia] conferencias`). Reprovação aponta
+   incoerência: corrige-se a fonte ou se registra a
    redução com motivo — **nunca se afrouxa a conferência** para a fonte passar.
 2. Relatar a **cobertura por faceta** como número, decomposta em literal, alcançado por
    radical, declarado e descoberto. **Cobertura não é recall**: mede quanto do vocabulário
@@ -443,5 +443,5 @@ importação sob as regras de acesso: `executar-busca`. Recuperação das sement
 cobertura de campo: `avaliar-busca`. Sementes: `definir-conjunto-semente`. Critérios por base:
 `definir-criterios-de-elegibilidade`.
 Emenda: `registrar-decisao`. Nomes de arquivo deste projeto estão
-no `README.md` (Mapa); comandos, em `[protocolo] guia`; bases, no protocolo; limiares em
+no `README.md` (Mapa); comandos, em `[guia] fluxo`; bases, no protocolo; limiares em
 uso, em `python3 -m rsl projeto mostrar --configuracao`. Não se repetem aqui.

@@ -49,12 +49,12 @@
 
 ## 4. Remissões
 
-- [ ] 4.1 Trocar a chave antiga do guia pela de `[guia]` correspondente em
+- [x] 4.1 Trocar a chave antiga do guia pela de `[guia]` correspondente em
       `.agents/skills/{revisar-projeto,adaptar-base,sondar-base,avaliar-busca}/SKILL.md`,
       `README.md`, `docs/gestao/introducao.md` e nas specs não cobertas pelos deltas; varrer o
       repositório pelo nome antigo do arquivo e da chave (fora de `openspec/changes/archive`).
       Rodar `projeto validar --configuracao`, `projeto gerar --catalogo` e `protocolo validar`.
-- [ ] 4.2 Rodar o autoteste completo e commitar o bloco.
+- [x] 4.2 Rodar o autoteste completo e commitar o bloco.
 
 ## Workflow follow-up
 
