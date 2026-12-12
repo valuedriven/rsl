@@ -2,7 +2,7 @@
 
 ## 1. Base hermética e sementes sintéticas
 
-- [ ] 1.1 Criar a branch `16-autoteste-hermetico` e o worktree `../rsl-hermetico` a partir do
+- [x] 1.1 Criar a branch `16-autoteste-hermetico` e o worktree `../rsl-hermetico` a partir do
       `main` (OPENCODE.md, "Git das changes"). No worktree não há `tmp/` (é ignorado);
       manter assim durante toda a change. Medir `projeto validar --autoteste --tempo` não é
       possível antes (sai DADOS): registrar isso no relatório do bloco.
