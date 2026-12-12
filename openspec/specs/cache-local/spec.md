@@ -1,11 +1,12 @@
-## Purpose
+# cache-local Specification
 
+## Purpose
 Leitura dos dados dos estudos (sementes, cópias de execução e metadados) a partir da pasta
 de temporários, escolhida na configuração, com cada cópia conferida pela versão da biblioteca
 do Zotero quando ele responde, renovada quando obsoleta e usada sem conferência só quando ele
 não responde.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Modo de cache local na configuração
 A chave `[temporarios] usar_cache` SHALL ser booleana, com padrão falso quando ausente. Valor

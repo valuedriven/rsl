@@ -241,7 +241,7 @@ coleção no Zotero nem exportação, MUST NOT ser conferida: vale como zero reg
 Zotero para conferi-las: leem as cópias existentes, e as sementes seguem a regra acima. A
 saída SHALL dizer a origem das sementes — Zotero vivo, com via, coleção, versão e data e hora
 da leitura, ou instantâneo, com via e data e hora — e, por cópia de execução, se foi
-reaproveitada ou baixada e por quê.
+reaproveitada ou baixada e por quê. Com `[temporarios] usar_cache` verdadeira, as cópias de execução SHALL ser lidas, conferidas e renovadas pelas exigências "Cópia local conferida e renovada" e "Cópia local sem Zotero" de `cache-local`, sem FONTE_EXTERNA por falha do Zotero.
 
 #### Scenario: Leitura viva padrão
 - **WHEN** se executa `protocolo validar --sementes` sem `--copia` e o Zotero responde
