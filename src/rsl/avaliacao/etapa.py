@@ -72,10 +72,9 @@ def evidencia(ctx, d=None):
                        cfg.raiz / cfg.arquivo_da_base(base["sigla"], papel))
 
     bases = (d or {}).get("bases", [])
-    from ..busca.registro import arquivos_das_bases                  # noqa: PLC0415
-    arquivos, _ = arquivos_das_bases(ctx, bases)
-    execucoes = sum(len((v or {}).get("execucoes") or [])
-                    for v in arquivos.values() if isinstance(v, dict))
+    from ..busca.registro import Registro                            # noqa: PLC0415
+    registro, _ = Registro.le(ctx, bases)
+    execucoes = len(registro.consultas())
     raiz = cfg.raiz_das_buscas()
     pasta = cfg.relativo(cfg.raiz / (raiz or cfg.valor("execucao.pasta")))
     itens.append({"etapa": "M3/E2", "artefato": "execucao.buscas",

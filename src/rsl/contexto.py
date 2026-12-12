@@ -61,7 +61,12 @@ class Contexto:
         # O texto que a execução leu de cada alvo-fonte (design da change 12, D2): a base de
         # comparação da conferência de `grava`, e não o texto corrente. `destino` é o adapter
         # do destino: `None` (o disco) ou o dict em memória de `com_destino_em_memoria`.
-        self._lidos = dict(lidos or {})
+        # `_lidos` é o registro das leituras da cadeia: compartilhado por referência como
+        # `_destino`, para uma gravação feita por qualquer cópia (o memo do registro das
+        # execuções, por exemplo) valer para as demais — a cópia por valor faria cada cópia
+        # conferir contra uma leitura defasada e recusar a gravação com FonteMudou. As
+        # fronteiras de execução entregam o dict vazio novo (`com_config`, `com_validacao`).
+        self._lidos = lidos if lidos is not None else {}
         self._destino = destino
 
     @classmethod
@@ -436,10 +441,12 @@ class Contexto:
 
     def com_validacao(self, textos):
         """Cópia com o registro de consultas e o arquivo de termos em memória
-        (`termos.registro.Textos`); None: nenhum dos dois existe."""
+        (`termos.registro.Textos`); None: nenhum dos dois existe. É a fronteira de uma nova
+        execução dos comandos de termos: o registro de leituras recomeça, e os textos passam
+        a ser os entregues aqui (o mesmo corte que `com_config` faz para outra configuração)."""
         if textos is None:
-            return self._copia(consultas=None, termos="")
-        return self._copia(consultas=textos.consultas,
+            return self._copia(consultas=None, termos="", lidos={})
+        return self._copia(consultas=textos.consultas, lidos={},
                            termos="" if textos.termos is None else textos.termos)
 
     def com_sementes(self, texto, caminho=None):

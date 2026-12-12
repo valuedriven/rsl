@@ -489,8 +489,8 @@ def _sintetico(ctx, g):
 
         # Controle: sem o cache, os dois comandos reprovam, ainda que o registro exista — a
         # fonte é o cache, e não o arquivo exportado pela base (já apagado).
-        caches = [cfg.caminho("temporarios.execucoes") / sigla / f"{e['identificador']}.ris"
-                  for e in registro["bases"][bd]["execucoes"]]
+        caches = [cfg.caminho("temporarios.execucoes") / sigla / f"{c['identificador']}.ris"
+                  for c in base.registro.consultas() if c["base"] == sigla]
         guardados = [(c, c.read_bytes()) for c in caches]
         for c in caches:
             c.unlink()

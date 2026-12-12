@@ -14,7 +14,7 @@ import json
 
 from .. import arquivos as A
 from ..busca import Busca
-from ..busca.registro import (consultas_todas, exige_ativa, le_registro, versao_ativa)
+from ..busca.registro import caminho_do_registro, exige_ativa, versao_ativa
 from ..erros import DadosInvalidos, Reprovado, Uso
 from ..saida import Saida
 from . import esquema as E
@@ -182,14 +182,40 @@ def _origem_da_contagem(nome, mapeamento):
     return etapa(INCLUIDOS)
 
 
+def _registro_ausente(b):
+    """DADOS: nenhuma base do protocolo tem `execucoes.toml` nas pastas."""
+    from ..adaptadores import arquivo as nome_do_arquivo                # noqa: PLC0415
+    from ..dados import CMD_IMPORTAR                                   # noqa: PLC0415
+    pastas = ", ".join(b.config.relativo(b.config.raiz / b.config.busca(x["sigla"]))
+                       for x in b.d["bases"])
+    return DadosInvalidos(
+        f"nenhum {nome_do_arquivo('execucoes')} nas pastas das bases ({pastas}): registre "
+        f"cada execução com  {CMD_IMPORTAR}  antes de derivar")
+
+
 def _identificacao(b):
     """A identificação e as duplicatas das execuções ativas, por base e no total.
 
     O registro é a fonte: `registros_lidos` e `duplicatas_removidas` das execuções ativas.
     Base sem execução ativa não entra; sem nenhum arquivo de registro é DADOS."""
-    dado = le_registro(b)
-    consultas = consultas_todas(b, dado)
-    ativas, _, _, sem_ativa = versao_ativa(consultas)
+    registro = b.registro
+    if registro.erros:
+        raise DadosInvalidos(next(iter(registro.erros.values())))
+    if not registro.existe:
+        raise _registro_ausente(b)
+    # A forma dos arquivos lidos: o leitor legado reprovava um TOML válido fora da forma,
+    # em vez de ler zero. As duas mensagens são as do leitor do registro, na mesma ordem.
+    for x in b.d["bases"]:
+        lido = registro.arquivos.get(x["id"])
+        if lido is None:
+            continue
+        onde = b.config.relativo(caminho_do_registro(b.config,
+                                                     registro.sigla_de_bd[x["id"]]))
+        if not isinstance(lido, dict):
+            raise DadosInvalidos(f"{onde}: o registro não é um objeto TOML")
+        if not isinstance(lido.get("execucoes"), list):
+            raise DadosInvalidos(f"{onde}: sem a lista `execucoes`")
+    ativas, _, _, sem_ativa = versao_ativa(registro.consultas())
     exige_ativa(sem_ativa)
     por_base = {}
     for c in ativas:

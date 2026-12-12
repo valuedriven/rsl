@@ -8,7 +8,7 @@ from ..saida import Saida
 from ..adaptadores import arquivo as nome_do_arquivo
 from . import Busca
 from .copias import relata_status
-from .registro import (EXPURGADA, MOTIVO_CONFERENCIA, carrega_consultas, consultas_todas, coleta,
+from .registro import (EXPURGADA, MOTIVO_CONFERENCIA, carrega_consultas, coleta,
                        exige_registros, identifica, mais_recentes)
 
 
@@ -54,8 +54,8 @@ def consultas_da_recuperacao(b):
     e hora); a anterior ainda ativa fica de fora com o motivo. As execuções diretas das
     expressões de conferência ficam de fora como no corpus. DADOS se nenhuma execução da
     executada está registrada; sem execução da expressão de controle, a expressão de controle volta vazia."""
-    dado, validas = carrega_consultas(b)
-    todas = [c for c in consultas_todas(b, dado) if c.get("estado") != EXPURGADA]
+    _, validas = carrega_consultas(b)
+    todas = [c for c in b.registro.consultas() if c.get("estado") != EXPURGADA]
     executada = [c for c in validas if c.get("expressao") == b.executada]
     controle = [c for c in validas if c.get("expressao") == b.controle]
     _, fora_e = mais_recentes(todas, b.executada)

@@ -49,8 +49,8 @@ def _args(**extra):
 def _cenario(ctx, pasta):
     """Cópia da pasta de `execucao` em `pasta`, sem o registro central e sem os arquivos de
     mapeamento e instantâneo; devolve o contexto."""
-    from .busca import _cenario_de_registro                             # noqa: PLC0415
-    cx, _ = _cenario_de_registro(ctx, pasta)
+    from .busca import _cenario_de_registro_em_memoria                  # noqa: PLC0415
+    cx, _ = _cenario_de_registro_em_memoria(ctx, pasta)
     _so_as_chaves(cx.config, "execucao", [b["sigla"] for b in ctx.protocolo()["bases"]])
     (cx.config.caminho("execucao.mapeamento_zotero")).unlink(missing_ok=True)
     (cx.config.caminho("execucao.instantaneo_prisma")).unlink(missing_ok=True)

@@ -127,19 +127,26 @@ def _consulta(b, bd, nome, e):
     }
 
 
-def consultas_todas(b, dado):
-    """Todas as execuções do registro, com a base canonicalizada e sem resolver a
-    exportação. A versão ativa é calculada a partir daqui."""
+def _consultas_de(arquivos, sigla_de_bd):
+    """As execuções de {BDn: dado lido ou None}, como `_consulta` as dá: a base
+    canonicalizada e sem resolver a exportação. Núcleo único de `consultas_todas` e de
+    `Registro.consultas`."""
     consultas = []
-    for bd, base in (dado.get("bases") or {}).items():
+    for bd, base in arquivos.items():
         if not isinstance(base, dict):
             continue
-        nome = b.sigla_de_bd.get(bd, base.get("base") or bd)
+        nome = sigla_de_bd.get(bd, base.get("base") or bd)
         for e in base.get("execucoes") or []:
             if not isinstance(e, dict):
                 continue
-            consultas.append(_consulta(b, bd, nome, e))
+            consultas.append(_consulta(None, bd, nome, e))
     return consultas
+
+
+def consultas_todas(b, dado):
+    """Todas as execuções do registro, com a base canonicalizada e sem resolver a
+    exportação. A versão ativa é calculada a partir daqui."""
+    return _consultas_de(dado.get("bases") or {}, b.sigla_de_bd)
 
 
 def versao_ativa(consultas):
@@ -199,6 +206,21 @@ def consultas_do_registro(b, dado):
     return ativas
 
 
+def _estados_do_par(entradas, bd, nome, expressao):
+    """(ativas, vencidas) do par, com o `estado` gravado nas entradas: o grupo de maior
+    `data_hora` fica `ativa`, as anteriores `vencido`; a `expurgada` não muda e não disputa.
+    Núcleo único de `recalcula_par` e de `Registro.recalcula`."""
+    por_execucao = {f"{bd}/{e.get('id') or '?'}": e for e in entradas}
+    consultas = [_consulta(None, bd, nome, e) for e in entradas]
+    ativas, vencidas, _, _ = versao_ativa(consultas)
+    for c in ativas:
+        por_execucao[c["execucao"]]["estado"] = ATIVA
+    for c in vencidas:
+        por_execucao[c["execucao"]]["estado"] = VENCIDO
+    return ([por_execucao[c["execucao"]] for c in ativas],
+            [por_execucao[c["execucao"]] for c in vencidas])
+
+
 def recalcula_par(dado, bd, expressao):
     """Grava o `estado` de um par no próprio registro e devolve `(ativas, vencidas)`.
 
@@ -211,15 +233,7 @@ def recalcula_par(dado, bd, expressao):
     nome = base.get("base") or bd
     entradas = [e for e in base.get("execucoes") or []
                 if isinstance(e, dict) and e.get("expressao") == expressao]
-    por_execucao = {f"{bd}/{e.get('id') or '?'}": e for e in entradas}
-    consultas = [_consulta(None, bd, nome, e) for e in entradas]
-    ativas, vencidas, _, _ = versao_ativa(consultas)
-    for c in ativas:
-        por_execucao[c["execucao"]]["estado"] = ATIVA
-    for c in vencidas:
-        por_execucao[c["execucao"]]["estado"] = VENCIDO
-    return ([por_execucao[c["execucao"]] for c in ativas],
-            [por_execucao[c["execucao"]] for c in vencidas])
+    return _estados_do_par(entradas, bd, nome, expressao)
 
 
 def caminho_do_registro(config, sigla):
@@ -272,43 +286,163 @@ def arquivos_das_bases(ctx, bases):
     return arquivos, erros
 
 
-def agrega_registro(arquivos, bases):
-    """A forma em memória que o registro central dava, a partir dos arquivos das bases:
-    `{"bases": {BDn: {"base": sigla, "execucoes": [...]}}}`. O arquivo sem a lista
-    `execucoes` fica de fora (a conferência o reprova)."""
-    dado = {"bases": {}}
-    for x in bases:
-        lido = arquivos.get(x["id"])
-        if not isinstance(lido, dict) or not isinstance(lido.get("execucoes"), list):
-            continue
-        # O `id` é único na base; o arquivo não guarda a sigla, que vem da pasta.
-        dado["bases"][x["id"]] = {"base": x["sigla"], "execucoes": lido["execucoes"]}
-    return dado
+class Registro:
+    """O registro das execuções, construído da leitura tolerante dos `execucoes.toml`.
+
+    A interface não expõe o dict: `existe`, `consultas()`, `entrada(sigla, id)` e
+    `por_identificador(sigla, identificador)` leem; `registra(sigla, campos)`,
+    `marca(sigla, id, estado)`, `acrescenta_duplicata(sigla, id, item, mantido)` e
+    `recalcula(sigla, expressao)` mudam e marcam a base como alterada; `salva()` grava por
+    `ctx.grava` só as bases alteradas, com a troca por bloco de `grava_toml`."""
+
+    def __init__(self, ctx, bases, arquivos, erros=None):
+        self.ctx = ctx
+        self.bases = bases
+        # {BDn: dado lido do `execucoes.toml` da base, ou None}; a base sem arquivo nasce
+        # com a primeira execução importada. O dado é o dict cru do TOML, sem a sigla (ela
+        # vem da pasta): `{"execucoes": [...]}`.
+        self.arquivos = arquivos
+        # {BDn: mensagem de leitura}: base ilegível conta como existente (`existe`), porque
+        # a leitura a reprova.
+        self.erros = dict(erros or {})
+        self.sigla_de_bd = {b["id"]: b["sigla"] for b in bases}
+        self.bd_de = {b["sigla"]: b["id"] for b in bases}
+        self._alteradas = set()                      # siglas com mudança ainda não gravada
+
+    @classmethod
+    def le(cls, ctx, bases):
+        """A leitura tolerante: `(Registro, {BDn: erro})`, sem levantar exceção. O erro é a
+        mensagem do leitor TOML, com o caminho relativo."""
+        arquivos, erros = arquivos_das_bases(ctx, bases)
+        return cls(ctx, bases, arquivos, erros), erros
+
+    @property
+    def existe(self):
+        """Alguma base do protocolo tem `execucoes.toml` (na cópia em memória ou no disco),
+        ou alguma leitura falhou: a leitura a reprova."""
+        return bool(self.erros) or any(v is not None for v in self.arquivos.values())
+
+    def consultas(self):
+        """Todas as execuções do registro — o que `consultas_todas` dá — com a base
+        canonicalizada e sem resolver a exportação."""
+        return _consultas_de(self.arquivos, self.sigla_de_bd)
+
+    def _base(self, sigla, criar=False):
+        """O dado da base `sigla` (dict com `execucoes`); None se a base não existe no
+        protocolo ou não tem arquivo. Com `criar`, a base sem arquivo entra no registro com
+        a lista vazia, como a primeira execução importada."""
+        bd = self.bd_de.get(sigla)
+        if bd is None:
+            return None
+        base = self.arquivos.get(bd)
+        if criar and not isinstance(base, dict):
+            base = self.arquivos[bd] = {"execucoes": []}
+        return base if isinstance(base, dict) else None
+
+    def entrada(self, sigla, id):
+        """A entrada `id` da base `sigla`; None se a base ou a entrada não existem."""
+        base = self._base(sigla)
+        if base is None:
+            return None
+        return next((e for e in base.get("execucoes") or []
+                     if isinstance(e, dict) and e.get("id") == id), None)
+
+    def por_identificador(self, sigla, identificador):
+        """A entrada da base `sigla` com o `identificador`; None se não há."""
+        base = self._base(sigla)
+        if base is None:
+            return None
+        return next((e for e in base.get("execucoes") or []
+                     if isinstance(e, dict) and e.get("identificador") == identificador),
+                    None)
+
+    def registra(self, sigla, campos):
+        """Acrescenta a entrada `campos` à base, com o próximo `EXn` livre alocado, e
+        devolve a entrada nova. Marca a base como alterada."""
+        base = self._base(sigla, criar=True)
+        ocupados = {e.get("id") for e in base.get("execucoes") or []
+                    if isinstance(e, dict)}
+        n = 1
+        while f"EX{n}" in ocupados:
+            n += 1
+        entrada = dict(campos)
+        entrada["id"] = f"EX{n}"
+        base.setdefault("execucoes", []).append(entrada)
+        self._alteradas.add(sigla)
+        return entrada
+
+    def marca(self, sigla, id, estado):
+        """Grava o `estado` na entrada `id` da base e marca a base como alterada."""
+        e = self.entrada(sigla, id)
+        if e is None:
+            raise DadosInvalidos(f"{sigla}/{id}: entrada inexistente no registro das "
+                                 f"execuções")
+        e["estado"] = estado
+        self._alteradas.add(sigla)
+        return e
+
+    def acrescenta_duplicata(self, sigla, id, item, mantido):
+        """Registra o movimento de uma duplicata na entrada `id` e marca a base como
+        alterada: `item` entra em `duplicatas` com o mantido, e `duplicatas_removidas`
+        acompanha a lista."""
+        e = self.entrada(sigla, id)
+        if e is None:
+            raise DadosInvalidos(f"{sigla}/{id}: entrada inexistente no registro das "
+                                 f"execuções")
+        e.setdefault("duplicatas", []).append({"item": item, "mantido": mantido})
+        e["duplicatas_removidas"] = len(e["duplicatas"])
+        self._alteradas.add(sigla)
+        return e
+
+    def recalcula(self, sigla, expressao):
+        """Grava o `estado` do par `expressao` da base, como `recalcula_par`, e devolve
+        `(ativas, vencidas)`. Marca a base como alterada."""
+        bd = self.bd_de.get(sigla)
+        base = self.arquivos.get(bd) if bd is not None else None
+        if not isinstance(base, dict):
+            return [], []
+        entradas = [e for e in base.get("execucoes") or []
+                    if isinstance(e, dict) and e.get("expressao") == expressao]
+        ativas, vencidas = _estados_do_par(entradas, bd, self.sigla_de_bd.get(bd, bd),
+                                           expressao)
+        self._alteradas.add(sigla)
+        return ativas, vencidas
+
+    def salva(self):
+        """Grava as bases alteradas — só elas — por `ctx.grava(("fonte", sigla,
+        "execucoes"), texto)`, com o texto de `grava_toml` (a troca por bloco de hoje,
+        conferida contra o lido). A base sem alteração fica byte a byte; as gravadas saem
+        do conjunto, e uma gravação recusada no meio deixa as demais por gravar."""
+        for sigla in sorted(self._alteradas):
+            base = self._base(sigla)
+            if not isinstance(base, dict):
+                continue
+            execucoes = base.get("execucoes") or []
+            self.ctx.grava(("fonte", sigla, "execucoes"),
+                           grava_toml(self.ctx, sigla, execucoes))
+        self._alteradas.clear()
 
 
-def le_registro_agregado(ctx, bases):
-    """A leitura agregada dos `execucoes.toml` das bases: a mesma estrutura em memória que o
-    registro central dava, `{"bases": {BDn: {"base": sigla, "execucoes": [...]}}}`. A base
-    sem arquivo não entra; a ausência não reprova. Arquivo ilegível ou sem a lista
-    `execucoes` é DadosInvalidos."""
-    arquivos, erros = arquivos_das_bases(ctx, bases)
+def _le_registro(b):
+    """O registro das execuções em memória, ou DadosInvalidos quando nenhuma base tem arquivo.
+
+    A base sem arquivo não entra; arquivo ilegível ou sem a lista `execucoes` é
+    DadosInvalidos. A forma devolvida é a agregada que `consultas_do_registro` e
+    `consultas_todas` leem; a interface pública é o `Registro`."""
+    arquivos, erros = arquivos_das_bases(b.ctx, b.d["bases"])
     if erros:
         raise DadosInvalidos(next(iter(erros.values())))
-    for x in bases:
+    dado = {"bases": {}}
+    for x in b.d["bases"]:
         lido = arquivos.get(x["id"])
         if lido is None:
             continue
-        onde = relativo(caminho_do_registro(ctx.config, x["sigla"]))
+        onde = relativo(caminho_do_registro(b.config, x["sigla"]))
         if not isinstance(lido, dict):
             raise DadosInvalidos(f"{onde}: o registro não é um objeto TOML")
         if not isinstance(lido.get("execucoes"), list):
             raise DadosInvalidos(f"{onde}: sem a lista `execucoes`")
-    return agrega_registro(arquivos, bases)
-
-
-def le_registro(b):
-    """O registro agregado das execuções, ou DadosInvalidos quando nenhuma base tem arquivo."""
-    dado = le_registro_agregado(b.ctx, b.d["bases"])
+        dado["bases"][x["id"]] = {"base": x["sigla"], "execucoes": lido["execucoes"]}
     if not dado["bases"]:
         pastas = ", ".join(b.config.relativo(b.config.raiz / b.config.busca(x["sigla"]))
                            for x in b.d["bases"])
@@ -318,30 +452,6 @@ def le_registro(b):
     return dado
 
 
-def bases_a_gravar(b, sigla=None):
-    """As bases cujo `execucoes.toml` a gravação toca: só a pedida, ou todas sem `sigla`.
-    Nomeada para o autoteste desligar a seleção e provar que o arquivo das demais seria
-    gravado."""
-    return [x for x in b.d["bases"] if sigla is None or x["sigla"] == sigla]
-
-
-def grava_registro(b, dado, sigla=None):
-    """Grava o `execucoes.toml` da base (ou de todas, sem `sigla`), só o arquivo dela. A base
-    cuja execução mudou tem o arquivo reescrito; o das demais fica byte a byte. O texto atual
-    vem do `ctx` (`fonte_bruta`), e `ctx.grava` confere o arquivo contra o lido antes de
-    gravar."""
-    for x in bases_a_gravar(b, sigla):
-        base = (dado.get("bases") or {}).get(x["id"])
-        if base is None:
-            continue
-        bruta = b.ctx.fonte_bruta(x["sigla"], b.config.fonte(x["sigla"]))
-        atual = None if bruta is None else (bruta["arquivos"] or {}).get("execucoes")
-        execucoes = base.get("execucoes") or []
-        if not execucoes and atual is None:
-            continue
-        grava_toml(b.ctx, x["sigla"], execucoes)
-
-
 def _descreve_registro(b):
     """As pastas das bases, para a mensagem de um registro vazio."""
     return ", ".join(b.config.relativo(b.config.raiz / b.config.busca(x["sigla"]))
@@ -349,7 +459,7 @@ def _descreve_registro(b):
 
 
 def carrega_consultas(b, exigir=True):
-    dado = le_registro(b)
+    dado = _le_registro(b)
     validas = [c for c in consultas_do_registro(b, dado) if c.get("status") in STATUS_VALIDOS]
     if exigir and not validas:
         raise DadosInvalidos(
@@ -706,11 +816,11 @@ def _insercao(texto, pos, blocos):
 
 
 def grava_toml(ctx, sigla, execucoes):
-    """Grava o registro de uma base pelo `ctx`: o texto atual vem da leitura do `ctx`
-    (`fonte_bruta`), e a gravação vai por `ctx.grava(("fonte", sigla, "execucoes"), texto)`,
-    que confere o arquivo contra o lido. Arquivo existente: só os trechos que mudaram. A
-    releitura do texto precisa devolver `execucoes`; senão, DadosInvalidos e nada é
-    gravado."""
+    """O texto do registro de uma base, para `ctx.grava(("fonte", sigla, "execucoes"),
+    texto)` gravar: o texto atual vem da leitura do `ctx` (`fonte_bruta`), e a conferência
+    da gravação compara o arquivo contra o lido. Arquivo existente: só os trechos que
+    mudaram. A releitura do texto precisa devolver `execucoes`; senão, DadosInvalidos e nada
+    é gravado."""
     nomes = caminho_do_registro(ctx.config, sigla)
     bruta = ctx.fonte_bruta(sigla, ctx.config.fonte(sigla))
     atual = None if bruta is None else (bruta["arquivos"] or {}).get("execucoes")
@@ -729,7 +839,7 @@ def grava_toml(ctx, sigla, execucoes):
     if not A.confere(texto, esperado):
         raise DadosInvalidos(f"{nomes.name}: o texto TOML gravado não devolve o registro; "
                              f"nada foi gravado")
-    ctx.grava(("fonte", sigla, "execucoes"), texto)
+    return texto
 
 
 # ------------------------------------------------------------------ conferência

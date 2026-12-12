@@ -106,11 +106,12 @@ def execucoes_gravadas(bx, sigla):
     """As execuções que o `execucoes.toml` da base `sigla` tem no disco (a configuração de
     `bx`), pela leitura do dono do registro; [] quando o arquivo não existe. Para os casos que
     provam a gravação."""
-    from ..busca.registro import le_registro_agregado             # noqa: PLC0415
+    from ..busca.registro import arquivos_das_bases              # noqa: PLC0415
     from ..contexto import Contexto                                # noqa: PLC0415
     bases = [x for x in bx.d["bases"] if x["sigla"] == sigla]
-    lido = le_registro_agregado(Contexto(bx.config), bases)["bases"]
-    return (lido.get(bases[0]["id"]) or {}).get("execucoes") or []
+    lidos, _ = arquivos_das_bases(Contexto(bx.config), bases)
+    lido = lidos.get(bases[0]["id"]) or {}
+    return lido.get("execucoes") or []
 
 
 def com_arquivos(ctx, sigla, arquivos, estranhos=()):

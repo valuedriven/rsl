@@ -1434,17 +1434,19 @@ def sondagens(ctx, g):
     g.testa(f"reprovou: menção ao {A.arquivo('sondagens')} sem citação [{sigla}]",
             bool(na_nota(f"apurada por medição, com as sondagens no "
                          f"`{A.arquivo('sondagens')}`", cs)))
-    so_exec = {"bases": {bd0: {"base": "x", "execucoes": [{"id": rid}]}}}
+    from ..busca.registro import Registro                        # noqa: PLC0415
+    so_exec = Registro(ctx, d["bases"], {bd0: {"execucoes": [{"id": rid}]}})
+    vazio = Registro(ctx, d["bases"], {})
     g.testa(f"reprovou: citação de sondagem existente só no registro das execuções [{sigla}]",
             bool(na_nota(f"medido ({bd0}/{rid})", cs, sem_resultado=True))
             and not na_nota(f"medido ({bd0}/{rid})", problemas_citacoes_execucoes, so_exec))
     g.testa(f"citação de sondagem não é procurada no registro das execuções [{sigla}]",
-            not na_nota(f"medido ({bd0}/{rid})", problemas_citacoes_execucoes, {"bases": {}}))
+            not na_nota(f"medido ({bd0}/{rid})", problemas_citacoes_execucoes, vazio))
     g.testa(f"citação de execução não é procurada no bloco de resultados [{sigla}]",
             not na_nota(f"medido ({bd0}/EX-autoteste)", cs))
     g.testa(f"reprovou: citação de execução existente só no bloco de resultados [{sigla}]",
             bool(na_nota(f"medido ({bd0}/EX-autoteste)", problemas_citacoes_execucoes,
-                         {"bases": {}})))
+                         vazio)))
 
     # Ordem do roteiro por dependência.
     _, _, texto = gera_base(ctx, d, alvo)

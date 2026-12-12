@@ -17,9 +17,8 @@ from . import Busca
 from .copias import baixa_execucao
 from .importacao import importa
 from ..adaptadores import le_exportacao
-from .registro import (EXPURGADA, caminho_do_cache, caminho_do_registro, consultas_todas,
-                       existe_registro, exige_ativa, grava_registro, le_registro,
-                       identificador_execucao, recalcula_par, versao_ativa, vazia)
+from .registro import (EXPURGADA, caminho_do_cache, caminho_do_registro, exige_ativa,
+                       identificador_execucao, versao_ativa, vazia)
 
 
 def _filtros(pares, sem_filtro=False):
@@ -61,21 +60,6 @@ def _texto_vigente(b, sigla, expressao):
     return comp.texto_da_expressao(expressao)
 
 
-def _registro_ou_novo(b):
-    if existe_registro(b):
-        dado = le_registro(b)
-    else:
-        dado = {"bases": {}}
-    dado.setdefault("bases", {})
-    for x in b.d["bases"]:
-        dado["bases"].setdefault(x["id"], {"base": x["sigla"], "execucoes": []})
-    return dado
-
-
-def _grava_registro(b, dado, sigla=None):
-    grava_registro(b, dado, sigla)
-
-
 def _onde(b, sigla):
     """O `execucoes.toml` da base, para as mensagens."""
     return b.config.relativo(caminho_do_registro(b.config, sigla))
@@ -83,14 +67,6 @@ def _onde(b, sigla):
 
 NOME_OBSOLETAS = "obsoletas"
 NOME_DUPLICATAS = "duplicatas"
-
-
-def _entrada_do_registro(b, dado, c):
-    """A entrada crua do registro correspondente à consulta `c`."""
-    bd = b.bd_de.get(c.get("base"))
-    base = (dado.get("bases") or {}).get(bd) or {}
-    return next((e for e in base.get("execucoes") or []
-                 if isinstance(e, dict) and e.get("id") == c.get("execucao_id")), None)
 
 
 def _nome_lido(cliente, biblioteca, chave, nomes):
@@ -109,7 +85,7 @@ def _nome_lido(cliente, biblioteca, chave, nomes):
     return nomes[chave]
 
 
-def _plano_do_expurgo(b, dado, cliente, vencidas, biblioteca, busca):
+def _plano_do_expurgo(b, cliente, vencidas, biblioteca, busca):
     """(colecoes, itens, nomes) do expurgo: lê as coleções vencidas e classifica os itens.
 
     `colecoes` é [(consulta, itens)]; `itens` é {chave: (item, motivo ou None)}; `nomes` é
@@ -146,17 +122,14 @@ def _plano_do_expurgo(b, dado, cliente, vencidas, biblioteca, busca):
         bd = b.bd_de.get(c.get("base"))
         vencidas_ids.add((bd, c.get("execucao_id")))
     em_duplicatas = set()
-    for bd, base in (dado.get("bases") or {}).items():
-        if not isinstance(base, dict):
+    for c in b.registro.consultas():
+        if (b.bd_de.get(c.get("base")), c.get("execucao_id")) in vencidas_ids:
             continue
-        for e in base.get("execucoes") or []:
-            if not isinstance(e, dict) or (bd, e.get("id")) in vencidas_ids:
-                continue
-            if e.get("estado") == EXPURGADA:
-                continue
-            for d in e.get("duplicatas") or []:
-                if isinstance(d, dict) and d.get("item"):
-                    em_duplicatas.add(str(d["item"]))
+        if c.get("estado") == EXPURGADA:
+            continue
+        for d in c.get("duplicatas") or []:
+            if isinstance(d, dict) and d.get("item"):
+                em_duplicatas.add(str(d["item"]))
     plano = {}
     for k, item in itens.items():
         dado_item = item.get("data") or {}
@@ -181,8 +154,7 @@ def _plano_do_expurgo(b, dado, cliente, vencidas, biblioteca, busca):
 def cmd_expurgar(ctx, a):
     """Planeja e, com `--gravar`, apaga itens e coleções das versões vencidas do escopo."""
     b = Busca(ctx)
-    dado = le_registro(b)
-    todas, pares = _pares_do_registro(b, dado, a.base, a.expressao)
+    todas, pares = _pares_do_registro(b, a.base, a.expressao)
     alvo = {par for par, _ in pares}
     _, vencidas, _, _ = versao_ativa(todas)
     vencidas = [c for c in vencidas if (c.get("base"), c.get("expressao")) in alvo]
@@ -197,8 +169,7 @@ def cmd_expurgar(ctx, a):
     if any(c.get("colecao_zotero") for c in vencidas):
         cliente = b.ctx.integracoes.zotero()
         biblioteca, busca = ZB.colecao_das_buscas(b.ctx, cliente)
-        colecoes, plano, _ = _plano_do_expurgo(b, dado, cliente, vencidas, biblioteca,
-                                               busca)
+        colecoes, plano, _ = _plano_do_expurgo(b, cliente, vencidas, biblioteca, busca)
     apagar = sorted(k for k, (_, motivo) in plano.items() if motivo is None)
     manter = sorted(k for k, (_, motivo) in plano.items() if motivo is not None)
 
@@ -246,25 +217,25 @@ def cmd_expurgar(ctx, a):
         ZB.apagar_colecao(cliente, biblioteca, chave)
         print(f"  coleção apagada: {c.get('execucao')} ({chave})")
     for c in vencidas:
-        e = _entrada_do_registro(b, dado, c)
+        e = b.registro.entrada(c.get("base"), c.get("execucao_id"))
         if e is None:
             raise DadosInvalidos(f"execução {c.get('execucao')} desapareceu do registro "
                                  f"durante o expurgo")
-        e["estado"] = EXPURGADA
-        _grava_registro(b, dado, c.get("base"))
+        b.registro.marca(c.get("base"), c.get("execucao_id"), EXPURGADA)
+        b.registro.salva()
         print(f"  expurgada: {c.get('execucao')} ({c.get('base')} {c.get('expressao')})")
     print(f"\nExpurgo gravado: {len(colecoes)} coleção(ões), {len(apagar)} item(ns) "
           f"apagado(s), {len(manter)} mantido(s).")
     return Saida.OK
 
 
-def _move_vencidas(b, dado, cliente, escopo):
+def _move_vencidas(b, cliente, escopo):
     """Acerta as coleções de `obsoletas`: move as vencidas e devolve as ativas.
 
     `escopo` é [(sigla, expressao)]; só as execuções desses pares entram. A coleção que já
     está em `obsoletas` não é movida de novo, e a coleção da ativa encontrada ali volta para
     a subcoleção da base. O cliente só é construído quando há coleção a acertar."""
-    todas = consultas_todas(b, dado)
+    todas = b.registro.consultas()
     ativas, vencidas, _, _ = versao_ativa(todas)
     alvo = set(escopo)
     a_mover = [c for c in vencidas if (c.get("base"), c.get("expressao")) in alvo
@@ -326,7 +297,7 @@ def _ordem_das_expressoes(b):
     return {e: k for k, e in enumerate(b.grupos)}
 
 
-def _pares_do_registro(b, dado, base=None, expressao=None):
+def _pares_do_registro(b, base=None, expressao=None):
     """(todas, pares) do escopo pedido; base ou expressão fora do protocolo é DADOS."""
     sigla = None
     if base:
@@ -340,7 +311,7 @@ def _pares_do_registro(b, dado, base=None, expressao=None):
         if id_expr is None:
             raise DadosInvalidos(f"expressão {expressao!r} não existe no protocolo; use "
                                  f"{b.expressoes_validas()}")
-    todas = [c for c in consultas_todas(b, dado)
+    todas = [c for c in b.registro.consultas()
              if (sigla is None or c.get("base") == sigla)
              and (id_expr is None or c.get("expressao") == id_expr)]
     if not todas:
@@ -372,8 +343,7 @@ def _linha_da_execucao(c, rotulo):
 def cmd_versoes(ctx, a):
     """Planeja e, com `--gravar`, materializa a versão ativa de cada par no registro."""
     b = Busca(ctx)
-    dado = le_registro(b)
-    todas, pares = _pares_do_registro(b, dado, a.base, a.expressao)
+    todas, pares = _pares_do_registro(b, a.base, a.expressao)
     ativas, vencidas, expurgadas, sem_ativa = versao_ativa(todas)
     alvo = {par for par, _ in pares}
     ativas = [c for c in ativas if (c.get("base"), c.get("expressao")) in alvo]
@@ -429,16 +399,17 @@ def cmd_versoes(ctx, a):
 
     alteradas = 0
     for (base, expressao), _ in pares:
-        bd = next(bd for bd, sigla in b.sigla_de_bd.items() if sigla == base)
-        entradas = [e for e in (dado.get("bases") or {}).get(bd, {}).get("execucoes") or []
-                    if isinstance(e, dict) and e.get("expressao") == expressao]
-        antes = {id(e): e.get("estado") for e in entradas}
-        recalcula_par(dado, bd, expressao)
-        alteradas += sum(1 for e in entradas if e.get("estado") != antes[id(e)])
-    for base in {par[0] for par, _ in pares}:
-        _grava_registro(b, dado, base)
+        ids = [c.get("execucao_id") for c in b.registro.consultas()
+               if c.get("base") == base and c.get("expressao") == expressao]
+        antes = {ident: (b.registro.entrada(base, ident) or {}).get("estado")
+                 for ident in ids}
+        b.registro.recalcula(base, expressao)
+        alteradas += sum(1 for ident in ids
+                         if (b.registro.entrada(base, ident) or {}).get("estado")
+                         != antes[ident])
+    b.registro.salva()
     print(f"Gravado: estado de {alteradas} execução(ões) atualizado no registro.")
-    _move_vencidas(b, dado, None, [par for par, _ in pares])
+    _move_vencidas(b, None, [par for par, _ in pares])
     return Saida.OK
 
 
@@ -525,12 +496,9 @@ def prepara(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
 
 def registrada(b, p):
     """A execução de identificador `p["identificador"]` já está no registro das execuções."""
-    if not existe_registro(b):
+    if not b.registro.existe:
         return None
-    base = ((le_registro(b).get("bases") or {}).get(p["bd"]) or {})
-    return next((e for e in base.get("execucoes") or []
-                 if isinstance(e, dict) and e.get("identificador") == p["identificador"]),
-                None)
+    return b.registro.por_identificador(p["nome"], p["identificador"])
 
 
 def importa_preparada(b, p):
@@ -542,15 +510,7 @@ def importa_preparada(b, p):
     entrada sai com `colecao_zotero` vazio, e o cliente só é construído nas execuções com
     registros."""
     bd, nome, id_expr, ident = p["bd"], p["nome"], p["id_expr"], p["identificador"]
-    dado = _registro_ou_novo(b)
-    item = dado.setdefault("bases", {}).setdefault(bd, {"base": nome, "execucoes": []})
-    if not isinstance(item, dict):
-        raise DadosInvalidos(f"{_onde(b, nome)}: a base {bd} não é um objeto")
-    execucoes = item.setdefault("execucoes", [])
-    if not isinstance(execucoes, list):
-        raise DadosInvalidos(f"{_onde(b, nome)}: {bd} sem a lista `execucoes`")
-    achado = next((e for e in execucoes
-                   if isinstance(e, dict) and e.get("identificador") == ident), None)
+    achado = b.registro.por_identificador(nome, ident)
     if achado and int(achado.get("duplicatas_removidas") or 0) > 0:
         raise DadosInvalidos(
             f"{bd}/{achado.get('id')} já passou pela deduplicação "
@@ -575,13 +535,8 @@ def importa_preparada(b, p):
         baixa_execucao(b, c, cliente)
 
     if achado is None:
-        ids = {e.get("id") for e in execucoes if isinstance(e, dict)}
-        n = 1
-        while f"EX{n}" in ids:
-            n += 1
-        achado = {"id": f"EX{n}", "identificador": ident, "duplicatas": [],
-                  "duplicatas_removidas": 0}
-        execucoes.append(achado)
+        achado = b.registro.registra(nome, {"identificador": ident, "duplicatas": [],
+                                            "duplicatas_removidas": 0})
     achado.update({
         "expressao": id_expr,
         "texto": p["texto"],
@@ -594,8 +549,8 @@ def importa_preparada(b, p):
         "justificativa_divergencia": p["justificativa"],
         "estado": "ativa",
     })
-    recalcula_par(dado, bd, id_expr)
-    _grava_registro(b, dado, nome)
+    b.registro.recalcula(nome, id_expr)
+    b.registro.salva()
 
     print(f"Execução registrada em {_onde(b, nome)}:\n"
           f"  {bd} {achado['id']} — {nome} {id_expr} em {p['agora']}\n"
@@ -603,7 +558,7 @@ def importa_preparada(b, p):
           f"  retorno declarado {p['retorno']}, registros lidos {p['lidos']} — {p['status']}")
     if p["status"] != "valida":
         print(f"  divergência justificada: {p['justificativa']}")
-    _move_vencidas(b, dado, cliente, [(nome, id_expr)])
+    _move_vencidas(b, cliente, [(nome, id_expr)])
     return achado
 
 
@@ -761,8 +716,7 @@ def recusa_lote_com_individual(a):
 
 def _execucoes(b, sigla, expressao):
     """As execuções da versão ativa do par base e expressão."""
-    dado = le_registro(b)
-    ativas, _, _, sem_ativa = versao_ativa(consultas_todas(b, dado))
+    ativas, _, _, sem_ativa = versao_ativa(b.registro.consultas())
     exige_ativa(sem_ativa)
     return [c for c in ativas
             if c.get("base") == sigla and c.get("expressao") == expressao]

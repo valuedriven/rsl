@@ -24,10 +24,9 @@ from ..erros import DadosInvalidos, FonteExterna
 from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
-from .execucao import _grava_registro
 from .importacao import chave_vazia
-from .registro import (STATUS_VALIDOS, chave_dedup, consultas_todas, exige_ativa,
-                       le_registro, selecao_do_corpus, versao_ativa, vazia)
+from .registro import (Registro, STATUS_VALIDOS, chave_dedup, exige_ativa,
+                       selecao_do_corpus, versao_ativa, vazia)
 
 NOME_DUPLICATAS = "duplicatas"
 
@@ -38,7 +37,7 @@ def corpus(b, registro):
 
     O corpus é a versão ativa de cada par (o grupo de maior `data_hora`, empates
     incluídos); as vencidas e as expurgadas ficam de fora e o relato as nomeia."""
-    todas = consultas_todas(b, registro)
+    todas = registro.consultas()
     ativas, vencidas, expurgadas, sem_ativa = versao_ativa(todas)
     exige_ativa(sem_ativa)
     validas = [c for c in ativas if c.get("status") in STATUS_VALIDOS]
@@ -132,7 +131,8 @@ def plano(entradas):
 
 
 def _execucao(registro, bd, ident):
-    base = (registro.get("bases") or {}).get(bd) or {}
+    arquivos = getattr(registro, "arquivos", None)
+    base = (arquivos if arquivos is not None else (registro.get("bases") or {})).get(bd) or {}
     return next((e for e in base.get("execucoes") or []
                  if isinstance(e, dict) and e.get("id") == ident), None)
 
@@ -156,14 +156,12 @@ def aplica(b, cliente, grupos, registro):
         if status != 204:
             raise FonteExterna(f"resposta HTTP {status} no item {c['chave_item']} "
                                f"({cliente.rotulo('PATCH', caminho)})")
-        e = _execucao(registro, movido["bd"], movido["execucao"])
-        if e is None:
+        if _execucao(registro, movido["bd"], movido["execucao"]) is None:
             raise DadosInvalidos(f"execução {movido['bd']}/{movido['execucao']} desapareceu "
                                  f"do registro durante a deduplicação")
-        e.setdefault("duplicatas", []).append(
-            {"item": c["chave_item"], "mantido": mantido["campos"]["chave_item"]})
-        e["duplicatas_removidas"] = len(e["duplicatas"])
-        _grava_registro(b, registro, movido["base"])
+        registro.acrescenta_duplicata(movido["base"], movido["execucao"],
+                                      c["chave_item"], mantido["campos"]["chave_item"])
+        registro.salva()
         feitos.append((mantido, movido, chave))
         print(f"  movido: {c['chave_item']} ({c['doi'] or c['titulo'][:50]!r}) — "
               f"{movido['base']} {movido['execucao']} → {NOME_DUPLICATAS}")
@@ -215,7 +213,14 @@ def _relato(p, registro, consultas, verbo):
 
 
 def deduplicar(b, gravar=False):
-    registro = le_registro(b)
+    registro, erros = Registro.le(b.ctx, b.d["bases"])
+    if erros:
+        raise DadosInvalidos(next(iter(erros.values())))
+    if not registro.existe:
+        raise DadosInvalidos(
+            f"nenhuma execução de {b.executada} (a executada) registrada em "
+            f"`{nome_do_arquivo('execucoes')}` das pastas das bases: não há corpus a "
+            f"deduplicar")
     consultas = corpus(b, registro)
     cliente = b.ctx.integracoes.zotero()
     p = plano(_entradas(b, cliente, consultas))
