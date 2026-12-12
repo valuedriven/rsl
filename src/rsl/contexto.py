@@ -9,6 +9,8 @@ alterada) sem reimportar nada.
 """
 
 from . import config as _config
+from . import arquivos
+from .erros import FonteMudou
 from .integracoes import Integracoes
 from .integracoes.zotero import biblioteca as ZB
 from .integracoes.zotero.copia import CMD_COPIAR, le_copia, via_da_copia
@@ -31,7 +33,8 @@ class Contexto:
     def __init__(self, cfg, procedimentos=None, sementes=None, fontes=None,
                  termos=None, consultas=_NAO_LIDA, zotero=None,
                  avaliacao=_NAO_LIDA, caminho_sementes=None, memo=None, arquivos=None,
-                 relato=_NAO_LIDA, copia=None, saida=None, adapters=None, composicao=None):
+                 relato=_NAO_LIDA, copia=None, saida=None, adapters=None, composicao=None,
+                 lidos=None, destino=None):
         self.config = cfg
         # `copia`: lê o instantâneo de `[temporarios] zotero` em vez da coleção viva.
         # `saida`: destino do relato de origem (o stderr quando o comando emite --json).
@@ -55,6 +58,11 @@ class Contexto:
         self._adapters = dict(adapters or {})
         # Classe compositora da base; `None` deixa o padrão de `adaptadores.da_base`.
         self.composicao = composicao
+        # O texto que a execução leu de cada alvo-fonte (design da change 12, D2): a base de
+        # comparação da conferência de `grava`, e não o texto corrente. `destino` é o adapter
+        # do destino: `None` (o disco) ou o dict em memória de `com_destino_em_memoria`.
+        self._lidos = dict(lidos or {})
+        self._destino = destino
 
     @classmethod
     def carrega(cls, caminho_config=None, copia=None, saida=None):
@@ -68,7 +76,8 @@ class Contexto:
         memória (`com_arquivo`), ou o do arquivo configurado."""
         if self._arquivos is None:
             self._arquivos = {}
-        for chave, caminho in self.config.arquivos_do_protocolo().items():
+        caminhos = self.config.arquivos_do_protocolo()
+        for chave, caminho in caminhos.items():
             if chave in self._arquivos:
                 continue
             try:
@@ -78,6 +87,8 @@ class Contexto:
                 raise DadosInvalidos(
                     f"{self.config.relativo(caminho)}: arquivo de `[protocolo] {chave}` "
                     f"ilegível ({e})") from None
+        for chave in caminhos:
+            self._lidos.setdefault(("protocolo", chave), self._arquivos[chave])
         return self._arquivos
 
     @property
@@ -134,7 +145,12 @@ class Contexto:
         o arquivo ausente); a chave que falta é arquivo ausente, como a dos demais papéis."""
         caminho = self.config.raiz / pasta
         if sigla in self._fontes:
-            return self._fontes[sigla]
+            fonte = self._fontes[sigla]
+            self._lidos.update({("fonte", sigla, papel): v
+                                for papel, v in fonte["arquivos"].items()
+                                if ("fonte", sigla, papel) not in self._lidos
+                                and (v is None or isinstance(v, str))})
+            return fonte
         if not caminho.is_dir():
             return None
         arquivos = {}
@@ -144,6 +160,8 @@ class Contexto:
         estranhos = sorted(self.config.relativo(x) + ("/" if x.is_dir() else "")
                            for x in caminho.iterdir() if x.name not in A.NOMES_DA_PASTA
                            or not x.is_file())
+        for papel, texto in arquivos.items():
+            self._lidos.setdefault(("fonte", sigla, papel), texto)
         return {"arquivos": arquivos, "estranhos": estranhos}
 
     @property
@@ -158,6 +176,7 @@ class Contexto:
                 from .erros import DadosInvalidos                       # noqa: PLC0415
                 raise DadosInvalidos(f"{self.config.relativo(arquivo)}: arquivo de termos "
                                      f"ilegível ({e})") from None
+        self._lidos.setdefault("termos", self._termos)
         return self._termos
 
     def _texto_consultas(self):
@@ -171,6 +190,7 @@ class Contexto:
             except (OSError, UnicodeDecodeError) as e:
                 raise DadosInvalidos(f"{self.config.relativo(arquivo)}: registro de consultas "
                                      f"ilegível ({e})") from None
+        self._lidos.setdefault("consultas", self._consultas)
         return self._consultas
 
     @property
@@ -197,13 +217,11 @@ class Contexto:
         (`termos.registro.Textos`); None quando nenhum dos dois existe."""
         from .termos.registro import Textos                             # noqa: PLC0415
         consultas = self._texto_consultas()
-        # "" em memória é arquivo ausente (`com_validacao(None)`); só o texto ainda não lido
-        # decide pelo disco.
-        if self._termos is None:
-            termos = (self.texto_termos if self.config.caminho("protocolo.termos").exists()
-                      else None)
-        else:
-            termos = self._termos or None
+        # `texto_termos` registra o alvo `termos` como lido mesmo quando o arquivo não existe
+        # ("" é arquivo ausente); sem isso, um `grava_varios` de "termos" recusaria o alvo como
+        # nunca lido (RuntimeError) no projeto sem o arquivo. `or None` preserva o
+        # None=arquivo ausente.
+        termos = self.texto_termos or None
         if consultas is None and termos is None:
             return None
         return Textos(consultas, termos)
@@ -284,6 +302,103 @@ class Contexto:
             self._protocolo = carrega(self)
         return self._protocolo
 
+    # ---------------------------------------------------------------------- escrita
+    # Alvos de arquivo-fonte (design D1): o mesmo nome que a leitura usa. `("protocolo",
+    # chave)` e `("fonte", sigla, papel)` são tuplas; `"termos"` e `"consultas"` são as
+    # strings dos arquivos únicos.
+    def _resolve(self, alvo):
+        """O caminho do arquivo do alvo, resolvido pela configuração."""
+        if isinstance(alvo, tuple):
+            if alvo[0] == "protocolo" and len(alvo) == 2:
+                return self.config.caminho(f"protocolo.{alvo[1]}")
+            if alvo[0] == "fonte" and len(alvo) == 3:
+                _, sigla, papel = alvo
+                return self.config.raiz / self.config.arquivo_da_base(sigla, papel)
+        elif alvo == "termos":
+            return self.config.caminho("protocolo.termos")
+        elif alvo == "consultas":
+            return self.config.caminho("execucao.consultas")
+        raise RuntimeError(f"alvo de escrita desconhecido: {alvo!r}")
+
+    @staticmethod
+    def _quinbras(texto):
+        """O texto sem a diferença de quebra de linha: CRLF e CR solitário viram LF, e o
+        arquivo ausente (None) conta como texto vazio."""
+        return "" if texto is None else texto.replace("\r\n", "\n").replace("\r", "\n")
+
+    @staticmethod
+    def _com_crlf(texto, corrente):
+        """`texto` pronto para o destino: sem quebra solta (só LF) e com o CRLF que o
+        arquivo original tinha — o texto novo nasce do lido, que já vem sem CRLF."""
+        conteudo = Contexto._quinbras(texto)
+        if corrente is not None and "\r\n" in corrente:
+            conteudo = conteudo.replace("\n", "\r\n")
+        return conteudo
+
+    def _texto_corrente(self, alvo):
+        """O texto do destino do alvo hoje, como uma releitura o acharia; None: ausente."""
+        if self._destino is not None:
+            return self._destino.get(alvo)
+        caminho = self._resolve(alvo)
+        try:
+            with open(caminho, encoding="utf-8", newline="") as fh:
+                return fh.read()
+        except FileNotFoundError:
+            return None
+        except (OSError, UnicodeDecodeError) as e:
+            from .erros import DadosInvalidos                         # noqa: PLC0415
+            raise DadosInvalidos(f"{self.config.relativo(caminho)}: arquivo-fonte ilegível "
+                                 f"na conferência da gravação ({e})") from None
+
+    @staticmethod
+    def _mesmo_texto(lido, corrente):
+        """O destino ainda tem o que a execução leu (sem a diferença de quebra de linha)."""
+        return Contexto._quinbras(corrente) == Contexto._quinbras(lido)
+
+    def _confere(self, alvo):
+        """Confere o alvo antes de gravar: lido pela execução e igual ao do destino (sem a
+        diferença de quebra de linha); devolve o texto corrente do destino. Alvo nunca lido
+        é erro de programação (`RuntimeError`); texto diferente é a recusa `FonteMudou`."""
+        lido = self._lidos.get(alvo, _NAO_LIDA)
+        if lido is _NAO_LIDA:
+            raise RuntimeError(f"alvo de escrita nunca lido pela execução: {alvo!r}")
+        corrente = self._texto_corrente(alvo)
+        if not self._mesmo_texto(lido, corrente):
+            raise FonteMudou(self.config.relativo(self._resolve(alvo)))
+        return corrente
+
+    def _grava_um(self, alvo, texto, corrente):
+        """Grava `texto` no destino do alvo, preservando o CRLF que o arquivo tinha."""
+        conteudo = self._com_crlf(texto, corrente)
+        if self._destino is not None:
+            self._destino[alvo] = conteudo
+        else:
+            arquivos.grava(self._resolve(alvo), conteudo)
+
+    def grava(self, alvo, texto):
+        """Grava o arquivo-fonte `alvo` com `texto`, recusando com `FonteMudou` (REPROVADO)
+        se o arquivo mudou desde a leitura. Depois, a execução lê o texto gravado: uma
+        segunda gravação do mesmo alvo não é recusada pela primeira."""
+        corrente = self._confere(alvo)
+        self._grava_um(alvo, texto, corrente)
+        self._lidos[alvo] = texto
+
+    def grava_varios(self, textos):
+        """Grava os arquivos-fonte de `{alvo: texto}` tudo ou nada: confere todos antes do
+        primeiro e, se a gravação de um falha no meio, os já gravados voltam ao conteúdo
+        anterior (por `arquivos.grava_varios`). Cada alvo recusado levanta `FonteMudou`."""
+        itens = list(textos.items()) if isinstance(textos, dict) else list(textos)
+        correntes = [(alvo, self._confere(alvo)) for alvo, _ in itens]
+        if self._destino is None:
+            grava_disco = [(self._resolve(alvo), self._com_crlf(texto, corrente))
+                           for (alvo, texto), corrente in zip(itens, correntes)]
+            arquivos.grava_varios(grava_disco)
+        else:
+            for (alvo, texto), corrente in zip(itens, correntes):
+                self._destino[alvo] = self._com_crlf(texto, corrente)
+        for alvo, texto in itens:
+            self._lidos[alvo] = texto
+
     # ---------------------------------------------------------------------- cópias
     def _copia(self, **mudou):
         atual = {"cfg": self.config, "arquivos": self._arquivos, "procedimentos": self._procedimentos,
@@ -293,7 +408,8 @@ class Contexto:
                  "avaliacao": self._avaliacao, "caminho_sementes": self._caminho_sementes,
                  "memo": self.memo, "relato": self._relato,
                  "copia": self.copia, "saida": self._saida, "adapters": self._adapters,
-                 "composicao": self.composicao}
+                 "composicao": self.composicao, "lidos": self._lidos,
+                 "destino": self._destino}
         atual.update(mudou)
         return Contexto(**atual)
 
@@ -356,4 +472,15 @@ class Contexto:
         return self._copia(avaliacao=texto)
 
     def com_config(self, cfg):
-        return self._copia(cfg=cfg)
+        """Cópia sob outra configuração, sem o registro de leituras e sem destino em memória
+        da configuração anterior: os alvos de escrita são resolvidos pela configuração, e o
+        texto que a execução leu passa a ser o dos arquivos de `cfg` (design da change 12,
+        D2). Os textos em memória (`com_fontes`, `com_termos`, etc.) permanecem."""
+        return self._copia(cfg=cfg, lidos={}, destino=None)
+
+    def com_destino_em_memoria(self):
+        """Cópia cujo destino é um dict em memória iniciado com os textos lidos (`_destino`,
+        `{alvo: texto}`), no lugar do disco. O autoteste altera esse dict para simular a
+        edição do pesquisador entre a leitura e a gravação; a conferência e a gravação de
+        `grava`/`grava_varios` passam a agir sobre ele, e a gravação o atualiza."""
+        return self._copia(destino=self._lidos.copy())

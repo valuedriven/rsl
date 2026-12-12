@@ -1947,6 +1947,58 @@ def comando(ctx, g):
     g.testa("`--gravar`: gravação a cada N termos e ao fim", contagens == esperado,
             f"{contagens[:5]}… esperado {esperado[:5]}…")
 
+    # Arquivo de termos editado durante a execução (spec, D3/D4): o `--gravar` recusa com
+    # `FonteMudou` (REPROVADO), nomeia o arquivo e não grava nenhum dos dois alvos.
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx_t, caminho = _ctx_temp(ctx, tmp, escreve(base))
+        grava_textos(caminho, escreve(le_dos_arquivos(caminho) + [fora],
+                                      textos_de(caminho)))
+        m = ctx_t.com_validacao(textos_de(caminho))
+        m.texto_validacao        # a leitura registrada nos alvos, como a execução a faria
+        m = m.com_destino_em_memoria()
+        editado = "# editado pelo pesquisador durante a execução\n"
+        m._destino["termos"] = editado
+        relativo_t = ctx_t.config.relativo(ctx_t.config.caminho("protocolo.termos"))
+        from ..erros import FonteMudou                             # noqa: PLC0415
+        recusou = None
+        try:
+            V.cmd_validar(m.com_integracoes(tematres=Tematres(rede_falsa()[0])), gravar)
+        except FonteMudou as e:
+            recusou = str(e)
+        g.testa("`--gravar` com o arquivo de termos editado no meio: `FonteMudou` (REPROVADO) "
+                "nomeia o arquivo e nenhum dos dois alvos é gravado",
+                recusou is not None and relativo_t in recusou
+                and m._destino["termos"] == editado
+                and m._destino["consultas"] == m._lidos["consultas"]
+                and m._lidos["consultas"] == textos_de(caminho).consultas
+                and m._lidos["termos"] == textos_de(caminho).termos, f"{recusou!r}")
+        # Demonstração (por construção): sem a conferência, a recusa não dispara e a
+        # gravação passa; a troca é desfeita em seguida.
+        from ..contexto import Contexto                             # noqa: PLC0415
+        original_confere = Contexto._mesmo_texto
+        Contexto._mesmo_texto = staticmethod(lambda lido, corrente: True)
+        aceitou = False
+        try:
+            with tempfile.TemporaryDirectory() as tmp2:
+                ctx_t2, caminho2 = _ctx_temp(ctx, tmp2, escreve(base))
+                grava_textos(caminho2, escreve(le_dos_arquivos(caminho2) + [fora],
+                                               textos_de(caminho2)))
+                m2 = ctx_t2.com_validacao(textos_de(caminho2))
+                m2.texto_validacao
+                m2 = m2.com_destino_em_memoria()
+                m2._destino["termos"] = editado
+                V.cmd_validar(m2.com_integracoes(tematres=Tematres(rede_falsa()[0])), gravar)
+                aceitou = True
+        except FonteMudou:
+            aceitou = False
+        finally:
+            # Sem o envoltório, a classe ficaria com a comparação como método comum (o acesso
+            # pela classe devolve a função, não o descritor `staticmethod`).
+            Contexto._mesmo_texto = staticmethod(original_confere)
+        g.testa("sem a conferência do arquivo de termos, o `--gravar` passaria mesmo com o "
+                "arquivo editado (o caso da recusa reprova)", aceitou,
+                "ainda recusou sem a conferência")
+
     # Ações pendentes no quadro e código da fase 1.
     livre = R_LIVRE.interno
     f = next(x for x in d["tabelas"] for i in d["idiomas"] if x["linhas"][i][livre])
@@ -2425,17 +2477,13 @@ def edicao(ctx, g):
             ctx_m, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=editado)
             proto = DP.caminhos(ctx_m.config)["expressoes"]
             proto.write_text(alterado, encoding="utf-8")
-            original_open = getattr(V, "open", None)
-            chave_de = {str(p): c for c, p in DP.caminhos(ctx_m.config).items()}
-            V.open = lambda caminho, modo="r", *a, **k: io.StringIO(
-                ctx_m.arquivos_do_protocolo[chave_de[str(caminho)]])
+            from ..contexto import Contexto                             # noqa: PLC0415
+            original_confere = Contexto._mesmo_texto
+            Contexto._mesmo_texto = staticmethod(lambda lido, corrente: True)
             try:
                 _quieto(lambda: V.cmd_validar(ctx_m.com_integracoes(tematres=Tematres(rede_falsa()[0])), gravar))
             finally:
-                if original_open is None:
-                    del V.open
-                else:
-                    V.open = original_open
+                Contexto._mesmo_texto = staticmethod(original_confere)
             g.testa("sem a conferência do protocolo alterado, a STR seria gravada (o caso "
                     "falharia)",
                     DP.em_disco(ctx_m.config)["expressoes"] == limpo["expressoes"])

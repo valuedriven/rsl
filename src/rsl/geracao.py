@@ -21,7 +21,7 @@ import re
 from . import arquivos as A
 from .dominio.expressoes import T_E_STRINGS
 from . import adaptadores as AD
-from .erros import ProtocoloInvalido
+from .erros import FonteMudou, ProtocoloInvalido
 from .dominio.termos import Indecidivel, plural_por_regra
 from .dominio.controle_terminologico import LINHAS
 from .markdown import normaliza, normaliza_termo
@@ -457,19 +457,12 @@ def regrava_toml(texto, d):
     return texto
 
 
-def mudou_desde_a_leitura(bruto, lido):
-    """O arquivo relido do disco (`bruto`, sem tradução de quebra de linha) difere do texto que
-    a execução leu (`lido`)? Se difere, a gravação é recusada: a edição feita depois da leitura
-    não se perde."""
-    return bruto.replace("\r\n", "\n") != lido
-
-
 # ------------------------------------------------------------------------ comando
-def gera(ctx, gravar=False, caminho=None, saida=print):
-    """Compara as STRs do protocolo com as geradas e, com `gravar`, regrava `caminho`.
-
-    `caminho` é o arquivo do protocolo (padrão: o da configuração); o autoteste passa uma
-    cópia temporária. Devolve o código de saída.
+def gera(ctx, gravar=False, saida=print):
+    """Compara as STRs do protocolo com as geradas e, com `gravar`, regrava o arquivo de
+    `[protocolo] expressoes` pelo `Contexto` (design D3): a conferência do arquivo contra o
+    que a execução leu é de `ctx.grava`, e a recusa deixa o arquivo como está e nada grava.
+    Devolve o código de saída.
     """
     d = ctx.protocolo()
     duplicados = problemas_atribuicao(d)
@@ -496,23 +489,18 @@ def gera(ctx, gravar=False, caminho=None, saida=print):
         return Saida.REPROVADO
     if not difs:
         return Saida.OK
-    caminho = caminho or ctx.config.arquivos_do_protocolo()["expressoes"]
-    # O arquivo corrente é relido imediatamente antes de gravar, sem tradução de quebra de
-    # linha: o restante fica igual byte a byte, e a edição feita depois da leitura não se
-    # perde — a gravação é recusada.
-    with open(caminho, encoding="utf-8", newline="") as fh:
-        bruto = fh.read()
-    lido = bruto.replace("\r\n", "\n")
-    if mudou_desde_a_leitura(bruto, ctx.arquivos_do_protocolo["expressoes"]):
-        saida("\nGravação recusada: o protocolo mudou durante a execução. Nada foi gravado.")
-        return Saida.REPROVADO
     try:
-        novo = regrava_toml(lido, d)
+        novo = regrava_toml(ctx.arquivos_do_protocolo["expressoes"], d)
     except ProtocoloInvalido as e:
         saida(f"\nGravação recusada: {e}. Nada foi gravado.")
         return Saida.REPROVADO
-    A.grava(caminho, novo.replace("\n", "\r\n") if "\r\n" in bruto else novo)
-    saida(f"\nGravado: {len(difs)} STR(s) em {caminho}.")
+    try:
+        ctx.grava(("protocolo", "expressoes"), novo)
+    except FonteMudou:
+        saida("\nGravação recusada: o protocolo mudou durante a execução. Nada foi gravado.")
+        return Saida.REPROVADO
+    saida(f"\nGravado: {len(difs)} STR(s) em "
+          f"{ctx.config.arquivos_do_protocolo()['expressoes']}.")
     return Saida.OK
 
 

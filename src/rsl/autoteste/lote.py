@@ -18,7 +18,7 @@ from ..adaptadores import ordem_das_sondagens
 from ..adaptadores import Composicao, sondagens_que_bloqueiam
 from ..saida import Saida
 from . import temporarios_em
-from .fontes import com_fonte, fonte_de
+from .fontes import fonte_de, textos_de
 from .procedimentos import _codigo, _copia_da_pasta, _desligada, _no_disco
 
 P, U, R, DADOS = (Saida.PROTOCOLO_ILEGIVEL, Saida.USO, Saida.REPROVADO, Saida.DADOS)
@@ -38,8 +38,9 @@ def _leituras(sinteticas_l3=True):
 
 class _Ambiente:
     """Cópia da pasta de uma base em `tmp`, sem bloco de resultados, com as saídas e os
-    temporários dentro de `tmp`; `contexto(mutar)` põe a fonte em memória, mutada, e a
-    gravação vai ao arquivo da cópia."""
+    temporários dentro de `tmp`; `contexto(mutar)` muta a fonte, grava os textos dela nos
+    arquivos da cópia e devolve um contexto fresco que a lê do disco: a gravação vai ao
+    arquivo da cópia e a conferência de `grava` a enxerga."""
 
     def __init__(self, ctx, tmp):
         self.d = ctx.protocolo()
@@ -62,7 +63,12 @@ class _Ambiente:
         dado = copy.deepcopy(self.dado)
         if mutar:
             mutar(dado["sondagens"][0])
-        return com_fonte(self.cx, self.alvo, dado)
+        for papel, texto in textos_de(dado).items():
+            (self.reg.parent / AD.arquivo(papel)).write_text(texto, encoding="utf-8")
+        # Contexto novo, sem fontes nem leituras em memória: a fonte sai do disco (a cópia
+        # mutada), e `grava` confere contra o texto lido neste mesmo contexto. O estado em
+        # memória compartilhado (`_zotero`, consultas, termos, memo) permanece.
+        return self.cx._copia(fontes={}, lidos={}, destino=None)
 
     def limpa(self):
         self.reg.write_text(self.roteiro, encoding="utf-8")
@@ -254,18 +260,19 @@ def sondagens_em_lote(ctx, g):
         validos += [{"sondagem": x, "retorno": []} for x in brancas]
 
         escritas = []
-        original = SO.grava_arquivo
+        original = SO.grava
 
-        def conta(caminho, texto_):
-            escritas.append(caminho)
-            original(caminho, texto_)
+        def conta(*a, **k):
+            escritas.append(a)
+            return original(*a, **k)
         A.limpa()
+        cx = A.contexto(_com_relacoes)
         arq = preenche(validos)
-        SO.grava_arquivo = conta
+        SO.grava = conta
         try:
             cod, texto = _codigo(lambda: SO.lote(cx, alvo, arq))
         finally:
-            SO.grava_arquivo = original
+            SO.grava = original
         r = {x["sondagem"]: x for x in A.gravados()}
         esperado = {sd} | ({outra} if outra else set())
         g.testa(f"lote aceito: as preenchidas numa só gravação, com a leitura calculada "
@@ -279,6 +286,7 @@ def sondagens_em_lote(ctx, g):
 
         # Recusa conjunta: nada gravado, todas listadas, o código mais grave.
         A.limpa()
+        cx = A.contexto(_com_relacoes)
         recusados = [dict(validos[0], retorno=[0] * (n + 1)),
                      {"sondagem": f"{AD.I_SD.prefixo}999", "retorno": [1],
                       "data_hora": QUANDO}] + validos[1:]
@@ -289,6 +297,7 @@ def sondagens_em_lote(ctx, g):
                 cod == P and A.gravados() == [] and sd in texto
                 and f"{AD.I_SD.prefixo}999" in texto, f"{cod.name} {texto[-200:]}")
         A.limpa()
+        cx = A.contexto(_com_relacoes)
         arq = preenche([dict(validos[0], retorno=[0] * (n + 1))] + validos[1:])
         cod, texto = _codigo(lambda: SO.lote(cx, alvo, arq))
         g.testa("lote com uma recusa (retornos a menos ou a mais): USO e nada gravado",
@@ -296,6 +305,7 @@ def sondagens_em_lote(ctx, g):
         # Sem a recusa conjunta, as válidas seriam gravadas: prova com o registro individual
         # sem o tudo-ou-nada (uma gravação por sondagem aceita).
         A.limpa()
+        cx = A.contexto(_com_relacoes)
         originais = SO.prepara
 
         def prepara_isolada(*a, **k):
@@ -303,7 +313,7 @@ def sondagens_em_lote(ctx, g):
                 p = originais(*a, **k)
             except Exception:
                 raise
-            SO.grava(cx.config, F.le_fonte(cx, A.d, alvo), [p])
+            SO.grava(cx, F.le_fonte(cx, A.d, alvo), [p])
             return p
         SO.prepara = prepara_isolada
         try:
@@ -315,6 +325,7 @@ def sondagens_em_lote(ctx, g):
 
         # Uso: --lote com SDn ou opção individual; sem SDn nem --folha nem --lote.
         A.limpa()
+        cx = A.contexto(_com_relacoes)
         arq = preenche(validos)
         cod, texto = _codigo(lambda: SO.sonda(cx, alvo, sd, lote_=arq))
         g.testa("--lote com SDn sai com USO, nada gravado",
@@ -325,6 +336,7 @@ def sondagens_em_lote(ctx, g):
         cod, _ = _desligada(SO, "recusa_lote_com_individual", lambda *a, **k: None,
                             lambda: SO.sonda(cx, alvo, sd, lote_=arq))
         A.limpa()
+        cx = A.contexto(_com_relacoes)
         g.testa("com a recusa do lote com SDn desligada, o caso falharia", cod != U, f"{cod}")
         cod, texto = _codigo(lambda: SO.sonda(cx, alvo, None))
         g.testa("sigla sem SDn, --folha nem --lote sai com USO, nomeando os três",

@@ -73,6 +73,17 @@ class Reprovado(ErroRSL):
     codigo = Saida.REPROVADO
 
 
+class FonteMudou(Reprovado):
+    """Arquivo-fonte mudou desde a leitura: o comando não grava, nomeia o arquivo e pede
+    nova execução. O erro de programação de gravar alvo nunca lido é `RuntimeError`, e não
+    esta exceção."""
+
+    def __init__(self, arquivo):
+        self.arquivo = arquivo
+        super().__init__(f"{arquivo}: arquivo-fonte mudou desde a leitura; refaça a "
+                         f"execução — nada foi gravado")
+
+
 class BlocoInvalido(ProtocoloInvalido):
     """O bloco de resultados do `sondagens.toml` de uma base fora da forma: marcador ausente,
     repetido ou fora de ordem, `[[resultados]]` fora do bloco, linha depois do fim. É dado

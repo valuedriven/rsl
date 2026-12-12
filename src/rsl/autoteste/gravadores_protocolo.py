@@ -9,9 +9,10 @@ Por conferência, dois passos: o caso com a conferência ligada tem de recusar e
 byte a byte como estava; o mesmo caso com ela desligada tem de gravar. Sem o segundo passo o
 caso aprovaria mesmo que a conferência não existisse. As conferências são duas: a releitura do
 texto editado contra o dado esperado (`toml_edicao.confere`) e a recusa do arquivo que mudou
-depois da leitura (`geracao.mudou_desde_a_leitura`). A troca de `localiza` é feita no módulo
-`toml_edicao`, não no nome reexportado pelo pacote: `troca` resolve `localiza` no próprio
-módulo, e só a troca ali desloca o trecho.
+depois da leitura (`Contexto._mesmo_texto`, desligada trocando-a por `staticmethod(lambda
+lido, corrente: True)`). A troca de `localiza` é feita no módulo `toml_edicao`, não no nome
+reexportado pelo pacote: `troca` resolve `localiza` no próprio módulo, e só a troca ali
+desloca o trecho.
 """
 
 import contextlib
@@ -132,8 +133,11 @@ def _strings(ctx, g):
                 [s for k, s in enumerate(tomllib.loads(antes)["strings"]) if k != i])
 
         # Trecho mal localizado: a releitura recusa e o arquivo fica como estava; sem a
-        # releitura, o texto errado é gravado.
+        # releitura, o texto errado é gravado. O arquivo volta ao texto que a execução leu
+        # e o contexto é refeito: a recusa deste caso é a do `toml_edicao` sobre o texto
+        # editado, não a do arquivo alterado — a conferência do `Contexto` não interfere.
         _caminho(ctx_t, CHAVE_STRINGS).write_text(antes, encoding="utf-8")
+        ctx_t = Contexto(base.config)
         desloca = (TE, "localiza", _localiza_deslocado(TE.localiza))
         with _sem(desloca):
             cod, _ = _quieto(lambda s: GE.gera(ctx_t, gravar=True, saida=s))
@@ -146,21 +150,29 @@ def _strings(ctx, g):
         g.testa("sem a releitura, o trecho mal localizado é gravado (a releitura é o que "
                 "recusa)", gravado != antes and gravado != esperado, f"código {cod}")
 
-        # Arquivo alterado depois da leitura.
+        # Arquivo alterado depois da leitura: o arquivo volta ao texto lido e a edição do
+        # pesquisador é simulada no destino em memória (design D4). A recusa é a conferência
+        # do `Contexto` (`_mesmo_texto`).
+        ctx_t = Contexto(base.config)
         _caminho(ctx_t, CHAVE_STRINGS).write_text(antes, encoding="utf-8")
+        ctx_t.arquivos_do_protocolo
+        mem = ctx_t.com_destino_em_memoria()
         editado = antes + "\n# edição do pesquisador\n"
-        _caminho(ctx_t, CHAVE_STRINGS).write_text(editado, encoding="utf-8")
-        cod, _ = _quieto(lambda s: GE.gera(ctx_t, gravar=True, saida=s))
+        mem._destino[("protocolo", "expressoes")] = editado
+        cod, _ = _quieto(lambda s: GE.gera(mem, gravar=True, saida=s))
         g.testa("arquivo alterado depois da leitura: a gravação é recusada e a edição fica",
                 cod == Saida.REPROVADO and
-                _caminho(ctx_t, CHAVE_STRINGS).read_text(encoding="utf-8") == editado,
+                mem._destino[("protocolo", "expressoes")] == editado,
                 f"código {cod}")
-        with _sem((GE, "mudou_desde_a_leitura", lambda *_: False)):
-            cod, _ = _quieto(lambda s: GE.gera(ctx_t, gravar=True, saida=s))
-        g.testa("sem a recusa do arquivo alterado, a gravação segue sobre a leitura defasada",
-                cod == Saida.OK and
-                _caminho(ctx_t, CHAVE_STRINGS).read_text(encoding="utf-8") != editado,
-                f"código {cod}")
+        original_confere = Contexto._mesmo_texto
+        Contexto._mesmo_texto = staticmethod(lambda lido, corrente: True)
+        try:
+            cod, _ = _quieto(lambda s: GE.gera(mem, gravar=True, saida=s))
+        finally:
+            Contexto._mesmo_texto = staticmethod(original_confere)
+        g.testa("sem a conferência do arquivo alterado, a gravação segue sobre a leitura "
+                "defasada", cod == Saida.OK and
+                mem._destino[("protocolo", "expressoes")] != editado, f"código {cod}")
 
 
 # -------------------------------------------------------- listas do quadro (termos --gravar)
@@ -239,8 +251,12 @@ def _grava_quadro(ctx, g):
             g.testa(f"{nome}: arquivo alterado depois da leitura recusa a gravação dos dois "
                     f"arquivos", bool(recusa) and _bytes(ctx_t, CHAVE_QUADRO, CHAVE_STRINGS) == antes,
                     f"recusa: {recusa}")
-            with _sem((GE, "mudou_desde_a_leitura", lambda *_: False)):
+            original_confere = Contexto._mesmo_texto
+            Contexto._mesmo_texto = staticmethod(lambda lido, corrente: True)
+            try:
                 recusa = chama(ctx_t, d, linhas, tabelas, **inclui)
+            finally:
+                Contexto._mesmo_texto = staticmethod(original_confere)
             g.testa(f"{nome}: sem a recusa do arquivo alterado, a gravação segue sobre a "
                     f"leitura defasada", not recusa and
                     _bytes(ctx_t, CHAVE_QUADRO, CHAVE_STRINGS) != antes, f"recusa: {recusa}")

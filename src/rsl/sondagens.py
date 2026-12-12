@@ -386,12 +386,17 @@ def prepara(ctx, d, fonte, comp, sigla, sd, retornos, leitura, data_hora, submet
             "leitura_origem": origem, "exportacao": exportado, "observacao": observacao}
 
 
-def grava(cfg, fonte, preparados):
+def grava(ctx, fonte, preparados):
     """Grava os resultados preparados numa só escrita atômica do bloco de resultados; a
-    sondagem refeita substitui a anterior. Devolve os resultados gravados, na ordem."""
-    caminho = cfg.raiz / fonte["arquivos"]["sondagens"]
+    sondagem refeita substitui a anterior. O texto atual vem do `ctx` (`fonte_bruta`), e
+    `ctx.grava` confere o arquivo contra o lido antes de gravar: o arquivo editado depois da
+    leitura recusa com `FonteMudou`. Devolve os resultados gravados, na ordem."""
+    sigla = fonte["sigla"]
     doc = f"{fonte['arquivos']['sondagens']}"
-    texto_atual = caminho.read_text(encoding="utf-8")
+    bruta = ctx.fonte_bruta(sigla, fonte["pasta"])
+    texto_atual = None if bruta is None else bruta["arquivos"].get("sondagens")
+    if texto_atual is None:
+        raise FileNotFoundError(ctx.config.raiz / fonte["arquivos"]["sondagens"])
     try:
         _, lista = le_bloco(texto_atual, doc)
     except BlocoInvalido as e:
@@ -420,7 +425,7 @@ def grava(cfg, fonte, preparados):
         lista.append(resultado)
         gravados.append(resultado)
     novo = texto_com_bloco(texto_atual, lista, doc)
-    grava_arquivo(caminho, novo)
+    ctx.grava(("fonte", sigla, "sondagens"), novo)
     return gravados
 
 
@@ -470,7 +475,7 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, submetidos=(),
         saida(f"Sem --gravar: a sondagem {sd} de {sigla} seria registrada com a leitura "
               f"{p['leitura']} ({p['leitura_origem']}); nada foi gravado.")
         return Saida.OK
-    relata(ctx, d, sigla, grava(ctx.config, fonte, [p]), saida=saida)
+    relata(ctx, d, sigla, grava(ctx, fonte, [p]), saida=saida)
     return Saida.OK
 
 
@@ -666,7 +671,7 @@ def lote(ctx, sigla, arquivo, saida=print, gravar=True):
             saida(f"  {p['sondagem']}: leitura {p['leitura']} ({p['leitura_origem']}), "
                   f"{p['quando'].isoformat(timespec='minutes')}")
         return Saida.OK
-    relata(ctx, d, sigla, grava(ctx.config, fonte, preparados), saida=saida)
+    relata(ctx, d, sigla, grava(ctx, fonte, preparados), saida=saida)
     return Saida.OK
 
 

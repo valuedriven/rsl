@@ -39,7 +39,7 @@ import pathlib
 import re
 from typing import NamedTuple
 
-from ..arquivos import TOMLDecodeError, grava_varios, le_toml
+from ..arquivos import TOMLDecodeError, le_toml
 from ..erros import DadosInvalidos
 from ..markdown import normaliza_termo
 
@@ -392,18 +392,21 @@ def escreve(tabelas, atuais=None):
     return Textos(escreve_consultas(tabelas), sincroniza_texto_termos(atual, tabelas)[0])
 
 
-def grava(caminhos, tabelas):
-    """Grava os dois arquivos, tudo ou nada: dois temporários, a cópia do conteúdo do primeiro
-    e, se a segunda troca falha, a restauração. Parte do texto do arquivo de termos que está
-    em disco. Devolve `(acrescentadas, retiradas)` do
-    arquivo de termos."""
-    atual = (caminhos.termos.read_text(encoding="utf-8") if caminhos.termos.exists()
-             else None)
-    texto_termos, acrescentadas, retiradas = sincroniza_texto_termos(atual, tabelas)
-    textos = [(caminhos.consultas, escreve_consultas(tabelas)), (caminhos.termos, texto_termos)]
-    textos = [(c, t) for c, t in textos
-              if not c.exists() or c.read_text(encoding="utf-8") != t]
-    grava_varios(textos)
+def grava(ctx, tabelas):
+    """Grava o registro de consultas e o arquivo de termos pelo `Contexto` (design D3):
+    parte dos textos que a execução leu (`ctx.texto_validacao`), e `ctx.grava_varios` confere
+    cada um contra o lido antes de gravar e grava só o que mudou, tudo ou nada — o arquivo que
+    mudou depois da leitura recusa a gravação inteira (`FonteMudou`). Devolve
+    `(acrescentadas, retiradas)` do arquivo de termos."""
+    atuais = ctx.texto_validacao
+    texto_termos, acrescentadas, retiradas = sincroniza_texto_termos(
+        None if atuais is None else atuais.termos, tabelas)
+    antigos = {"consultas": None, "termos": None} if atuais is None else {
+        "consultas": atuais.consultas, "termos": atuais.termos}
+    novos = {"consultas": escreve_consultas(tabelas), "termos": texto_termos}
+    mudaram = {alvo: texto for alvo, texto in novos.items() if texto != antigos[alvo]}
+    if mudaram:
+        ctx.grava_varios(mudaram)
     return acrescentadas, retiradas
 
 

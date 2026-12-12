@@ -1,11 +1,10 @@
-# Spec Delta
+# gravacao-das-fontes Specification
 
 ## Purpose
-
 Impedir que um comando grave um arquivo-fonte sobre uma edição do pesquisador feita depois da
 leitura, e que deixe as fontes gravadas pela metade.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Arquivo-fonte mudado desde a leitura não é gravado
 Antes de gravar um arquivo-fonte (do protocolo, de termos, de consultas ou da pasta de uma
