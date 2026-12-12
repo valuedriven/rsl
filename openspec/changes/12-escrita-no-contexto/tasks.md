@@ -92,10 +92,10 @@ nomes: 15 → 12 → 13 → 14).
 
 ## 5. Índice das specs
 
-- [ ] 5.1 `openspec/specs/INDEX.md`: acrescentar a linha de `gravacao-das-fontes`, com as
+- [x] 5.1 `openspec/specs/INDEX.md`: acrescentar a linha de `gravacao-das-fontes`, com as
       contagens medidas no arquivo da spec depois da sincronização. Pronto quando
       `openspec validate 12-escrita-no-contexto --strict` aprova.
-- [ ] 5.2 Commitar o bloco.
+- [x] 5.2 Commitar o bloco.
 
 ## Workflow follow-up
 

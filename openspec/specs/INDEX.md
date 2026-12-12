@@ -28,6 +28,7 @@ medidos nos arquivos em 2026-12-11 (KB = 1.000 bytes); a autoridade é sempre a 
 | `geracao-dos-procedimentos` | Compor o procedimento de cada base a partir do protocolo, das sementes, da fonte da base e da flexão, de forma reprodutível. | 15 | 33 | 16,4 |
 | `gestao-dos-termos` | Arquivo de termos sincronizado com o quadro, com contagem, padronização e equivalência, e listas da estratégia presas ao quadro. | 9 | 21 | 11,0 |
 | `gramatica-do-protocolo` | Contrato de forma que o leitor exige do protocolo e dos procedimentos, numa fonte única. | 14 | 34 | 16,0 |
+| `gravacao-das-fontes` | Impedir que um comando grave um arquivo-fonte sobre uma edição do pesquisador feita depois da leitura, e que deixe as fontes gravadas pela metade. | 4 | 7 | 3,4 |
 | `interface-de-comando` | Ponto de entrada único, com códigos de saída que distinguem reprovação de falha de leitura e nomes previsíveis. | 34 | 109 | 40,2 |
 | `leitura-do-protocolo` | Ler o protocolo como fonte única de verdade, com padrões na configuração, e conferir a coerência interna sem fixar valores no código. | 42 | 139 | 50,5 |
 | `metadados-das-sementes` | Obter e guardar os dados bibliográficos e textuais das sementes pelo Zotero e pela OpenAlex, ligados ao arquivo de sementes pelo DOI. | 25 | 74 | 28,5 |
@@ -40,7 +41,7 @@ medidos nos arquivos em 2026-12-11 (KB = 1.000 bytes); a autoridade é sempre a 
 | `sondagens-por-base` | Descrever, por base, cada teste de sintaxe e recurso como roteiro executável, ligado ao elemento verificado e ao resultado registrado. | 34 | 97 | 42,4 |
 | `validacao-terminologica` | `termos validar` confere o quadro e aplica as decisões do ReT com `--gravar`; `termos buscar` consulta os instrumentos e grava o resultado. | 72 | 235 | 93,1 |
 
-**Total:** 32 capacidades, 520 requisitos, 1.524 cenários, 598,1 KB.
+**Total:** 33 capacidades, 524 requisitos, 1.531 cenários, 601,5 KB.
 
 Ao criar ou remover capacidade, atualizar a linha correspondente — nenhuma conferência do
 projeto mede a defasagem deste índice, ao contrário do bloco do guia.
