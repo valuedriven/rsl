@@ -361,13 +361,13 @@ COMANDOS = (
     Comando("projeto", "gerar",
             "deriva do guia de procedimentos o catálogo de skills e "
             "comandos por passo, imprime-o e confere as citações, a cobertura, a contagem "
-            "de passos e o bloco gerado do guia; sem --gravar, nada é gravado",
+            "de passos e o arquivo gerado do catálogo; sem --gravar, nada é gravado",
             "catalogo", "cmd_gerar", contexto=False,
             opcoes=(
                 op("catalogo", atributo=True, ajuda="gera o catálogo de skills e comandos por "
                    "passo do guia de procedimentos"),
-                op("gravar", "regrava o bloco gerado do guia de procedimentos, de forma "
-                   "atômica; recusado se alguma conferência reprovar"),
+                op("gravar", "regrava o arquivo do catálogo, de forma atômica, sem tocar os "
+                   "arquivos autorais do guia; recusado se alguma conferência reprovar"),
                 op("json", "emite o catálogo e os problemas em JSON"),
             ),
             requer_atributo=True, grava=True, regenera=True),

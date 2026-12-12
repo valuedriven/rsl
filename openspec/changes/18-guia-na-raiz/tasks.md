@@ -4,28 +4,28 @@
 
 - [x] 1.1 Criar a branch `18-guia-na-raiz` e o worktree `../rsl-guia` a partir do `main`
       (OPENCODE.md, "Git das changes").
-- [ ] 1.2 `git mv docs/protocolo/guia_execucao.md guia/fluxo.md`. Extrair de `guia/fluxo.md`,
+- [x] 1.2 `git mv docs/protocolo/guia_execucao.md guia/fluxo.md`. Extrair de `guia/fluxo.md`,
       sem reescrever o texto, as seções "Índices da localização dos estudos" →
       `guia/indices_localizacao.md`, "Conferências transversais" →
       `guia/conferencias_transversais.md`, "Catálogo de apoio" → `guia/catalogo_de_apoio.md`;
       o bloco gerado sai do fluxo. No lugar de cada seção extraída, uma linha de remissão por
       chave (`[guia] indices` etc.). Ajustar no texto de `catalogo_de_apoio.md` a frase sobre o
       bloco entre marcadores.
-- [ ] 1.3 `config.toml`: seção `[guia]` (`pasta`, `fluxo`, `conferencias`, `indices`, `apoio`,
+- [x] 1.3 `config.toml`: seção `[guia]` (`pasta`, `fluxo`, `conferencias`, `indices`, `apoio`,
       `catalogo`), com comentários; retirar a chave do guia de `[protocolo]`.
       `src/rsl/config.py`: `ESQUEMA` e regras de pasta versionada e fechada com `[guia]`.
       Grupos `configuracao` e `entidades`. Cenários de `organizacao-por-entidades`.
-- [ ] 1.4 `avaliacao/etapa.py` (~67): evidência passa a `guia.fluxo`.
-- [ ] 1.5 Rodar o autoteste completo e commitar o bloco.
+- [x] 1.4 `avaliacao/etapa.py` (~67): evidência passa a `guia.fluxo`.
+- [x] 1.5 Rodar o autoteste completo e commitar o bloco.
 
 ## 2. Catálogo em arquivo próprio
 
-- [ ] 2.1 `src/rsl/catalogo.py`: `carrega` lê as chaves autorais de `[guia]` (passos do
+- [x] 2.1 `src/rsl/catalogo.py`: `carrega` lê as chaves autorais de `[guia]` (passos do
       `fluxo`, citações de todos), com o arquivo em cada mensagem; retirar a lógica dos
       marcadores; `--gravar` grava `[guia] catalogo` inteiro, atômico, sem tocar os autorais;
       sem `--gravar`, compara o arquivo inteiro com a geração (ausente = defasado). Atualizar a
       gramática do guia no cabeçalho e em `projeto mostrar --gramatica`.
-- [ ] 2.2 `src/rsl/autoteste/catalogo.py`: casos dos marcadores substituídos pelos cenários
+- [x] 2.2 `src/rsl/autoteste/catalogo.py`: casos dos marcadores substituídos pelos cenários
       "Arquivo do catálogo editado à mão", "Fluxo alterado sem regravar", "Ajuda de comando
       alterada sem regravar", "Falha sem gravação" e "Guia ausente" (`[guia] fluxo`); cada um
       falha com a conferência desligada. Grupo `catalogo`.

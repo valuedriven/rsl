@@ -19,10 +19,10 @@
 # configuração, nomeando a chave nova.
 #
 # Os artefatos se organizam por entidade da revisão: `[protocolo]`, `[gestao]` (com
-# `[gestao.plano]`) e `[execucao]` são versionadas, cada uma com `pasta` fechada e toda chave
-# dentro dela; `[temporarios]` e `[saidas]` ficam fora do controle de versão. O caminho de um
-# artefato se escreve só aqui: os demais arquivos citam a chave, entre crases
-# (`[protocolo] guia`), e `projeto validar --configuracao` reprova o caminho literal.
+# `[gestao.plano]`), `[execucao]`, `[relato]` e `[guia]` são versionadas, cada uma com `pasta`
+# fechada e toda chave dentro dela; `[temporarios]` e `[saidas]` ficam fora do controle de
+# versão. O caminho de um artefato se escreve só aqui: os demais arquivos citam a chave, entre
+# crases (`[guia] fluxo`), e `projeto validar --configuracao` reprova o caminho literal.
 #
 # Este arquivo é editado pelo pesquisador; nenhum subcomando o grava.
 
@@ -118,9 +118,6 @@ instrumentos = "docs/protocolo/instrumentos_ferramentas.toml"
 analise = "docs/protocolo/analise.md"
 # Informações gerais do protocolo; a estratégia de pesquisa é o protocolo de busca.
 geral = "docs/protocolo/geral.md"
-# Guia de procedimentos: a fonte do catálogo de apoio, cujo bloco gerado fica no fim do
-# próprio guia; lido por `projeto gerar --catalogo`.
-guia = "docs/protocolo/guia_execucao.md"
 # Arquivo do conjunto-semente (TOML, uma tabela [[sementes]] por estudo, com o controle e o
 # juízo do pesquisador: DOI, referência curta, bases, alinhamento das facetas, verificação e
 # nota), editado pelo pesquisador. Os dados bibliográficos, o resumo e as palavras-chave
@@ -136,6 +133,25 @@ glossario = "docs/protocolo/glossario.toml"
 # [[palavras]] com a contagem da palavra principal de uma locução. Sincronizado com o quadro
 # por `termos validar --gravar`. Esquema em `python3 -m rsl projeto mostrar --gramatica`.
 termos = "docs/protocolo/termos.toml"
+
+[guia]
+# O guia de procedimentos: módulos, etapas, passos e as conferências que os acompanham, fonte
+# do catálogo de apoio. Pasta versionada e fechada, como as demais; os arquivos autorais se
+# editam, e o catálogo é saída de `projeto gerar --catalogo --gravar`. Nenhum subcomando grava
+# na pasta arquivo que não seja o de uma chave desta seção.
+pasta = "guia"
+# Os passos do guia (módulos, etapas e passos): a fonte das visões do catálogo.
+fluxo = "guia/fluxo.md"
+# As conferências transversais, que valem em qualquer etapa; as citações de comando da tabela
+# entram no catálogo.
+conferencias = "guia/conferencias_transversais.md"
+# Os índices da localização dos estudos: o que mede, o limiar e a origem de cada um.
+indices = "guia/indices_localizacao.md"
+# O catálogo de apoio: passo → skill e comando, e as regras da conferência.
+apoio = "guia/catalogo_de_apoio.md"
+# Catálogo do guia (Markdown): SAÍDA de `projeto gerar --catalogo --gravar`, com a contagem de
+# passos e os índices por skill e por comando. Não se edita à mão; o defasado reprova.
+catalogo = "guia/catalogo.md"
 
 [gestao]
 # Como a revisão se conduz: o plano e a avaliação.
