@@ -16,9 +16,13 @@ import pathlib
 import re
 import tempfile
 
+from ..adaptadores.leitores import le_ris
+from ..busca.registro import (caminho_do_cache, caminho_do_registro,
+                              identificador_execucao, le_texto, problemas_registro,
+                              texto_do_registro)
 from ..dominio.sementes import TT_SEMENTES
 from ..erros import ProtocoloInvalido
-from ..integracoes.zotero.copia import grava_texto, le_copia
+from ..integracoes.zotero.copia import (grava_marcador, grava_texto, le_copia, le_marcador)
 from .textos import itens_toml
 
 
@@ -150,3 +154,137 @@ def _confere(doc):
         caminho = pathlib.Path(tmp) / "zotero.json"
         grava_texto(caminho, json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
         le_copia(caminho)
+
+
+# Instantes fixos das execuções sintéticas: as duas ativas no mesmo dia (uma por expressão) e
+# a vencida no dia anterior. Nada vem do relógio.
+QUANDO_ATIVA = "2026-01-05T10:00:00-03:00"
+QUANDO_VENCIDA = "2026-01-04T10:00:00-03:00"
+
+
+def registro(ctx):
+    """Registro sintético das execuções por base do protocolo, com a cópia RIS e o marcador de
+    cada execução.
+
+    Devolve `(bases, copias)`: `bases` é {BDn: {"base": sigla, "execucoes": [...]}}, o conteúdo
+    de cada `execucoes.toml`; `copias` é {identificador: {"sigla", "texto", "marcador"}}, a
+    exportação de cada execução e o marcador que a acompanha. Por base há a execução ativa da
+    executada, a ativa da expressão de controle e uma vencida, mais antiga. Cada exportação
+    traz parte das sementes da base (pelo DOI) e registros de preenchimento; a da expressão de
+    controle traz também um registro perdido, para a sensibilidade ter numerador e denominador.
+
+    As mesmas funções de leitura do cache real validam o que se gera: o identificador sai das
+    chaves dos registros lidos, o texto do registro é relido pelo `le_texto` e o registro
+    inteiro é conferido por `problemas_registro`. Forma que o leitor rejeita reprova o
+    autoteste, em vez de virar caso silenciosamente quebrado.
+    """
+    from .busca import (_ris_sim, _texto_vigente,                # noqa: PLC0415
+                        entrada_do_registro)
+
+    d = ctx.protocolo()
+    execu = d["executada"]
+    controle = d["controle"]
+    colecao = ctx.config.valor("zotero.search_collection")
+    bases, copias = {}, {}
+    for base in d["bases"]:
+        bd, sigla = base["id"], base["sigla"]
+        sementes = [e for e in d["sementes"]
+                    if sigla in (e.get("bases") or []) and e.get("titulo") and e.get("doi")]
+        # Parte das sementes: a recuperação mede numerador e denominador sem recuperar todas.
+        recuperadas = [e for k, e in enumerate(sementes) if k % 2 == 0]
+        executada = _linhas_das_sementes(recuperadas) + _preenchimento(sigla)
+        perda = executada + [_perdida(sigla)]
+        vencida = [_vencida(sigla)]
+        texto_exec = _texto_vigente(ctx, sigla, execu)
+        texto_controle = _texto_vigente(ctx, sigla, controle)
+        execucoes = []
+        for ident, expr, quando, linhas, texto in (
+                ("EX1", execu, QUANDO_ATIVA, executada, texto_exec),
+                ("EX2", controle, QUANDO_ATIVA, perda, texto_controle),
+                ("EX3", execu, QUANDO_VENCIDA, vencida, texto_exec)):
+            ris = _ris_sim(linhas)
+            lidos = le_ris(ris)
+            ident_exec = identificador_execucao(sigla, expr, quando, lidos)
+            execucoes.append(entrada_do_registro(
+                ident, quando, estado="ativa" if quando == QUANDO_ATIVA else "vencido",
+                lidos=len(lidos), expressao=expr, colecao=colecao, texto=texto,
+                identificador=ident_exec))
+            copias[ident_exec] = {"sigla": sigla, "texto": ris,
+                                  "marcador": _marcador(ctx, sigla, colecao, lidos)}
+        bases[bd] = {"base": sigla, "execucoes": execucoes}
+    _confere_registro(ctx, bases)
+    return bases, copias
+
+
+def grava(ctx, cfg, com_cache=True):
+    """Grava o registro sintético de `registro` nos caminhos do cache real e, com `com_cache`,
+    a exportação e o marcador de cada execução. O registro já sai conferido pela leitura do
+    próprio texto; aqui o marcador é relido por `le_marcador` depois de gravado. Devolve
+    `(bases, copias)`."""
+    bases, copias = registro(ctx)
+    for base in bases.values():
+        caminho = caminho_do_registro(cfg, base["base"])
+        caminho.parent.mkdir(parents=True, exist_ok=True)
+        caminho.write_text(texto_do_registro(base["execucoes"]), encoding="utf-8")
+    if not com_cache:
+        return bases, copias
+    for ident, copia in copias.items():
+        destino = caminho_do_cache(cfg, copia["sigla"], ident)
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        grava_texto(destino, copia["texto"])
+        grava_marcador(destino, copia["marcador"])
+        _, motivo = le_marcador(destino)
+        if motivo:
+            raise ProtocoloInvalido(f"marcador sintético da execução {ident}: {motivo}")
+    return bases, copias
+
+
+def _linhas_das_sementes(sementes):
+    """As sementes na forma de linha de `_ris_sim` (título, ano, DOI, palavras-chave, resumo)."""
+    return [(e["titulo"], e["ano"], e["doi"],
+             "; ".join(e.get("palavras_chave") or []), e.get("resumo") or "")
+            for e in sementes]
+
+
+def _preenchimento(sigla):
+    """Registros de preenchimento com resumo e palavras-chave, para a fração cega e a
+    calibração terem sobre o que medir."""
+    return [(f"Registro de preenchimento {sigla} {k}", 2020 + k,
+             f"10.0000/autoteste.{sigla.lower()}.{k}", f"autoteste; {sigla}",
+             f"resumo de preenchimento {k} em {sigla}") for k in (1, 2)]
+
+
+def _perdida(sigla):
+    return (f"Registro perdido da expressão de controle em {sigla}", 2022,
+            f"10.0000/autoteste.{sigla.lower()}.perdido", "autoteste",
+            "registro que só a expressão de controle recupera")
+
+
+def _vencida(sigla):
+    return (f"Registro da execução vencida em {sigla}", 2019,
+            f"10.0000/autoteste.{sigla.lower()}.vencido", "", "")
+
+
+def _marcador(ctx, sigla, colecao, registros):
+    """O marcador da cópia de execução, com os campos de `CAMPOS_MARCADOR`: a conferência do
+    cache real o aceita, mesmo sem o Zotero para comparar."""
+    itens = {f"AUTO{sigla.upper()}{k:04d}": 1 for k in range(1, len(registros) + 1)}
+    return {"biblioteca": ctx.config.biblioteca("zotero.search_library"),
+            "colecao": colecao, "via": "web", "versao_biblioteca": 1,
+            "lida_em": LIDA_EM, "itens": itens, "colecao_chaves": sorted(itens),
+            "versao_verificada": 1, "verificada_em": LIDA_EM}
+
+
+def _confere_registro(ctx, bases):
+    """Relê o texto de cada `execucoes.toml` e confere o registro inteiro: os mesmos leitores
+    do registro real reprovam a forma que eles rejeitariam."""
+    for base in bases.values():
+        texto = texto_do_registro(base["execucoes"])
+        _, erro = le_texto(texto, caminho_do_registro(ctx.config, base["base"]))
+        if erro:
+            raise ProtocoloInvalido(f"registro sintético de {base['base']}: {erro}")
+    problemas = problemas_registro(
+        ctx, {bd: {"execucoes": b["execucoes"]} for bd, b in bases.items()},
+        ctx.protocolo()["bases"])
+    if problemas:
+        raise ProtocoloInvalido("registro sintético incoerente: " + "; ".join(problemas))

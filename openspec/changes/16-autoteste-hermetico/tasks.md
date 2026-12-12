@@ -25,19 +25,19 @@
 
 ## 2. Execuções sintéticas
 
-- [ ] 2.1 `autoteste/sinteticos.py`: registro sintético das execuções por base do protocolo
+- [x] 2.1 `autoteste/sinteticos.py`: registro sintético das execuções por base do protocolo
       (ativa da executada, ativa da expressão de controle e uma vencida), cópia RIS de cada
       uma com parte das sementes sintéticas e registros de preenchimento, e marcador de cada
       cópia (`integracoes/zotero/copia.py`, `CAMPOS_MARCADOR`), validados por `le_marcador`
       e pela leitura do registro ao gerar. Reaproveitar `execucao_de_teste`, `_ris` e
       `_ris_sim` de `autoteste/busca.py`.
-- [ ] 2.2 Substituir `_cenario_com_registro_real`, `_com_registro_do_projeto` e
+- [x] 2.2 Substituir `_cenario_com_registro_real`, `_com_registro_do_projeto` e
       `_cenario_com_cache_real` (`autoteste/busca.py`, ~2950–2965) por um cenário com o
       registro e o cache sintéticos; trocar os usos em `autoteste/avaliacao.py` (~490,
       ~948), `autoteste/indicadores.py` (~645) e `autoteste/busca.py` (~3994); remover os
       três auxiliares. Grupos `busca`, `indicadores`, `avaliacao`. Caso que só media dado real
       sai do autoteste, com nota no commit.
-- [ ] 2.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 2.3 Rodar o autoteste completo e commitar o bloco.
 
 ## 3. Metadados sintéticos
 
