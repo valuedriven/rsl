@@ -30,7 +30,7 @@ MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a base, o arquivo, a tabel
 #### Scenario: Tabelas do esquema
 - **WHEN** se executa `projeto mostrar --gramatica`
 - **THEN** o contrato traz, distribuídas pelos três arquivos editáveis, as tabelas
-  `[[sintaxe]]`, `[[criterios]]`, `[cobertura]`, `[[reducao]]`, `[composicao]`,
+  `[[sintaxe]]`, `[[criterios]]`, `[cobertura]`, `[composicao]`,
   `[[consultas_de_campo]]`, `[[subconjuntos]]`, `[[radical]]`, `[execucao]`,
   `[[regras_de_montagem]]`, `[[curadas]]`, `[[sementes]]`, `ressalvas`, `[[sondagens]]`,
   `[adaptador]` e `[prosa]`

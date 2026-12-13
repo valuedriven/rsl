@@ -830,8 +830,9 @@ Ao menos estes tipos SHALL ter orientação:
   `termos validar --gravar`;
 - exceção de flexão órfã: retirar a entrada de `[protocolo] termos` ou devolver o termo a uma
   STR ou lista de base;
-- termo da STR fora da lista escrita à mão de uma base: o `estrategia.toml` da pasta da base (`[execucao] buscas`)
-  (incluir na lista ou declarar em `[[reducao]]`), e `buscas gerar --base <sigla> --gravar`;
+- termo da STR fora das strings de uma base: a tabela do termo no arquivo de termos
+  (`[protocolo] termos`), com as duas saídas, incluir a base e a seleção em `subconjuntos` ou
+  declarar a base em `reducao`, e `buscas gerar --base <sigla> --gravar`;
 - procedimento diferente da geração: a fonte da base e `buscas gerar --base <sigla> --gravar`.
 
 #### Scenario: Orientação de órfãs
@@ -840,8 +841,8 @@ Ao menos estes tipos SHALL ter orientação:
 
 #### Scenario: Orientação de termo fora da lista
 - **WHEN** o bloco PROBLEMAS traz `eric: FCT2: 'language instruction' …`
-- **THEN** o bloco termina com a orientação que nomeia o `estrategia.toml` da pasta `eric` de `[execucao] buscas`, as duas
-  saídas e `buscas gerar --base eric --gravar`
+- **THEN** o bloco termina com a orientação que nomeia a tabela do termo em `[protocolo] termos`,
+  as duas saídas (`subconjuntos` e `reducao`) e `buscas gerar --base eric --gravar`
 
 #### Scenario: Medida sem orientação
 - **WHEN** o bloco RELATOS traz só a cobertura por faceta e a contagem por idioma

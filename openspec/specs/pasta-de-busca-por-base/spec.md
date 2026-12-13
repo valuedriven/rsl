@@ -53,7 +53,7 @@ tabela e o arquivo onde ela pertence.
 - **WHEN** se executa `projeto mostrar --gramatica`
 - **THEN** `adaptador.toml` traz `[[sintaxe]]`, `[[regras_de_montagem]]`, `[adaptador]` e
   `[prosa] notas_sintaxe`; `sondagens.toml` traz `[[sondagens]]` e o bloco de resultados;
-  `estrategia.toml` traz `[[criterios]]`, `[cobertura]`, `[[reducao]]`, `[composicao]`,
+  `estrategia.toml` traz `[[criterios]]`, `[cobertura]`, `[composicao]`,
   `[[consultas_de_campo]]`, `[[subconjuntos]]`, `[[radical]]`, `[execucao]`,
   `[[curadas]]`, `[[sementes]]`, `ressalvas` e os demais campos de `[prosa]`;
   `execucoes.toml` traz `[[execucoes]]`

@@ -36,8 +36,8 @@ fixo. Os cenários dão a correspondência.
   | §1 tabela de sintaxe, notas | `[[sintaxe]]` e `[prosa] notas_sintaxe` do `adaptador.toml`, com a situação e a citação calculadas |
   | §1 capacidades | `[adaptador]` do `adaptador.toml`, com o estado calculado |
   | §2 | `[[criterios]]` do `estrategia.toml`, com os IDs conferidos contra o protocolo |
-  | §3 mapa, declaração, redução | facetas do protocolo, `[cobertura]`, `[[reducao]]` |
-  | §3 blocos de string | STR do protocolo, `[cobertura]`, `[composicao]`, `[[subconjuntos]]`, `[[radical]]` e flexão |
+  | §3 mapa, declaração, redução | facetas do protocolo, `[cobertura]`, `reducao` da tabela do termo em `[protocolo] termos` |
+  | §3 blocos de string | STR do protocolo, `[cobertura]`, `[composicao]`, `[[subconjuntos]]`, `subconjuntos` da tabela do termo, `[[radical]]` e flexão |
   | §4 composição e tabela de execução | composição e papéis do protocolo; `[execucao]` |
   | §4 montagem, curadas, proximidade | `[[regras_de_montagem]]` do `adaptador.toml`, `[[curadas]]`, `[prosa] estrategia_de_proximidade` |
   | §4 expressões e blocos | composição do protocolo, blocos de string, `[composicao]`, cláusulas de `[[criterios]]`, partição |
@@ -291,7 +291,8 @@ a forma do campo e as aspas SHALL ser os de `[composicao]`.
 - **THEN** o bloco de STR3 não traz as variantes de padrão
 
 #### Scenario: Termo reduzido
-- **WHEN** a fonte da ERIC declara `massive open online course` em `[[reducao]]` de FCT2
+- **WHEN** a tabela de `massive open online course` (FCT2) em `[protocolo] termos` traz
+  `reducao = { eric = "…" }`
 - **THEN** nenhum bloco da ERIC o contém
 
 #### Scenario: Prefixo por termo e aspas só na locução

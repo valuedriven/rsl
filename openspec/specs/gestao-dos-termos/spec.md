@@ -3,9 +3,10 @@
 ## Purpose
 Manter, num arquivo de termos escrito pelo pesquisador e sincronizado com o quadro
 terminológico, o que cada termo precisa além do quadro — contagem e formas de flexão,
-padronização, equivalência entre idiomas — e conferir que as listas da estratégia de cada
-base citam só termos do quadro ou formas da base declaradas, para que as expressões de
-busca derivem do vocabulário controlado e não de listas escritas à parte.
+padronização, equivalência entre idiomas, e a escolha de cada base (redução e subconjunto) —
+e conferir que a estratégia de cada base cita só termos do quadro, com a escolha por base no
+arquivo de termos, para que as expressões de busca derivem do vocabulário controlado e não
+de listas escritas à parte.
 
 ## Requirements
 
@@ -121,36 +122,29 @@ falta dela não reprova.
 - **THEN** `protocolo validar --termos` reprova, nomeando a tabela e o termo citado
 
 ### Requirement: Listas da estratégia citam termos do quadro
-Os termos das listas da `estrategia.toml` (forma radical, subconjunto, forma curada,
-`[[reducao]]`) SHALL ser termos do quadro da faceta da lista ou formas da base declaradas no
-`adaptador.toml`. `buscas gerar [--base <base>]` SHALL sincronizar essas listas com o quadro e com a
-STR, nos idiomas que a base declara para a faceta:
-- retirar de toda lista o termo que não está na STR, não é subsumido por termo dela e não é
-  forma da base;
-- retirar de `[[reducao]]` o termo que não está no quadro da faceta;
-- acrescentar à forma radical o termo da STR que ela não traz, não alcança pelas classes de
-  derivação declaradas e não reduz.
-
-O ensaio SHALL mostrar a diferença e sair com REPROVADO quando há diferença. O `--gravar` SHALL
-aplicá-la à `estrategia.toml`, reescrevendo só os trechos afetados, antes de gerar o
-procedimento. A saída SHALL listar cada termo acrescentado ou retirado, com base, faceta e
-lista. A sincronia MUST NOT acrescentar termo a subconjunto nem a forma curada.
+Os termos das strings de cada base (forma radical, subconjunto e forma curada) SHALL ser
+termos do quadro da faceta, lidos do quadro e do arquivo de termos; nenhum arquivo da pasta
+da base SHALL listar termo. `buscas gerar [--base <base>]` SHALL derivar a forma radical e
+montar os subconjuntos a partir do arquivo de termos, nos idiomas que a base declara para a
+faceta. A saída do ensaio SHALL listar cada termo que entra ou sai da forma radical ou de um
+subconjunto em relação ao procedimento gravado, com base, faceta e lista, e sair com
+REPROVADO quando há diferença.
 
 #### Scenario: Termo novo entra na forma radical
-- **WHEN** a STR2 ganhou `language instruction`, e a forma radical da FCT2 da ERIC não o
-  traz nem o reduz
-- **THEN** o ensaio mostra o acréscimo e reprova; o `--gravar` acrescenta o termo, gera o
-  procedimento com ele e lista o acréscimo
+- **WHEN** a STR2 ganhou `language instruction`, que nenhum termo dela alcança e que a ERIC
+  não reduz
+- **THEN** o ensaio mostra o acréscimo na forma radical da FCT2 da ERIC e reprova; o
+  `--gravar` gera o procedimento com ele e lista o acréscimo
 
 #### Scenario: Redução de termo do quadro fora da STR
-- **WHEN** `pedagogical` está em `[[reducao]]` da FCT2 da ERIC, no quadro do CT2 e fora da
-  STR2
-- **THEN** a entrada fica
+- **WHEN** `pedagogical` tem `reducao` para a ERIC, está no quadro do CT2 e fora da STR2
+- **THEN** a redução fica, e a leitura não reprova
 
 #### Scenario: Redução de termo fora do quadro
-- **WHEN** `massive open online course` está em `[[reducao]]` da FCT2 da ERIC e não está no
-  quadro
-- **THEN** o `--gravar` retira a entrada e lista a retirada
+- **WHEN** `massive open online course` sai do quadro, e a tabela dele trazia `reducao` para a
+  ERIC
+- **THEN** `termos validar --gravar` retira a tabela com a redução, e nenhum arquivo da ERIC
+  precisa ser editado
 
 #### Scenario: Idioma não declarado
 - **WHEN** a Brapci declara só `pt` para a FCT2, e a STR2 traz `language instruction`
@@ -160,37 +154,66 @@ lista. A sincronia MUST NOT acrescentar termo a subconjunto nem a forma curada.
 Termo da STR que um subconjunto ou uma forma curada da base não traz, não alcança pelas
 classes de derivação declaradas e não reduz MUST reprovar a base, no ensaio e no `--gravar`,
 nos idiomas declarados da faceta. A mensagem SHALL nomear base, faceta, seleção e termo, e
-orientar as duas saídas: incluir o termo na seleção ou declará-lo em `[[reducao]]`. As demais
-bases não reprovam por isso.
+orientar as duas saídas, ambas na tabela do termo no arquivo de termos: incluir a base e a
+seleção em `subconjuntos` ou declarar a base em `reducao`. As demais bases não reprovam por
+isso.
 
 #### Scenario: Seleção defasada
-- **WHEN** a STR1 ganhou um termo que a forma curada da base não traz, não alcança e não reduz
-- **THEN** `buscas gerar --base <base> --gravar` reprova, nomeando a seleção e o termo, e não grava
-  nada da base
-
-### Requirement: Formas da base no adaptador
-O `adaptador.toml` SHALL admitir tabelas `[[formas_da_base]]`, com `faceta`, `forma` e
-`motivo`, todos exigidos, para a forma que só aquela base usa e que não está no quadro. A forma
-da base SHALL ser escrita no bloco como declarada, sem flexão. Forma da base que também está
-no quadro da faceta MUST reprovar a base, mandando citar o termo do quadro. Termo de lista da
-`estrategia.toml` que não está no quadro nem nas formas da base MUST reprovar a base.
-
-#### Scenario: Forma só da ERIC
-- **WHEN** o `adaptador.toml` da ERIC declara `learner` e `learners` na FCT2, com motivo, e a
-  forma radical os traz
-- **THEN** a conferência da ERIC não reprova por eles, e os blocos os trazem sem flexão
-
-#### Scenario: Forma solta
-- **WHEN** a forma radical da ERIC traz `learners`, e o `adaptador.toml` não a declara
-- **THEN** a conferência da ERIC reprova, nomeando a forma e as duas saídas
+- **WHEN** a STR1 ganhou um termo que o subconjunto STR1b da ERIC não traz, não alcança e não
+  reduz
+- **THEN** `buscas gerar --base eric --gravar` reprova, nomeando a seleção e o termo e as duas
+  saídas no arquivo de termos, e não grava nada da base
 
 ### Requirement: Autoteste prova a gestão dos termos
 O autoteste SHALL provar: a leitura e a reprovação do esquema; a precedência termo, palavra e
-regra, nos três idiomas; a sincronização com o quadro, com a preservação byte a byte; a
-sincronia das listas, com acréscimo só à forma radical; a reprovação da seleção defasada, da
-forma solta e da equivalência inválida.
+regra, nos três idiomas; a sincronização com o quadro, com a preservação byte a byte; a forma
+radical derivada; a reprovação da seleção defasada, da escolha por base inválida, da lista de
+termos em arquivo da base e da equivalência inválida.
 
 #### Scenario: Conferência desligada
-- **WHEN** o autoteste desliga a conferência da forma solta
-- **THEN** o caso da forma solta passa, e o autoteste prova que, com a conferência, a base
-  reprova
+- **WHEN** o autoteste desliga a conferência do id de subconjunto na tabela do termo
+- **THEN** o caso do subconjunto não declarado passa, e o autoteste prova que, com a
+  conferência, a leitura reprova
+
+### Requirement: Uso do termo nas bases no arquivo de termos
+Além dos campos de "Arquivo de termos", a tabela `[[termos]]` SHALL admitir `reducao`, tabela
+de base para motivo (o termo fica fora das strings da base), e `subconjuntos`, tabela de base
+para a lista dos ids de subconjunto da base que trazem o termo. A base SHALL ser a sigla da
+tabela de bases do protocolo, e o id SHALL estar declarado em `[[subconjuntos]]` da base, para
+a faceta do termo. Sigla desconhecida, id não declarado, faceta diferente da do subconjunto ou
+motivo vazio MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a tabela, a base e o campo.
+
+#### Scenario: Termo reduzido numa base
+- **WHEN** a tabela de `teacher training` (FCT2, en) traz `reducao = { eric = "redução desta base" }`
+- **THEN** as strings da ERIC não trazem o termo, e as das demais bases o trazem
+
+#### Scenario: Subconjunto declarado no termo
+- **WHEN** a tabela de `controlled vocabulary` (FCT1, en) traz `subconjuntos = { eric = ["STR1b"] }`
+- **THEN** o subconjunto STR1b da ERIC traz o termo
+
+#### Scenario: Subconjunto não declarado
+- **WHEN** a tabela de um termo traz `subconjuntos = { eric = ["STR1c"] }`, e a ERIC não
+  declara STR1c
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando a tabela, `eric` e `STR1c`
+
+#### Scenario: Termo retirado do quadro
+- **WHEN** o pesquisador retira do quadro um termo com `reducao` ou `subconjuntos`
+- **THEN** `termos validar --gravar` retira a tabela do termo, com a escolha por base, e
+  nenhuma lista de base continua citando o termo
+
+### Requirement: Forma radical derivada
+A forma radical de uma faceta numa base SHALL ser derivada: os termos da STR da faceta, nos
+idiomas que a base declara para ela, que nenhum outro termo da STR alcança pelas classes de
+derivação declaradas, menos os reduzidos na base. `[[radical]]` SHALL declarar só `id`,
+`faceta`, `campo` e `rotulo`; `termos` em `[[radical]]` MUST reprovar com
+PROTOCOLO_ILEGIVEL, nomeando o campo como desconhecido.
+
+#### Scenario: Termo alcançado por outro
+- **WHEN** a STR2 traz `education` e `higher education`, e a ERIC declara truncamento que leva
+  `education` a alcançar `higher education`
+- **THEN** a forma radical da FCT2 na ERIC traz `education` e não traz `higher education`
+
+#### Scenario: Lista escrita à mão
+- **WHEN** o `[[radical]]` da ERIC traz `termos`
+- **THEN** a leitura da base reprova com PROTOCOLO_ILEGIVEL, nomeando `termos` como
+  desconhecido
