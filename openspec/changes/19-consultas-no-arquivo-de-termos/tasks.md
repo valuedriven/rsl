@@ -16,8 +16,8 @@
 
 ## 3. Documentação
 
-- [ ] 3.1 `config.toml`: retirar `consultas` de `[execucao]` e o comentário; reescrever o comentário de `[protocolo] termos` (consulta e decisão no mesmo arquivo, campos do script, consulta manual e reconsulta). `README.md`: tabela de arquivos (linha do arquivo de termos; sem registro de consultas) e parágrafo do aceite. Skill `.agents/skills/estabelecer-controle-terminologico/SKILL.md`: tabela de campos (coluna do arquivo) e passos que citam o registro. `guia/conferencias_transversais.md` (linha da gramática) e, se gerado, o guia pelo comando que o gera.
-- [ ] 3.2 Rodar o autoteste e commitar o bloco.
+- [x] 3.1 `config.toml`: retirar `consultas` de `[execucao]` e o comentário; reescrever o comentário de `[protocolo] termos` (consulta e decisão no mesmo arquivo, campos do script, consulta manual e reconsulta). `README.md`: tabela de arquivos (linha do arquivo de termos; sem registro de consultas) e parágrafo do aceite. Skill `.agents/skills/estabelecer-controle-terminologico/SKILL.md`: tabela de campos (coluna do arquivo) e passos que citam o registro. `guia/conferencias_transversais.md` (linha da gramática) e, se gerado, o guia pelo comando que o gera.
+- [x] 3.2 Rodar o autoteste e commitar o bloco.
 
 ## 4. Migração dos dados (passo do pesquisador)
 

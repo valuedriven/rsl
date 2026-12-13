@@ -127,11 +127,15 @@ sementes = "docs/protocolo/conjunto_semente.toml"
 # Glossário das métricas da busca (TOML). Nenhum subcomando o lê; documenta o que cada
 # métrica mede e como se calcula.
 glossario = "docs/protocolo/glossario.toml"
-# Arquivo de termos (TOML, editado pelo pesquisador): uma tabela [[termos]] por termo do
-# quadro, com a decisão sobre o termo (recusa de padronização, aceite do ReT, termo adotado,
-# equivalência) e a contagem (irregular, não contável, vetada, com a origem), e tabelas
-# [[palavras]] com a contagem da palavra principal de uma locução. Sincronizado com o quadro
-# por `termos validar --gravar`. Esquema em `python3 -m rsl projeto mostrar --gramatica`.
+# Arquivo de termos (TOML): uma tabela [[termos]] por termo do quadro, com a consulta aos
+# tesauros e a decisão sobre o termo no mesmo arquivo. A consulta é escrita pelo script
+# (`consultado_em`, `origem_da_consulta`, `termos_localizados`, `termo_recomendado`,
+# `recomendacao`); a decisão, pelo pesquisador (recusa de padronização, aceite do ReT, termo
+# adotado, equivalência, nota de escopo) e a contagem (irregular, não contável, vetada, com a
+# origem). Consulta manual: o pesquisador a preenche no termo interrompido, com
+# `origem_da_consulta = "manual"`; a reconsulta apaga os campos da consulta. Tabelas [[palavras]]
+# trazem a contagem da palavra principal de uma locução. Sincronizado com o quadro por
+# `termos validar --gravar`. Esquema em `python3 -m rsl projeto mostrar --gramatica`.
 termos = "docs/protocolo/termos.toml"
 
 [guia]

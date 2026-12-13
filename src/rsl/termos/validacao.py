@@ -914,7 +914,7 @@ def _rede(ctx):
 
 
 def _le_registro(ctx):
-    """As tabelas da visão combinada do registro de consultas e do arquivo de termos, dos
+    """As tabelas do arquivo de termos (consulta e decisão), dos
     textos que o `ctx` leu (`ctx.texto_validacao`), que a conferência da gravação usa."""
     return R.le(ctx.texto_validacao, ctx.caminhos_termos)
 
