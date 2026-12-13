@@ -2678,6 +2678,36 @@ termos_localizados = ["sem sugestões"]
 termo_recomendado = "metodologia ativa"
 termo_adotado = ""
 
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "trilha de aprendizagem"
+consultado_em = "2026-12-13T14:22:54-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "trilha de aprendizagem"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "learning track"
+consultado_em = "2026-12-13T14:23:13-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "learning track"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "itinerario de aprendizaje"
+consultado_em = "2026-12-13T14:23:20-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "itinerario de aprendizaje"
+termo_adotado = ""
+
 [[palavras]]
 forma = "educação"
 idioma = "pt"

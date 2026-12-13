@@ -30,9 +30,9 @@ en = ["teaching", "education", "school", "formal education", "basic education", 
 es = ["enseñanza", "educación", "escuela", "educación formal", "educación básica", "enseñanza superior", "educación especial", "educación inclusiva", "educación a distancia", "educación de adultos"]
 
 [quadros.relacionados]
-pt = ["domínio educacional", "domínio da educação", "ensino escolar", "educação técnica", "educação online", "educação digital", "educação linguística", "educacional", "pedagógico"]
-en = ["educational domain", "education domain", "educational science", "school teaching", "school learning", "after school education", "tertiary education", "online education", "digital education", "language instruction", "teacher training", "pedagogical content knowledge", "learning path", "educational"]
-es = ["dominio educativo", "ciencia de la educación", "enseñanza escolar", "aprendizaje escolar", "educación escolar", "educación superior", "educación primaria", "educación secundaria", "educación infantil", "enseñanza profesional", "enseñanza técnica", "educación en línea", "educación digital", "educación matemática", "educación científica", "educación lingüística", "formación de docentes", "formación docente", "centro pedagógico", "ruta de aprendizaje", "educativo"]
+pt = ["domínio educacional", "domínio da educação", "ensino escolar", "educação técnica", "educação online", "educação digital", "educação linguística", "educacional", "pedagógico", "trilha de aprendizagem"]
+en = ["educational domain", "education domain", "educational science", "school teaching", "school learning", "after school education", "tertiary education", "online education", "digital education", "language instruction", "teacher training", "pedagogical content knowledge", "learning path", "educational", "learning track"]
+es = ["dominio educativo", "ciencia de la educación", "enseñanza escolar", "aprendizaje escolar", "educación escolar", "educación superior", "educación primaria", "educación secundaria", "educación infantil", "enseñanza profesional", "enseñanza técnica", "educación en línea", "educación digital", "educación matemática", "educación científica", "educación lingüística", "formación de docentes", "formación docente", "centro pedagógico", "ruta de aprendizaje", "educativo", "itinerario de aprendizaje"]
 
 [[quadros]]
 faceta = "FCT3"

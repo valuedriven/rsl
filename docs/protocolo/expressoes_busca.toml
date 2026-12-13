@@ -6,7 +6,7 @@ string = "(\"vocabulário controlado\" OR \"esquema de classificação\" OR \"th
 [[strings]]
 id = "STR2"
 faceta = "FCT2"
-string = "(\"ensino-aprendizagem\" OR \"ensino\" OR \"educação\" OR \"escola\" OR \"educacional\" OR \"pedagogia\" OR \"pedagógico\" OR \"aprendizagem escolar\" OR \"formação de professores\" OR \"formação docente\" OR \"teaching-learning\" OR \"teaching\" OR \"education\" OR \"school\" OR \"educational\" OR \"language instruction\" OR \"teacher training\" OR \"pedagogical content knowledge\" OR \"learning path\" OR \"enseñanza-aprendizaje\" OR \"enseñanza\" OR \"educación\" OR \"escuela\" OR \"educativo\" OR \"aprendizaje escolar\" OR \"formación de docentes\" OR \"formación docente\" OR \"ruta de aprendizaje\")"
+string = "(\"ensino-aprendizagem\" OR \"ensino\" OR \"educação\" OR \"escola\" OR \"pedagogia\" OR \"aprendizagem escolar\" OR \"formação de professores\" OR \"formação docente\" OR \"educacional\" OR \"pedagógico\" OR \"trilha de aprendizagem\" OR \"teaching-learning\" OR \"teaching\" OR \"education\" OR \"school\" OR \"language instruction\" OR \"teacher training\" OR \"pedagogical content knowledge\" OR \"learning path\" OR \"educational\" OR \"learning track\" OR \"enseñanza-aprendizaje\" OR \"enseñanza\" OR \"educación\" OR \"escuela\" OR \"aprendizaje escolar\" OR \"formación de docentes\" OR \"formación docente\" OR \"ruta de aprendizaje\" OR \"educativo\" OR \"itinerario de aprendizaje\")"
 
 [[strings]]
 id = "STR3"
