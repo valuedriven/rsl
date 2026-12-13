@@ -218,9 +218,9 @@ palavra principal de uma locução (em `en`, a última palavra; em `pt` e `es`, 
 tabela `[[palavras]]` (`idioma`, `palavra`, `contagem`, `formas`, `origem`), que vale para toda
 locução com aquela palavra. `protocolo validar --termos` relata, sem reprovar, a contagem por termo
 igual à da palavra (redundante) e a palavra candidata (várias locuções com a mesma palavra e a
-mesma contagem por termo). A flexão que nenhuma das três decide reprova a base. A forma que só
-uma base usa, fora do quadro, não é contagem: declara-se no `adaptador.toml` da base, em
-`[[formas_da_base]]` (skill `adaptar-base`).
+mesma contagem por termo). A flexão que nenhuma das três decide reprova a base. A escolha por
+base (`reducao`, `subconjuntos`) também se declara na tabela do termo, mas não é contagem: skill
+`adaptar-base`. Não há forma da base fora do quadro.
 
 - **Sincronizados com o quadro por construção.** O `--gravar` grava os dois arquivos a partir
   do quadro, tudo ou nada: termo novo ganha tabela aguardando consulta; tabela de termo

@@ -15,8 +15,8 @@
 
 ## 3. Documentação
 
-- [ ] 3.1 README (tabela de arquivos e fluxo de edição do quadro), skills `.agents/skills/adaptar-base/SKILL.md` e `.agents/skills/estabelecer-controle-terminologico/SKILL.md` (onde se declara redução e subconjunto; sem formas da base) e comentários das `estrategia.toml`.
-- [ ] 3.2 Rodar o autoteste e commitar o bloco.
+- [x] 3.1 README (tabela de arquivos e fluxo de edição do quadro), skills `.agents/skills/adaptar-base/SKILL.md` e `.agents/skills/estabelecer-controle-terminologico/SKILL.md` (onde se declara redução e subconjunto; sem formas da base) e comentários das `estrategia.toml`.
+- [x] 3.2 Rodar o autoteste e commitar o bloco.
 
 ## 4. Migração das bases (passo do pesquisador)
 

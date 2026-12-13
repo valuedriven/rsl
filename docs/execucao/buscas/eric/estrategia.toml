@@ -108,12 +108,16 @@ string = "STR1b"
 campo = "abstract:"
 rotulo = "termo específico no resumo"
 
+# Estrutura apenas: os termos do subconjunto (`subconjuntos = { eric = ["STR1b"] }`) e os reduzidos
+# (`reducao`) são declarados na tabela do termo, em `[protocolo] termos`.
 [[subconjuntos]]
 id = "STR1b"
 faceta = "FCT1"
 campo = "abstract:"
 rotulo = "Artefatos, subconjunto específico, no resumo"
 
+# Estrutura apenas: os termos da forma radical derivam-se da STR da faceta (menos os alcançados
+# por outro termo e os reduzidos na base).
 [[radical]]
 id = "STR2"
 faceta = "FCT2"

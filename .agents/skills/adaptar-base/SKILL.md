@@ -83,9 +83,10 @@ Quem o abre para executar não deve ter de separar a instrução do racional.
   registro de execução.
 - **Sem informação de exclusão.** Termo retirado por emenda **não se lista** na fonte: o
   vigente é a string (STR) do protocolo, e o termo que só consta do quadro terminológico não
-  é esperado na base. Termo alcançado pela forma radical também não se lista. `[[reducao]]`
-  só existe quando a **própria base** deixa fora da string um termo vigente, uma linha por
-  termo, motivo curto.
+  é esperado na base. Termo alcançado pela forma radical também não se lista. A redução
+  só existe quando a **própria base** deixa fora da string um termo vigente: declara-se no
+  termo, no arquivo de termos (`[protocolo] termos`), em `reducao = { <sigla> = "<motivo>" }`,
+  motivo curto.
 - **Sem justificativa.** Regra, disparo, forma e limiar — não o porquê. O racional de uma
   decisão está no protocolo ou no `git log`; o procedimento não o repete. Uma frase de contexto só
   entra quando sem ela a instrução seria executada errado.
@@ -177,21 +178,22 @@ mudar: `elaborar-expressoes-de-busca`, Parte 2.
 **A declaração de cobertura** é `[cobertura]`: `idiomas` por faceta, `plural`, `teto` e
 `derivacoes` (entram todos os termos da STR, que vem das três linhas do quadro — "Termo
 livre", "Descritores correspondentes" e "Termos sinônimos ou relacionados"; não há corte por
-linha) — e, só quando a base deixa fora da string um
-termo vigente (da STR do protocolo), `[[reducao]]` termo a termo. Termo fora da STR e termo
-alcançado pela forma radical não entram na redução.
+linha) — e, só quando a base deixa fora da string um termo vigente (da STR do protocolo), a
+redução, declarada no termo. Termo fora da STR e termo alcançado pela forma radical não
+entram na redução.
 
-**Listas escritas à mão e forma da base.** Os termos de `[[radical]]`, `[[subconjuntos]]` e
-`[[reducao]]` são termos do quadro da faceta, nos idiomas que a base declara (ou forma de
-número de um deles), ou formas da base declaradas; outro termo reprova a base, nomeando lista e
-termo. A **forma da base** é a que só esta base usa e o quadro não tem (`learner` na ERIC):
-declara-se no `adaptador.toml`, em `[[formas_da_base]]` (`faceta`, `forma`, `motivo`), entra
-nas listas como está, sem flexão, e reprova se já estiver no quadro (aí cita-se o termo do
-quadro). Motivo `PENDENTE` reprova até ser escrito. `buscas gerar` sincroniza as listas com o
-quadro e a STR: retira o termo que deixou de ser do quadro, ou da STR, e não é forma da base, e
-acrescenta à `[[radical]]` o termo da STR que ela não traz nem alcança; nunca acrescenta termo
-a subconjunto nem a forma curada. A sincronia aparece no ensaio e, com `--gravar`, reescreve só
-os trechos afetados da `estrategia.toml`; se a fonte muda durante a execução, nada se grava.
+**Escolha por base no arquivo de termos.** O que é decisão sobre um termo nesta base declara-se
+na tabela `[[termos]]` dele, no arquivo de termos (`[protocolo] termos`): `reducao = { <sigla> =
+"<motivo>" }` deixa o termo fora da string da base, e `subconjuntos = { <sigla> = ["<id>", ...] }`
+põe o termo nos subconjuntos nomeados. A `estrategia.toml` declara só a estrutura
+(`[[subconjuntos]]` com `id`, `faceta`, `campo`, `rotulo`; `[[radical]]` com `id`, `faceta`,
+`campo`, `rotulo`), nunca os membros; o `id` do subconjunto é o da base, para a faceta do
+termo. Não há forma da base: as strings respeitam o controle terminológico, e termo
+que só uma base usa entra primeiro no quadro (`destacar-termos-da-questao`).
+
+A **forma radical** não se escreve: deriva-se da STR da faceta, menos os termos que outro termo
+alcança pela classe `radical` e os reduzidos na base. `buscas gerar` a calcula; o ensaio mostra
+o resultado, e o `--gravar` regrava o procedimento, não a `estrategia.toml`.
 
 **Parâmetros da geração.** É aqui, e não na skill nem no código, que a base difere das
 outras. A base nova ou a sintaxe recém-medida muda o valor do parâmetro, nunca uma regra
@@ -209,7 +211,8 @@ escrita para uma base só.
   por inteiro e na mesma ordem: `ontology` alcança `domain ontology`, mas
   `"ontology engineering"` não alcança `ontological engineering`. É regra declarada, não
   equivalência, e vale só onde o comportamento medido da base a sustenta. A forma radical
-  que substitui a STR de uma faceta vai a `[[radical]]`.
+  que substitui a STR de uma faceta é declarada em `[[radical]]` (estrutura); os termos dela
+  são derivados.
 - **Toda linha da redução tem motivo verdadeiro e curto** — "redução desta base" basta;
   motivo que ainda não é decisão se escreve com a palavra "pendente", que o relato de
   pendências lê. O argumento da redução vai à mensagem do commit.
@@ -229,7 +232,8 @@ proximidade entre as âncoras e se a disjunção de grupos vai na mesma consulta
 consultas separadas; `[[composicao.facetas]]` dá, por faceta, o campo literal e se ele
 envolve o grupo ou prefixa cada termo. Campo diferente por parte da faceta (título para a
 STR inteira, resumo para um subconjunto específico) vai a `[[consultas_de_campo]]` e a
-`[[subconjuntos]]`; o subconjunto só leva termos da STR da faceta.
+`[[subconjuntos]]`; o subconjunto só leva termos da STR da faceta, escolhidos no termo
+(`subconjuntos`).
 
 **Decisões metodológicas desta seção são do pesquisador**: deixar termos fora da string,
 restringir idiomas, reduzir a radicais, mover parte da faceta para outro campo. O agente propõe com a
@@ -361,7 +365,7 @@ defeito, salvo quando:
 - é não contável ou tem forma vetada, declarados no termo ou na palavra principal;
 - um truncamento declarado e medido o alcança.
 
-Onde o termo se escreve à mão (subconjuntos, forma curada), a falta do plural é o erro mais
+Onde o termo se escolhe à mão (subconjuntos) ou se escreve (forma curada), a falta do plural é o erro mais
 provável; o termo só no singular na forma curada reprova. Corrige-se acrescentando a forma ou declarando a contagem; nunca afrouxando a
 conferência.
 
