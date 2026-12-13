@@ -17,3 +17,9 @@
 
 - [x] 3.1 Ensaio `buscas gerar` de todas as bases, com o diff (só a linha do aviso deve mudar) entregue ao pesquisador; com a autorização dele, `buscas gerar --gravar`, e `buscas validar` e `protocolo validar` terminam com OK.
 - [x] 3.2 Rodar o autoteste e commitar o bloco.
+
+## 4. Correção da verificação
+
+- [x] 4.1 Delta `specs/vigencia-das-execucoes/spec.md`: a mudança do quadro que não altera a STR deixa defasado só o procedimento, pelo selo do quadro; o requisito do autoteste diz o mesmo.
+- [x] 4.2 Autoteste `--grupo validacao` (`autoteste/protocolo.py`): caso do cenário "Bases regeneradas" (quadro editado e procedimentos regenerados não acusam) e controle sem a regeneração.
+- [x] 4.3 Rodar o autoteste e commitar o bloco.

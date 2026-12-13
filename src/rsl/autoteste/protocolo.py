@@ -109,6 +109,15 @@ def _quadro_defasado(ctx, g):
                 and all(s in texto for s in siglas)
                 and texto.index("buscas gerar --gravar") < texto.index("buscas validar"),
                 f"{codigo.name} {texto[-200:]}")
+    from .validacao import procedimentos_em_dia
+    regenerado = procedimentos_em_dia(sem_termo)
+    codigo, texto = roda(regenerado, termos_atributo=True)
+    g.testa("quadro editado e procedimentos regenerados: `protocolo validar --termos` não "
+            "acusa o quadro", "mudou desde a geração" not in texto, f"{codigo.name} {texto[-120:]}")
+    codigo_c, texto_c = roda(sem_termo, termos_atributo=True)
+    g.testa("controle: sem a regeneração em memória, o mesmo quadro editado é acusado (o caso "
+            "das bases regeneradas falharia)", "mudou desde a geração" in texto_c,
+            f"{codigo_c.name} {texto_c[-120:]}")
     codigo, texto = roda(sem_termo, criterios=True)
     g.testa("termo retirado do quadro: `protocolo validar --criterios` não acusa o quadro",
             "mudou desde a geração" not in texto, f"{codigo.name} {texto[-120:]}")
