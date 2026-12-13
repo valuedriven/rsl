@@ -20,5 +20,5 @@ antes do apply (design, "Riscos").
 ## 3. Valores derivados no arquivo de termos (passo do pesquisador)
 
 - [x] 3.1 Ensaio: `python3 -m rsl termos validar` (sem `--gravar`) e entrega ao pesquisador da contagem por valor, calculada do arquivo.
-- [ ] 3.2 Pelo pesquisador: `python3 -m rsl termos validar --gravar` grava o campo nos termos consultados que não o têm, sem requisição. Conferência: todo termo com `consultado_em` traz `classificacao_recomendada`, e `protocolo validar` termina sem reprovação nova.
-- [ ] 3.3 Rodar o autoteste e commitar o bloco.
+- [x] 3.2 Pelo pesquisador: `python3 -m rsl termos validar --gravar` grava o campo nos termos consultados que não o têm, sem requisição. Conferência: todo termo com `consultado_em` traz `classificacao_recomendada`, e `protocolo validar` termina sem reprovação nova.
+- [x] 3.3 Rodar o autoteste e commitar o bloco.
