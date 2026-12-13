@@ -234,6 +234,8 @@ termos_localizados = ["sem sugestões"]
 termo_recomendado = "knowledge organization"
 classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
+contagem = "nao_contavel"
+origem = "nome de área, sem plural (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT1"
@@ -2868,3 +2870,33 @@ forma = "formação"
 idioma = "pt"
 contagem = "nao_contavel"
 origem = "substantivo de processo ou de área, sem plural"
+
+[[palavras]]
+forma = "aprendizagem"
+idioma = "pt"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural (decisão do pesquisador)"
+
+[[palavras]]
+forma = "aprendizaje"
+idioma = "es"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural (decisão do pesquisador)"
+
+[[palavras]]
+forma = "enseñanza"
+idioma = "es"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural (decisão do pesquisador)"
+
+[[palavras]]
+forma = "formación"
+idioma = "es"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural (decisão do pesquisador)"
+
+[[palavras]]
+forma = "gamification"
+idioma = "en"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural (decisão do pesquisador)"
