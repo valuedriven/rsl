@@ -1697,7 +1697,7 @@ def texto_completo(ctx):
 
 
 def _ctx_temp(ctx, pasta, textos_registro, texto_protocolo=None):
-    """Contexto com o registro de consultas, o arquivo de termos e uma cópia do protocolo (o
+    """Contexto com o arquivo de termos (que traz a consulta) e uma cópia do protocolo (o
     da base com a etapa 1 completa, `texto_completo`, ou o dado `texto_protocolo`) em
     diretório temporário: o `--gravar` do autoteste nunca toca os arquivos do projeto. As
     pastas de `[protocolo]` e `[execucao]` são copiadas para dentro de `pasta`, e os arquivos

@@ -610,8 +610,7 @@ def _executa_hermetico(ctx, a=None):
 
 
 # Nomes dos grupos que custam mais (medidos com `--tempo`), iniciados antes dos demais.
-CAROS = ("gramática do protocolo: registro de consultas",
-         *(f"gramática do protocolo: TOML da estratégia, parte {k + 1}" for k in range(4)),
+CAROS = (*(f"gramática do protocolo: TOML da estratégia, parte {k + 1}" for k in range(4)),
          "gramática do protocolo: TOML dos termos", "gramática do protocolo: TOML das sondagens",
          "gramática do protocolo: avaliação",
          "gramática do protocolo: corpus", "gramática do protocolo: demais elementos",

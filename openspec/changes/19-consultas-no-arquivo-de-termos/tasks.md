@@ -24,3 +24,11 @@
 - [x] 4.1 Script descartável na pasta de rascunho (D5), com o leitor do `main` para os dois arquivos atuais: grava os campos da consulta (e os `termo_adotado = ""`/`aceite_ReT = ""` ausentes) em cada tabela de `docs/protocolo/termos.toml` pelo editor do bloco 2 e confere que a visão lida depois é igual à de antes, termo a termo e campo a campo. Ensaio sem gravar, com o diff entregue ao pesquisador.
 - [x] 4.2 Com a autorização do pesquisador: gravar o `termos.toml`, retirar `docs/execucao/consultas_terminologicas.toml`; `termos validar` mostra as mesmas contagens de antes (termos, aguardando consulta, sem aceite).
 - [x] 4.3 Rodar o autoteste e commitar o bloco.
+
+## 5. Correção da verificação
+
+- [x] 5.1 Delta de `interface-de-comando`: `## MODIFIED Requirements` com "Convenção de nomes" inteiro, o cenário "Planilha de validação" sem o registro de consultas.
+- [x] 5.2 `docs/protocolo/termos.toml`: preâmbulo de comentário igual a `CABECALHO_TERMOS`; dado TOML inalterado.
+- [x] 5.3 `SKILL.md` do controle terminológico e `README.md`: a frase de `termos validar --gravar` inclui a regravação da consulta e `termo_adotado = ""`.
+- [x] 5.4 `CAROS` sem o grupo do registro de consultas; docstring de `_ctx_temp` acertada.
+- [x] 5.5 Rodar o autoteste e commitar o bloco.

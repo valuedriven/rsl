@@ -192,8 +192,9 @@ termos`), com **uma tabela `[[termos]]` por termo do quadro**, identificada por 
 - **Campos da consulta**: escritos pelo script; só no termo interrompido por fonte externa o
   pesquisador os preenche, com `origem_da_consulta = "manual"`. A reconsulta os apaga e
   preserva a decisão.
-- **Campos da decisão e da contagem de número**: do pesquisador. `termos validar --gravar` só acrescenta a tabela do termo novo e retira a do
-  termo que saiu do quadro; o resto do arquivo, comentários inclusive, não se reescreve.
+- **Campos da decisão e da contagem de número**: do pesquisador. `termos validar --gravar` só acrescenta a tabela do termo novo, retira a do
+  termo que saiu do quadro, regrava as linhas da consulta e insere `termo_adotado = ""` em
+  todo termo consultado; o resto do arquivo, comentários inclusive, não se reescreve.
 
 | Campo | Natureza | Quem escreve | O que é |
 | --- | --- | --- | --- |
