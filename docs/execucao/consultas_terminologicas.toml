@@ -309,31 +309,11 @@ termo_recomendado = "integração Ensino-Aprendizagem"
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
-termo_informado = "processo de ensino-aprendizagem"
-consultado_em = "2026-12-01T11:32:42-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["Processo de Ensino-Aprendizagem (brased)"]
-termo_recomendado = "processo de Ensino-Aprendizagem"
-recomendacao = "descritor"
-
-[[termos]]
-faceta = "FCT2"
-idioma = "pt"
 termo_informado = "ensino"
 consultado_em = "2026-12-07T15:29:35-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Ensino (brased)"]
 termo_recomendado = "ensino"
-recomendacao = "descritor"
-
-[[termos]]
-faceta = "FCT2"
-idioma = "pt"
-termo_informado = "aprendizagem"
-consultado_em = "2026-12-07T19:26:27-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["Aprendizagem (brased)"]
-termo_recomendado = "aprendizagem"
 recomendacao = "descritor"
 
 [[termos]]
@@ -349,12 +329,27 @@ recomendacao = "descritor"
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
+termo_informado = "escola"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educacional"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
 termo_informado = "pedagogia"
 consultado_em = "2026-12-07T19:27:18-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Pedagogia (brased)"]
 termo_recomendado = "pedagogia"
 recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "pedagógico"
 
 [[termos]]
 faceta = "FCT2"
@@ -630,22 +625,22 @@ recomendacao = "descritor"
 [[termos]]
 faceta = "FCT2"
 idioma = "en"
-termo_informado = "learning"
-consultado_em = "2026-12-07T19:27:27-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["Learning (unesco)"]
-termo_recomendado = "learning"
-recomendacao = "descritor"
-
-[[termos]]
-faceta = "FCT2"
-idioma = "en"
 termo_informado = "education"
 consultado_em = "2026-12-08T06:17:31-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Education (unesco)"]
 termo_recomendado = "education"
 recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "school"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "educational"
 
 [[termos]]
 faceta = "FCT2"
@@ -939,6 +934,26 @@ termo_recomendado = "proceso de enseñanza-aprendizaje"
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
+termo_informado = "enseñanza"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "escuela"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educativo"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
 termo_informado = "educación formal"
 consultado_em = "2026-12-08T06:20:25-03:00"
 origem_da_consulta = "automática"
@@ -1194,6 +1209,11 @@ termo_recomendado = "ruta de aprendizaje"
 [[termos]]
 faceta = "FCT3"
 idioma = "pt"
+termo_informado = "processo de ensino-aprendizagem"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
 termo_informado = "técnica instrucional"
 consultado_em = "2026-11-30T21:54:34-03:00"
 origem_da_consulta = "automática"
@@ -1421,6 +1441,31 @@ termo_recomendado = "estratégia de aprendizagem"
 
 [[termos]]
 faceta = "FCT3"
+idioma = "pt"
+termo_informado = "metodologia ativa"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "sala de aula invertida"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "aprendizagem baseada em problemas"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "aprendizagem baseada em projetos"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "gamificação"
+
+[[termos]]
+faceta = "FCT3"
 idioma = "en"
 termo_informado = "instructional technique"
 consultado_em = "2026-11-30T21:56:06-03:00"
@@ -1645,6 +1690,31 @@ termo_recomendado = "learning strategy"
 
 [[termos]]
 faceta = "FCT3"
+idioma = "en"
+termo_informado = "active learning"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "flipped classroom"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "problem-based learning"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "project-based learning"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "gamification"
+
+[[termos]]
+faceta = "FCT3"
 idioma = "es"
 termo_informado = "técnica instruccional"
 consultado_em = "2026-11-30T21:56:19-03:00"
@@ -1855,6 +1925,26 @@ consultado_em = "2026-12-08T07:36:00-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "estrategia de aprendizaje"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "aprendizaje activo"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "aula invertida"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "aprendizaje basado en problemas"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "aprendizaje basado en proyectos"
 
 [[termos]]
 faceta = "FCT4"

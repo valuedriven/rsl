@@ -25,9 +25,9 @@ en = ["teaching-learning", "teaching-learning process"]
 es = ["enseñanza-aprendizaje", "proceso de enseñanza-aprendizaje"]
 
 [quadros.descritores]
-pt = ["processo de ensino-aprendizagem", "ensino", "aprendizagem", "educação", "pedagogia", "aprendizagem escolar", "educação escolar", "educação formal", "educação básica", "educação superior", "ensino superior", "ensino fundamental", "ensino médio", "educação infantil", "educação profissional", "educação especial", "educação inclusiva", "educação a distância", "educação matemática", "educação científica", "educação de adultos", "formação de professores", "formação docente"]
-en = ["teaching", "learning", "education", "formal education", "basic education", "higher education", "primary education", "secondary education", "early childhood education", "vocational education", "technical education", "special education", "inclusive education", "distance education", "mathematics education", "science education", "adult education", "teacher education"]
-es = ["educación formal", "educación básica", "enseñanza superior", "educación especial", "educación inclusiva", "educación a distancia", "educación de adultos"]
+pt = ["ensino", "educação", "escola", "educacional", "pedagogia", "pedagógico",  "aprendizagem escolar", "educação escolar", "educação formal", "educação básica", "educação superior", "ensino superior", "ensino fundamental", "ensino médio", "educação infantil", "educação profissional", "educação especial", "educação inclusiva", "educação a distância", "educação matemática", "educação científica", "educação de adultos", "formação de professores", "formação docente"]
+en = ["teaching", "education", "school", "educational", "formal education", "basic education", "higher education", "primary education", "secondary education", "early childhood education", "vocational education", "technical education", "special education", "inclusive education", "distance education", "mathematics education", "science education", "adult education", "teacher education"]
+es = ["enseñanza", "educación", "escuela", "educativo", "educación formal", "educación básica", "enseñanza superior", "educación especial", "educación inclusiva", "educación a distancia", "educación de adultos"]
 
 [quadros.relacionados]
 pt = ["domínio educacional", "domínio da educação", "ensino escolar", "educação técnica", "educação online", "educação digital", "educação linguística"]
@@ -38,19 +38,19 @@ es = ["dominio educativo", "ciencia de la educación", "enseñanza escolar", "ap
 faceta = "FCT3"
 
 [quadros.livre]
-pt = ["técnica instrucional"]
+pt = ["processo de ensino-aprendizagem", "técnica instrucional"]
 en = ["instructional technique", "pedagogical practice"]
 es = ["técnica instruccional", "práctica docente"]
 
 [quadros.descritores]
-pt = ["prática pedagógica", "prática de ensino", "prática docente"]
+pt = ["prática pedagógica", "prática de ensino", "prática docente", ]
 en = ["educational practice", "teaching method", "teaching practice", "instructional design", "educational method", "learning method"]
 es = ["práctica pedagógica", "método de enseñanza", "método de aprendizaje"]
 
 [quadros.relacionados]
-pt = ["prática educacional", "prática instrucional", "design instrucional", "técnica de ensino", "método de ensino", "técnica docente", "atividade de ensino", "atividade educacional", "atividade instrucional", "atividade docente", "intervenção de ensino", "intervenção educacional", "intervenção instrucional", "intervenção docente", "método educacional", "método instrucional", "método de aprendizagem", "estratégia educacional", "estratégia instrucional", "estratégia de ensino", "estratégia de aprendizagem"]
-en = ["instructional practice", "teaching technique", "teacher technique", "teaching activity", "educational activity", "instructional activity", "teacher activity", "teaching intervention", "educational intervention", "instructional intervention", "teacher intervention", "instructional method", "educational strategy", "instructional strategy", "teaching strategy", "learning strategy"]
-es = ["crianza del niño", "práctica instruccional", "diseño instruccional", "técnica de enseñanza", "actividad de enseñanza", "actividad educativa", "actividad instruccional", "actividad docente", "intervención de enseñanza", "intervención educativa", "intervención instruccional", "intervención docente", "método educativo", "método instruccional", "estrategia educativa", "estrategia instruccional", "estrategia de enseñanza", "estrategia de aprendizaje"]
+pt = ["prática educacional", "prática instrucional", "design instrucional", "técnica de ensino", "método de ensino", "técnica docente", "atividade de ensino", "atividade educacional", "atividade instrucional", "atividade docente", "intervenção de ensino", "intervenção educacional", "intervenção instrucional", "intervenção docente", "método educacional", "método instrucional", "método de aprendizagem", "estratégia educacional", "estratégia instrucional", "estratégia de ensino", "estratégia de aprendizagem", "metodologia ativa", "sala de aula invertida", "aprendizagem baseada em problemas", "aprendizagem baseada em projetos", "gamificação"]
+en = ["instructional practice", "teaching technique", "teacher technique", "teaching activity", "educational activity", "instructional activity", "teacher activity", "teaching intervention", "educational intervention", "instructional intervention", "teacher intervention", "instructional method", "educational strategy", "instructional strategy", "teaching strategy", "learning strategy", "active learning", "flipped classroom", "problem-based learning", "project-based learning", "gamification"]
+es = ["crianza del niño", "práctica instruccional", "diseño instruccional", "técnica de enseñanza", "actividad de enseñanza", "actividad educativa", "actividad instruccional", "actividad docente", "intervención de enseñanza", "intervención educativa", "intervención instruccional", "intervención docente", "método educativo", "método instruccional", "estrategia educativa", "estrategia instruccional", "estrategia de enseñanza", "estrategia de aprendizaje", "aprendizaje activo", "aula invertida", "aprendizaje basado en problemas", "aprendizaje basado en proyectos"]
 
 [[quadros]]
 faceta = "FCT4"

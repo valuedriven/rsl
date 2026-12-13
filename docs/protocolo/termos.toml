@@ -205,21 +205,7 @@ origem = "forma composta de processo, sem plural, como `teaching-learning` (deci
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
-termo = "processo de ensino-aprendizagem"
-aceite_ReT = true
-
-[[termos]]
-faceta = "FCT2"
-idioma = "pt"
 termo = "ensino"
-aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural (decisão de 2026-11-23)"
-
-[[termos]]
-faceta = "FCT2"
-idioma = "pt"
-termo = "aprendizagem"
 aceite_ReT = true
 contagem = "nao_contavel"
 origem = "substantivo de processo ou de área, sem plural (decisão de 2026-11-23)"
@@ -397,14 +383,6 @@ termo = "teaching-learning process"
 faceta = "FCT2"
 idioma = "en"
 termo = "teaching"
-aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural (decisão de 2026-11-23)"
-
-[[termos]]
-faceta = "FCT2"
-idioma = "en"
-termo = "learning"
 aceite_ReT = true
 contagem = "nao_contavel"
 origem = "substantivo de processo ou de área, sem plural (decisão de 2026-11-23)"
@@ -1269,6 +1247,126 @@ aceite_ReT = true
 faceta = "FCT4"
 idioma = "es"
 termo = "factor contextual"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "escola"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educacional"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "pedagógico"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "processo de ensino-aprendizagem"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "school"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "educational"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "enseñanza"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "escuela"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educativo"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "sala de aula invertida"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "aprendizagem baseada em problemas"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "aprendizagem baseada em projetos"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "gamificação"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "active learning"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "flipped classroom"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "problem-based learning"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "project-based learning"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "gamification"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "aprendizaje activo"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "aula invertida"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "aprendizaje basado en problemas"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "aprendizaje basado en proyectos"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "metodologia ativa"
 
 [[palavras]]
 forma = "educação"
