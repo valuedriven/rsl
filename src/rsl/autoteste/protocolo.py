@@ -68,6 +68,73 @@ def validacao_por_componente(ctx, g):
     g.testa("`protocolo validar --sementes` não acusa o critério",
             codigo != R and "sem justificativa" not in texto, f"{codigo.name} {texto[-120:]}")
 
+    _quadro_defasado(ctx, g)
+
+
+def _quadro_defasado(ctx, g):
+    """Quadro alterado sem regenerar as bases: `protocolo validar` (sem atributo e com
+    `--termos`) reprova nomeando as bases e as ações; `--criterios` não acusa; com a
+    comparação desligada o caso deixa de reprovar."""
+    import io
+    from types import SimpleNamespace
+
+    from .. import coerencia as CO
+    from ..dominio.termos import le_excecoes
+    from .dado_protocolo import edita_celula
+
+    D = dados(ctx)
+    d = ctx.protocolo()
+    siglas = [b["sigla"] for b in d["bases"]]
+
+    def roda(cx, **atributo):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            codigo = CO.cmd_validar_protocolo(cx, SimpleNamespace(**atributo))
+        return codigo, buf.getvalue()
+
+    codigo, texto = roda(ctx, termos_atributo=True)
+    g.testa("quadro e procedimentos em dia: `protocolo validar --termos` não acusa o quadro",
+            "mudou desde a geração" not in texto, f"{codigo.name} {texto[-120:]}")
+    alvo = next(((f["id"], r.interno, i) for f in d["tabelas"] for i in d["idiomas"]
+                 for r in LINHAS_CT if f["linhas"][i][r.interno]), None)
+    if alvo is None:
+        g.nao_executa("quadro alterado reprova: nenhuma célula com termo", quantos=4)
+        return
+    sem_termo = com_dados(ctx, edita_celula(D, *alvo, lambda c: c[:-1]))
+    for rotulo, atributo in (("sem atributo", {}), ("`--termos`", {"termos_atributo": True})):
+        codigo, texto = roda(sem_termo, **atributo)
+        g.testa(f"termo retirado do quadro sem regenerar: `protocolo validar` {rotulo} "
+                "reprova nomeando as bases e as ações",
+                codigo == R and "mudou desde a geração das bases" in texto
+                and all(s in texto for s in siglas)
+                and texto.index("buscas gerar --gravar") < texto.index("buscas validar"),
+                f"{codigo.name} {texto[-200:]}")
+    codigo, texto = roda(sem_termo, criterios=True)
+    g.testa("termo retirado do quadro: `protocolo validar --criterios` não acusa o quadro",
+            "mudou desde a geração" not in texto, f"{codigo.name} {texto[-120:]}")
+    original = CO.problemas_quadro_defasado
+    CO.problemas_quadro_defasado = lambda cx, dd, ligada=True: original(cx, dd, False)
+    try:
+        codigo_d, texto_d = roda(sem_termo, termos_atributo=True)
+    finally:
+        CO.problemas_quadro_defasado = original
+    g.testa("comparação do selo desligada: o quadro sem regenerar deixa de reprovar "
+            "(o caso falharia)", "mudou desde a geração" not in texto_d,
+            f"{codigo_d.name} {texto_d[-120:]}")
+    exc = le_excecoes(ctx)
+    palavra = next((k for k, e in exc.items() if e["tipo"] in ("irregular", "vetada")), None)
+    if palavra is None:
+        g.nao_executa("contagem alterada reprova com `--termos`: nenhuma contagem com formas",
+                      quantos=1)
+        return
+    antes = f'contagem = "{exc[palavra]["tipo"]}"'
+    outra = "vetada" if "irregular" in antes else "irregular"
+    mudado = ctx.com_termos(ctx.texto_termos.replace(antes, f'contagem = "{outra}"', 1))
+    codigo, texto = roda(mudado, termos_atributo=True)
+    g.testa("contagem alterada sem regenerar: `protocolo validar --termos` reprova nomeando "
+            "as bases", antes in ctx.texto_termos and codigo == R
+            and "mudou desde a geração das bases" in texto, f"{codigo.name} {texto[-200:]}")
+
 
 def _recorte(ctx, D):
     """O critério que declara o recorte temporal (dimensão do recorte, ação Incluir), ou None."""

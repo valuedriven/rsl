@@ -105,6 +105,25 @@ def problemas_documentos(cfg, ligada=True):
             if chave not in _config.NA_CARGA and (motivo := _config.ausente(cfg, chave))]
 
 
+def problemas_quadro_defasado(ctx, d, ligada=True):
+    """O quadro mudou desde a geração das bases: compara o selo atual do quadro com o gravado
+    no procedimento de cada base, sem gerar. A base sem procedimento entra como defasada. É
+    conferência do componente quadro; o texto do procedimento fica em `buscas validar`.
+    `ligada=False` desliga a regra (para o autoteste provar que o caso falha sem ela)."""
+    if not ligada:
+        return []
+    from .adaptadores import selo_gravado                         # noqa: PLC0415
+    from .dominio.termos import selo_do_quadro                    # noqa: PLC0415
+    selo = selo_do_quadro(ctx, d)
+    defasadas = [b["sigla"] for b in d["bases"]
+                 if selo_gravado(ctx.procedimento(b["sigla"], b["procedimento"])) != selo]
+    if not defasadas:
+        return []
+    return [Problema(f"o quadro de termos mudou desde a geração das bases "
+                     f"{', '.join(defasadas)}; executar, nesta ordem, `python3 -m rsl buscas "
+                     f"gerar --gravar` e `python3 -m rsl buscas validar`")]
+
+
 def problemas_protocolo_legivel(ctx, ligada=True):
     """O protocolo legível (`[relato] protocolo`) é saída de `protocolo gerar`: o ausente ou o
     que difere da geração a partir dos arquivos de `[protocolo]` reprova, nomeando a chave e o
@@ -577,6 +596,7 @@ def cmd_validar_protocolo(ctx, a=None):
         resultado += _problemas_expressoes(d)
     if atributo in (None, "termos_atributo"):
         resultado += C.problemas_classificacao(ctx, d)
+        resultado += problemas_quadro_defasado(ctx, d)
         relatos_ += relatos_protocolo(ctx, d)
     if atributo in (None, "criterios"):
         resultado += _problemas_criterios(d)

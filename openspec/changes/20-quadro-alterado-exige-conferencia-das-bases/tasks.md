@@ -8,12 +8,12 @@
 
 ## 2. Quadro alterado reprova `protocolo validar`
 
-- [ ] 2.1 `src/rsl/coerencia.py` (`cmd_validar_protocolo`): sem atributo e com `termos_atributo`, compara o selo atual com o registrado em cada procedimento (`ctx.procedimento`), sem gerar; reprova nomeando as bases defasadas e mandando `buscas gerar --gravar` e `buscas validar`; base sem procedimento entra como defasada.
-- [ ] 2.2 Autoteste `--grupo validacao`: termo retirado do quadro sem regenerar reprova; contagem alterada reprova com `--termos`; `--criterios` não acusa; caso de controle com a comparação desligada, que deixa de reprovar. `--grupo validacao` aprovado.
-- [ ] 2.3 `README.md` (fluxo depois de editar o quadro) e a skill `.agents/skills/estabelecer-controle-terminologico/SKILL.md`, se citar o passo seguinte à edição do quadro: a validação do protocolo passa a exigir a regeneração das bases.
-- [ ] 2.4 Rodar o autoteste e commitar o bloco.
+- [x] 2.1 `src/rsl/coerencia.py` (`cmd_validar_protocolo`): sem atributo e com `termos_atributo`, compara o selo atual com o registrado em cada procedimento (`ctx.procedimento`), sem gerar; reprova nomeando as bases defasadas e mandando `buscas gerar --gravar` e `buscas validar`; base sem procedimento entra como defasada.
+- [x] 2.2 Autoteste `--grupo validacao`: termo retirado do quadro sem regenerar reprova; contagem alterada reprova com `--termos`; `--criterios` não acusa; caso de controle com a comparação desligada, que deixa de reprovar. `--grupo validacao` aprovado.
+- [x] 2.3 `README.md` (fluxo depois de editar o quadro) e a skill `.agents/skills/estabelecer-controle-terminologico/SKILL.md`, se citar o passo seguinte à edição do quadro: a validação do protocolo passa a exigir a regeneração das bases.
+- [x] 2.4 Rodar o autoteste e commitar o bloco.
 
 ## 3. Regeneração dos procedimentos (passo do pesquisador)
 
-- [ ] 3.1 Ensaio `buscas gerar` de todas as bases, com o diff (só a linha do aviso deve mudar) entregue ao pesquisador; com a autorização dele, `buscas gerar --gravar`, e `buscas validar` e `protocolo validar` terminam com OK.
-- [ ] 3.2 Rodar o autoteste e commitar o bloco.
+- [x] 3.1 Ensaio `buscas gerar` de todas as bases, com o diff (só a linha do aviso deve mudar) entregue ao pesquisador; com a autorização dele, `buscas gerar --gravar`, e `buscas validar` e `protocolo validar` terminam com OK.
+- [x] 3.2 Rodar o autoteste e commitar o bloco.

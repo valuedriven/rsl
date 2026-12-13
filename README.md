@@ -390,6 +390,9 @@ registros os transcreve.
   terminológico, pasta da base, guia, Zotero) e regenera-se, na ordem que
   o guia de procedimentos (`[guia] fluxo`) dá para cada passo. Saída editada à mão ou defasada da fonte
   reprova em `protocolo validar`, `buscas validar` ou `projeto gerar --catalogo`.
+  Depois de editar o quadro (termo, contagem ou palavra), `protocolo validar --termos` reprova
+  nomeando as bases cujo procedimento traz o selo do quadro anterior (ou nenhum): executar
+  `buscas gerar --gravar` e `buscas validar`, nessa ordem.
 - O resultado de uma sondagem se registra só por `buscas sondar --retorno`; a situação dos
   elementos e o estado das capacidades são calculados dele.
 
