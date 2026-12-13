@@ -247,33 +247,3 @@ sondagem = "SD8"
 [[regras_de_montagem]]
 texto = "expressão composta sempre entre aspas"
 sondagem = "SD9"
-
-[[formas_da_base]]
-faceta = "FCT2"
-forma = "learner"
-motivo = "`learner` e `learners` são forma desta base, fora do quadro da FCT2"
-
-[[formas_da_base]]
-faceta = "FCT2"
-forma = "learners"
-motivo = "`learner` e `learners` são forma desta base, fora do quadro da FCT2"
-
-[[formas_da_base]]
-faceta = "FCT1"
-forma = "metadata schema"
-motivo = "`metadata schema` é forma desta base, fora do quadro da FCT1"
-
-[[formas_da_base]]
-faceta = "FCT1"
-forma = "thesauri"
-motivo = "`thesauri` é forma desta base, fora do quadro da FCT1"
-
-[[formas_da_base]]
-faceta = "FCT1"
-forma = "ontology engineering"
-motivo = "`ontology engineering` é forma desta base, fora do quadro da FCT1"
-
-[[formas_da_base]]
-faceta = "FCT1"
-forma = "ontology design pattern"
-motivo = "`ontology design pattern` é forma desta base, fora do quadro da FCT1"

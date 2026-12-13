@@ -117,15 +117,15 @@ rotulo = "termo específico no resumo"
 id = "STR1b"
 faceta = "FCT1"
 campo = "abstract:"
-termos = ["controlled vocabulary", "metadata schema", "thesauri", "ontology engineering", "ontology design pattern"]
+termos = ["controlled vocabulary"]
 rotulo = "Artefatos, subconjunto específico, no resumo"
 
 [[radical]]
 id = "STR2"
 faceta = "FCT2"
 campo = "abstract:"
-termos = ["education", "educational", "teaching", "learner", "learners", "teacher training", "language instruction", "pedagogical content knowledge", "school", "learning path"]
-rotulo = "palavras-raiz no resumo; `learner` e `learners` são forma desta base, fora do quadro da FCT2"
+termos = ["education", "educational", "teaching", "teacher training", "language instruction", "pedagogical content knowledge", "school", "learning path"]
+rotulo = "palavras-raiz no resumo"
 
 # ------------------------------------------------------------------ §4 execução
 [execucao]
