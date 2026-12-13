@@ -63,7 +63,8 @@ A cadeia SHALL ser considerada defasada quando qualquer um destes elos está def
 
 #### Scenario: Mudança do quadro que não altera a STR
 - **WHEN** a mudança do quadro não altera a STR gerada (termo subsumido)
-- **THEN** nenhuma execução fica defasada, e os comandos não registram defasagem
+- **THEN** nenhuma execução fica defasada; só o procedimento das bases fica defasado, pelo
+  selo do quadro, e os comandos registram só esse elo
 
 ### Requirement: Registro por base e na união
 A defasagem SHALL ser registrada por base. O comando que processa base por base SHALL
@@ -95,7 +96,8 @@ eles que a corrigem.
 ### Requirement: Autoteste prova o relato, não a interrupção
 O autoteste SHALL provar, para cada comando da lista, que a defasagem por cada elo não o
 interrompe e fica registrada no relato, com o elo, a base e o motivo, e que o código é OK.
-SHALL provar também que a mudança do quadro que não altera a STR não registra defasagem. Cada
+SHALL provar também que a mudança do quadro que não altera a STR deixa defasado só o
+procedimento, pelo selo do quadro, sem execução defasada. Cada
 caso MUST falhar quando o relato da defasagem é retirado da leitura das execuções.
 
 #### Scenario: Relato retirado
