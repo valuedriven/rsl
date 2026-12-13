@@ -14,7 +14,7 @@ de listas escritas à parte.
 O arquivo de termos, localizado por `[protocolo] termos`, SHALL ser um TOML escrito pelo
 pesquisador e pelo script, com uma tabela `[[termos]]` por termo do quadro, identificada por `faceta`,
 `idioma` e `termo`. Os campos opcionais SHALL ser os da consulta (`consultado_em`,
-`origem_da_consulta`, `termos_localizados`, `termo_recomendado`, `recomendacao`, escritos pelo
+`origem_da_consulta`, `termos_localizados`, `termo_recomendado`, `classificacao_recomendada`, escritos pelo
 script) e os do pesquisador: `recusa_padronizacao`, `termo_adotado`, `aceite_ReT`, `contagem`, `formas`, `origem`, `equivale` e `nota_escopo`. `contagem` SHALL
 admitir `nao_contavel`, `irregular` e `vetada`; `irregular` e `vetada` exigem `formas`, e
 `nao_contavel` não as admite. Toda `contagem` SHALL ter `origem`. Campo desconhecido,
