@@ -48,8 +48,8 @@ declarações. O contrato vem agrupado por documento:
   (roteiro e bloco de resultados) e `estrategia.toml` — e o `execucoes.toml`, escrito só
   pelo fluxo de execução;
 - arquivo de sementes;
-- arquivo de termos (`[[termos]]` e `[[palavras]]`);
-- registro de consultas terminológicas;
+- arquivo de termos (`[[termos]]`, com os campos da consulta e os do pesquisador, e
+  `[[palavras]]`);
 - arquivo de mapeamento das etapas do Zotero;
 - instantâneo das chaves por etapa.
 
@@ -87,8 +87,8 @@ ao subcomando.
 #### Scenario: Arquivo de termos no contrato
 - **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** a saída traz o grupo do arquivo de termos, com `[[termos]]` e `[[palavras]]`, o
-  domínio de `contagem` e a exigência de `origem`, e o grupo do registro de consultas, só com
-  os campos do script; e não traz grupo do arquivo de exceções de flexão
+  domínio de `contagem`, a exigência de `origem` e os campos da consulta, e não traz grupo de
+  registro de consultas; e não traz grupo do arquivo de exceções de flexão
 
 #### Scenario: Procedimento gerado fora do contrato
 - **WHEN** se executa `rsl projeto mostrar --gramatica`
@@ -172,7 +172,7 @@ campo desconhecido. Os campos declarados SHALL ser os do esquema estruturado: `i
 ### Requirement: Esquema da fonte do procedimento na gramática
 A gramática SHALL declarar a forma da fonte do procedimento (esquema do arquivo da fonte,
 campos admitidos de `[prosa]` e categorias mínimas), o esqueleto e o texto fixo do procedimento
-gerado, o esquema do arquivo de termos, o do registro de consultas e o do resultado de
+gerado, o esquema do arquivo de termos e o do resultado de
 sondagem no arquivo de sondagens. O leitor e o gerador MUST usar essas declarações, sem
 repetir o literal. O autoteste MUST gerar delas os casos de campo ausente, campo desconhecido
 e valor fora do domínio.

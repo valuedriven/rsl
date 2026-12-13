@@ -147,8 +147,8 @@ regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de
 
 #### Scenario: Planilha de validação
 - **WHEN** a configuração é a do projeto
-- **THEN** o arquivo de termos se chama `controle_terminologico.toml` e o registro de
-  consultas, `consultas_terminologicas.toml`, e não há arquivo de resultado técnico
+- **THEN** o arquivo de termos, que guarda também a consulta de cada termo, se chama
+  `controle_terminologico.toml`, e não há registro de consultas nem arquivo de resultado técnico
 
 #### Scenario: Ação nominal recusada
 - **WHEN** se tenta registrar um comando cuja ação é substantivo, como a validação do
@@ -687,13 +687,13 @@ componente.
   requisição é feita
 
 ### Requirement: Configuração dos registros de validação
-`[execucao] consultas` e `[protocolo] termos` SHALL constar do `config.toml` e apontar o
-registro de consultas terminológicas e o arquivo de termos.
+`[protocolo] termos` SHALL constar do `config.toml` e apontar o arquivo de termos, que guarda
+a consulta e a decisão de cada termo. `[execucao] consultas` MUST NOT ser chave do esquema.
 
 #### Scenario: Chaves presentes
 - **WHEN** a configuração do projeto é lida
-- **THEN** `[execucao] consultas` resolve o registro de consultas, e `[protocolo] termos`, o
-  arquivo de termos
+- **THEN** `[protocolo] termos` resolve o arquivo de termos, e `[execucao] consultas`, se
+  presente, reprova como chave desconhecida
 
 #### Scenario: Chave ausente
 - **WHEN** o `config.toml` não traz `[protocolo] termos`
@@ -716,7 +716,7 @@ registro de consultas terminológicas e o arquivo de termos.
   nomeia a seção como desconhecida
 
 #### Scenario: Caminho alterado
-- **WHEN** o pesquisador muda `[execucao] consultas`
+- **WHEN** o pesquisador muda `[protocolo] termos`
 - **THEN** `termos validar --gravar` grava no caminho novo, e o caminho antigo não é lido
 
 ### Requirement: Nome de comando escrito em arquivo
