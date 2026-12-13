@@ -13,7 +13,7 @@ declara para ela, que nenhum outro termo da STR alcança pelas classes de deriva
 
 from . import esquema as A
 from ..dominio import termos as TE
-from ..geracao import idiomas_do_termo
+from ..geracao import idiomas_do_termo, nucleo
 from ..markdown import normaliza_termo
 
 
@@ -28,7 +28,7 @@ def _literais(d, dado, fid):
     """Termos da STR da faceta, na ordem da STR, nos idiomas que a base declara para ela."""
     idiomas = dado["cobertura"]["idiomas"].get(fid, [])
     idioma_de = idiomas_do_termo(d, fid)
-    return [t for t in d["strings"][fid]["literais"]
+    return [t for t in nucleo(d, fid)
             if any(i in idiomas for i in idioma_de.get(t, []))]
 
 

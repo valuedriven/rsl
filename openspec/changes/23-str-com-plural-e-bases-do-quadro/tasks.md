@@ -2,19 +2,19 @@
 
 ## 1. Bases e cobertura leem o núcleo do quadro (sem mudança de comportamento)
 
-- [ ] 1.1 Em `src/rsl/geracao.py`, expor o núcleo da faceta (hoje `esperada(f, idiomas)`:
+- [x] 1.1 Em `src/rsl/geracao.py`, expor o núcleo da faceta (hoje `esperada(f, idiomas)`:
   quadro menos subsumidos) por uma função que recebe `d` e `fid`, sem duplicar o cálculo.
   Pronto: `esperada` e o núcleo devolvem os mesmos termos; `--grupo geracao` passa.
-- [ ] 1.2 Trocar a leitura de `d["strings"][fid]["literais"]` pelo núcleo em
+- [x] 1.2 Trocar a leitura de `d["strings"][fid]["literais"]` pelo núcleo em
   `geracao.string_generica` (linhas 371 e 387), `adaptadores/composicao.py:28`,
   `adaptadores/selecao.py:31`, `cobertura.py` (linhas 141, 215, 258 e 309) e
   `dominio/termos.py:orfas`. `diferencas`, `problemas_str` e `sementes.py` continuam lendo a
   STR do protocolo. Pronto: `--grupo geracao`, `--grupo derivado` e `--grupo procedimentos`
   passam sem alteração dos casos.
-- [ ] 1.3 Atualizar o docstring do engine (`string_generica`, `textos_genericos`) e a skill
+- [x] 1.3 Atualizar o docstring do engine (`string_generica`, `textos_genericos`) e a skill
   `adaptar-base` (linhas 22–27 e 58: a cadeia passa a ser QT → núcleo → engine → adaptador;
   a STR é saída paralela). Pronto: `projeto validar --autoteste` aprovado.
-- [ ] 1.4 Rodar o autoteste completo e commitar o bloco.
+- [x] 1.4 Rodar o autoteste completo e commitar o bloco.
 
 ## 2. STR com plural por regra
 

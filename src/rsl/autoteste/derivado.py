@@ -370,6 +370,11 @@ def casos(ctx, g):
         termo_m = d["strings"][fid_m]["literais"][-1]
         d_m = copy.deepcopy(d)
         d_m["strings"][fid_m]["literais"].remove(termo_m)
+        # As bases partem do núcleo do quadro: o termo sai também das linhas do QT.
+        for linhas in next(f for f in d_m["tabelas"] if f["id"] == fid_m)["linhas"].values():
+            for lista in linhas.values():
+                while termo_m in lista:
+                    lista.remove(termo_m)
         antes = da_base(ctx, d, primeira).derivado
         depois = da_base(ctx, d_m, primeira).derivado
         termos_antes = {t for x in antes["facetas"] if x["faceta"] == fid_m

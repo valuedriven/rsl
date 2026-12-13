@@ -19,12 +19,14 @@ vocabulário canônico em conteúdo: uma acrescenta flexão morfológica, outra 
 outra deixa termos fora da string, declarados um a um, e executa por consultas curadas. Tratá-las como cópias produziria a
 sintaxe de uma com o vocabulário suposto de outra.
 
-A cadeia é **QT → STR visual → engine → adaptador → STR por base → procedimento**. O QT é a
-fonte; a STR visual é a leitura básica do quadro, relatada pela seção das STRs de `termos
-validar` e detalhada por `expressoes gerar`; o engine
+A cadeia é **QT → núcleo → engine → adaptador → STR por base → procedimento**. O QT é a
+fonte; o núcleo é o quadro nos idiomas do protocolo, menos os subsumidos (calculado num ponto
+só, `geracao.nucleo`); o engine
 deriva singular e variantes de padrão sem conhecer base; o adaptador escolhe as classes de
 derivação e aplica as capacidades declaradas em `[adaptador]`; a STR por base é o que entra
-no procedimento. O engine e a STR visual não contêm campo, filtro nem sigla de base.
+no procedimento. A STR visual do protocolo é **saída paralela** do mesmo núcleo, relatada pela
+seção das STRs de `termos validar` e detalhada por `expressoes gerar`: nenhuma base parte
+dela. O engine e a STR visual não contêm campo, filtro nem sigla de base.
 
 > **Duas fontes, com papéis distintos.** O **vocabulário** é do protocolo; a **forma** é da
 > pasta da base. Mudar uma sem revisitar a outra é defeito que só aparece

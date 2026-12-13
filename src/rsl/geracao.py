@@ -84,6 +84,16 @@ def esperada(f, idiomas):
     return [x for x in todos if x not in sub], sub
 
 
+def nucleo(d, fid):
+    """Termos do núcleo da faceta: o quadro nos idiomas do protocolo, menos os subsumidos.
+
+    É a STR esperada sem acréscimos. Engine, composição, seleção, cobertura e relato de
+    exceções órfãs partem daqui, e não da STR lida do protocolo.
+    """
+    f = next(x for x in d["tabelas"] if x["id"] == fid)
+    return esperada(f, d["idiomas"])[0]
+
+
 def texto_str(termos):
     """A célula de string: termos entre aspas ligados por OR, entre parênteses."""
     return "(" + " OR ".join(f'"{t}"' for t in termos) + ")"
@@ -360,15 +370,16 @@ def analisa_termo(termo, idioma, padrao=True):
 def string_generica(d, fid, padrao=True):
     """Entradas da string genérica da faceta, na ordem da STR visual.
 
+    Parte do núcleo do quadro (`nucleo`), não da STR do protocolo: a STR é saída paralela.
     Cada entrada é `{termo, idioma, classe, origem, estado, origem_termo}`. A forma original
     entra uma vez, com `classe = "original"`; as variantes entram logo depois e só se não
-    repetirem um termo já presente. `origem_termo` é o termo da STR visual de que a entrada
+    repetirem um termo já presente. `origem_termo` é o termo do núcleo de que a entrada
     nasceu — o próprio termo, quando original — e permite ao adaptador aplicar a redução e os
     idiomas ao termo de origem, não só à variante. A função é somente leitura sobre o
     protocolo.
     """
     idioma_de = idiomas_do_termo(d, fid)
-    originais = set(d["strings"][fid]["literais"])
+    originais = set(nucleo(d, fid))
     saida, vistos = [], {}
 
     def entra(termo, idioma, classe, origem, estado, origem_termo):
@@ -384,7 +395,7 @@ def string_generica(d, fid, padrao=True):
         saida.append({"termo": termo, "idioma": idioma, "classe": classe,
                       "origem": origem, "estado": estado, "origem_termo": origem_termo})
 
-    for termo in d["strings"][fid]["literais"]:
+    for termo in nucleo(d, fid):
         idiomas = idioma_de.get(termo) or [None]
         for idioma in idiomas:
             if idioma is None:
@@ -398,7 +409,8 @@ def string_generica(d, fid, padrao=True):
 
 
 def textos_genericos(d, padrao=True):
-    """{fid: texto genérico} de cada faceta, para a composição genérica."""
+    """{fid: texto genérico} de cada faceta, para a composição genérica, a partir do núcleo
+    do quadro (não da STR do protocolo)."""
     return {fid: texto_str([x["termo"] for x in string_generica(d, fid, padrao)])
             for fid in d["strings"]}
 
