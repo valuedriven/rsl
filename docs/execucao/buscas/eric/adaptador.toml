@@ -250,11 +250,6 @@ sondagem = "SD9"
 
 [[formas_da_base]]
 faceta = "FCT2"
-forma = "educational"
-motivo = "`educational` é forma desta base, fora do quadro da FCT2"
-
-[[formas_da_base]]
-faceta = "FCT2"
 forma = "learner"
 motivo = "`learner` e `learners` são forma desta base, fora do quadro da FCT2"
 

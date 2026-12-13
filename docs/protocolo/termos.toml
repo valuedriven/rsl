@@ -1259,12 +1259,18 @@ faceta = "FCT2"
 idioma = "pt"
 termo = "educacional"
 aceite_ReT = ""
+contagem = "irregular"
+formas = ["educacionais"]
+origem = "adjetivo; plural em -ais, frequente nos títulos; o feminino não é coberto pela contagem"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "pedagógico"
 aceite_ReT = ""
+contagem = "irregular"
+formas = ["pedagógicos"]
+origem = "adjetivo; plural regular em -s, frequente nos títulos; o feminino não é coberto pela contagem"
 
 [[termos]]
 faceta = "FCT3"
@@ -1283,6 +1289,8 @@ faceta = "FCT2"
 idioma = "en"
 termo = "educational"
 aceite_ReT = ""
+contagem = "nao_contavel"
+origem = "adjetivo; o inglês não flexiona adjetivo em número"
 
 [[termos]]
 faceta = "FCT2"
@@ -1307,6 +1315,9 @@ faceta = "FCT2"
 idioma = "es"
 termo = "educativo"
 aceite_ReT = ""
+contagem = "irregular"
+formas = ["educativos"]
+origem = "adjetivo; plural regular em -s, frequente nos títulos; o feminino não é coberto pela contagem"
 
 [[termos]]
 faceta = "FCT3"
@@ -1328,12 +1339,16 @@ termo = "aprendizagem baseada em projetos"
 faceta = "FCT3"
 idioma = "pt"
 termo = "gamificação"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT3"
 idioma = "en"
 termo = "active learning"
 aceite_ReT = ""
+contagem = "nao_contavel"
+origem = "locução com núcleo em gerúndio substantivado (-ing), sem plural no uso"
 
 [[termos]]
 faceta = "FCT3"
@@ -1345,11 +1360,15 @@ aceite_ReT = ""
 faceta = "FCT3"
 idioma = "en"
 termo = "problem-based learning"
+contagem = "nao_contavel"
+origem = "locução com núcleo em gerúndio substantivado (-ing), sem plural no uso"
 
 [[termos]]
 faceta = "FCT3"
 idioma = "en"
 termo = "project-based learning"
+contagem = "nao_contavel"
+origem = "locução com núcleo em gerúndio substantivado (-ing), sem plural no uso"
 
 [[termos]]
 faceta = "FCT3"
