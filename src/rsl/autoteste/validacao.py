@@ -611,10 +611,14 @@ def classificacao(ctx, g):
     # Conferência cruzada: o registro coerente com o quadro, com a tabela do termo trocada.
     base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
 
-    def com(**campos):
+    def com(em_dia=False, **campos):
         tabs = [({**ident, **campos} if R.chave_de(x) == R.chave_de(ident) else x)
                 for x in base]
-        return lambda m: conferir(DP.com_dados(ctx, m).com_validacao(escreve(tabs)))
+
+        def confere(m):
+            cx = DP.com_dados(ctx, m).com_validacao(escreve(tabs))
+            return conferir(procedimentos_em_dia(cx) if em_dia else cx)
+        return confere
 
     def cel(texto, linha_, funcao, idioma_=idioma):
         return DP.edita_celula(texto, fid, linha_, idioma_, funcao)
@@ -654,9 +658,11 @@ def classificacao(ctx, g):
     g.espera("`aceite_ReT = true` + `descritor` ainda em Termo livre", DP.igual(t), t,
              com(recomendacao="descritor", aceite_ReT=True), REP,
              (repr(termo), f"a linha esperada é {R_DESCRITORES.texto!r}"))
-    cod, msgs = resultado(lambda: com(recomendacao="descritor", aceite_ReT=True)(movido))
+    cod, msgs = resultado(
+        lambda: com(em_dia=True, recomendacao="descritor", aceite_ReT=True)(movido))
     g.testa("`aceite_ReT = true` + `descritor` na linha de descritores: nenhuma reprovação de "
-            "classificação, só a STR em outra ordem",
+            "classificação, só a STR em outra ordem (procedimentos regenerados para o quadro "
+            "editado, que isolam a ordem do selo)",
             bool(msgs) and all("ordem diferente" in m for m in msgs), f"{cod.name} {msgs[:2]}")
 
     editorial = cel(cel(t, livre, sem_termo), rel, lambda c: c + [termo])
@@ -854,7 +860,7 @@ def classificacao(ctx, g):
     dv = ctx_v.protocolo()
     vazias = [(x["id"], i, c) for x in dv["tabelas"] for i in dv["idiomas"]
               for c in (desc, rel) if not x["linhas"][i][c]]
-    cod, msgs = resultado(lambda: conferir(ctx_v))
+    cod, msgs = resultado(lambda: conferir(procedimentos_em_dia(ctx_v)))
     g.testa("célula vazia no QT não reprova (cópia sintética com célula vazia aprova)",
             bool(vazias) and cod == Saida.OK, f"{len(vazias)} vazias, {cod.name} {msgs[:1]}")
 
@@ -1670,6 +1676,24 @@ def _acrescenta_idioma_vazio(D, idioma):
         for r in LINHAS_CT:
             q[r.interno][idioma] = []
     return m
+
+
+def procedimentos_em_dia(cx):
+    """Contexto com os procedimentos regenerados em memória para o quadro de `cx`, como
+    `buscas gerar --gravar` depois de editar o quadro. O caso que muda dado do quadro mas
+    mede outra coisa (ordem da STR, célula vazia) o usa para isolar o que mede: o selo do
+    quadro continua na conferência e tem os seus próprios casos (`--grupo geracao` e a
+    defasagem do quadro). Base cuja fonte não se lê fica como está."""
+    from ..adaptadores import gera_base                              # noqa: PLC0415
+    from ..erros import ProtocoloInvalido, Reprovado                 # noqa: PLC0415
+    dx = cx.protocolo()
+    novos = {}
+    for b in dx["bases"]:
+        try:
+            novos[b["sigla"]] = gera_base(cx, dx, b["sigla"])[2]
+        except (ProtocoloInvalido, Reprovado):
+            continue
+    return cx.com_procedimentos(novos)
 
 
 def com_celula_vazia(ctx, idioma=None):

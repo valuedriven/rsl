@@ -84,6 +84,8 @@ controlados.
   adota com `aceite_ReT = true`, retira as duplicatas, aplica as ações ao quadro e regenera
   as STRs divergentes, mesmo sem ação no quadro; e lista ao fim. É o que corrige a
   dessincronia e o que grava a STR do quadro.
+  Quadro alterado (por `--gravar` ou à mão) sem regenerar as bases reprova em `protocolo
+  validar`: o passo seguinte é `buscas gerar --gravar` e `buscas validar`, nessa ordem.
 - `termos padronizar`: **sem gravar**, imprime as trocas e retiradas que faria e as que
   ficam a decidir à mão, e a listagem; nenhuma requisição. Com `--gravar`, aplica-as ao
   quadro, regenera as STRs e sincroniza o registro, sem rede.

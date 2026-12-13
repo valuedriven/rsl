@@ -1,6 +1,6 @@
 # Strings de busca — Scopus
 
-<!-- Gerado por `python3 -m rsl buscas gerar --base scopus --gravar` a partir da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `buscas validar`. -->
+<!-- Gerado por `python3 -m rsl buscas gerar --base scopus --gravar` a partir da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `buscas validar`. Selo do quadro: 3e19ee61b75bd9d1. -->
 
 ## 1. Estado de verificação da sintaxe e capacidades
 

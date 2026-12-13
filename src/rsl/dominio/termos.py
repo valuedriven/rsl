@@ -17,6 +17,8 @@ Regra por idioma:
   es  contração; o plural tem a grafia do idioma, com o acento que a flexão tira ou põe.
 """
 
+import hashlib
+import json
 import unicodedata
 
 from ..arquivos import TOMLDecodeError, le_toml
@@ -529,3 +531,22 @@ def relatos_de_contagem(ctx, d):
                       f"declaram a mesma contagem por termo; declarar a palavra em "
                       f"`[[palavras]]` e retirar as contagens por termo"))
     return saida
+
+
+# ====================================================================== selo do quadro
+def selo_do_quadro(ctx, d=None):
+    """O selo (16 hexadecimais) do quadro de que a geração lê: os termos de cada faceta, linha
+    e idioma e as contagens de `[[termos]]` e `[[palavras]]`, em forma canônica ordenada.
+    Calculado dos dados lidos: comentário, espaço e ordem das tabelas não o mudam. É o que o
+    procedimento grava no aviso e o que `buscas validar` e `protocolo validar` comparam."""
+    d = ctx.protocolo() if d is None else d
+    exc = le_excecoes(ctx)
+
+    def conta(e):
+        return [e["tipo"], sorted(e.get("formas") or [])]
+    quadro = {f["id"]: {i: {r: list(ts) for r, ts in linhas.items()}
+                        for i, linhas in f["linhas"].items()} for f in d["tabelas"]}
+    termos = sorted([t, i, conta(e)] for (t, i), e in exc.items())
+    palavras = sorted([f, i, conta(e)] for (f, i), e in exc.palavras.items())
+    forma = json.dumps([quadro, termos, palavras], sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(forma.encode("utf-8")).hexdigest()[:16]

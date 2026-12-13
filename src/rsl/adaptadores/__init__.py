@@ -45,7 +45,8 @@ from .esquema import (ARQUIVOS_DA_PASTA, ARQUIVOS_DO_FLUXO, ARQUIVOS_EDITAVEIS,
 # A geração do procedimento importa `sincronia`, que importa `cobertura`, que importa este
 # pacote: o nome é resolvido na primeira leitura, e não na importação, para não fechar o ciclo.
 _DO_PROCEDIMENTO = ("cmd_gerar", "gera", "gera_base", "imprime_sondagem",
-                    "problemas_igualdade", "sondagens_que_bloqueiam", "variantes_previstas",
+                    "problemas_igualdade", "selo_gravado", "sondagens_que_bloqueiam",
+                    "variantes_previstas",
                     "_ensaio_derivacoes", "_ensaio_flexoes")
 
 

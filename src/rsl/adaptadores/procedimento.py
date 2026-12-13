@@ -21,6 +21,7 @@ from . import esquema as A
 from ..arquivos import grava
 from ..erros import ProtocoloInvalido, Reprovado, Uso
 from ..dominio.sementes import autoria_exibida
+from ..dominio.termos import selo_do_quadro
 from ..saida import Saida, mais_grave
 from ..sincronia import com_estrategia, linha as sincronia_linha, plano_da_base
 from .composicao import Composicao, _cor, grupo
@@ -226,7 +227,8 @@ def texto_procedimento(ctx, d, fonte, comp):
     E, T, dado = A.ESQUELETO, A.TEXTO_FIXO, fonte["dado"]
     sigla, executada, controle = fonte["sigla"], d[PAPEL_EXECUTADA], d[PAPEL_CONTROLE]
     L = [E["titulo"].format(nome=fonte["nome"]), "",
-         T["aviso"].format(sigla=sigla, fonte=f"{fonte['pasta']}/"), ""]
+         T["aviso"].format(sigla=sigla, fonte=f"{fonte['pasta']}/",
+                           selo=selo_do_quadro(ctx, d)), ""]
 
     # §1 — estado de verificação da sintaxe e capacidades
     L += [E["s1"], ""]
@@ -421,6 +423,13 @@ def primeira_divergente(atual, novo):
     return None
 
 
+def selo_gravado(texto):
+    """O selo do quadro registrado no aviso do procedimento; None sem ele. É a única leitura
+    do selo gravado: `buscas validar` e `protocolo validar` a usam."""
+    m = re.search(A.SELO_DO_AVISO, texto or "")
+    return m.group(1) if m else None
+
+
 def problemas_igualdade(ctx, d):
     """[(sigla, texto)] do procedimento gravado que difere da geração ou não existe. A base
     cuja fonte não se lê não entra aqui: já reprova pela leitura."""
@@ -436,6 +445,13 @@ def problemas_igualdade(ctx, d):
         if atual is None:
             saida.append((sigla, f"procedimento de busca {b['procedimento']} não existe; gerar com "
                                  f"{correcao}"))
+            continue
+        selo, gravado = selo_do_quadro(ctx, d), selo_gravado(atual)
+        if gravado != selo:
+            saida.append((sigla, f"procedimento de busca {b['procedimento']} "
+                                 + ("sem o selo do quadro" if gravado is None else
+                                    f"com o selo {gravado} do quadro anterior (atual {selo})")
+                                 + f"; gerar com {correcao}"))
             continue
         div = primeira_divergente(atual, novo)
         if div:
