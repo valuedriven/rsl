@@ -267,6 +267,7 @@ def grupos():
         ("caminho literal fora do config.toml", "configuracao", entidades.caminho_literal),
         ("dessincronia do quadro e do arquivo de termos", "validacao", entidades.dessincronia),
         ("equivale entre idiomas", "validacao", entidades.equivale),
+        ("reducao e subconjuntos no termo", "validacao", entidades.escolha_por_base),
         ("formas da base e termo de lista fora do quadro", "protocolo",
          entidades.formas_da_base),
         ("sincronia das listas da estratégia", "protocolo", entidades.sincronia_das_listas),

@@ -817,6 +817,43 @@ def _valida_formas_e_listas(ctx, d, dado, facetas, doc):
     return declaradas
 
 
+def _valida_escolha_por_base(ctx, d, sigla, declarados):
+    """`reducao` e `subconjuntos` da tabela de cada termo do arquivo de termos: a sigla é da
+    tabela de bases do protocolo e o motivo não é vazio (conferidos em toda leitura de base);
+    o id de subconjunto é declarado em `[[subconjuntos]]` da base lida, para a faceta do
+    termo. PROTOCOLO_ILEGIVEL nomeia o arquivo de termos, a tabela, a base e o campo."""
+    from ..dominio import termos as TE                                      # noqa: PLC0415
+    doc = f"{DE.TERMOS} ({ctx.config.valor('protocolo.termos')})"
+    termos, _ = TE.le_termos_texto(ctx.texto_termos, doc)
+    siglas = [x["sigla"] for x in d["bases"]]
+    extras = {x["id"]: x for x in declarados}
+    for t in termos:
+        onde = f"{t['termo']!r} ({t['faceta']}, {t['idioma']})"
+        for campo, decl in (("reducao", TE.D_REDUCAO), ("subconjuntos", TE.D_SUBCONJUNTOS)):
+            for base, valor in t.get(campo, {}).items():
+                if base not in siglas:
+                    raise ProtocoloInvalido(
+                        decl, f"{onde}: `{campo}` da base {base!r}: sigla fora da tabela de "
+                              f"bases do protocolo {siglas}", doc)
+                if campo == "reducao":
+                    if not valor.strip():
+                        raise ProtocoloInvalido(
+                            decl, f"{onde}: `reducao` da base {base!r}: motivo vazio", doc)
+                    continue
+                if base != sigla:
+                    continue
+                for ident in valor:
+                    if ident not in extras:
+                        raise ProtocoloInvalido(
+                            decl, f"{onde}: `subconjuntos` da base {base!r}: o id {ident!r} "
+                                  f"não está declarado em `[[subconjuntos]]` da base", doc)
+                    if extras[ident]["faceta"] != t["faceta"]:
+                        raise ProtocoloInvalido(
+                            decl, f"{onde}: `subconjuntos` da base {base!r}: o id {ident!r} é "
+                                  f"da faceta {extras[ident]['faceta']}, e o termo é da "
+                                  f"{t['faceta']}", doc)
+
+
 def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
     valida_esquema(dado, doc, A.T_RAIZ)
     prosa = _valida_prosa(dado[A.T_PROSA.chave], d["sementes"], sigla, doc)
@@ -944,6 +981,7 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
         raise ProtocoloInvalido(A.T_RADICAL, "forma radical sem `radical` em "
                                              "`[cobertura] derivacoes`", doc)
     _valida_formas_e_listas(ctx, d, dado, facetas, doc)
+    _valida_escolha_por_base(ctx, d, sigla, dado.get("subconjuntos", []))
     letras = []
     for q in dado.get("consultas_de_campo", []):
         if not re.fullmatch(r"[a-z]", q["letra"]) or q["letra"] in letras:

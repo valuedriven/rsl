@@ -366,7 +366,7 @@ class CampoFonte(Elemento):
 
     tipo = "campo"
     TIPOS = ("texto", "lista de textos", "inteiro", "numero", "booleano", "booleano ou vazio",
-             "tabela de listas",
+             "tabela de listas", "tabela de textos",
              "inteiro ou texto", "texto ou tabela", "tabela", "lista de tabelas")
 
     def __init__(self, tabela, chave, tipo_valor, exigencia=EXIGIDO, dominio=None,
@@ -413,6 +413,8 @@ class CampoFonte(Elemento):
             return isinstance(valor, bool) or valor == ""
         if t == "tabela de listas":
             return isinstance(valor, dict) and all(lista(v) for v in valor.values())
+        if t == "tabela de textos":
+            return isinstance(valor, dict) and all(texto(v) for v in valor.values())
         if t == "inteiro ou texto":
             return inteiro(valor) or texto(valor)
         if t == "texto ou tabela":

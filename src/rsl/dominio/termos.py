@@ -85,6 +85,12 @@ CampoFonte(T_TERMOS, "equivale", "lista de textos", OPCIONAL,
                      "equivalência não precisa ser recíproca")
 CampoFonte(T_TERMOS, "nota_escopo", "texto", OPCIONAL,
            descricao="nota de escopo do termo")
+D_REDUCAO = CampoFonte(T_TERMOS, "reducao", "tabela de textos", OPCIONAL,
+           descricao="`{ <sigla> = \"<motivo>\" }`: o termo fica fora das strings da base; a "
+                     "sigla é da tabela de bases do protocolo e o motivo não é vazio")
+D_SUBCONJUNTOS = CampoFonte(T_TERMOS, "subconjuntos", "tabela de listas", OPCIONAL,
+           descricao="`{ <sigla> = [\"<id>\"] }`: os subconjuntos da base que trazem o termo; "
+                     "o id é declarado em `[[subconjuntos]]` da base, para a faceta do termo")
 T_PALAVRAS = TabelaFonte("termos.palavras", X, "palavras", multipla=True, exigencia=OPCIONAL,
                          minimo=0,
                          descricao="contagem da palavra principal de uma locução (a última em "

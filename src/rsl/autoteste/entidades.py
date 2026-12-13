@@ -175,6 +175,78 @@ def equivale(ctx, g):
                 len(achado) == 1 and x["id"] in achado[0], f"{achado}")
 
 
+# ---------------------------------------------- `reducao` e `subconjuntos` no termo
+def escolha_por_base(ctx, g):
+    """`reducao` e `subconjuntos` da tabela do termo: a base é da tabela de bases, o motivo
+    não é vazio, e o id é declarado em `[[subconjuntos]]` da base, para a faceta do termo; sem
+    esses defeitos a leitura da base passa. Sem a conferência, os defeitos passariam."""
+    import tomllib                                                  # noqa: PLC0415
+    from ..adaptadores import pasta as FO                          # noqa: PLC0415
+    from . import resultado                                         # noqa: PLC0415
+    from .textos import toml_de                                     # noqa: PLC0415
+    d = ctx.protocolo()
+    dado = tomllib.loads(ctx.texto_termos)
+    escolhida = next(((b["sigla"], s) for b in d["bases"]
+                      for s in fonte_de(ctx, d, b["sigla"]).get("subconjuntos", [])), None)
+    if escolhida is None or not dado.get("termos"):
+        g.nao_executa("nenhuma base declara `[[subconjuntos]]`, ou o arquivo de termos está "
+                      "vazio", quantos=8)
+        return
+    sigla, sub = escolhida
+    alvo = next((t for t in dado["termos"] if t["faceta"] == sub["faceta"]), None)
+    outra = next((t for t in dado["termos"] if t["faceta"] != sub["faceta"]), None)
+    if alvo is None:
+        g.nao_executa("nenhum termo na faceta do subconjunto", quantos=8)
+        return
+
+    def le(mexe, termo=alvo):
+        m = copy.deepcopy(dado)
+        mexe(m["termos"][dado["termos"].index(termo)])
+        cx = ctx.com_termos(toml_de(m["termos"], "termos")
+                            + (("\n" + toml_de(m["palavras"], "palavras"))
+                               if m.get("palavras") else ""))
+        cod, msgs = resultado(lambda: FO.le_fonte(cx, d, sigla))
+        return cod, msgs
+
+    def reprova(mexe, *trechos, termo=alvo):
+        cod, msgs = le(mexe, termo)
+        ok = cod == Saida.PROTOCOLO_ILEGIVEL and all(any(x in m for m in msgs)
+                                                     for x in trechos)
+        return ok, f"{cod.name} {msgs[:1]}"
+    cod, msgs = le(lambda t: t.update({"reducao": {sigla: "motivo de ensaio"},
+                                       "subconjuntos": {sigla: [sub["id"]]}}))
+    g.testa("controle: `reducao` e `subconjuntos` válidos não reprovam a leitura da base",
+            cod != Saida.PROTOCOLO_ILEGIVEL, f"{cod.name} {msgs[:1]}")
+    ok, det = reprova(lambda t: t.update({"reducao": {"base-inexistente": "x"}}),
+                      "'base-inexistente'", "`reducao`", "arquivo de termos")
+    g.testa("`reducao` de sigla fora da tabela de bases reprova, nomeando campo e base", ok, det)
+    ok, det = reprova(lambda t: t.update({"subconjuntos": {"base-inexistente": [sub["id"]]}}),
+                      "'base-inexistente'", "`subconjuntos`")
+    g.testa("`subconjuntos` de sigla fora da tabela de bases reprova", ok, det)
+    ok, det = reprova(lambda t: t.update({"reducao": {sigla: "  "}}), repr(sigla), "motivo vazio")
+    g.testa("`reducao` com motivo vazio reprova, nomeando a base", ok, det)
+    ok, det = reprova(lambda t: t.update({"subconjuntos": {sigla: ["STR99z"]}}), repr(sigla),
+                      "'STR99z'", "`subconjuntos`")
+    g.testa("id de subconjunto não declarado na base reprova, nomeando base e id", ok, det)
+    if outra is None:
+        g.nao_executa("sem termo de outra faceta", quantos=1)
+    else:
+        ok, det = reprova(lambda t: t.update({"subconjuntos": {sigla: [sub["id"]]}}),
+                          sub["id"], "faceta", termo=outra)
+        g.testa("id de subconjunto de outra faceta reprova", ok, det)
+    original = FO._valida_escolha_por_base
+    FO._valida_escolha_por_base = lambda *a, **k: None
+    try:
+        passa = [not reprova(m)[0] for m in (
+            lambda t: t.update({"reducao": {"base-inexistente": "x"}}),
+            lambda t: t.update({"reducao": {sigla: "  "}}),
+            lambda t: t.update({"subconjuntos": {sigla: ["STR99z"]}}))]
+    finally:
+        FO._valida_escolha_por_base = original
+    g.testa("com a conferência desligada, sigla desconhecida, motivo vazio e id não declarado "
+            "passariam (os casos falhariam)", all(passa), f"{passa}")
+
+
 # ----------------------------------------------- `[[formas_da_base]]` e listas da base
 def formas_da_base(ctx, g):
     """`[[formas_da_base]]` e o termo das listas da estratégia: o termo de lista que não é do

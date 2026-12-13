@@ -1,9 +1,9 @@
 ## 1. Escolha por base no arquivo de termos
 
-- [ ] 1.1 `src/rsl/dominio/termos.py` (`T_TERMOS`): campos `reducao` (tabela base → motivo) e `subconjuntos` (tabela base → lista de ids), com tipo novo no `CampoFonte` se preciso (`dominio/esquema.py`, `TIPOS` e `aceita`). Pronto: `projeto mostrar --gramatica` os mostra.
-- [ ] 1.2 Conferência cruzada na leitura da base (`src/rsl/adaptadores/pasta.py`): sigla desconhecida, id de subconjunto não declarado na base, faceta diferente e motivo vazio reprovam com PROTOCOLO_ILEGIVEL, nomeando tabela, base e campo.
-- [ ] 1.3 Autoteste `--grupo gramatica` e `--grupo validacao`: os casos de 1.2, com o controle que reprova sem a conferência. Aprovados.
-- [ ] 1.4 Rodar o autoteste e commitar o bloco.
+- [x] 1.1 `src/rsl/dominio/termos.py` (`T_TERMOS`): campos `reducao` (tabela base → motivo) e `subconjuntos` (tabela base → lista de ids), com tipo novo no `CampoFonte` se preciso (`dominio/esquema.py`, `TIPOS` e `aceita`). Pronto: `projeto mostrar --gramatica` os mostra.
+- [x] 1.2 Conferência cruzada na leitura da base (`src/rsl/adaptadores/pasta.py`): sigla desconhecida, id de subconjunto não declarado na base, faceta diferente e motivo vazio reprovam com PROTOCOLO_ILEGIVEL, nomeando tabela, base e campo.
+- [x] 1.3 Autoteste `--grupo gramatica` e `--grupo validacao`: os casos de 1.2, com o controle que reprova sem a conferência. Aprovados.
+- [x] 1.4 Rodar o autoteste e commitar o bloco.
 
 ## 2. Forma radical derivada e subconjuntos montados do arquivo de termos
 
