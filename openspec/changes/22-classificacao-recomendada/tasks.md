@@ -14,8 +14,8 @@ antes do apply (design, "Riscos").
 
 ## 2. Documentação
 
-- [ ] 2.1 `README.md` (linha de `[protocolo] termos`), `.agents/skills/estabelecer-controle-terminologico/SKILL.md` (campos, §4 "Sem casamento exato", "Só com sugestões" e §5.1) e `.agents/skills/destacar-termos-da-questao/SKILL.md`: nome novo, os quatro valores e "sempre gravado no termo consultado". Pronto: `grep -rn "recomendacao" README.md .agents src` só acha `classificacao_recomendada`.
-- [ ] 2.2 Rodar o autoteste e commitar o bloco.
+- [x] 2.1 `README.md` (linha de `[protocolo] termos`), `.agents/skills/estabelecer-controle-terminologico/SKILL.md` (campos, §4 "Sem casamento exato", "Só com sugestões" e §5.1) e `.agents/skills/destacar-termos-da-questao/SKILL.md`: nome novo, os quatro valores e "sempre gravado no termo consultado". Pronto: `grep -rn "recomendacao" README.md .agents src` só acha `classificacao_recomendada`.
+- [x] 2.2 Rodar o autoteste e commitar o bloco.
 
 ## 3. Valores derivados no arquivo de termos (passo do pesquisador)
 

@@ -204,7 +204,7 @@ termos`), com **uma tabela `[[termos]]` por termo do quadro**, identificada por 
 | `origem_da_consulta` | consulta | script (`"automática"`); pesquisador (`"manual"`, só no termo interrompido) | de onde veio a consulta: `"automática"`, `"manual"` ou ausente; presente sem `consultado_em` reprova |
 | `termos_localizados` | consulta | script | lista de termos com o instrumento entre parênteses, na forma do instrumento, `["Teaching methods (unesco)"]`; com recomendação, o recomendado primeiro; sem nada devolvido, `["sem sugestões"]` |
 | `termo_recomendado` | consulta | script | o rótulo do primeiro de `termos_localizados` quando há recomendação; sem recomendação, o mais próximo de `termo` pela grafia; gravado na forma base (quando as regras de flexão a decidem, sem a contagem do arquivo de termos) e em caixa baixa, preservando sigla e maiúscula interna (`Teaching methods` → `teaching method`); em `["sem sugestões"]`, o próprio `termo` |
-| `recomendacao` | consulta | script | `descritor`, `sinônimo` ou vazio; nunca "termo livre" |
+| `classificacao_recomendada` | consulta | script | sempre gravado no termo consultado: `descritor`, `sinônimo`, `sugestão` (só itens por prefixo em `termos_localizados`) ou `sem sugestões` (nada devolvido); nunca "termo livre". `sugestão` e `sem sugestões` não impõem linha. Valor incoerente com `termos_localizados` reprova na leitura; campo ausente é derivado e gravado pelo `--gravar` |
 | `recusa_padronizacao` | decisão | pesquisador | o motivo da recusa da padronização do termo (texto); as propostas em que o termo figura saem da listagem e não são aplicadas |
 | `termo_adotado` | decisão | pesquisador | a forma aceita, se diferente |
 | `aceite_ReT` | decisão | pesquisador | `true`, `false`, vazio ou ausente (sem decisão); o `--gravar` põe o vazio no termo consultado que aguarda aceite; no termo consultado sem sugestões vale `true` sem se gravar |
@@ -229,7 +229,7 @@ base (`reducao`, `subconjuntos`) também se declara na tabela do termo, mas não
   arquivo.
 - **Tabela só com a identificação é termo aguardando consulta.**
 - **Congelamento.** Termo com `consultado_em` não é consultado de novo, com ou sem parecer.
-  Para reconsultar, o pesquisador apaga `consultado_em`, `origem_da_consulta`, `recomendacao`,
+  Para reconsultar, o pesquisador apaga `consultado_em`, `origem_da_consulta`, `classificacao_recomendada`,
   `termos_localizados` e `termo_recomendado` da tabela. A mudança da tabela de
   instrumentos não reabre termo: o congelado com resultado (recomendado ou sugerido) de
   instrumento que deixou de ser planejado é apontado na listagem. A mudança de `Caminho` de
@@ -268,7 +268,7 @@ base (`reducao`, `subconjuntos`) também se declara na tabela do termo, mas não
 - **Sem casamento exato**, o termo inteiro vai à consulta por prefixo (`suggestDetails`),
   que devolve os termos do instrumento em que **alguma palavra começa** pelo termo. Um item
   ou vários, todos vão para `termos_localizados`, do mais ao menos semelhante ao termo
-  buscado (semelhança de grafia, não de sentido); **a similaridade nunca gera recomendação** e o cliente não escolhe
+  buscado (semelhança de grafia, não de sentido), e o campo `classificacao_recomendada` fica `sugestão`; **a similaridade nunca gera recomendação de linha** e o cliente não escolhe
   entre os itens: a escolha é do ReT, que pode registrá-la em `termo_adotado`.
 - **A forma não se infere.** Casamento exato sem a forma informada pelo serviço (preferido
   ou não preferido) não gera recomendação: o rótulo vai para `termos_localizados`.
@@ -278,9 +278,9 @@ base (`reducao`, `subconjuntos`) também se declara na tabela do termo, mas não
   adotado, e `termo_adotado` já preenchido não é sobrescrito. O termo adotado diferente do
   termo do quadro é aplicado ao quadro pelo `--gravar`, salvo se já constar dele.
 - **Sem sugestões.** Termo consultado em que nenhum instrumento devolveu nada fica com
-  `termos_localizados = ["sem sugestões"]` e recebe `aceite_ReT = true` do script, sem
+  `termos_localizados = ["sem sugestões"]`, `classificacao_recomendada = "sem sugestões"` e recebe `aceite_ReT = true` do script, sem
   sobrescrever aceite já dado. `true` sem recomendação não impõe linha.
-- **Só com sugestões.** Termo consultado com itens em `termos_localizados` e sem recomendação
+- **Só com sugestões.** Termo consultado com itens em `termos_localizados` e `classificacao_recomendada = "sugestão"` (sem recomendação)
   não tem o que aceitar: não conta como sem aceite (não impede a validação completa nem
   figura entre os aceites a dar) e não é relatado pela linha, qualquer que seja o aceite.
   Nada se adota sem o `true` do ReT.
@@ -310,7 +310,7 @@ A linha esperada resulta da recomendação **e** do aceite:
 
 - `true` + `descritor` → "Descritores correspondentes";
 - `true` + `sinônimo` → "Termos sinônimos ou relacionados";
-- `false`, aceite ausente ou recomendação vazia → nenhuma linha imposta: a linha fica a
+- `false`, aceite ausente ou `classificacao_recomendada` `sugestão` ou `sem sugestões` → nenhuma linha imposta: a linha fica a
   decidir pelo ReT.
 
 Só "Descritores correspondentes" afirma autoridade e, por isso, só ela é estrita: termo

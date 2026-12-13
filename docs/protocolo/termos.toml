@@ -1,6 +1,6 @@
 # Arquivo de termos: uma tabela [[termos]] por termo do quadro, com a consulta, escrita
 # pelo script (`consultado_em`, `origem_da_consulta`, `termos_localizados`,
-# `termo_recomendado`, `recomendacao`), a decisão do pesquisador (`recusa_padronizacao`,
+# `termo_recomendado`, `classificacao_recomendada`), a decisão do pesquisador (`recusa_padronizacao`,
 # `termo_adotado`, `aceite_ReT`, `equivale`, `nota_escopo`) e a contagem (`contagem`,
 # `formas`, `origem`), e tabelas [[palavras]] com a contagem da palavra principal de uma
 # locução. `termos validar --gravar` acrescenta a tabela do termo novo, retira a do termo
