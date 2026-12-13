@@ -2083,8 +2083,12 @@ def comando(ctx, g):
 
     # Escolha por base no arquivo de termos (`reducao`, `subconjuntos`): `termos validar --gravar`
     # a preserva no termo que fica e a retira com o termo que sai do quadro. Os valores
-    # esperados são literais, lidos do arquivo gravado com `tomllib`, e não de `CAMPOS_TERMOS`:
-    # o controle tira os dois campos da constante e o caso tem de reprovar.
+    # esperados são literais, lidos do arquivo gravado com `tomllib`. O `--gravar` passa por
+    # `grava` -> `sincroniza_texto_termos`, que mantém o bloco do termo que fica byte a byte
+    # (só a consulta passa por `_com_consulta`). O controle sabota esse caminho: `_com_consulta`
+    # devolve o bloco mantido sem as linhas `reducao`/`subconjuntos`. A entrada é montada fora
+    # do controle e conferida com os campos antes do `--gravar`, de modo que o controle só
+    # reprova pela perda no `--gravar`.
     tabs_e = R.sincroniza(d, [])
     fica = tabs_e[0]
     sai = next((t for t in tabs_e if R.chave_de(t) != R.chave_de(fica)), None)
@@ -2110,40 +2114,57 @@ def comando(ctx, g):
         return [{**t, **escolhas[R.chave_de(t)]} if R.chave_de(t) in escolhas else t
                 for t in base_t]
 
+    registro_e = escreve(com_escolha(R.sincroniza(d, []),
+                                     {R.chave_de(fica): escolha_fica,
+                                      R.chave_de(sai): escolha_sai}))
+    entrada_e = tomllib.loads(registro_e.termos).get("termos", [])
+
+    def sem_escolha(bloco, t, tabela):
+        """`_com_consulta` sabotado: o bloco mantido volta sem `reducao`/`subconjuntos`."""
+        linhas = original_cc(bloco, t, tabela).splitlines(keepends=True)
+        campos = R._campos_do_bloco(linhas)
+        for inicio, fim in sorted((campos[c] for c in ("reducao", "subconjuntos")
+                                   if c in campos), reverse=True):
+            del linhas[inicio:fim]
+        return "".join(linhas)
+
+    original_cc = R._com_consulta
+
     def gravado(controle=False):
         """O que `termos validar --gravar` deixa no arquivo de termos, lido com `tomllib`."""
-        original_ct = R.CAMPOS_TERMOS
         if controle:
-            R.CAMPOS_TERMOS = tuple(c for c in original_ct if c not in ("reducao", "subconjuntos"))
+            R._com_consulta = sem_escolha
         try:
             with tempfile.TemporaryDirectory() as tmp_e:
-                registro_e = escreve(com_escolha(R.sincroniza(d, []),
-                                                 {R.chave_de(fica): escolha_fica,
-                                                  R.chave_de(sai): escolha_sai}))
                 ctx_e, cam_e = _ctx_temp(ctx, tmp_e, registro_e, texto_e)
                 chamar_e, _ = rede_falsa()
                 _quieto(lambda: V.cmd_validar(ctx_e.com_integracoes(tematres=Tematres(chamar_e)),
                                               gravar))
                 return tomllib.loads(cam_e.termos.read_text(encoding="utf-8")).get("termos", [])
         finally:
-            R.CAMPOS_TERMOS = original_ct
+            R._com_consulta = original_cc
 
     def da_chave(tabelas, t):
         return next((x for x in tabelas if R.chave(x.get("faceta"), x.get("idioma"),
                                                     x.get("termo")) == R.chave_de(t)), None)
 
-    for controle in (False, True):
-        e = gravado(controle)
-        mantida, retirada = da_chave(e, fica), da_chave(e, sai)
-        ok = (mantida is not None and retirada is None
-              and mantida.get("reducao") == escolha_fica["reducao"]
-              and mantida.get("subconjuntos") == escolha_fica["subconjuntos"])
-        if not controle:
-            g.testa("`--gravar`: a escolha por base (`reducao`, `subconjuntos`) fica no termo "
-                    "mantido e sai com o termo retirado do quadro", ok, f"{mantida} {retirada}")
-        else:
-            g.testa("escolha por base fora de `CAMPOS_TERMOS`: o termo mantido perderia a "
-                    "escolha (o caso falharia)", not ok, f"{mantida}")
+    def preserva(tabelas):
+        mantida, retirada = da_chave(tabelas, fica), da_chave(tabelas, sai)
+        return (mantida is not None and retirada is None
+                and mantida.get("reducao") == escolha_fica["reducao"]
+                and mantida.get("subconjuntos") == escolha_fica["subconjuntos"])
+
+    lida = da_chave(entrada_e, fica)
+    entrada_ok = (lida is not None and lida.get("reducao") == escolha_fica["reducao"]
+                  and lida.get("subconjuntos") == escolha_fica["subconjuntos"])
+    e = gravado()
+    g.testa("`--gravar`: a escolha por base (`reducao`, `subconjuntos`) fica no termo "
+            "mantido e sai com o termo retirado do quadro", preserva(e),
+            f"{da_chave(e, fica)} {da_chave(e, sai)}")
+    e_c = gravado(controle=True)
+    g.testa("`--gravar` que regrava o bloco mantido sem `reducao`/`subconjuntos`: com a "
+            "entrada trazendo a escolha, o termo mantido a perderia (o caso falharia)",
+            entrada_ok and not preserva(e_c), f"entrada={lida} gravado={da_chave(e_c, fica)}")
 
     # Instrumento Manual: pendência derivada do protocolo, sem consulta.
     from ..dados import cmd_pendencias                              # noqa: PLC0415

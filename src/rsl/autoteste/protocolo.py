@@ -95,6 +95,17 @@ def _quadro_defasado(ctx, g):
     codigo, texto = roda(ctx, termos_atributo=True)
     g.testa("quadro e procedimentos em dia: `protocolo validar --termos` não acusa o quadro",
             "mudou desde a geração" not in texto, f"{codigo.name} {texto[-120:]}")
+    # Base sem procedimento gravado: o quadro intacto e as demais bases em dia, só a ausente
+    # é nomeada como defasada (o selo gravado ausente não equivale ao selo atual).
+    from .validacao import procedimentos_em_dia
+    ausente = siglas[-1]
+    sem_proc = procedimentos_em_dia(ctx).com_procedimentos({ausente: None})
+    for rotulo, atributo in (("sem atributo", {}), ("`--termos`", {"termos_atributo": True})):
+        codigo, texto = roda(sem_proc, **atributo)
+        g.testa(f"base sem procedimento gravado: `protocolo validar` {rotulo} reprova nomeando "
+                "só essa base como defasada",
+                codigo == R and f"mudou desde a geração das bases {ausente};" in texto,
+                f"{codigo.name} {texto[-200:]}")
     alvo = next(((f["id"], r.interno, i) for f in d["tabelas"] for i in d["idiomas"]
                  for r in LINHAS_CT if f["linhas"][i][r.interno]), None)
     if alvo is None:
@@ -109,7 +120,6 @@ def _quadro_defasado(ctx, g):
                 and all(s in texto for s in siglas)
                 and texto.index("buscas gerar --gravar") < texto.index("buscas validar"),
                 f"{codigo.name} {texto[-200:]}")
-    from .validacao import procedimentos_em_dia
     regenerado = procedimentos_em_dia(sem_termo)
     codigo, texto = roda(regenerado, termos_atributo=True)
     g.testa("quadro editado e procedimentos regenerados: `protocolo validar --termos` não "
