@@ -29,6 +29,8 @@ bases (change 21).
 ### Modified Capabilities
 - `geracao-dos-procedimentos`: selo do quadro no procedimento; quadro alterado desde a geração
   reprova a validação do protocolo.
+- `vigencia-das-execucoes`: a mudança do quadro que não altera a STR deixa defasado só o
+  procedimento, pelo selo do quadro.
 
 ## Impact
 
