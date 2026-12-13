@@ -83,10 +83,9 @@ Tratar um achado e registrar emenda continuam sendo decisão do pesquisador
   - Documento: `[gestao.plano] cronograma` §3.1
 - Preparar o cronograma (IO 7)
   - Documento: `[gestao.plano] cronograma` §3.2
-  - Skills:
-    - `projeto mostrar`
-    - `revisar-projeto`
-    
+  - Script: `projeto mostrar` — leitura do estado antes de decidir: etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo; não grava
+  - Skill: `revisar-projeto`
+
 ---
 
 ## M2 — Questão de revisão (direcionamento)
@@ -114,8 +113,7 @@ Tratar um achado e registrar emenda continuam sendo decisão do pesquisador
   - Documento: `[protocolo] geral` §Objeto da revisão
 - Redigir as questões de revisão e registrá-las no protocolo (IO 1)
   - Documento: `[protocolo] questoes` §Questão de revisão
-- Skill: `redigir-questoes-de-revisao`
-
+  - Skill: `redigir-questoes-de-revisao`
 
 ---
 

@@ -1305,7 +1305,14 @@ def sensibilidade_analise(ctx, g):
                                   and not any(p.search(normaliza(f"{t} zzqx"))
                                               for p in nao_ancora))
     composto = normaliza(f"{termo_vocab} zzqx")
-    termo_nao_ancora = next(t for fid, t in simples if fid == fct)
+    # O termo da faceta não âncora não pode casar com outra faceta: senão a entrada
+    # recebe uma faceta a mais e a prova depende do vocabulário corrente do quadro.
+    outras = [p for fid, f in vocab.items() if fid != fct for p in f["padroes"]]
+    termo_nao_ancora = next((t for fid, t in simples if fid == fct
+                             and not any(p.search(normaliza(t)) for p in outras)), None)
+    if termo_nao_ancora is None:
+        g.nao_executa(f"nenhum termo de {fct} sem casamento com outra faceta")
+        return
     executados = [("Registro da executada E1 do autoteste", 2020, "10.0000/sim.e1", "", ""),
                   ("Registro da executada E2 do autoteste", 2021, "10.0000/sim.e2", "", ""),
                   ("Registro da executada E3 do autoteste", 2022, "10.0000/sim.e3", "", ""),
