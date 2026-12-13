@@ -39,7 +39,7 @@ ESQUEMA = {
     "gestao": ("pasta", "avaliacao",
                {"plano": ("introducao", "escopo", "cronograma", "recursos", "custos",
                           "qualidade", "riscos", "uso_ia")}),
-    "execucao": ("pasta", "buscas", "consultas", "sensibilidade", "mapeamento_zotero",
+    "execucao": ("pasta", "buscas", "sensibilidade", "mapeamento_zotero",
                  "instantaneo_prisma"),
     "relato": ("pasta", "protocolo"),
     "temporarios": ("pasta", "execucoes", "zotero", "metadados", "restauracao",

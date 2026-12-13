@@ -600,7 +600,7 @@ def classificacao(ctx, g):
             any("`aceite_ReT = false`" in x for x, _ in desligada), f"{desligada}")
     escrito = escreve([{**ident, "consultado_em": DATA, "origem_da_consulta": R.ORIGEM_AUTOMATICA, "aceite_ReT": True,
                           "termo_adotado": "x"}])
-    texto_fora = R.Textos(escrito.consultas, escrito.termos.replace(
+    texto_fora = R.Textos(escrito.termos.replace(
         "aceite_ReT = true", 'aceite_ReT = "aceito"'))
     cod, msgs = resultado(lambda: R.le(texto_fora, "registro"))
     g.testa("linha esperada: `aceite_ReT` fora do domínio reprova a leitura do arquivo de "
@@ -696,13 +696,13 @@ def classificacao(ctx, g):
              (repr(termo), "mais de uma linha", f["ct"]))
     g.espera("aceite_ReT fora do domínio no registro", DP.igual(t), t,
              lambda m: conferir(DP.com_dados(ctx, m).com_validacao(
-                 (lambda e: R.Textos(e.consultas, e.termos.replace(
+                 (lambda e: R.Textos(e.termos.replace(
                      "\naceite_ReT = true", '\naceite_ReT = "aceito"', 1)))(escreve(base)))),
              Saida.PROTOCOLO_ILEGIVEL, ("não é booleano", "'aceito'"))
     g.espera("registro ilegível", DP.igual(t), t,
              lambda m: conferir(DP.com_dados(ctx, m).com_validacao(
-                 R.Textos('[[termos]]\nidioma = "pt"\n', None))),
-             Saida.DADOS, ("falta a identificação", "faceta"))
+                 R.Textos('[[termos]]\nidioma = "pt"\n'))),
+             Saida.PROTOCOLO_ILEGIVEL, ("falta o campo obrigatório", "faceta"))
     outro = next((i for i in d["idiomas"] if i != idioma), None)
     if outro:
         mesma = cel(t, livre, lambda c: c + [termo], outro)
@@ -844,7 +844,7 @@ def classificacao(ctx, g):
             bool(em_desc) and not any("não há `aceite_ReT = true` + `descritor`" in m for m in msgs)
             and all(any(repr(x) in r and "validação incompleta" in r for r in rel_a)
                     for _, _, x in em_desc)
-            and sum("registro das consultas e arquivo de termos ausentes" in m for m in msgs) == 1,
+            and sum("arquivo de termos ausente" in m for m in msgs) == 1,
             f"{cod.name} {msgs[:2]}")
 
     # O documento corrente não tem célula vazia no quadro: a base do autoteste é uma cópia
@@ -1220,17 +1220,12 @@ def registros(ctx, g):
               "aceite_ReT": True, "termo_adotado": "ontologia"}
     textos_t = R.escreve([tabela])
     lido = R.le(textos_t, "registro")
-    sem_marca = [{k: v for k, v in x.items() if k != "_em"} for x in lido]
-    g.testa("TOML ida e volta, nos dois arquivos, com acento, aspas, barra invertida, quebra de "
-            "linha, `#` e a lista `termos_localizados`; a visão combinada marca os dois "
-            "arquivos de origem",
-            sem_marca == [tabela]
-            and [x["_em"] for x in lido] == [{"consultas", "termos"}], f"{lido!r}")
-    g.testa("registro de consultas: só campos do script; decisão no arquivo de termos",
-            "aceite_ReT" not in textos_t.consultas and "termo_adotado" not in textos_t.consultas
-            and "aceite_ReT = true" in textos_t.termos
-            and "termos_localizados" not in textos_t.termos, f"{textos_t!r}"[:300])
-    texto_t = textos_t.consultas
+    g.testa("TOML ida e volta, no arquivo de termos, com acento, aspas, barra invertida, quebra "
+            "de linha, `#` e a lista `termos_localizados`; a consulta e a decisão no mesmo "
+            "arquivo",
+            lido == [tabela] and "aceite_ReT = true" in textos_t.termos
+            and "termos_localizados" in textos_t.termos, f"{lido!r}"[:300])
+    texto_t = textos_t.termos
     g.testa("registro: `termos_localizados` é gravado antes de `recomendacao`",
             texto_t.index("termos_localizados =") < texto_t.index("recomendacao ="))
     itens = ["Self instruction (unesco)", "Teaching method innovations (unesco)",
@@ -1341,59 +1336,48 @@ def registros(ctx, g):
     g.testa("tabela só com a identificação é termo aguardando consulta",
             not R.consultado(R.le(escreve([{"faceta": "FCT1", "idioma": "pt",
                                               "termo_informado": "x"}]), "registro")[0]))
-    consultada = R.escreve_consultas([{"faceta": "FCT1", "idioma": "pt",
-                                       "termo_informado": "x", "consultado_em": DATA, "origem_da_consulta": R.ORIGEM_AUTOMATICA}]
-                                     ).split("\n[[termos]]\n")[-1]
-    aguardando = R.escreve_consultas([{"faceta": "FCT1", "idioma": "pt",
-                                       "termo_informado": "x"}]).split("\n[[termos]]\n")[-1]
-    g.testa("registro de consultas: a tabela do termo consultado termina em `consultado_em` + "
-            "`origem_da_consulta`, sem campo de decisão; a do termo aguardando consulta, só a "
-            "identificação",
-            "termo_adotado" not in consultada and "aceite_ReT" not in consultada
+    consultada = R.bloco_novo({"faceta": "FCT1", "idioma": "pt", "termo_informado": "x",
+                               "consultado_em": DATA, "origem_da_consulta": R.ORIGEM_AUTOMATICA,
+                               "termos_localizados": [R.SEM_SUGESTOES]})
+    aguardando = R.bloco_novo({"faceta": "FCT1", "idioma": "pt", "termo_informado": "x"})
+    g.testa("arquivo de termos: a tabela do termo consultado traz a consulta e "
+            "`termo_adotado = \"\"`, sem `aceite_ReT` (sem sugestões a consulta é só a data e a "
+            "origem); a do termo aguardando consulta, só a identificação",
+            'termo_adotado = ""' in consultada and "aceite_ReT" not in consultada
             and "consultado_em" in consultada and "consultado_em" not in aguardando
             and "termo_adotado" not in aguardando and "aceite_ReT" not in aguardando
-            and R.aceite(R.le(R.Textos("[[termos]]\n" + consultada, None), "registro")[0])
-            is None
-            and not R.consultado(R.le(R.Textos("[[termos]]\n" + aguardando, None),
-                                      "registro")[0]),
+            and R.aceite(R.le(R.Textos(consultada), "registro")[0]) is True
+            and not R.consultado(R.le(R.Textos(aguardando), "registro")[0]),
             consultada[-120:])
-    so_id = ('[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\n'
-             'termo_informado = "ontologia"\n')
+    so_id = ('[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "ontologia"\n')
     defeitos = [
         ("campo desconhecido `decisao_ReT`", so_id + 'decisao_ReT = "descritor"\n',
-         ("campo desconhecido", "decisao_ReT", "termos[1]", "'ontologia'")),
+         ("campo desconhecido", "decisao_ReT", "termos[1]")),
         ("chave repetida", so_id + "\n" + so_id.replace("ontologia", "Ontologia"),
-         ("chave repetida", "termos[2]")),
+         ("tabela repetida", "termos[2]", "'Ontologia'")),
         ("chave de topo `decisoes`",
          '[[decisoes]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "x"\ninstrumento = "tbci"\n',
-         ("chave desconhecida", "decisoes", "`termos`")),
+         ("chave desconhecida", "decisoes")),
         ("consulta sem origem", so_id + f'consultado_em = "{DATA}"\n',
          ("`consultado_em` sem `origem_da_consulta`", "termos[1]", "'ontologia'")),
-        ("identificação ausente", '[[termos]]\nfaceta = "FCT1"\ntermo_informado = "x"\n',
-         ("falta a identificação", "idioma")),
+        ("identificação ausente", '[[termos]]\nfaceta = "FCT1"\ntermo = "x"\n',
+         ("falta o campo obrigatório", "idioma")),
         ("recomendação `termo livre`", so_id + 'recomendacao = "termo livre"\n',
-         ("fora do domínio", "'descritor'", "'sinônimo'", "'ontologia'")),
+         ("fora do domínio", "'descritor'", "'sinônimo'", "termos[1]")),
         ("origem fora do domínio",
          so_id + f'consultado_em = "{DATA}"\norigem_da_consulta = "manualx"\n',
-         ("fora do domínio", "origem_da_consulta", "'manualx'", "'ontologia'")),
+         ("fora do domínio", "origem_da_consulta", "'manualx'", "termos[1]")),
         ("origem sem consulta", so_id + 'origem_da_consulta = "manual"\n',
          ("`origem_da_consulta` sem `consultado_em`", "termos[1]", "'ontologia'")),
-        ("campo de decisão `aceite_ReT` no registro de consultas",
-         so_id + 'aceite_ReT = true\n',
-         ("campo de decisão", "aceite_ReT", "arquivo de termos", "'ontologia'")),
-        ("campo de decisão `termo_adotado` no registro de consultas",
-         so_id + 'termo_adotado = "x"\n', ("campo de decisão", "termo_adotado")),
-        ("campo de decisão `recusa_padronizacao` no registro de consultas",
-         so_id + 'recusa_padronizacao = "x"\n', ("campo de decisão", "recusa_padronizacao")),
         ("`termos_localizados` que não é lista", so_id + 'termos_localizados = "x"\n',
-         ("`termos_localizados` não é lista",)),
+         ("`termos_localizados` não é lista", "termos[1]")),
         ("campo fora do esquema", so_id + 'campo_alheio = "x"\n',
          ("campo desconhecido", "campo_alheio")),
     ]
     for rotulo, texto, trechos in defeitos:
-        cod, msgs = resultado(lambda texto=texto: R.le(R.Textos(texto, None), "registro"))
-        g.testa(f"registro: {rotulo} reprova com DADOS, nomeando a tabela",
-                cod == Saida.DADOS and all(x in msgs[0] for x in trechos),
+        cod, msgs = resultado(lambda texto=texto: R.le(R.Textos(texto), "registro"))
+        g.testa(f"arquivo de termos: {rotulo} reprova com PROTOCOLO_ILEGIVEL, nomeando a tabela",
+                cod == Saida.PROTOCOLO_ILEGIVEL and all(x in msgs[0] for x in trechos),
                 f"{cod.name} {msgs[:1]}")
         try:
             tomllib.loads(texto)
@@ -1404,25 +1388,25 @@ def registros(ctx, g):
                 f"caso falharia)", sintaxe)
     termos_aceite = ('[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "ontologia"\n'
                      'aceite_ReT = true\n')
-    lido = R.le(R.Textos(None, termos_aceite), "registro")
+    lido = R.le(R.Textos(termos_aceite), "registro")
     g.testa("arquivo de termos: `aceite_ReT = true` é lido como booleano verdadeiro, sem "
-            "registro de consulta",
-            lido[0].get("aceite_ReT") is True and lido[0]["_em"] == {"termos"}, f"{lido}")
-    manual = R.le(R.Textos(so_id + f'consultado_em = "{DATA}"\norigem_da_consulta = "manual"\n',
-                           None), "registro")
+            "consulta", lido[0].get("aceite_ReT") is True and not R.consultado(lido[0]),
+            f"{lido}")
+    manual = R.le(R.Textos(so_id + f'consultado_em = "{DATA}"\norigem_da_consulta = "manual"\n'),
+                 "registro")
     g.testa("registro: `origem_da_consulta = \"manual\"` com `consultado_em` é lida e "
             "preservada", manual[0].get("origem_da_consulta") == R.ORIGEM_MANUAL, f"{manual}")
-    texto_origem = R.escreve_consultas([{**tabela, "consultado_em": DATA,
-                                         "origem_da_consulta": R.ORIGEM_MANUAL}])
-    corpo_origem = texto_origem[texto_origem.index("\n[[termos]]\n"):]
-    g.testa("registro: `origem_da_consulta` é gravada depois de `consultado_em`",
+    texto_origem = R.escreve([{**tabela, "consultado_em": DATA,
+                               "origem_da_consulta": R.ORIGEM_MANUAL}]).termos
+    corpo_origem = texto_origem[texto_origem.index("[[termos]]\n"):]
+    g.testa("arquivo de termos: `origem_da_consulta` é gravada depois de `consultado_em`",
             corpo_origem.index("consultado_em =")
             < corpo_origem.index("origem_da_consulta =")
             < corpo_origem.index("termos_localizados ="), texto_origem[-300:])
     dois = so_id + "\n" + so_id.replace('"pt"', '"es"')
-    cod, msgs = resultado(lambda: len(R.le(R.Textos(dois, None), "registro")) and None)
+    cod, msgs = resultado(lambda: len(R.le(R.Textos(dois), "registro")) and None)
     g.testa("registro: a mesma forma em dois idiomas são duas tabelas, sem chave repetida",
-            cod == Saida.OK and len(R.le(R.Textos(dois, None), "registro")) == 2,
+            cod == Saida.OK and len(R.le(R.Textos(dois), "registro")) == 2,
             f"{cod.name} {msgs[:1]}")
 
     # Sincronização, sobre o quadro corrente.
@@ -1499,7 +1483,7 @@ def registros(ctx, g):
     g.testa("documentos validar reprova o registro dessincronizado, nomeando o termo "
             "ausente e a tabela excedente",
             cod == Saida.REPROVADO
-            and any("ausente do registro" in m and repr(termo) in m for m in msgs)
+            and any("ausente do arquivo de termos" in m and repr(termo) in m for m in msgs)
             and any("sem termo no quadro" in m and repr(fora["termo_informado"]) in m for m in msgs),
             f"{cod.name} {msgs[:2]}")
     cod, msgs = resultado(lambda: conferir(ctx))
@@ -1730,7 +1714,7 @@ def _ctx_temp(ctx, pasta, textos_registro, texto_protocolo=None):
     copia_da_entidade(dado, "protocolo", pasta / "protocolo")
     copia_da_entidade(dado, "execucao", pasta / "execucao")
     cfg = Configuracao(dado, ctx.config.arquivo)
-    caminhos = R.Caminhos(cfg.caminho("execucao.consultas"), cfg.caminho("protocolo.termos"))
+    caminhos = R.Caminhos(cfg.caminho("protocolo.termos"))
     if textos_registro is not None:
         for c, t in zip(caminhos, textos_registro):
             if t is not None:
@@ -1951,7 +1935,7 @@ def comando(ctx, g):
             f"{contagens[:5]}… esperado {esperado[:5]}…")
 
     # Arquivo de termos editado durante a execução (spec, D3/D4): o `--gravar` recusa com
-    # `FonteMudou` (REPROVADO), nomeia o arquivo e não grava nenhum dos dois alvos.
+    # `FonteMudou` (REPROVADO), nomeia o arquivo e não grava.
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, caminho = _ctx_temp(ctx, tmp, escreve(base))
         grava_textos(caminho, escreve(le_dos_arquivos(caminho) + [fora],
@@ -1969,11 +1953,9 @@ def comando(ctx, g):
         except FonteMudou as e:
             recusou = str(e)
         g.testa("`--gravar` com o arquivo de termos editado no meio: `FonteMudou` (REPROVADO) "
-                "nomeia o arquivo e nenhum dos dois alvos é gravado",
+                "nomeia o arquivo e nada é gravado",
                 recusou is not None and relativo_t in recusou
                 and m._destino["termos"] == editado
-                and m._destino["consultas"] == m._lidos["consultas"]
-                and m._lidos["consultas"] == textos_de(caminho).consultas
                 and m._lidos["termos"] == textos_de(caminho).termos, f"{recusou!r}")
         # Demonstração (por construção): sem a conferência, a recusa não dispara e a
         # gravação passa; a troca é desfeita em seguida.
@@ -2953,7 +2935,7 @@ def padronizacao_aplicada(ctx, g):
             "consulta; sem a regra, sairia (o caso falharia)", preserva() and not sem_regra)
     from . import resultado                                         # noqa: PLC0415
     escrito_r = escreve(aguardando_r)
-    cod_r, msgs_r = resultado(lambda: R.le(R.Textos(escrito_r.consultas, escrito_r.termos.replace(
+    cod_r, msgs_r = resultado(lambda: R.le(R.Textos(escrito_r.termos.replace(
         '"nome próprio (autoteste)"', "true")), "registro"))
     g.testa("recusa não textual reprova a leitura do arquivo de termos (PROTOCOLO_ILEGIVEL), "
             "nomeando o campo",

@@ -1,5 +1,5 @@
 """Autoteste da organização por entidades: o caminho literal fora do `config.toml`, a
-dessincronia dos dois arquivos de termos, `equivale`, `[[formas_da_base]]` com o termo de lista
+dessincronia do quadro e do arquivo de termos, `equivale`, `[[formas_da_base]]` com o termo de lista
 fora do quadro e a sincronia das listas da estratégia.
 
 Tudo sobre cópias em memória ou em diretório temporário, com caminhos que não são os do projeto.
@@ -101,42 +101,34 @@ def caminho_literal(ctx, g):
             and not any(x.endswith(".pyc") for x in arquivos_reais), f"{len(arquivos_reais)}")
 
 
-# ---------------------------------------------------- dessincronia dos dois arquivos
+# ------------------------------------------------ dessincronia do quadro e do arquivo
 def dessincronia(ctx, g):
-    """A tabela que consta de um só dos dois arquivos (registro de consultas e arquivo de
-    termos) é dessincronia que nomeia o arquivo em que falta; a tabela sem termo no quadro
-    também; o termo do quadro sem tabela nos dois, também."""
+    """A tabela sem termo no quadro, o termo do quadro sem tabela no arquivo de termos e o
+    arquivo ausente são dessincronia, e a mensagem traz o comando que sincroniza."""
     d = ctx.protocolo()
     lidas = R.le(ctx.texto_validacao, ctx.caminhos_termos)
-    chave = R.chave_de(lidas[0])
     nome = lidas[0]["termo_informado"]
 
-    def problemas(tabelas):
-        return CN.problemas_sincronia(d, tabelas)
-    g.testa("dessincronia: os dois arquivos com uma tabela por termo do quadro não reprovam",
+    def problemas(tabelas, ausente=False):
+        return CN.problemas_sincronia(d, tabelas, ausente)
+    g.testa("dessincronia: o arquivo com uma tabela por termo do quadro não reprova",
             problemas(lidas) == [], f"{problemas(lidas)[:1]}")
-    so_consultas = [({**t, "_em": {"consultas"}} if R.chave_de(t) == chave else t)
-                    for t in lidas]
-    achado = problemas(so_consultas)
-    g.testa("dessincronia: termo só no registro de consultas é ausente do arquivo de termos",
+    achado = problemas(lidas[1:])
+    g.testa("dessincronia: termo do quadro sem tabela no arquivo de termos é nomeado",
             len(achado) == 1 and repr(nome) in achado[0] and "arquivo de termos" in achado[0]
-            and "registro de consultas" not in achado[0], f"{achado}")
-    so_termos = [({**t, "_em": {"termos"}} if R.chave_de(t) == chave else t) for t in lidas]
-    achado = problemas(so_termos)
-    g.testa("dessincronia: termo só no arquivo de termos é ausente do registro de consultas",
-            len(achado) == 1 and repr(nome) in achado[0]
-            and "registro de consultas" in achado[0], f"{achado}")
+            and "termos validar --gravar" in achado[0], f"{achado}")
     excedente = lidas + [{"faceta": lidas[0]["faceta"], "idioma": lidas[0]["idioma"],
-                          "termo_informado": "termo fora do quadro do autoteste",
-                          "_em": {"consultas", "termos"}}]
+                          "termo_informado": "termo fora do quadro do autoteste"}]
     achado = problemas(excedente)
     g.testa("dessincronia: tabela sem termo no quadro reprova, e o comando de sincronia vem "
             "na mensagem",
             len(achado) == 1 and "sem termo no quadro" in achado[0]
             and "termos validar --gravar" in achado[0], f"{achado}")
-    sem_marca = [{k: v for k, v in t.items() if k != "_em"} for t in so_consultas]
-    g.testa("dessincronia: sem a marca do arquivo de origem a falta não se veria (o caso "
-            "falharia)", problemas(sem_marca) == [], f"{problemas(sem_marca)}")
+    achado = problemas(None, ausente=True)
+    g.testa("dessincronia: arquivo de termos ausente é um problema só",
+            len(achado) == 1 and "ausente" in achado[0], f"{achado}")
+    g.testa("dessincronia: sem a conferência a tabela excedente passaria (o caso falharia)",
+            problemas(lidas) == [] and bool(problemas(excedente)))
 
 
 # ------------------------------------------------------------------------- equivale
@@ -305,8 +297,9 @@ def sincronia_das_listas(ctx, g):
 # ------------------------------------------------- gravação dos dois arquivos de termos
 def gravacao_dos_termos(ctx, g):
     """A sincronização do arquivo de termos acrescenta a tabela do termo novo e retira a do que
-    saiu, preservando o resto byte a byte (comentários e `[[palavras]]`); a gravação dos dois
-    arquivos é tudo ou nada: se a segunda troca falha, o primeiro volta ao conteúdo anterior."""
+    saiu, preservando o resto byte a byte (comentários e `[[palavras]]`), e grava a consulta por bloco;
+    a gravação de vários arquivos (`arquivos.grava_varios`) é tudo ou nada: se a segunda troca
+    falha, o primeiro volta ao conteúdo anterior."""
     import os                                                       # noqa: PLC0415
     texto = ('# preâmbulo do pesquisador\n\n# nota do termo a\n[[termos]]\nfaceta = "FCT1"\n'
              'idioma = "pt"\ntermo = "a"\naceite_ReT = true\n\n[[termos]]\nfaceta = "FCT1"\n'
@@ -329,42 +322,75 @@ def gravacao_dos_termos(ctx, g):
     g.testa("arquivo de termos já sincronizado: nada se reescreve",
             igual == novo and nenhuma == [] and nada == [])
 
-    # Campo do pesquisador à vista: o termo consultado que aguarda aceite recebe
-    # `aceite_ReT = ""`, na tabela mantida e na nova; o sem sugestões e o decidido, não.
-    consultado = {"consultado_em": "2026-12-01", "termos_localizados": ["X (unesco)"]}
-    quadro_c = [dict(quadro[0], **consultado),
-                dict(quadro[1], **consultado),
-                {"faceta": "FCT1", "idioma": "pt", "termo_informado": "nada",
-                 "consultado_em": "2026-12-01", "termos_localizados": ["sem sugestões"],
-                 "aceite_ReT": True},
-                {"faceta": "FCT1", "idioma": "pt", "termo_informado": "b",
-                 **consultado}]
-    base = ('[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "a"\naceite_ReT = true\n\n'
-            '[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "nada"\n\n'
-            '[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "b"\ncontagem = '
-            '"nao_contavel"\norigem = "x"\n')
-    quadro_c[0]["aceite_ReT"] = True
+    # A consulta gravada por bloco (design D1): só as linhas dos campos da consulta mudam, na
+    # forma canônica logo depois da linha `termo`; a lista em várias linhas sai inteira;
+    # comentário, contagem e decisão do pesquisador ficam; todo termo consultado recebe
+    # `termo_adotado = ""` e o que aguarda aceite recebe também `aceite_ReT = ""`.
+    consulta_a = {"consultado_em": "2026-12-01", "origem_da_consulta": "automática",
+                  "termos_localizados": ["Novo (unesco)", "Outro (eric)"],
+                  "termo_recomendado": "novo", "recomendacao": "descritor"}
+    quadro_c = [
+        dict(quadro[0], **consulta_a, aceite_ReT=True),
+        {"faceta": "FCT1", "idioma": "pt", "termo_informado": "nada",
+         "consultado_em": "2026-12-01", "origem_da_consulta": "automática",
+         "termos_localizados": ["sem sugestões"], "aceite_ReT": True},
+        {"faceta": "FCT1", "idioma": "pt", "termo_informado": "b",
+         "consultado_em": "2026-12-01", "origem_da_consulta": "automática",
+         "termos_localizados": ["X (unesco)"], "termo_recomendado": "x",
+         "recomendacao": "descritor"},
+        dict(quadro[1], **consulta_a),
+        {"faceta": "FCT1", "idioma": "pt", "termo_informado": "c"},
+        {"faceta": "FCT1", "idioma": "pt", "termo_informado": "d",
+         "consultado_em": "2026-11-01", "origem_da_consulta": "manual",
+         "termos_localizados": ["Y (eric)"], "termo_adotado": "y", "aceite_ReT": True},
+    ]
+    ident = '[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\n'
+    bloco_d = (ident + 'termo = "d"\nconsultado_em = "2026-11-01"\n'
+               'origem_da_consulta = "manual"\ntermos_localizados = [ "Y (eric)" ]  # à mão\n'
+               '# decisão\ntermo_adotado = "y"\naceite_ReT = true\n')
+    base = ('# nota de a\n' + ident + 'termo = "a"\nconsultado_em = "2020-01-01"\n'
+            'origem_da_consulta = "automática"\ntermos_localizados = [\n  "Antigo (unesco)",\n'
+            '  "Velho (eric)",\n]\n# decisão de a\naceite_ReT = true\ncontagem = '
+            '"nao_contavel"\norigem = "x"\n\n'
+            + ident + 'termo = "nada"\n\n'
+            + ident + 'termo = "b"\ncontagem = "nao_contavel"\norigem = "x"\n\n'
+            + ident + 'termo = "c"\n\n' + bloco_d)
+    esperado_a = ('# nota de a\n' + ident + 'termo = "a"\nconsultado_em = "2026-12-01"\n'
+                  'origem_da_consulta = "automática"\ntermos_localizados = ["Novo (unesco)", '
+                  '"Outro (eric)"]\ntermo_recomendado = "novo"\nrecomendacao = "descritor"\n'
+                  'termo_adotado = ""\n# decisão de a\naceite_ReT = true\ncontagem = '
+                  '"nao_contavel"\norigem = "x"\n')
 
-    def _aceites(fn):
-        original = R.aguarda_aceite
-        R.aguarda_aceite = fn
+    def _gravado(fn=None):
+        original = R._com_consulta
+        if fn is not None:
+            R._com_consulta = fn
         try:
             return R.sincroniza_texto_termos(base, quadro_c)[0]
         finally:
-            R.aguarda_aceite = original
-    com = _aceites(R.aguarda_aceite)
-    sem = _aceites(lambda t: False)
+            R._com_consulta = original
 
     def _vazio(txt):
-        return ('termo = "b"\naceite_ReT = ""\ncontagem' in txt
-                and 'termo = "novo"\naceite_ReT = ""' in txt
-                and txt.count('aceite_ReT = ""') == 2)
-    g.testa("arquivo de termos: o termo consultado sem aceite recebe `aceite_ReT = \"\"` "
-            "(tabela mantida e nova); o sem sugestões e o decidido não; a segunda passada "
-            "não reescreve", _vazio(com)
+        return (esperado_a in txt
+                and 'termo = "nada"\nconsultado_em = "2026-12-01"\norigem_da_consulta = '
+                    '"automática"\ntermos_localizados = ["sem sugestões"]\ntermo_adotado = ""\n'
+                    '\n' in txt
+                and 'termo = "b"\nconsultado_em = "2026-12-01"\norigem_da_consulta = '
+                    '"automática"\ntermos_localizados = ["X (unesco)"]\ntermo_recomendado = '
+                    '"x"\nrecomendacao = "descritor"\ntermo_adotado = ""\naceite_ReT = ""\n'
+                    'contagem = "nao_contavel"\norigem = "x"\n' in txt
+                and 'termo = "novo"\nconsultado_em' in txt and txt.count('aceite_ReT = ""') == 2
+                and 'termo = "c"\n\n' in txt and bloco_d in txt
+                and "Antigo" not in txt and "Velho" not in txt)
+    com = _gravado()
+    g.testa("arquivo de termos: a consulta se grava por bloco, sem tocar comentário, contagem e "
+            "decisão; a lista em várias linhas é substituída inteira; `termo_adotado = \"\"` "
+            "em todo termo consultado (inclusive o sem sugestões) e `aceite_ReT = \"\"` só no "
+            "que aguarda aceite; o bloco sem mudança fica byte a byte; a segunda passada não "
+            "reescreve", _vazio(com)
             and R.sincroniza_texto_termos(com, quadro_c)[0] == com, com)
-    g.testa("sem a regra do aceite à vista, o campo não apareceria (o caso falharia)",
-            not _vazio(sem), sem)
+    g.testa("sem o editor de campos da consulta, a consulta não se grava (o caso falharia)",
+            not _vazio(_gravado(lambda bloco, t, tabela: bloco)), "")
 
     with tempfile.TemporaryDirectory() as tmp:
         a, b = pathlib.Path(tmp) / "a.toml", pathlib.Path(tmp) / "b.toml"
@@ -388,7 +414,7 @@ def gravacao_dos_termos(ctx, g):
         finally:
             os.replace = original
         sobras = sorted(x.name for x in pathlib.Path(tmp).iterdir())
-        g.testa("gravação dos dois arquivos: a falha na segunda troca devolve o primeiro ao "
+        g.testa("gravação de vários arquivos: a falha na segunda troca devolve o primeiro ao "
                 "conteúdo anterior e não deixa temporário",
                 levantou and a.read_text(encoding="utf-8") == "a antigo\n"
                 and b.read_text(encoding="utf-8") == "b antigo\n"

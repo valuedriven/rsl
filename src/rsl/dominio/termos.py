@@ -1,7 +1,7 @@
 """Arquivo de termos e flexão de número dos termos.
 
-O arquivo de termos guarda a decisão do pesquisador sobre cada termo do quadro e as contagens
-que sustentam a flexão; a flexão é a regra regular de pt, en e es, as exceções declaradas e a
+O arquivo de termos guarda, por termo do quadro, a consulta terminológica (escrita pelo
+script), a decisão do pesquisador e as contagens que sustentam a flexão; a flexão é a regra regular de pt, en e es, as exceções declaradas e a
 recusa do que a regra não decide.
 
 A regra é conservadora de propósito: a terminação que admite mais de um plural (o -ão do
@@ -28,7 +28,7 @@ from .esquema import CampoFonte, OPCIONAL, TabelaFonte
 # ====================================================================== arquivo de termos
 X = DE.TERMOS
 T_RAIZ_TERMOS = TabelaFonte("termos", X, "", exigencia=OPCIONAL,
-                            descricao="arquivo ausente: nenhuma decisão nem contagem; TOML "
+                            descricao="arquivo ausente: nenhuma consulta, decisão nem contagem; TOML "
                                       "inválido ou chave fora do esquema reprova")
 T_TERMOS = TabelaFonte("termos.termos", X, "termos", multipla=True, exigencia=OPCIONAL,
                        minimo=0,
@@ -38,10 +38,32 @@ T_TERMOS = TabelaFonte("termos.termos", X, "termos", multipla=True, exigencia=OP
 CampoFonte(T_TERMOS, "faceta", "texto", descricao="faceta do quadro (FCTn)")
 CampoFonte(T_TERMOS, "idioma", "texto", descricao="idioma do quadro")
 CampoFonte(T_TERMOS, "termo", "texto", descricao="o termo, na grafia do quadro")
+# Campos da consulta: escritos pelo script (`termos validar --gravar`, `termos buscar
+# --gravar`), salvo na consulta manual do termo interrompido, antes dos campos do pesquisador.
+CampoFonte(T_TERMOS, "consultado_em", "texto", OPCIONAL,
+           descricao="data da consulta; ausente é termo aguardando consulta; exige "
+                     "`origem_da_consulta`")
+D_ORIGEM_DA_CONSULTA = CampoFonte(
+    T_TERMOS, "origem_da_consulta", "texto", OPCIONAL, dominio=("automática", "manual"),
+    descricao="`automática`, do script; `manual`, do pesquisador, só no termo interrompido "
+              "por fonte externa; vazio vale como ausente; exige `consultado_em`")
+CampoFonte(T_TERMOS, "termos_localizados", "lista de textos", OPCIONAL,
+           descricao="termos devolvidos, cada um com o instrumento entre parênteses; sem "
+                     "nada devolvido, `[\"sem sugestões\"]`")
+CampoFonte(T_TERMOS, "termo_recomendado", "texto", OPCIONAL,
+           descricao="o rótulo recomendado, na forma base e em caixa baixa; recalculado pelo "
+                     "`--gravar`")
+D_RECOMENDACAO = CampoFonte(T_TERMOS, "recomendacao", "texto", OPCIONAL,
+                            dominio=("descritor", "sinônimo"),
+                            descricao="descritor ou sinônimo; vazio ou ausente sem "
+                                      "recomendação")
+CAMPOS_DA_CONSULTA = ("consultado_em", "origem_da_consulta", "termos_localizados",
+                      "termo_recomendado", "recomendacao")
 CampoFonte(T_TERMOS, "recusa_padronizacao", "texto", OPCIONAL,
            descricao="o motivo da recusa da padronização pelo ReT")
 CampoFonte(T_TERMOS, "termo_adotado", "texto", OPCIONAL,
-           descricao="a forma aceita, quando diferente do termo do quadro")
+           descricao="a forma aceita, quando diferente do termo do quadro; `termos validar "
+                     "--gravar` grava o vazio no termo consultado")
 CampoFonte(T_TERMOS, "aceite_ReT", "booleano ou vazio", OPCIONAL,
            descricao="aceite do ReT: true ou false; vazio (\"\") ou ausente é sem decisão; "
                      "`termos validar --gravar` grava o vazio no termo consultado que aguarda "
@@ -61,10 +83,6 @@ CampoFonte(T_TERMOS, "equivale", "lista de textos", OPCIONAL,
                      "equivalência não precisa ser recíproca")
 CampoFonte(T_TERMOS, "nota_escopo", "texto", OPCIONAL,
            descricao="nota de escopo do termo")
-_MOTIVO_DO_SCRIPT = ("campo do script, do registro de consultas (`[execucao] consultas`)")
-for _c in ("consultado_em", "origem_da_consulta", "termos_localizados", "termo_recomendado",
-           "recomendacao"):
-    T_TERMOS.de_outro_lugar[_c] = _MOTIVO_DO_SCRIPT
 T_PALAVRAS = TabelaFonte("termos.palavras", X, "palavras", multipla=True, exigencia=OPCIONAL,
                          minimo=0,
                          descricao="contagem da palavra principal de uma locução (a última em "
@@ -285,6 +303,21 @@ def _confere_contagem(t, onde, doc, tabela, campo="contagem"):
         raise ProtocoloInvalido(tabela, f"{onde}: `nao_contavel` não tem `formas`", doc)
 
 
+def _confere_consulta(t, onde, doc):
+    """Coerência da consulta de uma tabela: `origem_da_consulta` só no termo consultado, e o
+    termo consultado com a origem."""
+    consultado = bool(str(t.get("consultado_em", "")).strip())
+    if "origem_da_consulta" in t and not consultado:
+        raise ProtocoloInvalido(D_ORIGEM_DA_CONSULTA,
+                                f"{onde}: `origem_da_consulta` sem `consultado_em`; a origem "
+                                f"só existe em termo consultado — para reconsultar, apague "
+                                f"também a origem", doc)
+    if consultado and "origem_da_consulta" not in t:
+        raise ProtocoloInvalido(D_ORIGEM_DA_CONSULTA,
+                                f"{onde}: `consultado_em` sem `origem_da_consulta`; a consulta "
+                                f"registra a origem (`automática` ou `manual`)", doc)
+
+
 def le_termos_texto(texto, doc):
     """O arquivo de termos lido e conferido: `(termos, palavras)`, listas de tabelas na
     ordem do arquivo; ([], []) para texto vazio ou ausente. PROTOCOLO_ILEGIVEL para TOML
@@ -296,6 +329,11 @@ def le_termos_texto(texto, doc):
         dado = le_toml(texto)
     except TOMLDecodeError as e:
         raise ProtocoloInvalido(T_TERMOS, f"não é TOML válido: {e}", doc) from None
+    for t in dado.get("termos", []) if isinstance(dado.get("termos"), list) else []:
+        # Vazio vale como ausente nos campos de domínio da consulta.
+        for c in (D_ORIGEM_DA_CONSULTA.chave, D_RECOMENDACAO.chave):
+            if isinstance(t, dict) and t.get(c) == "":
+                del t[c]
     DE.valida_esquema(dado, doc, raiz=T_RAIZ_TERMOS)
     vistas, termos = {}, []
     for i, t in enumerate(dado.get("termos", []), 1):
@@ -305,6 +343,7 @@ def le_termos_texto(texto, doc):
             raise ProtocoloInvalido(T_TERMOS, f"{onde}: tabela repetida (já em "
                                                 f"{vistas[k]})", doc)
         vistas[k] = f"termos[{i}]"
+        _confere_consulta(t, onde, doc)
         _confere_contagem(t, onde, doc, T_TERMOS)
         termos.append(t)
     vistas, palavras = {}, []

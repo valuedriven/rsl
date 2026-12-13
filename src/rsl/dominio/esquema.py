@@ -13,17 +13,16 @@ OPCIONAL = "opcional"
 
 # Os documentos do contrato: os oito arquivos TOML do protocolo de busca, a fonte do
 # procedimento de busca por arquivo da pasta da base, o arquivo de sementes, o de termos, o
-# registro de consultas, o bloco de resultados do sondagens.toml e o arquivo de avaliação.
+# bloco de resultados do sondagens.toml e o arquivo de avaliação.
 PROTOCOLO = "protocolo"
 FONTE = "fonte do procedimento de busca"
 SEMENTES = "arquivo de sementes"
 TERMOS = "arquivo de termos"
-CONSULTAS = "registro de consultas terminológicas"
 SONDAGEM = "bloco de resultados do sondagens.toml"
 AVALIACAO = "arquivo de avaliação"
 MAPEAMENTO = "arquivo de mapeamento das etapas do Zotero"
 INSTANTANEO = "instantâneo das chaves por etapa"
-DOCUMENTOS = (PROTOCOLO, FONTE, SEMENTES, TERMOS, CONSULTAS, SONDAGEM, AVALIACAO, MAPEAMENTO,
+DOCUMENTOS = (PROTOCOLO, FONTE, SEMENTES, TERMOS, SONDAGEM, AVALIACAO, MAPEAMENTO,
               INSTANTANEO)
 # O procedimento de busca de cada base é saída de geração: não tem grupo no contrato.
 PROCEDIMENTO = "procedimento de busca"

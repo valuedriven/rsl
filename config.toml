@@ -12,7 +12,7 @@
 # o conjunto-semente vem só do arquivo de sementes (`[protocolo] sementes`); a forma de
 # execução de cada base vem da fonte do procedimento de busca. A FORMA exigida do
 # protocolo, da fonte dos procedimentos de busca, do arquivo de sementes, do arquivo de
-# termos, do registro de consultas e do arquivo de avaliação (seções, colunas, rótulos,
+# termos e do arquivo de avaliação (seções, colunas, rótulos,
 # tabelas, campos) é a gramática do leitor, exibida por `python3 -m rsl projeto mostrar --gramatica`, e
 # também não entra aqui. As chaves antigas (as seções `[documentos]`, `[dados]` e `[analise]`
 # e `protocolo` na raiz, entre outras) e qualquer chave fora do esquema reprovam a
@@ -187,11 +187,6 @@ pasta = "docs/execucao"
 # e, depois da primeira execução importada, `execucoes.toml`, escrito só por `execucoes
 # importar`. Esquema em `python3 -m rsl projeto mostrar --gramatica`.
 buscas = "docs/execucao/buscas/{sigla}"
-# Registro de consultas terminológicas (TOML, escrito só por `termos validar --gravar`): uma
-# tabela [[termos]] por termo do quadro, com os campos do script (instrumento consultado,
-# termo encontrado, data, recomendação). O que o pesquisador decide sobre o termo fica no
-# arquivo de termos (`[protocolo] termos`).
-consultas = "docs/execucao/consultas_terminologicas.toml"
 # Amostra da expressão de controle de sensibilidade, por base (TOML): uma tabela `[[amostra]]`
 # por registro da amostra, com DOI, ano, título, palavras-chave e resumo (calculados) e
 # `facetas`, `nota` e `elegivel` (do pesquisador). A chave se calcula na leitura, do DOI ou do

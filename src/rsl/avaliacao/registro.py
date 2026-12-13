@@ -295,9 +295,8 @@ def _medida_controle_terminologico(ctx):
     # feito, com a mesma regra da validação completa.
     feitas = sum(1 for t in tabelas if R.decidido(t) or D.so_sugestoes(t))
     return Medida(valor=feitas / len(tabelas), limiar=None,
-                  origem="registro de consultas e arquivo de termos (`[execucao] consultas`, "
-                         "`[protocolo] termos`)",
-                  data=_data_de_arquivo(ctx.config.caminho("execucao.consultas")),
+                  origem="arquivo de termos (`[protocolo] termos`)",
+                  data=_data_de_arquivo(ctx.config.caminho("protocolo.termos")),
                   detalhe=f"{feitas}/{len(tabelas)} termos com aceite do ReT ou só com "
                          f"sugestões")
 

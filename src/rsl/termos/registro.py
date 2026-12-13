@@ -1,46 +1,38 @@
-"""Os registros dos termos do quadro: o registro de consultas e o arquivo de termos.
+"""O registro dos termos do quadro: o arquivo de termos (`[protocolo] termos`).
 
-Há dois arquivos, cada um com uma tabela `[[termos]]` por termo do quadro, identificada por
-`faceta`, `idioma` e o termo (na grafia do quadro). A chave lógica é `(faceta, idioma, termo
-normalizado)`: a mesma forma em dois idiomas são duas tabelas.
+Uma tabela `[[termos]]` por termo do quadro, identificada por `faceta`, `idioma` e `termo` (na
+grafia do quadro). A chave lógica é `(faceta, idioma, termo normalizado)`: a mesma forma em
+dois idiomas são duas tabelas. A tabela guarda:
 
-- **Registro de consultas** (`[execucao] consultas`), do script: `consultado_em` (marcador de
-  congelamento), `origem_da_consulta` (`"automática"`; o pesquisador grava `"manual"` no termo
-  interrompido por fonte externa e preenche os demais campos do script à mão),
-  `termos_localizados` (cada termo com o instrumento entre parênteses; sem nada devolvido,
-  `["sem sugestões"]`), `termo_recomendado` e `recomendacao` (`descritor`, `sinônimo` ou
-  vazio). Termo `termo_informado`.
-- **Arquivo de termos** (`[protocolo] termos`), do pesquisador: `recusa_padronizacao`,
-  `termo_adotado`, `aceite_ReT` (booleano; vazio ou ausente é sem decisão), a contagem (`contagem`,
-  `formas`, `origem`), `equivale` e `nota_escopo`, mais as tabelas `[[palavras]]`. Termo `termo`.
+- **a consulta**, escrita pelo script: `consultado_em` (marcador de congelamento),
+  `origem_da_consulta` (`"automática"`; o pesquisador grava `"manual"` no termo interrompido
+  por fonte externa e preenche os demais campos da consulta à mão), `termos_localizados` (cada
+  termo com o instrumento entre parênteses; sem nada devolvido, `["sem sugestões"]`),
+  `termo_recomendado` e `recomendacao` (`descritor`, `sinônimo` ou vazio);
+- **a decisão do pesquisador**: `recusa_padronizacao`, `termo_adotado`, `aceite_ReT`
+  (booleano; vazio ou ausente é sem decisão), a contagem (`contagem`, `formas`, `origem`),
+  `equivale` e `nota_escopo`; e as tabelas `[[palavras]]`.
 
-Quem chama vê uma só tabela por termo, a **visão combinada** por chave: a do registro de
-consultas, com os campos do arquivo de termos. O que o script deriva e não grava (o aceite do
-termo consultado sem sugestão, quando o pesquisador não decidiu) vem só na visão, nunca no
-arquivo de termos: o script não reescreve o que o pesquisador edita.
+Quem chama vê uma tabela por termo, a **visão** por chave, em que o termo vem em
+`termo_informado`. O que o script deriva e não grava (o aceite do termo consultado sem
+sugestão, quando o pesquisador não decidiu) vem só na visão, nunca no arquivo.
 
-A tabela só com a identificação é termo aguardando consulta. Os dois arquivos são
-sincronizados com o quadro por construção (`sincroniza`): o que se grava tem exatamente uma
-tabela por termo do quadro. O registro de consultas se regrava inteiro; o arquivo de termos
-só tem o texto das tabelas acrescentadas ou retiradas alterado, preservando o resto byte a
-byte. A conferência do que está em disco é `diferenca`.
+A tabela só com a identificação é termo aguardando consulta. O arquivo é sincronizado com o
+quadro por construção (`sincroniza`): o que se grava tem exatamente uma tabela por termo do
+quadro, e só o texto das tabelas acrescentadas, retiradas ou com a consulta mudada se
+altera, preservando o resto byte a byte. A conferência do que está em disco é `diferenca`.
 
-Campo de decisão no registro de consultas, campo desconhecido, identificação ausente, chave
-repetida, valor fora do domínio e consulta sem origem reprovam a leitura do
-registro de consultas com DADOS, nomeando a tabela. O arquivo de termos reprova com
-PROTOCOLO_ILEGIVEL (`dominio.termos.le_termos_texto`).
+A leitura reprova com PROTOCOLO_ILEGIVEL (`dominio.termos.le_termos_texto`).
 
-Este módulo não decide nem consulta: valida a forma, lê, sincroniza e escreve.
+Este módulo não decide nem consulta: lê, sincroniza e escreve.
 """
 
-import datetime
 import json
 import pathlib
 import re
 from typing import NamedTuple
 
 from ..arquivos import TOMLDecodeError, le_toml
-from ..erros import DadosInvalidos
 from ..markdown import normaliza_termo
 
 CAMPOS_ID = ("faceta", "idioma", "termo_informado")
@@ -56,14 +48,12 @@ CAMPOS = CAMPOS_ID + CAMPOS_SCRIPT + CAMPOS_RET
 
 
 class Textos(NamedTuple):
-    """Os textos dos dois arquivos; None é arquivo ausente."""
-    consultas: object
+    """O texto do arquivo de termos; None é arquivo ausente."""
     termos: object
 
 
 class Caminhos(NamedTuple):
-    """Os caminhos do registro de consultas e do arquivo de termos."""
-    consultas: pathlib.Path
+    """O caminho do arquivo de termos."""
     termos: pathlib.Path
 
 
@@ -75,22 +65,14 @@ RECOMENDACOES = (REC_DESCRITOR, REC_SINONIMO)
 ORIGEM_AUTOMATICA, ORIGEM_MANUAL = "automática", "manual"
 ORIGENS = (ORIGEM_AUTOMATICA, ORIGEM_MANUAL)
 
-CABECALHO = (
-    "# Registro de consultas terminológicas: uma tabela [[termos]] por termo do quadro, só com\n"
-    "# campos do script (`python3 -m rsl termos buscar --gravar`), que grava\n"
-    "# `origem_da_consulta = \"automática\"`. No termo interrompido por fonte externa, o\n"
-    "# pesquisador preenche os campos do script à mão e grava\n"
-    "# `origem_da_consulta = \"manual\"`. Para reconsultar um termo, apagar consultado_em,\n"
-    "# origem_da_consulta, termos_localizados, termo_recomendado e recomendacao. A decisão do\n"
-    "# pesquisador (aceite do ReT, termo adotado, recusa da padronização, contagem) fica no\n"
-    "# arquivo de termos. A regravação normaliza o arquivo e descarta comentários.\n")
 CABECALHO_TERMOS = (
-    "# Arquivo de termos: uma tabela [[termos]] por termo do quadro, com a decisão do\n"
-    "# pesquisador (`recusa_padronizacao`, `termo_adotado`, `aceite_ReT`, `equivale`,\n"
-    "# `nota_escopo`) e a contagem (`contagem`, `formas`, `origem`), e tabelas [[palavras]] com\n"
-    "# a contagem da palavra principal de uma locução. `termos validar --gravar` acrescenta a\n"
-    "# tabela do termo novo e retira a do termo que saiu do quadro; o resto não se reescreve.\n"
-    "# O resultado das consultas fica no registro de consultas.\n")
+    "# Arquivo de termos: uma tabela [[termos]] por termo do quadro, com a consulta, escrita\n"
+    "# pelo script (`consultado_em`, `origem_da_consulta`, `termos_localizados`,\n"
+    "# `termo_recomendado`, `recomendacao`), a decisão do pesquisador (`recusa_padronizacao`,\n"
+    "# `termo_adotado`, `aceite_ReT`, `equivale`, `nota_escopo`) e a contagem (`contagem`,\n"
+    "# `formas`, `origem`), e tabelas [[palavras]] com a contagem da palavra principal de uma\n"
+    "# locução. `termos validar --gravar` acrescenta a tabela do termo novo, retira a do termo\n"
+    "# que saiu do quadro e altera só as linhas da consulta; o resto não se reescreve.\n")
 
 
 def chave(faceta, idioma, termo):
@@ -138,158 +120,54 @@ def aguarda_aceite(tabela):
 
 
 # --------------------------------------------------------------------------- leitura
-def _texto(valor, onde, campo):
-    if isinstance(valor, (datetime.datetime, datetime.date)) and campo == "consultado_em":
-        return valor.isoformat()
-    if not isinstance(valor, str):
-        raise DadosInvalidos(f"{onde}: `{campo}` não é texto")
-    return valor.strip()
-
-
-def _dominio(valor, admitidos, onde, campo, quem):
-    v = valor.casefold()
-    if v and v not in admitidos:
-        raise DadosInvalidos(f"{onde}: `{campo}` {valor!r} fora do domínio para {quem}; "
-                             f"admitidos: {', '.join(repr(a) for a in admitidos)} ou vazio")
-    return v
-
-
-def _nomes(caminhos):
-    """(registro de consultas, arquivo de termos) como texto, para as mensagens."""
+def _nome(caminhos):
+    """O arquivo de termos como texto, para as mensagens."""
     if isinstance(caminhos, Caminhos):
         from ..config import relativo                               # noqa: PLC0415
-        return relativo(caminhos.consultas), relativo(caminhos.termos)
-    return str(caminhos), "arquivo de termos"
+        return relativo(caminhos.termos)
+    return str(caminhos)
 
 
-def _le_consultas(texto, caminho):
-    """Tabelas do registro de consultas, na ordem do arquivo; [] para texto None. DadosInvalidos
-    se ilegível ou fora da forma."""
-    if texto is None:
-        return []
-    try:
-        dado = le_toml(texto)
-    except TOMLDecodeError as e:
-        raise DadosInvalidos(f"{caminho}: registro de consultas ilegível ({e})") from None
-    desconhecidas = sorted(set(dado) - {"termos"})
-    if desconhecidas:
-        raise DadosInvalidos(f"{caminho}: chave desconhecida {desconhecidas}; o único vetor "
-                             f"de topo é `termos`")
-    tabelas = dado.get("termos", [])
-    if not isinstance(tabelas, list):
-        raise DadosInvalidos(f"{caminho}: `termos` não é lista de tabelas")
-    saida, vistas = [], {}
-    for n, t in enumerate(tabelas, 1):
-        onde = f"{caminho}: termos[{n}]"
-        if not isinstance(t, dict):
-            raise DadosInvalidos(f"{onde}: não é tabela")
-        for campo in CAMPOS_ID:
-            if campo not in t or not isinstance(t[campo], str) or not t[campo].strip():
-                raise DadosInvalidos(f"{onde}: falta a identificação `{campo}`")
-        item = {c: t[c].strip() for c in CAMPOS_ID}
-        onde = f"{onde} {nome(item)}"
-        decisao = [c for c in CAMPOS_RET if c in t]
-        if decisao:
-            raise DadosInvalidos(f"{onde}: campo de decisão `{decisao[0]}` no registro de "
-                                 f"consultas; fica no arquivo de termos (`[protocolo] "
-                                 f"termos`)")
-        fora = sorted(set(t) - set(CAMPOS_ID + CAMPOS_SCRIPT))
-        if fora:
-            raise DadosInvalidos(f"{onde}: campo desconhecido {fora} (admitidos: "
-                                 f"{list(CAMPOS_ID + CAMPOS_SCRIPT)})")
-        k = chave_de(item)
-        if k in vistas:
-            raise DadosInvalidos(f"{onde}: chave repetida (já em {vistas[k]})")
-        vistas[k] = f"termos[{n}]"
-        for campo in CAMPOS_SCRIPT:
-            if campo not in t:
-                continue
-            if campo == "termos_localizados":
-                valor = t[campo]
-                if not isinstance(valor, list) or not all(isinstance(x, str) for x in valor):
-                    raise DadosInvalidos(f"{onde}: `termos_localizados` não é lista de textos")
-                item[campo] = [x.strip() for x in valor if x.strip()]
-                continue
-            if campo == "origem_da_consulta":
-                valor = _dominio(_texto(t[campo], onde, campo), ORIGENS, onde, campo, nome(item))
-                item[campo] = valor
-                continue
-            valor = _texto(t[campo], onde, campo)
-            if campo == "recomendacao":
-                valor = _dominio(valor, RECOMENDACOES, onde, campo, nome(item))
-            if valor:
-                item[campo] = valor
-        if "origem_da_consulta" in item and not consultado(item):
-            raise DadosInvalidos(
-                f"{onde}: `origem_da_consulta` sem `consultado_em`; a origem só existe em "
-                f"termo consultado — para reconsultar, apague também a origem")
-        if consultado(item) and not item.get("origem_da_consulta"):
-            raise DadosInvalidos(
-                f"{onde}: `consultado_em` sem `origem_da_consulta`; a consulta registra a "
-                f"origem (`automática` ou `manual`)")
-        saida.append(item)
-    return saida
+def _valor_da_consulta(campo, valor):
+    """O valor de um campo da consulta na visão: lista sem item vazio, texto sem espaço nas
+    pontas, e o vazio como ausente (None)."""
+    if campo == "termos_localizados":
+        itens = [x.strip() for x in valor if x.strip()]
+        return itens or None
+    valor = valor.strip()
+    return valor or None
 
 
 def le(textos, caminhos):
-    """A visão combinada dos dois arquivos: uma tabela por termo, na ordem do registro de
-    consultas e, depois, as tabelas só do arquivo de termos. `textos` é `Textos` (None:
-    nenhum arquivo existe). Cada tabela traz `_em`, o conjunto dos arquivos em que a chave
-    consta (`consultas`, `termos`), que `diferenca` usa; `aceite_ReT` do termo consultado sem
-    sugestão e sem decisão vem como true, derivado, e não se grava. DadosInvalidos no registro
-    de consultas; ProtocoloInvalido no arquivo de termos."""
+    """A visão do arquivo de termos: uma tabela por termo, na ordem do arquivo, com o termo em
+    `termo_informado`. `textos` é `Textos` (None: arquivo ausente). `aceite_ReT` do termo
+    consultado sem sugestão e sem decisão vem como true, derivado, e não se grava.
+    ProtocoloInvalido se o arquivo é ilegível ou fora do esquema."""
     if textos is None:
         return []
     from ..dominio.termos import le_termos_texto                            # noqa: PLC0415
-    nome_c, nome_t = _nomes(caminhos)
-    consultas = _le_consultas(textos.consultas, nome_c)
-    termos, _ = le_termos_texto(textos.termos, f"arquivo de termos ({nome_t})")
-    saida = {}
-    for item in consultas:
-        item["_em"] = {"consultas"}
-        saida[chave_de(item)] = item
+    termos, _ = le_termos_texto(textos.termos, f"arquivo de termos ({_nome(caminhos)})")
+    saida = []
     for t in termos:
-        k = chave(t["faceta"], t["idioma"], t["termo"])
-        item = saida.get(k)
-        if item is None:
-            item = {"faceta": t["faceta"], "idioma": t["idioma"],
-                    "termo_informado": t["termo"], "_em": set()}
-            saida[k] = item
-        item["_em"].add("termos")
+        item = {"faceta": t["faceta"], "idioma": t["idioma"], "termo_informado": t["termo"]}
+        for campo in CAMPOS_SCRIPT:
+            if campo in t:
+                valor = _valor_da_consulta(campo, t[campo])
+                if valor is not None:
+                    item[campo] = valor
         for campo in CAMPOS_RET + CAMPOS_TERMOS:
             if campo in t and t[campo] not in ("", None):
                 item[campo] = t[campo]
-    for item in saida.values():
         if consultado(item) and sem_sugestoes(item) and not decidido(item):
             item["aceite_ReT"] = True
-    return list(saida.values())
+        saida.append(item)
+    return saida
 
 
 # --------------------------------------------------------------------------- escrita
 def _string(valor):
     """String básica TOML: os escapes do JSON são válidos em TOML."""
     return json.dumps(str(valor), ensure_ascii=False)
-
-
-def escreve_consultas(tabelas):
-    """Texto TOML determinístico do registro de consultas: as tabelas na ordem recebida, só com
-    a identificação e os campos do script, sem campo vazio."""
-    partes = [CABECALHO.rstrip()]
-    for t in tabelas:
-        linhas = ["[[termos]]"]
-        for campo in CAMPOS_ID + CAMPOS_SCRIPT:
-            valor = t.get(campo)
-            if campo == "termos_localizados":
-                itens = [x for x in (valor or []) if str(x).strip()]
-                if itens:
-                    linhas.append("termos_localizados = [" +
-                                  ", ".join(_string(x) for x in itens) + "]")
-                continue
-            valor = (valor or "").strip() if isinstance(valor, str) else valor
-            if valor:
-                linhas.append(f"{campo} = {_string(valor)}")
-        partes.append("\n".join(linhas))
-    return "\n\n".join(partes) + "\n"
 
 
 _CABECA = re.compile(r"\s*\[\[(termos|palavras)\]\]\s*(#.*)?$")
@@ -324,50 +202,159 @@ def _chave_do_bloco(texto):
         return None, None
 
 
+def _linha(campo, valor):
+    """A linha TOML de um campo, na forma canônica de uma linha."""
+    if isinstance(valor, bool):
+        return f"{campo} = " + ("true" if valor else "false")
+    if isinstance(valor, list):
+        return f"{campo} = [" + ", ".join(_string(x) for x in valor) + "]"
+    return f"{campo} = {_string(valor)}"
+
+
+def linhas_da_consulta(tabela):
+    """As linhas dos campos da consulta da tabela, na ordem do requisito, sem campo vazio."""
+    linhas = []
+    for campo in CAMPOS_SCRIPT:
+        valor = tabela.get(campo)
+        if campo == "termos_localizados":
+            valor = [x for x in (valor or []) if str(x).strip()]
+        elif isinstance(valor, str):
+            valor = valor.strip()
+        if valor:
+            linhas.append(_linha(campo, valor))
+    return linhas
+
+
 def bloco_novo(tabela):
-    """O texto da tabela de um termo novo no arquivo de termos: a identificação e, quando a
-    tabela traz (termo transferido pela padronização), os campos de decisão e de contagem. O
-    aceite do termo sem sugestão é derivado na leitura e não se escreve; o do termo que aguarda
-    aceite (`aguarda_aceite`) se escreve vazio."""
+    """O texto da tabela de um termo novo no arquivo de termos: a identificação, os campos da
+    consulta e, quando a tabela traz (termo transferido pela padronização), os de decisão e de
+    contagem. No termo consultado, `termo_adotado` se escreve mesmo vazio; o aceite do termo
+    sem sugestão é derivado na leitura e não se escreve; o do termo que aguarda aceite
+    (`aguarda_aceite`) se escreve vazio."""
     linhas = ["[[termos]]", f"faceta = {_string(tabela['faceta'])}",
               f"idioma = {_string(tabela['idioma'])}",
               f"termo = {_string(tabela['termo_informado'])}"]
+    linhas += linhas_da_consulta(tabela)
     for campo in CAMPOS_RET + CAMPOS_TERMOS:
         valor = tabela.get(campo)
         if campo == "aceite_ReT" and aguarda_aceite(tabela):
             linhas.append(f"{campo} = \"\"")
             continue
+        if campo == "termo_adotado" and consultado(tabela) and not (valor or "").strip():
+            linhas.append(f"{campo} = \"\"")
+            continue
         if valor in (None, "", []):
             continue
-        if campo == "aceite_ReT":
-            if not isinstance(valor, bool) or (valor and sem_sugestoes(tabela)):
-                continue
-            linhas.append(f"{campo} = " + ("true" if valor else "false"))
-        elif isinstance(valor, list):
-            linhas.append(f"{campo} = [" + ", ".join(_string(x) for x in valor) + "]")
-        else:
-            linhas.append(f"{campo} = {_string(valor)}")
+        if campo == "aceite_ReT" and (not isinstance(valor, bool)
+                                      or (valor and sem_sugestoes(tabela))):
+            continue
+        linhas.append(_linha(campo, valor))
     return "\n".join(linhas) + "\n"
 
 
 _LINHA_TERMO = re.compile(r"^\s*termo\s*=.*$", re.M)
+_CHAVE_LINHA = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=")
 
 
-def _com_aceite_vazio(bloco):
-    """O bloco com `aceite_ReT = ""` logo depois da linha `termo`, o resto intacto."""
-    m = _LINHA_TERMO.search(bloco)
-    fim = m.end() + (1 if bloco[m.end():m.end() + 1] == "\n" else 0)
-    return bloco[:fim] + ("" if bloco[:fim].endswith("\n") else "\n") \
-        + 'aceite_ReT = ""\n' + bloco[fim:]
+def _saldo(linha):
+    """Colchetes abertos menos fechados de uma linha TOML, fora de string e de comentário."""
+    saldo, dentro, i = 0, False, 0
+    while i < len(linha):
+        c = linha[i]
+        if dentro:
+            if c == "\\":
+                i += 1
+            elif c == '"':
+                dentro = False
+        elif c == '"':
+            dentro = True
+        elif c == "#":
+            break
+        elif c == "[":
+            saldo += 1
+        elif c == "]":
+            saldo -= 1
+        i += 1
+    return saldo
+
+
+def _campos_do_bloco(linhas):
+    """{campo: (início, fim)} (índices de linha, fim exclusivo) de cada chave de primeiro
+    nível do bloco, com as continuações de lista em várias linhas (pelo equilíbrio de
+    colchetes)."""
+    campos, i = {}, 0
+    while i < len(linhas):
+        m = _CHAVE_LINHA.match(linhas[i])
+        if not m:
+            i += 1
+            continue
+        fim, saldo = i + 1, _saldo(linhas[i].split("=", 1)[1])
+        while saldo > 0 and fim < len(linhas):
+            saldo += _saldo(linhas[fim])
+            fim += 1
+        campos.setdefault(m.group(1), (i, fim))
+        i = fim
+    return campos
+
+
+def _com_linhas(linhas):
+    return [l if l.endswith("\n") else l + "\n" for l in linhas]
+
+
+def _consulta_igual(t, tabela):
+    """A consulta gravada no bloco (`t`, lido) tem os mesmos valores da da tabela."""
+    for campo in CAMPOS_SCRIPT:
+        atual = _valor_da_consulta(campo, t[campo]) if campo in t else None
+        desejado = tabela.get(campo)
+        if campo == "termos_localizados":
+            desejado = [x.strip() for x in (desejado or []) if str(x).strip()] or None
+        elif isinstance(desejado, str):
+            desejado = desejado.strip() or None
+        if atual != (desejado or None):
+            return False
+    return True
+
+
+def _com_consulta(bloco, t, tabela):
+    """O bloco `[[termos]]` com os campos da consulta da `tabela` (editor por bloco, design
+    D1): se os valores já são os do bloco, as linhas ficam onde estão; senão, as linhas dos
+    campos da consulta (com as continuações de lista) saem e voltam na forma canônica de uma
+    linha, na ordem do requisito, logo depois da linha `termo`. Depois delas, quando
+    ausentes, `termo_adotado = ""` (termo consultado) e `aceite_ReT = ""` (`aguarda_aceite`).
+    O resto do bloco fica byte a byte; bloco sem mudança devolve-se igual."""
+    linhas = bloco.splitlines(keepends=True)
+    campos = _campos_do_bloco(linhas)
+    if "termo" not in campos:
+        return bloco
+    if _consulta_igual(t, tabela):
+        fins = [campos[c][1] for c in CAMPOS_SCRIPT if c in campos]
+        ponto = max(fins) if fins else campos["termo"][1]
+    else:
+        for inicio, fim in sorted((campos[c] for c in CAMPOS_SCRIPT if c in campos),
+                                  reverse=True):
+            del linhas[inicio:fim]
+        campos = _campos_do_bloco(linhas)
+        ponto = campos["termo"][1]
+        linhas[:ponto] = _com_linhas(linhas[:ponto])
+        linhas[ponto:ponto] = [l + "\n" for l in linhas_da_consulta(tabela)]
+        ponto += len(linhas_da_consulta(tabela))
+    extras = []
+    if consultado(tabela) and "termo_adotado" not in t:
+        extras.append('termo_adotado = ""\n')
+    if aguarda_aceite(tabela) and "aceite_ReT" not in t:
+        extras.append('aceite_ReT = ""\n')
+    if extras:
+        linhas[:ponto] = _com_linhas(linhas[:ponto])
+        linhas[ponto:ponto] = extras
+    return "".join(linhas)
 
 
 def sincroniza_texto_termos(texto, tabelas):
     """(novo texto, acrescentadas, retiradas) do arquivo de termos sincronizado com o quadro
     (`tabelas`, já sincronizadas): acrescenta a tabela do termo novo, só com a identificação,
     depois da última `[[termos]]`; retira a do termo que saiu do quadro; na tabela mantida do
-    termo que aguarda aceite (`aguarda_aceite`) e não traz `aceite_ReT`, acrescenta
-    `aceite_ReT = ""` depois da linha `termo`; preserva byte a byte o resto, os comentários e
-    `[[palavras]]`. `acrescentadas`: (faceta, idioma, termo);
+    termo, a consulta da tabela do quadro (`_com_consulta`, editor por bloco); preserva byte
+    a byte o resto, os comentários e `[[palavras]]`. `acrescentadas`: (faceta, idioma, termo);
     `retiradas`: a tabela lida do termo retirado."""
     quadro = {chave_de(t): t for t in tabelas}
     preambulo, blocos = _blocos_do_texto(texto)
@@ -382,8 +369,9 @@ def sincroniza_texto_termos(texto, tabelas):
                 continue
             if k is not None:
                 presentes.add(k)
-                if "aceite_ReT" not in t and aguarda_aceite(quadro[k]):
-                    bloco = _com_aceite_vazio(bloco)
+                novo = _com_consulta(bloco, t, quadro[k])
+                if novo != bloco:
+                    bloco = novo
                     preenchidas += 1
         mantidos.append((tipo, bloco))
     novas = [t for k, t in quadro.items() if k not in presentes]
@@ -414,27 +402,22 @@ def sincroniza_texto_termos(texto, tabelas):
 
 
 def escreve(tabelas, atuais=None):
-    """Os textos dos dois arquivos para as `tabelas` sincronizadas (`Textos`). O arquivo de
-    termos parte do texto atual (`atuais`, `Textos` ou None) e só muda onde o quadro mudou."""
+    """O texto do arquivo de termos para as `tabelas` sincronizadas (`Textos`): parte do texto
+    atual (`atuais`, `Textos` ou None) e só muda onde o quadro ou a consulta mudou."""
     atual = None if atuais is None else atuais.termos
-    return Textos(escreve_consultas(tabelas), sincroniza_texto_termos(atual, tabelas)[0])
+    return Textos(sincroniza_texto_termos(atual, tabelas)[0])
 
 
 def grava(ctx, tabelas):
-    """Grava o registro de consultas e o arquivo de termos pelo `Contexto` (design D3):
-    parte dos textos que a execução leu (`ctx.texto_validacao`), e `ctx.grava_varios` confere
-    cada um contra o lido antes de gravar e grava só o que mudou, tudo ou nada — o arquivo que
-    mudou depois da leitura recusa a gravação inteira (`FonteMudou`). Devolve
-    `(acrescentadas, retiradas)` do arquivo de termos."""
+    """Grava o arquivo de termos pelo `Contexto` (design D4): parte do texto que a execução
+    leu (`ctx.texto_validacao`), e `ctx.grava_varios` o confere contra o lido antes de gravar
+    e grava só se mudou — o arquivo que mudou depois da leitura recusa a gravação
+    (`FonteMudou`). Devolve `(acrescentadas, retiradas)`."""
     atuais = ctx.texto_validacao
-    texto_termos, acrescentadas, retiradas = sincroniza_texto_termos(
-        None if atuais is None else atuais.termos, tabelas)
-    antigos = {"consultas": None, "termos": None} if atuais is None else {
-        "consultas": atuais.consultas, "termos": atuais.termos}
-    novos = {"consultas": escreve_consultas(tabelas), "termos": texto_termos}
-    mudaram = {alvo: texto for alvo, texto in novos.items() if texto != antigos[alvo]}
-    if mudaram:
-        ctx.grava_varios(mudaram)
+    antigo = None if atuais is None else atuais.termos
+    texto, acrescentadas, retiradas = sincroniza_texto_termos(antigo, tabelas)
+    if texto != antigo:
+        ctx.grava_varios({"termos": texto})
     return acrescentadas, retiradas
 
 
@@ -472,15 +455,12 @@ def sincroniza(d, tabelas, ligada=True, excecoes=None, recalcula=True):
 
 
 def diferenca(d, tabelas):
-    """(ausentes, excedentes): termos do quadro sem tabela em algum dos dois arquivos, e tabelas
-    sem termo no quadro, cada um como (faceta, idioma, termo). A tabela da visão combinada
-    sem a marca `_em` consta de ambos (tabela sincronizada em memória)."""
+    """(ausentes, excedentes): termos do quadro sem tabela no arquivo de termos, e tabelas sem
+    termo no quadro, cada um como (faceta, idioma, termo)."""
     quadro = {chave(*x): x for x in termos_do_quadro(d)}
     lidas = {chave_de(t): (t["faceta"], t["idioma"], t["termo_informado"])
              for t in tabelas or []}
-    em = {chave_de(t): t.get("_em") for t in tabelas or []}
-    ausentes = [x for k, x in quadro.items()
-                if k not in lidas or (em[k] is not None and em[k] != {"consultas", "termos"})]
+    ausentes = [x for k, x in quadro.items() if k not in lidas]
     excedentes = [x for k, x in lidas.items() if k not in quadro]
     return ausentes, excedentes
 
