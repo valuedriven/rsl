@@ -55,12 +55,14 @@ CampoFonte(T_TERMOS, "termos_localizados", "lista de textos", OPCIONAL,
 CampoFonte(T_TERMOS, "termo_recomendado", "texto", OPCIONAL,
            descricao="o rótulo recomendado, na forma base e em caixa baixa; recalculado pelo "
                      "`--gravar`")
-D_RECOMENDACAO = CampoFonte(T_TERMOS, "recomendacao", "texto", OPCIONAL,
-                            dominio=("descritor", "sinônimo"),
-                            descricao="descritor ou sinônimo; vazio ou ausente sem "
-                                      "recomendação")
+D_RECOMENDACAO = CampoFonte(
+    T_TERMOS, "classificacao_recomendada", "texto", OPCIONAL,
+    dominio=("descritor", "sinônimo", "sugestão", "sem sugestões"),
+    descricao="classificação da consulta: `descritor` e `sinônimo` recomendam linha; "
+              "`sugestão` (só itens por similaridade) e `sem sugestões` não impõem linha; "
+              "sempre gravado no termo consultado; coerente com `termos_localizados`")
 CAMPOS_DA_CONSULTA = ("consultado_em", "origem_da_consulta", "termos_localizados",
-                      "termo_recomendado", "recomendacao")
+                      "termo_recomendado", "classificacao_recomendada")
 CampoFonte(T_TERMOS, "recusa_padronizacao", "texto", OPCIONAL,
            descricao="o motivo da recusa da padronização pelo ReT")
 CampoFonte(T_TERMOS, "termo_adotado", "texto", OPCIONAL,
@@ -326,6 +328,22 @@ def _confere_consulta(t, onde, doc):
                                 f"registra a origem (`automática` ou `manual`)", doc)
 
 
+def _confere_classificacao(t, onde, doc):
+    """No termo consultado com `classificacao_recomendada`, o valor concorda com
+    `termos_localizados`: `descritor` e `sinônimo` pedem itens de instrumento; `sugestão`,
+    itens; `sem sugestões`, a lista `["sem sugestões"]`. Incoerente reprova nomeando o valor."""
+    valor = t.get(D_RECOMENDACAO.chave)
+    if valor is None or not str(t.get("consultado_em", "")).strip():
+        return
+    itens = [str(x).strip() for x in t.get("termos_localizados", []) if str(x).strip()]
+    sem = itens == ["sem sugestões"]
+    coerente = (sem if valor == "sem sugestões" else bool(itens) and not sem)
+    if not coerente:
+        raise ProtocoloInvalido(D_RECOMENDACAO,
+                                f"{onde}: `classificacao_recomendada = {valor}` é incoerente "
+                                f"com `termos_localizados = {itens}`", doc)
+
+
 def le_termos_texto(texto, doc):
     """O arquivo de termos lido e conferido: `(termos, palavras)`, listas de tabelas na
     ordem do arquivo; ([], []) para texto vazio ou ausente. PROTOCOLO_ILEGIVEL para TOML
@@ -352,6 +370,7 @@ def le_termos_texto(texto, doc):
                                                 f"{vistas[k]})", doc)
         vistas[k] = f"termos[{i}]"
         _confere_consulta(t, onde, doc)
+        _confere_classificacao(t, onde, doc)
         _confere_contagem(t, onde, doc, T_TERMOS)
         termos.append(t)
     vistas, palavras = {}, []

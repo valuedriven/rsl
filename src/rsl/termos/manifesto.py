@@ -135,7 +135,7 @@ def texto(d, interrompido, restantes, erro, historico, gravados, momento=None, r
         "Preencher na tabela do termo"
         + (f" de `{registro}`" if registro else "")
         + " os campos do script (`consultado_em`, `termos_localizados`, "
-        "`termo_recomendado` e `recomendacao`) com o resultado da consulta manual, "
+        "`termo_recomendado` e `classificacao_recomendada`) com o resultado da consulta manual, "
         "respeitando os mesmos domínios e as mesmas regras de cálculo da consulta "
         "automática, e gravar `origem_da_consulta = \"manual\"`. O termo com "
         "`consultado_em` fica congelado e não é reconsultado; para reconsultar, apagar os "

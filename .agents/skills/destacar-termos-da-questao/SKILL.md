@@ -35,7 +35,7 @@ está em `python3 -m rsl projeto mostrar --gramatica`.
 
 A linha **não é distância conceitual nem grau de confiança**: é a **proveniência do termo**,
 declarada pelo pesquisador e, onde há validação, pela recomendação do script e pelo aceite
-do ReT (`recomendacao` e `aceite_ReT`, no registro por termo de `termos validar`):
+do ReT (`classificacao_recomendada` e `aceite_ReT`, no registro por termo de `termos validar`):
 
 - **"Termo livre"** — termo das referências adotadas, ainda sem correspondência validada.
   É sempre decisão do ReT: a ferramenta não o recomenda, e o termo sem decisão **não tem
@@ -58,7 +58,7 @@ de `termos validar --gravar` propõe candidatos na língua-alvo, mas não transf
 nem grava o quadro.
 
 **Termo sem parecer não é "termo livre"** — inclusive o de instrumento manual ainda não
-consultado, o que só tem a recomendação da máquina (`recomendacao`) e todo termo enquanto o
+consultado, o que só tem a recomendação da máquina (`classificacao_recomendada`) e todo termo enquanto o
 registro da validação não existe. Linhas de descritores e de sinônimos vazias significam "não
 validado", não "inexistente". Mover um termo para "Descritores" sem `ok` + `descritor`
 reprova em `protocolo validar --termos`; mover para "Termo livre" ou para "Termos sinônimos ou

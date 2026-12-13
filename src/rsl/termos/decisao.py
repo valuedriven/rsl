@@ -3,12 +3,12 @@
 A linha esperada de um termo no QT resulta da tabela desse termo no registro
 (`[protocolo] termos`), na faceta e no idioma dele:
 
-- `aceite_ReT = true` e `recomendacao = descritor` → "Descritores correspondentes";
-- `aceite_ReT = true` e `recomendacao = sinônimo` → "Termos sinônimos ou relacionados";
+- `aceite_ReT = true` e `classificacao_recomendada = descritor` → "Descritores correspondentes";
+- `aceite_ReT = true` e `classificacao_recomendada = sinônimo` → "Termos sinônimos ou relacionados";
 - qualquer outro caso (`false`, aceite ausente, recomendação vazia, registro ausente) → sem
   linha esperada: a linha fica a decidir pelo ReT. A ausência não é "Termo livre".
 
-`recomendacao` é a proposta da máquina e sozinha não classifica; o aceite é a decisão do
+`classificacao_recomendada` é a proposta da máquina e sozinha não classifica; o aceite é a decisão do
 pesquisador. Os domínios dos dois campos são conferidos na leitura do registro
 (`registro.le`).
 """
@@ -37,14 +37,14 @@ def so_sugestoes(tabela):
     return (R.consultado(tabela)
             and bool(tabela.get("termos_localizados"))
             and not R.sem_sugestoes(tabela)
-            and not (tabela.get("recomendacao") or "").strip())
+            and tabela.get("classificacao_recomendada") == R.REC_SUGESTAO)
 
 
 def linha_da_tabela(tabela):
     """Linha interna esperada para a tabela de um termo, ou None."""
     if not aceito(tabela):
         return None
-    return _LINHA_DA_RECOMENDACAO.get((tabela.get("recomendacao") or "").strip())
+    return _LINHA_DA_RECOMENDACAO.get(tabela.get("classificacao_recomendada"))
 
 
 def aceitos_sem_recomendacao(tabelas):

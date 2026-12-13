@@ -1,6 +1,6 @@
 # Arquivo de termos: uma tabela [[termos]] por termo do quadro, com a consulta, escrita
 # pelo script (`consultado_em`, `origem_da_consulta`, `termos_localizados`,
-# `termo_recomendado`, `recomendacao`), a decisão do pesquisador (`recusa_padronizacao`,
+# `termo_recomendado`, `classificacao_recomendada`), a decisão do pesquisador (`recusa_padronizacao`,
 # `termo_adotado`, `aceite_ReT`, `equivale`, `nota_escopo`) e a contagem (`contagem`,
 # `formas`, `origem`), e tabelas [[palavras]] com a contagem da palavra principal de uma
 # locução. `termos validar --gravar` acrescenta a tabela do termo novo, retira a do termo
@@ -14,6 +14,7 @@ consultado_em = "2026-11-30T21:53:40-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "vocabulário controlado"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -24,6 +25,7 @@ consultado_em = "2026-11-30T21:53:51-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "esquema de classificação"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -34,6 +36,7 @@ consultado_em = "2026-12-01T15:27:03-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "thesaurus"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 recusa_padronizacao = "palavra estrangeira: a regra do pt daria a falsa forma base 'thesauru'"
 contagem = "irregular"
@@ -48,7 +51,7 @@ consultado_em = "2026-11-25T09:57:40-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["representação do conhecimento (tbci)"]
 termo_recomendado = "representação do conhecimento"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = "representação do conhecimento"
 aceite_ReT = true
 contagem = "nao_contavel"
@@ -62,7 +65,7 @@ consultado_em = "2026-11-25T09:57:50-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["organização do conhecimento (tbci)"]
 termo_recomendado = "organização do conhecimento"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = "organização do conhecimento"
 aceite_ReT = true
 contagem = "nao_contavel"
@@ -76,7 +79,7 @@ consultado_em = "2026-12-01T12:00:54-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["tesauros (tbci)"]
 termo_recomendado = "tesauro"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = "tesauro"
 aceite_ReT = true
 
@@ -88,7 +91,7 @@ consultado_em = "2026-12-01T12:00:58-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["ontologias (tbci)"]
 termo_recomendado = "ontologia"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = "ontologia"
 aceite_ReT = true
 
@@ -100,7 +103,7 @@ consultado_em = "2026-12-01T12:02:38-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["taxonomias (tbci)"]
 termo_recomendado = "taxonomia"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = "taxonomia"
 aceite_ReT = true
 
@@ -112,6 +115,7 @@ consultado_em = "2026-11-25T09:58:05-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "sistema de organização do conhecimento"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -122,6 +126,7 @@ consultado_em = "2026-11-25T09:58:02-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "modelo conceitual"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -132,6 +137,7 @@ consultado_em = "2026-11-30T21:54:01-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "modelo semântico"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -142,6 +148,7 @@ consultado_em = "2026-11-30T21:54:07-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "framework conceitual"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "irregular"
 formas = ["frameworks conceituais"]
@@ -155,6 +162,7 @@ consultado_em = "2026-12-06T09:03:22-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "meta-modelo"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -165,6 +173,7 @@ consultado_em = "2026-12-01T11:32:24-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "controlled vocabulary"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 subconjuntos = { eric = ["STR1b"] }
 
@@ -176,7 +185,7 @@ consultado_em = "2026-12-01T11:32:25-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Typology (unesco)"]
 termo_recomendado = "typology"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = false
 
@@ -188,7 +197,7 @@ consultado_em = "2026-11-25T09:58:32-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Ontology (unesco)"]
 termo_recomendado = "ontology"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = "Ontology"
 aceite_ReT = true
 
@@ -200,7 +209,7 @@ consultado_em = "2026-12-07T12:50:55-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Classification systems (unesco)"]
 termo_recomendado = "classification system"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -212,6 +221,7 @@ consultado_em = "2026-11-25T09:58:19-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "knowledge representation"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -222,6 +232,7 @@ consultado_em = "2026-11-25T09:58:22-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "knowledge organization"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -232,6 +243,7 @@ consultado_em = "2026-11-25T09:58:34-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "conceptual model"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -242,6 +254,7 @@ consultado_em = "2026-11-25T09:58:37-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "knowledge organization system"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -252,6 +265,7 @@ consultado_em = "2026-12-06T09:03:29-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "meta-model"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -262,6 +276,7 @@ consultado_em = "2026-12-01T11:32:35-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "vocabulario controlado"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -272,7 +287,7 @@ consultado_em = "2026-12-01T11:32:36-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Tipología (unesco)"]
 termo_recomendado = "tipología"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = false
 
@@ -284,7 +299,7 @@ consultado_em = "2026-11-25T09:58:52-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Ontología (unesco)"]
 termo_recomendado = "ontología"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = "Ontología"
 aceite_ReT = true
 
@@ -296,6 +311,7 @@ consultado_em = "2026-11-25T09:58:41-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "representación del conocimiento"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "nao_contavel"
 origem = "substantivo de processo ou de área, sem plural"
@@ -308,6 +324,7 @@ consultado_em = "2026-11-25T09:58:43-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "organización del conocimiento"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "nao_contavel"
 origem = "substantivo de processo ou de área, sem plural"
@@ -320,6 +337,7 @@ consultado_em = "2026-11-25T09:58:56-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "modelo conceptual"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -330,6 +348,7 @@ consultado_em = "2026-11-25T09:58:59-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "sistema de organización del conocimiento"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -340,7 +359,7 @@ consultado_em = "2026-12-01T11:32:37-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Sistema de clasificación (unesco)"]
 termo_recomendado = "sistema de clasificación"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -352,6 +371,7 @@ consultado_em = "2026-12-06T09:03:36-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "metamodelo"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -362,6 +382,7 @@ consultado_em = "2026-11-25T09:59:17-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Integração Ensino-Aprendizagem (brased)", "Processo de Ensino-Aprendizagem (brased)", "Técnicas de Ensino-Aprendizagem (brased)", "Objetivos do Ensino-Aprendizagem (brased)", "Atividades de Ensino-Aprendizagem (brased)", "Eficiência do Ensino-Aprendizagem (brased)", "Condições Para Ensino-aprendizagem (brased)"]
 termo_recomendado = "integração Ensino-Aprendizagem"
+classificacao_recomendada = "sugestão"
 termo_adotado = "ensino-aprendizagem"
 aceite_ReT = true
 contagem = "nao_contavel"
@@ -375,7 +396,7 @@ consultado_em = "2026-12-07T15:29:35-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Ensino (brased)"]
 termo_recomendado = "ensino"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 contagem = "nao_contavel"
@@ -389,7 +410,7 @@ consultado_em = "2026-12-07T19:27:16-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educação (brased)"]
 termo_recomendado = "educação"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 contagem = "nao_contavel"
@@ -403,7 +424,7 @@ consultado_em = "2026-12-07T19:27:18-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Pedagogia (brased)"]
 termo_recomendado = "pedagogia"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -415,7 +436,7 @@ consultado_em = "2026-12-07T07:18:45-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Aprendizagem Escolar (brased)"]
 termo_recomendado = "aprendizagem escolar"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -427,7 +448,7 @@ consultado_em = "2026-12-07T07:18:51-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educação Escolar (brased)"]
 termo_recomendado = "educação escolar"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -439,7 +460,7 @@ consultado_em = "2026-12-07T07:23:45-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educação Formal (brased)"]
 termo_recomendado = "educação formal"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -451,7 +472,7 @@ consultado_em = "2026-12-07T07:23:46-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educação Básica (brased)"]
 termo_recomendado = "educação básica"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -463,7 +484,7 @@ consultado_em = "2026-12-07T07:23:47-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educação Superior (brased)"]
 termo_recomendado = "educação superior"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -475,7 +496,7 @@ consultado_em = "2026-12-07T07:23:52-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Ensino Superior (brased)"]
 termo_recomendado = "ensino superior"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -487,7 +508,7 @@ consultado_em = "2026-12-07T07:24:06-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Ensino Fundamental (brased)"]
 termo_recomendado = "ensino fundamental"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -499,7 +520,7 @@ consultado_em = "2026-12-07T07:24:09-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Ensino Médio (brased)"]
 termo_recomendado = "ensino médio"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -511,7 +532,7 @@ consultado_em = "2026-12-07T07:37:45-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educação Infantil (brased)"]
 termo_recomendado = "educação infantil"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -523,7 +544,7 @@ consultado_em = "2026-12-07T07:37:47-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educação Profissional (brased)"]
 termo_recomendado = "educação profissional"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -535,7 +556,7 @@ consultado_em = "2026-12-07T07:37:54-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educação Especial (brased)"]
 termo_recomendado = "educação especial"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -547,7 +568,7 @@ consultado_em = "2026-12-07T07:37:55-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educação Inclusiva (brased)"]
 termo_recomendado = "educação inclusiva"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -559,7 +580,7 @@ consultado_em = "2026-12-07T07:37:57-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educação a Distância (brased)"]
 termo_recomendado = "educação a distância"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -571,7 +592,7 @@ consultado_em = "2026-12-07T07:38:08-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educação Matemática (brased)"]
 termo_recomendado = "educação matemática"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -583,7 +604,7 @@ consultado_em = "2026-12-07T07:38:11-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educação Científica (brased)"]
 termo_recomendado = "educação científica"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -595,7 +616,7 @@ consultado_em = "2026-12-07T07:38:16-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educação de Adultos (brased)"]
 termo_recomendado = "educação de adultos"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -607,7 +628,7 @@ consultado_em = "2026-12-07T07:38:17-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Formação de Professores (brased)"]
 termo_recomendado = "formação de professores"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -619,7 +640,7 @@ consultado_em = "2026-12-07T07:38:19-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Formação Docente (brased)"]
 termo_recomendado = "formação docente"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -631,6 +652,7 @@ consultado_em = "2026-12-07T19:26:33-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "domínio educacional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -641,6 +663,7 @@ consultado_em = "2026-12-07T19:26:57-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "domínio da educação"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -651,6 +674,7 @@ consultado_em = "2026-12-07T07:18:41-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "ensino escolar"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -661,6 +685,7 @@ consultado_em = "2026-12-07T07:37:52-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educação técnica"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -671,6 +696,7 @@ consultado_em = "2026-12-07T07:38:00-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educação online"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -681,6 +707,7 @@ consultado_em = "2026-12-07T07:38:05-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educação digital"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -691,6 +718,7 @@ consultado_em = "2026-12-07T07:38:14-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educação linguística"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -701,6 +729,7 @@ consultado_em = "2026-11-25T09:59:53-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "teaching-learning"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "nao_contavel"
 origem = "forma composta de processo, sem plural"
@@ -713,6 +742,7 @@ consultado_em = "2026-12-01T11:32:51-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "teaching-learning process"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -723,7 +753,7 @@ consultado_em = "2026-12-07T19:27:26-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Teaching (unesco)"]
 termo_recomendado = "teaching"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 contagem = "nao_contavel"
@@ -737,7 +767,7 @@ consultado_em = "2026-12-08T06:17:31-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Education (unesco)"]
 termo_recomendado = "education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 contagem = "nao_contavel"
@@ -751,7 +781,7 @@ consultado_em = "2026-12-08T06:18:03-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Formal education (unesco)"]
 termo_recomendado = "formal education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -763,7 +793,7 @@ consultado_em = "2026-12-08T06:18:07-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Basic education (unesco)"]
 termo_recomendado = "basic education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -775,7 +805,7 @@ consultado_em = "2026-12-08T06:18:09-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Higher education (unesco)"]
 termo_recomendado = "higher education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -787,7 +817,7 @@ consultado_em = "2026-12-08T06:18:16-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Primary education (unesco)"]
 termo_recomendado = "primary education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -799,7 +829,7 @@ consultado_em = "2026-12-08T06:18:18-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Secondary education (unesco)"]
 termo_recomendado = "secondary education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -811,7 +841,7 @@ consultado_em = "2026-12-08T06:18:20-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Early childhood education (unesco)"]
 termo_recomendado = "early childhood education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -823,7 +853,7 @@ consultado_em = "2026-12-08T06:18:22-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Vocational education (unesco)"]
 termo_recomendado = "vocational education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -835,7 +865,7 @@ consultado_em = "2026-12-08T06:18:29-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Technical education (unesco)"]
 termo_recomendado = "technical education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -847,7 +877,7 @@ consultado_em = "2026-12-08T06:18:32-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Special Education (eric)"]
 termo_recomendado = "special education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -859,7 +889,7 @@ consultado_em = "2026-12-08T06:18:34-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Inclusive education (unesco)"]
 termo_recomendado = "inclusive education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -871,7 +901,7 @@ consultado_em = "2026-12-08T06:18:37-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Distance education (unesco)"]
 termo_recomendado = "distance education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -883,7 +913,7 @@ consultado_em = "2026-12-08T06:19:07-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Mathematics education (unesco)"]
 termo_recomendado = "mathematics education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -895,7 +925,7 @@ consultado_em = "2026-12-08T06:19:09-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Science education (unesco)"]
 termo_recomendado = "science education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -907,7 +937,7 @@ consultado_em = "2026-12-08T06:19:20-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Adult education (unesco)"]
 termo_recomendado = "adult education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -919,7 +949,7 @@ consultado_em = "2026-12-08T06:19:22-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Teacher education (unesco)"]
 termo_recomendado = "teacher education"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -931,6 +961,7 @@ consultado_em = "2026-12-07T19:27:39-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educational domain"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -941,6 +972,7 @@ consultado_em = "2026-12-08T06:17:28-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "education domain"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -951,7 +983,7 @@ consultado_em = "2026-12-07T07:38:37-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educational sciences (unesco)", "Instruction (eric)"]
 termo_recomendado = "educational science"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -963,6 +995,7 @@ consultado_em = "2026-12-08T06:17:40-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "school teaching"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -973,6 +1006,7 @@ consultado_em = "2026-12-08T06:17:50-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "school learning"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -983,6 +1017,7 @@ consultado_em = "2026-12-08T06:18:01-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["After School Education (eric)", "Out of school education (unesco)", "Postsecondary Education (eric)", "Legal Education (Professions) (eric)"]
 termo_recomendado = "after school education"
+classificacao_recomendada = "sugestão"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -994,7 +1029,7 @@ consultado_em = "2026-12-08T06:18:12-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Higher education (unesco)", "Postsecondary Education (eric)"]
 termo_recomendado = "higher education"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1006,6 +1041,7 @@ consultado_em = "2026-12-08T06:18:49-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "online education"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1016,6 +1052,7 @@ consultado_em = "2026-12-08T06:19:05-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "digital education"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1026,7 +1063,7 @@ consultado_em = "2026-12-08T06:19:18-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Language instruction (unesco)"]
 termo_recomendado = "language instruction"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 contagem = "nao_contavel"
@@ -1040,7 +1077,7 @@ consultado_em = "2026-12-08T06:19:30-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Teacher education (unesco)", "Teacher Education (eric)"]
 termo_recomendado = "teacher education"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 contagem = "nao_contavel"
@@ -1055,6 +1092,7 @@ consultado_em = "2026-12-08T06:19:43-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Pedagogical Content Knowledge (eric)", "Technological Literacy (eric)", "Educational research (unesco)"]
 termo_recomendado = "pedagogical content knowledge"
+classificacao_recomendada = "sugestão"
 termo_adotado = ""
 aceite_ReT = true
 contagem = "nao_contavel"
@@ -1068,6 +1106,7 @@ consultado_em = "2026-12-08T06:19:52-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "learning path"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1078,6 +1117,7 @@ consultado_em = "2026-11-25T10:00:26-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "enseñanza-aprendizaje"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "nao_contavel"
 origem = "forma composta de processo, sem plural, como `teaching-learning` (decisão de 2026-11-23)"
@@ -1090,6 +1130,7 @@ consultado_em = "2026-12-01T11:32:54-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "proceso de enseñanza-aprendizaje"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1100,7 +1141,7 @@ consultado_em = "2026-12-08T06:20:25-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educación formal (unesco)"]
 termo_recomendado = "educación formal"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1112,7 +1153,7 @@ consultado_em = "2026-12-08T06:20:29-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educación básica (unesco)"]
 termo_recomendado = "educación básica"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1124,7 +1165,7 @@ consultado_em = "2026-12-08T06:23:43-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Enseñanza superior (unesco)"]
 termo_recomendado = "enseñanza superior"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 contagem = "nao_contavel"
@@ -1138,7 +1179,7 @@ consultado_em = "2026-12-08T07:32:17-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educación especial (unesco)"]
 termo_recomendado = "educación especial"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1150,7 +1191,7 @@ consultado_em = "2026-12-08T07:32:19-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educación inclusiva (unesco)"]
 termo_recomendado = "educación inclusiva"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1162,7 +1203,7 @@ consultado_em = "2026-12-08T07:32:23-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educación a distancia (unesco)"]
 termo_recomendado = "educación a distancia"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1174,7 +1215,7 @@ consultado_em = "2026-12-08T07:33:12-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educación de adultos (unesco)"]
 termo_recomendado = "educación de adultos"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1186,6 +1227,7 @@ consultado_em = "2026-12-08T06:20:04-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "dominio educativo"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1196,7 +1238,7 @@ consultado_em = "2026-12-07T07:39:02-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Ciencias de la educación (unesco)"]
 termo_recomendado = "ciencia de la educación"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1208,6 +1250,7 @@ consultado_em = "2026-12-08T06:20:14-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "enseñanza escolar"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "nao_contavel"
 origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
@@ -1220,6 +1263,7 @@ consultado_em = "2026-12-08T06:20:18-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "aprendizaje escolar"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "nao_contavel"
 origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
@@ -1232,6 +1276,7 @@ consultado_em = "2026-12-08T06:20:24-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educación escolar"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1242,7 +1287,7 @@ consultado_em = "2026-12-08T06:20:34-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Enseñanza superior (unesco)"]
 termo_recomendado = "enseñanza superior"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1254,6 +1299,7 @@ consultado_em = "2026-12-08T07:31:28-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educación primaria"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1264,6 +1310,7 @@ consultado_em = "2026-12-08T07:31:50-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educación secundaria"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1274,6 +1321,7 @@ consultado_em = "2026-12-08T07:31:58-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educación especial (unesco)"]
 termo_recomendado = "educación especial"
+classificacao_recomendada = "sugestão"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1285,7 +1333,7 @@ consultado_em = "2026-12-08T07:32:03-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Enseñanza profesional (unesco)"]
 termo_recomendado = "enseñanza profesional"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1297,7 +1345,7 @@ consultado_em = "2026-12-08T07:32:06-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Enseñanza técnica (unesco)"]
 termo_recomendado = "enseñanza técnica"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1309,6 +1357,7 @@ consultado_em = "2026-12-08T07:32:38-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educación en línea"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1319,6 +1368,7 @@ consultado_em = "2026-12-08T07:32:47-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educación digital"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1329,6 +1379,7 @@ consultado_em = "2026-12-08T07:32:50-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educación matemática"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1339,6 +1390,7 @@ consultado_em = "2026-12-08T07:32:58-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educación científica"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1349,6 +1401,7 @@ consultado_em = "2026-12-08T07:33:06-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educación lingüística"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1359,7 +1412,7 @@ consultado_em = "2026-12-08T07:33:19-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Formación de docentes (unesco)"]
 termo_recomendado = "formación de docentes"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1371,6 +1424,7 @@ consultado_em = "2026-12-08T07:33:25-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "formación docente"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "nao_contavel"
 origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
@@ -1383,6 +1437,7 @@ consultado_em = "2026-12-08T07:33:30-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Centro pedagógico (unesco)", "Taller (método pedagógico) (unesco)", "Discusión (método pedagógico) (unesco)", "Seminario (método pedagógico) (unesco)", "Interrogación (método pedagógico) (unesco)", "Material didáctico (unesco)", "Método heurístico (enseñanza) (unesco)", "Juego educativo (unesco)", "Centro de material didáctico (unesco)", "Programa informático didáctico (unesco)", "Tutoría (educación) (unesco)", "Juguete educativo (unesco)", "Agrupamiento educacional (unesco)", "Control escolar (unesco)"]
 termo_recomendado = "centro pedagógico"
+classificacao_recomendada = "sugestão"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1394,6 +1449,7 @@ consultado_em = "2026-12-08T07:33:32-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "ruta de aprendizaje"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1404,6 +1460,7 @@ consultado_em = "2026-11-30T21:54:34-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "técnica instrucional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1414,7 +1471,7 @@ consultado_em = "2026-12-01T11:32:56-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Prática Pedagógica (brased)"]
 termo_recomendado = "prática pedagógica"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1426,7 +1483,7 @@ consultado_em = "2026-11-30T21:54:31-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Prática de Ensino (brased)"]
 termo_recomendado = "prática de ensino"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = "Prática de Ensino"
 aceite_ReT = true
 
@@ -1438,7 +1495,7 @@ consultado_em = "2026-11-30T21:54:44-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Prática Docente (brased)"]
 termo_recomendado = "prática docente"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = "Prática Docente"
 aceite_ReT = true
 
@@ -1450,6 +1507,7 @@ consultado_em = "2026-11-30T21:54:40-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "prática educacional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1460,6 +1518,7 @@ consultado_em = "2026-11-30T21:54:43-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "prática instrucional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1470,6 +1529,7 @@ consultado_em = "2026-12-08T07:33:36-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "design instrucional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "nao_contavel"
 origem = "substantivo de processo ou de área, sem plural; mesmo tratamento em en, pt e es (decisão do pesquisador)"
@@ -1482,6 +1542,7 @@ consultado_em = "2026-11-30T21:54:47-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "técnica de ensino"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1492,6 +1553,7 @@ consultado_em = "2026-12-07T07:39:15-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "método de ensino"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "irregular"
 formas = ["métodos de ensino"]
@@ -1505,6 +1567,7 @@ consultado_em = "2026-11-30T21:54:52-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "técnica docente"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1515,6 +1578,7 @@ consultado_em = "2026-11-30T21:54:55-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "atividade de ensino"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1525,6 +1589,7 @@ consultado_em = "2026-11-30T21:54:57-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "atividade educacional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1535,6 +1600,7 @@ consultado_em = "2026-11-30T21:55:05-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "atividade instrucional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1545,6 +1611,7 @@ consultado_em = "2026-11-30T21:55:07-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "atividade docente"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1555,6 +1622,7 @@ consultado_em = "2026-11-30T21:55:13-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "intervenção de ensino"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "irregular"
 formas = ["intervenções de ensino"]
@@ -1568,6 +1636,7 @@ consultado_em = "2026-11-30T21:55:15-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "intervenção educacional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "irregular"
 formas = ["intervenções educacionais"]
@@ -1581,6 +1650,7 @@ consultado_em = "2026-11-30T21:55:20-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "intervenção instrucional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "irregular"
 formas = ["intervenções instrucionais"]
@@ -1594,6 +1664,7 @@ consultado_em = "2026-11-30T21:55:25-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "intervenção docente"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "irregular"
 formas = ["intervenções docentes"]
@@ -1607,6 +1678,7 @@ consultado_em = "2026-12-07T07:39:18-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "método educacional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1617,6 +1689,7 @@ consultado_em = "2026-12-07T07:39:22-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "método instrucional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1627,6 +1700,7 @@ consultado_em = "2026-12-07T07:39:26-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "método de aprendizagem"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1637,6 +1711,7 @@ consultado_em = "2026-12-07T07:39:29-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "estratégia educacional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1647,6 +1722,7 @@ consultado_em = "2026-12-07T07:39:35-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "estratégia instrucional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1657,6 +1733,7 @@ consultado_em = "2026-12-07T07:39:39-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "estratégia de ensino"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1667,6 +1744,7 @@ consultado_em = "2026-12-07T07:39:44-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "estratégia de aprendizagem"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1677,6 +1755,7 @@ consultado_em = "2026-11-30T21:56:06-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "instructional technique"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1687,6 +1766,7 @@ consultado_em = "2026-12-01T11:33:04-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "pedagogical practice"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1697,7 +1777,7 @@ consultado_em = "2026-12-07T07:39:50-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educational Practices (eric)"]
 termo_recomendado = "educational practice"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1709,7 +1789,7 @@ consultado_em = "2026-12-07T12:50:57-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Teaching methods (unesco)"]
 termo_recomendado = "teaching method"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1721,7 +1801,7 @@ consultado_em = "2026-11-30T21:55:26-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Teaching practice (unesco)"]
 termo_recomendado = "teaching practice"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = "Teaching practice"
 aceite_ReT = true
 
@@ -1733,7 +1813,7 @@ consultado_em = "2026-12-08T07:33:44-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Instructional Design (eric)"]
 termo_recomendado = "instructional design"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 contagem = "nao_contavel"
@@ -1747,7 +1827,7 @@ consultado_em = "2026-12-08T07:34:06-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educational Methods (eric)"]
 termo_recomendado = "educational method"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1759,7 +1839,7 @@ consultado_em = "2026-12-08T07:34:13-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Learning methods (unesco)"]
 termo_recomendado = "learning method"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1771,6 +1851,7 @@ consultado_em = "2026-12-07T07:39:57-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "instructional practice"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1781,7 +1862,7 @@ consultado_em = "2026-12-07T07:40:07-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Teaching methods (unesco)", "Teaching Methods (eric)"]
 termo_recomendado = "teaching method"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1793,6 +1874,7 @@ consultado_em = "2026-12-07T12:54:43-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "teacher technique"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1803,6 +1885,7 @@ consultado_em = "2026-12-07T13:25:16-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "teaching activity"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1813,6 +1896,7 @@ consultado_em = "2026-12-07T13:59:24-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educational activity"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1823,6 +1907,7 @@ consultado_em = "2026-12-07T14:20:01-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "instructional activity"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1833,6 +1918,7 @@ consultado_em = "2026-12-07T14:20:10-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "teacher activity"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1843,6 +1929,7 @@ consultado_em = "2026-12-08T07:33:49-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "teaching intervention"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1853,6 +1940,7 @@ consultado_em = "2026-12-08T07:33:54-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educational intervention"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1863,6 +1951,7 @@ consultado_em = "2026-12-08T07:33:59-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "instructional intervention"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1873,6 +1962,7 @@ consultado_em = "2026-12-08T07:34:04-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "teacher intervention"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1883,7 +1973,7 @@ consultado_em = "2026-12-08T07:34:12-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Teaching methods (unesco)", "Teaching Methods (eric)"]
 termo_recomendado = "teaching method"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1895,6 +1985,7 @@ consultado_em = "2026-12-08T07:34:21-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educational strategy"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1905,6 +1996,7 @@ consultado_em = "2026-12-08T07:34:25-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "instructional strategy"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1915,6 +2007,7 @@ consultado_em = "2026-12-08T07:34:35-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "teaching strategy"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1925,6 +2018,7 @@ consultado_em = "2026-12-08T07:34:41-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "learning strategy"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1935,6 +2029,7 @@ consultado_em = "2026-11-30T21:56:19-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "técnica instruccional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1945,6 +2040,7 @@ consultado_em = "2026-11-30T21:56:14-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "práctica docente"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -1955,7 +2051,7 @@ consultado_em = "2026-12-03T16:58:21-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Práctica pedagógica (unesco)"]
 termo_recomendado = "práctica pedagógica"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1967,7 +2063,7 @@ consultado_em = "2026-11-25T10:06:37-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Método de enseñanza (unesco)"]
 termo_recomendado = "método de enseñanza"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = "Método de enseñanza"
 aceite_ReT = true
 
@@ -1979,7 +2075,7 @@ consultado_em = "2026-12-08T07:35:43-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Método de aprendizaje (unesco)"]
 termo_recomendado = "método de aprendizaje"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1991,6 +2087,7 @@ consultado_em = "2026-12-08T07:34:45-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Crianza del niño (unesco)"]
 termo_recomendado = "crianza del niño"
+classificacao_recomendada = "sugestão"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2002,6 +2099,7 @@ consultado_em = "2026-12-08T07:34:49-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "práctica instruccional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2012,6 +2110,7 @@ consultado_em = "2026-12-08T07:34:54-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "diseño instruccional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "nao_contavel"
 origem = "substantivo de processo ou de área, sem plural; mesmo tratamento em en, pt e es (decisão do pesquisador)"
@@ -2024,7 +2123,7 @@ consultado_em = "2026-11-30T21:56:16-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Método de enseñanza (unesco)"]
 termo_recomendado = "método de enseñanza"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = "Método de enseñanza"
 aceite_ReT = true
 
@@ -2036,6 +2135,7 @@ consultado_em = "2026-12-08T07:34:56-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "actividad de enseñanza"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2046,6 +2146,7 @@ consultado_em = "2026-12-08T07:34:59-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "actividad educativa"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2056,6 +2157,7 @@ consultado_em = "2026-12-08T07:35:12-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "actividad instruccional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2066,6 +2168,7 @@ consultado_em = "2026-12-08T07:35:16-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "actividad docente"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2076,6 +2179,7 @@ consultado_em = "2026-12-08T07:35:19-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "intervención de enseñanza"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2086,6 +2190,7 @@ consultado_em = "2026-12-08T07:35:21-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "intervención educativa"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2096,6 +2201,7 @@ consultado_em = "2026-12-08T07:35:28-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "intervención instruccional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2106,6 +2212,7 @@ consultado_em = "2026-12-08T07:35:31-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "intervención docente"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2116,7 +2223,7 @@ consultado_em = "2026-12-08T07:35:35-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Método de enseñanza (unesco)"]
 termo_recomendado = "método de enseñanza"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2128,6 +2235,7 @@ consultado_em = "2026-12-08T07:35:41-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "método instruccional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2138,6 +2246,7 @@ consultado_em = "2026-12-08T07:35:50-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "estrategia educativa"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2148,6 +2257,7 @@ consultado_em = "2026-12-08T07:35:53-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "estrategia instruccional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2158,7 +2268,7 @@ consultado_em = "2026-12-08T07:35:54-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Método de enseñanza (unesco)"]
 termo_recomendado = "método de enseñanza"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2170,6 +2280,7 @@ consultado_em = "2026-12-08T07:36:00-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "estrategia de aprendizaje"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2180,6 +2291,7 @@ consultado_em = "2026-11-25T10:07:20-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "fator situacional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2190,6 +2302,7 @@ consultado_em = "2026-12-01T11:33:10-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "fator de interferência"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2200,7 +2313,7 @@ consultado_em = "2026-12-08T07:36:05-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Ambiente de Aprendizagem (brased)"]
 termo_recomendado = "ambiente de aprendizagem"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2212,6 +2325,7 @@ consultado_em = "2026-12-08T07:36:03-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "fator de rendimento escolar"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2222,6 +2336,7 @@ consultado_em = "2026-11-25T10:07:08-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Estatísticas do Contexto Educacional (brased)"]
 termo_recomendado = "estatística do contexto educacional"
+classificacao_recomendada = "sugestão"
 termo_adotado = ""
 aceite_ReT = false
 
@@ -2233,6 +2348,7 @@ consultado_em = "2026-11-25T10:07:12-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "contexto de aprendizagem"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2243,6 +2359,7 @@ consultado_em = "2026-11-25T10:07:15-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "fator contextual"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2253,6 +2370,7 @@ consultado_em = "2026-11-25T10:08:08-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "situational factor"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2263,6 +2381,7 @@ consultado_em = "2026-12-01T11:33:17-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "interfering factor"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2273,7 +2392,7 @@ consultado_em = "2026-11-25T10:08:22-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educational environment (unesco)"]
 termo_recomendado = "educational environment"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = "Educational environment"
 aceite_ReT = true
 
@@ -2285,6 +2404,7 @@ consultado_em = "2026-12-08T07:36:13-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educational context"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2295,6 +2415,7 @@ consultado_em = "2026-12-08T07:36:23-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "learning context"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2305,6 +2426,7 @@ consultado_em = "2026-12-08T07:36:29-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "contextual factor"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2315,7 +2437,7 @@ consultado_em = "2026-12-08T07:36:35-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educational environment (unesco)", "Educational Environment (eric)"]
 termo_recomendado = "educational environment"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2327,6 +2449,7 @@ consultado_em = "2026-11-25T10:08:56-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "factor situacional"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2337,6 +2460,7 @@ consultado_em = "2026-12-01T11:33:20-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "factor de interferencia"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2347,7 +2471,7 @@ consultado_em = "2026-11-25T10:32:04-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Ambiente educacional (unesco)"]
 termo_recomendado = "ambiente educacional"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = "Ambiente educacional"
 aceite_ReT = true
 
@@ -2359,6 +2483,7 @@ consultado_em = "2026-12-08T07:36:39-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "entorno educativo"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2369,6 +2494,7 @@ consultado_em = "2026-12-08T07:36:43-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "contexto educativo"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2379,7 +2505,7 @@ consultado_em = "2026-12-08T07:36:45-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Ambiente educacional (unesco)"]
 termo_recomendado = "ambiente educacional"
-recomendacao = "sinônimo"
+classificacao_recomendada = "sinônimo"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2391,6 +2517,7 @@ consultado_em = "2026-12-08T07:36:50-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "factor contextual"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2401,7 +2528,7 @@ consultado_em = "2026-12-13T09:30:42-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Escola (brased)"]
 termo_recomendado = "escola"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2413,6 +2540,7 @@ consultado_em = "2026-12-13T09:30:46-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Fórum Educacional (brased)", "Fundo Educacional (brased)", "Centro Educacional (brased)", "Debate Educacional (brased)", "Gestor Educacional (brased)", "Direito Educacional (brased)", "Justiça Educacional (brased)", "Biologia Educacional (brased)", "Campanha Educacional (brased)", "Distrito Educacional (brased)", "Exclusão Educacional (brased)", "Fundação Educacional (brased)", "Imprensa Educacional (brased)", "Inclusão Educacional (brased)", "Abordagem Educacional (brased)", "Axiologia Educacional (brased)", "Autoridade Educacional (brased)", "Cooperação Educacional (brased)", "Integração Educacional (brased)", "Anacronismo Educacional (brased)", "Consciência Educacional (brased)", "Cooperativa Educacional (brased)", "Intercâmbio Educacional (brased)", "Antropologia Educacional (brased)", "Ação Judicial Educacional (brased)", "Administrador Educacional (brased)", "Áreas de Pesquisa Educacional (brased)", "Centro de Pesquisa Educacional (brased)", "Áreas de Orientação Educacional (brased)", "Custo Educacional por Habitante (brased)", "Centro de Orientação Educacional (brased)", "Centro de Tecnologia Educacional (brased)", "Eficiência da Gestão Educacional (brased)", "Função da Orientação Educacional (brased)", "Definição da Política Educacional (brased)", "Domínio da Tecnologia Educacional (brased)", "Habilidades do Gestor Educacional (brased)", "Diretrizes da Política Educacional (brased)", "Estatísticas do Contexto Educacional (brased)", "Habilitação em Avaliação Educacional (brased)", "Informatização da Gestão Educacional (brased)", "Especialista em Avaliação Educacional (brased)", "Habilitação em Orientação Educacional (brased)", "Habilitação em Psicologia Educacional (brased)", "Habilitação em Tecnologia Educacional (brased)", "Descentralização da Gestão Educacional (brased)", "Disseminação da Tecnologia Educacional (brased)", "Habilitação em Planejamento Educacional (brased)", "Especialista em Planejamento Educacional (brased)", "Centro de Documentação e Informação Educacional (brased)"]
 termo_recomendado = "fórum educacional"
+classificacao_recomendada = "sugestão"
 termo_adotado = "educacional"
 aceite_ReT = true
 contagem = "irregular"
@@ -2427,6 +2555,7 @@ consultado_em = "2026-12-13T09:30:55-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Apoio Pedagógico (brased)", "Diário Pedagógico (brased)", "Ensino Pedagógico (brased)", "Estilo Pedagógico (brased)", "Jogos Pedagógicos (brased)", "Modelo Pedagógico (brased)", "Projeto Pedagógico (brased)", "Estudos Pedagógicos (brased)", "Métodos Pedagógicos (brased)", "Processo Pedagógico (brased)", "Registro Pedagógico (brased)", "Aspectos Pedagógicos (brased)", "Congresso Pedagógico (brased)", "Humanismo Pedagógico (brased)", "Ruralismo Pedagógico (brased)", "Sistemas Pedagógicos (brased)", "Orientador Pedagógico (brased)", "Pluralismo Pedagógico (brased)", "Problemas Pedagógicos (brased)", "Psicodrama Pedagógico (brased)", "Tecnicismo Pedagógico (brased)", "Coordenador Pedagógico (brased)", "Laboratório Pedagógico (brased)", "Pragmatismo Pedagógico (brased)", "Psicologismo Pedagógico (brased)", "Autoritarismo Pedagógico (brased)", "Construtivismo Pedagógico (brased)", "Profissionalismo Pedagógico (brased)", "Projeto Pedagógico da Escola (brased)", "Centro de Estudos Pedagógicos (brased)", "Trabalho Pedagógico em Equipe (brased)", "Modelo Pedagógico do Professor (brased)", "Projeto Pedagógico do Professor (brased)", "Valor Pedagógico da Educação Física (brased)", "Acompanhamento Pedagógico dos Alunos (brased)", "Acompanhamento Pedagógico do Professor (brased)", "Construção do Projeto Pedagógico da Escola (brased)", "Centro de Atendimento Pedagógico Especializado (brased)"]
 termo_recomendado = "apoio pedagógico"
+classificacao_recomendada = "sugestão"
 termo_adotado = "pedagógico"
 aceite_ReT = true
 contagem = "irregular"
@@ -2441,7 +2570,7 @@ consultado_em = "2026-12-13T09:31:24-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Processo de Ensino-Aprendizagem (brased)"]
 termo_recomendado = "processo de Ensino-Aprendizagem"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2453,7 +2582,7 @@ consultado_em = "2026-12-13T09:30:59-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Schools (unesco)"]
 termo_recomendado = "school"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2465,6 +2594,7 @@ consultado_em = "2026-12-13T09:31:06-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educational fees (unesco)", "Educational costs (unesco)", "Educational films (unesco)", "Educational Games (eric)", "Educational grants (unesco)", "Educational reform (unesco)", "Educational choice (unesco)", "Educational demand (unesco)", "Educational Change (eric)", "Educational Demand (eric)", "Educational budgets (unesco)", "Educational courses (unesco)", "Educational finance (unesco)", "Educational Quality (eric)", "Educational Finance (eric)", "Educational History (eric)", "Educational advisers (unesco)", "Educational autonomy (unesco)", "Educational guidance (unesco)", "Educational Benefits (eric)", "Equal Education (eric)", "Educational buildings (unesco)", "Educational equipment (unesco)", "Educational Attitudes (eric)", "Educational Diagnosis (eric)", "Educational Equipment (eric)", "Educational objectives (unesco)", "Educational assistance (unesco)", "Educational background (unesco)", "Educational efficiency (unesco)", "Educational evaluation (unesco)", "Educational facilities (unesco)", "Educational Assessment (eric)", "Educational Attainment (eric)", "Educational Background (eric)", "Educational Experience (eric)", "Educational Facilities (eric)", "Educational Objectives (eric)", "Educational Counseling (eric)", "Educational cooperation (unesco)", "Educational development (unesco)", "Educational information (unesco)", "Educational environment (unesco)", "Educational experiments (unesco)", "Educational Cooperation (eric)", "Educational Development (eric)", "Educational Environment (eric)", "Educational Experiments (eric)", "Educational Gerontology (eric)", "Educational anthropology (unesco)", "Educational articulation (unesco)", "Educational associations (unesco)", "Educational coordination (unesco)", "Educational Anthropology (eric)", "Educational Certificates (eric)", "Educational organizations (unesco)", "Educational Opportunities (eric)", "Extension education (unesco)", "Access to Education (eric)", "Educational accountability (unesco)", "Educational administration (unesco)", "Educational administrators (unesco)", "Educational discrimination (unesco)", "Educational Administration (eric)", "Educational Discrimination (eric)", "Educational Equity (Finance) (eric)", "Educationally Disadvantaged (eric)", "Educational decentralization (unesco)", "Alternative education (unesco)", "Educational Facilities Design (eric)", "Student Educational Objectives (eric)", "Excellence in Education (eric)", "Educational Facilities Planning (eric)", "Coordination (eric)", "Nontraditional Education (eric)", "Educational Facilities Improvement (eric)", "Computer uses in education (unesco)", "Computer Uses in Education (eric)", "Student evaluation (unesco)", "Caring (eric)", "Educational administrative structure (unesco)", "Economics (eric)", "Exchange programmes (unesco)", "Philanthropic Foundations (eric)", "Endowment Funds (eric)", "Admission requirements (unesco)", "Accountability (eric)", "Diplomas (unesco)", "Campuses (eric)", "Futures (of Society) (eric)", "Academic Achievement (eric)", "School Choice (eric)", "School closure (unesco)"]
 termo_recomendado = "educational fee"
+classificacao_recomendada = "sugestão"
 termo_adotado = "educational"
 aceite_ReT = true
 contagem = "nao_contavel"
@@ -2478,7 +2608,7 @@ consultado_em = "2026-12-13T09:31:13-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Enseñanza (unesco)"]
 termo_recomendado = "enseñanza"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2490,7 +2620,7 @@ consultado_em = "2026-12-13T09:31:15-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Educación (unesco)"]
 termo_recomendado = "educación"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2502,7 +2632,7 @@ consultado_em = "2026-12-13T09:31:17-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Escuela (unesco)"]
 termo_recomendado = "escuela"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2514,6 +2644,7 @@ consultado_em = "2026-12-13T09:31:23-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Juego educativo (unesco)", "Vídeo educativo (unesco)", "Taller educativo (unesco)", "Costes educativos (unesco)", "Juguete educativo (unesco)", "Sistema educativo (unesco)", "Edificio educativo (unesco)", "Personal educativo (unesco)", "Presupuesto educativo (unesco)", "Indicadores educativos (unesco)", "Modelo educacional (unesco)", "Recursos educativos abiertos (unesco)", "Objetivo educacional (unesco)", "Servicio educativo itinerante (unesco)", "Proyecto de educación (unesco)", "Programas educativos de museos (unesco)", "Teoría de la educación (unesco)", "Programas de educación (unesco)", "Recursos educacionales (unesco)", "Programas educativos de adultos (unesco)", "Calidad de la educación (unesco)", "Elaboración del programa educativo (unesco)", "Desarrollo de la educación (unesco)", "Planificación de la educación (unesco)", "Recursos financieros en educación (unesco)", "Material escolar (unesco)", "Programas de intercambio (unesco)", "Personal paradocente (unesco)", "Organismo educacional gubernamental (unesco)", "Método de enseñanza (unesco)", "Programa informático didáctico (unesco)"]
 termo_recomendado = "juego educativo"
+classificacao_recomendada = "sugestão"
 termo_adotado = "educativo"
 aceite_ReT = true
 contagem = "irregular"
@@ -2528,6 +2659,7 @@ consultado_em = "2026-12-13T09:31:52-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "sala de aula invertida"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2538,7 +2670,7 @@ consultado_em = "2026-12-13T09:31:57-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Aprendizagem Baseada em Problemas (brased)"]
 termo_recomendado = "aprendizagem baseada em problemas"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2550,6 +2682,7 @@ consultado_em = "2026-12-13T09:32:03-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "aprendizagem baseada em projetos"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2560,6 +2693,7 @@ consultado_em = "2026-12-13T09:32:08-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "gamificação"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "nao_contavel"
 origem = "substantivo de processo ou de área, sem plural"
@@ -2572,7 +2706,7 @@ consultado_em = "2026-12-13T09:32:19-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Active Learning (eric)"]
 termo_recomendado = "active learning"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 contagem = "nao_contavel"
@@ -2586,7 +2720,7 @@ consultado_em = "2026-12-13T09:32:26-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Flipped Classroom (eric)"]
 termo_recomendado = "flipped classroom"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2598,6 +2732,7 @@ consultado_em = "2026-12-13T09:32:55-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "problem-based learning"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "nao_contavel"
 origem = "locução com núcleo em gerúndio substantivado (-ing), sem plural no uso"
@@ -2610,6 +2745,7 @@ consultado_em = "2026-12-13T09:33:07-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "project-based learning"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 contagem = "nao_contavel"
 origem = "locução com núcleo em gerúndio substantivado (-ing), sem plural no uso"
@@ -2622,7 +2758,7 @@ consultado_em = "2026-12-13T09:33:14-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Gamification (eric)"]
 termo_recomendado = "gamification"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2634,7 +2770,7 @@ consultado_em = "2026-12-13T09:33:15-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Aprendizaje activo (unesco)"]
 termo_recomendado = "aprendizaje activo"
-recomendacao = "descritor"
+classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2646,6 +2782,7 @@ consultado_em = "2026-12-13T09:33:18-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "aula invertida"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2656,6 +2793,7 @@ consultado_em = "2026-12-13T09:33:20-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "aprendizaje basado en problemas"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2666,6 +2804,7 @@ consultado_em = "2026-12-13T09:33:25-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "aprendizaje basado en proyectos"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2676,6 +2815,7 @@ consultado_em = "2026-12-13T09:31:45-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "metodologia ativa"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2686,6 +2826,7 @@ consultado_em = "2026-12-13T14:22:54-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "trilha de aprendizagem"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2696,6 +2837,7 @@ consultado_em = "2026-12-13T14:23:13-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "learning track"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[termos]]
@@ -2706,6 +2848,7 @@ consultado_em = "2026-12-13T14:23:20-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "itinerario de aprendizaje"
+classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
 [[palavras]]

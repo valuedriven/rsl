@@ -268,11 +268,10 @@ SHALL vir do `config.toml`, em `[protocolo] termos`.
 
 ### Requirement: Linha do termo resulta da decisão do ReT
 A linha esperada de um termo no QT SHALL ser calculada sobre a tabela desse termo, na faceta
-e no idioma dele: `descritores`, se `aceite_ReT = true` e `recomendacao = descritor`;
-`relacionados`, se `aceite_ReT = true` e `recomendacao = sinônimo`; senão **sem
-recomendação**. A validação é completa quando há registro e todo termo do quadro tem aceite
-ou é **só com sugestões** (consultado, com ao menos um item em `termos_localizados`,
-diferente de `["sem sugestões"]`, e `recomendacao` vazia). O termo só com sugestões MUST NOT ser contado
+e no idioma dele: `descritores`, se `aceite_ReT = true` e `classificacao_recomendada = descritor`;
+`relacionados`, se `aceite_ReT = true` e `classificacao_recomendada = sinônimo`; senão **sem
+recomendação**: `sugestão` e `sem sugestões` não impõem linha. A validação é completa quando há registro e todo termo do quadro tem aceite
+ou é **só com sugestões** (consultado, com `classificacao_recomendada = sugestão`). O termo só com sugestões MUST NOT ser contado
 como sem aceite: o aceite dele é opcional, `true` adota a sugestão, e `false` ou a ausência
 mantêm o termo. Com a validação completa, termo em "Descritores correspondentes" sem linha
 esperada `descritores`, e termo com linha esperada `descritores` fora dela, MUST reprovar em
@@ -283,7 +282,7 @@ aceite, em "Termo livre" ou em "Termos sinônimos ou relacionados", MUST NOT ser
 posição é do ReT.
 
 #### Scenario: Descritor em um instrumento
-- **WHEN** `ontology` (FCT1, en) tem `recomendacao = descritor` e `aceite_ReT = true`
+- **WHEN** `ontology` (FCT1, en) tem `classificacao_recomendada = descritor` e `aceite_ReT = true`
 - **THEN** a linha esperada é "Descritores correspondentes"
 
 #### Scenario: Descritor aceito fora da linha
@@ -297,7 +296,7 @@ posição é do ReT.
   incompleta, e `termos validar` a lista na fase 1 como relatada
 
 #### Scenario: Equivalente sem descritor
-- **WHEN** `contexto de aprendizaje` tem `recomendacao = sinônimo` e `aceite_ReT = true`
+- **WHEN** `contexto de aprendizaje` tem `classificacao_recomendada = sinônimo` e `aceite_ReT = true`
 - **THEN** a linha esperada é "Termos sinônimos ou relacionados", e a divergência é relatada
   sem reprovar
 
@@ -316,7 +315,7 @@ posição é do ReT.
 - **THEN** a validação é completa, e o termo não entra na contagem de termos sem aceite
 
 #### Scenario: Parecer recusado
-- **WHEN** `ontology` tem `recomendacao = descritor` e `aceite_ReT = false`
+- **WHEN** `ontology` tem `classificacao_recomendada = descritor` e `aceite_ReT = false`
 - **THEN** não há linha esperada, e, com a validação completa, o termo em "Descritores
   correspondentes" reprova
 
@@ -326,7 +325,7 @@ posição é do ReT.
 - **THEN** não há linha esperada, e a linha fica a decidir pelo ReT
 
 #### Scenario: Proposta da máquina sem decisão
-- **WHEN** `ontology` tem `recomendacao = descritor` e `aceite_ReT` vazio
+- **WHEN** `ontology` tem `classificacao_recomendada = descritor` e `aceite_ReT` vazio
 - **THEN** não há linha esperada, e a linha fica a decidir pelo ReT
 
 #### Scenario: Planilha ausente
@@ -376,38 +375,40 @@ do seu `Caminho`. Qualquer sigla MUST admitir modo `Automático`.
 
 ### Requirement: Rótulo encontrado é proposto como descritor
 Termo cujo rótulo casa exatamente com um termo **preferido** do instrumento SHALL receber
-`recomendacao = descritor`, com o rótulo como primeiro de `termos_localizados`. Rótulo que casa
-com termo **não preferido** SHALL receber `recomendacao = sinônimo`, com o preferido a que
+`classificacao_recomendada = descritor`, com o rótulo como primeiro de `termos_localizados`. Rótulo que casa
+com termo **não preferido** SHALL receber `classificacao_recomendada = sinônimo`, com o preferido a que
 remete como primeiro de `termos_localizados`. Termo sem casamento exato SHALL seguir a consulta
-de similaridade, sem recomendação. A recomendação MUST NOT preencher `aceite_ReT`.
+de similaridade, sem recomendação de linha. A recomendação MUST NOT preencher `aceite_ReT`.
 
 #### Scenario: Termo preferido
 - **WHEN** `ontology` casa com um descritor preferido do instrumento
-- **THEN** `recomendacao` é `descritor`, e `termos_localizados` traz o rótulo e o instrumento
+- **THEN** `classificacao_recomendada` é `descritor`, e `termos_localizados` traz o rótulo e o instrumento
 
 #### Scenario: Termo não preferido
 - **WHEN** `contexto de aprendizaje` casa com o termo não preferido que remete a `Ambiente
   educacional` na UNESCO
-- **THEN** `recomendacao` é `sinônimo`, `termos_localizados` começa por `Ambiente educacional
+- **THEN** `classificacao_recomendada` é `sinônimo`, `termos_localizados` começa por `Ambiente educacional
   (unesco)`, e `aceite_ReT` fica vazio
 
 #### Scenario: Sem casamento exato
 - **WHEN** a busca devolve só `learning environments` para `learning environment`
-- **THEN** `recomendacao` fica vazia, o resultado da similaridade vai para `termos_localizados`,
-  e `aceite_ReT` fica vazio
+- **THEN** `classificacao_recomendada` é `sugestão`, o resultado da similaridade vai para
+  `termos_localizados`, e `aceite_ReT` fica vazio
 
 ### Requirement: Forma do termo no instrumento registrada
 A recomendação SHALL usar só a forma (preferido ou não preferido) que a resposta do serviço
 informa. Quando o serviço não distingue a forma, o casamento exato MUST NOT gerar
-recomendação: o rótulo vai para `termos_localizados`, e a forma MUST NOT ser inferida.
+recomendação de linha: o rótulo vai para `termos_localizados`, `classificacao_recomendada` é
+`sugestão`, e a forma MUST NOT ser inferida.
 
 #### Scenario: Serviço informa a forma
 - **WHEN** a resposta identifica o termo encontrado como não preferido
-- **THEN** `recomendacao` é `sinônimo`
+- **THEN** `classificacao_recomendada` é `sinônimo`
 
 #### Scenario: Serviço não informa
 - **WHEN** a resposta não distingue termo preferido de não preferido
-- **THEN** `recomendacao` fica vazia, e `termos_localizados` traz o rótulo, com o instrumento
+- **THEN** `classificacao_recomendada` é `sugestão`, e `termos_localizados` traz o rótulo, com o
+  instrumento
 
 ### Requirement: Autoteste prova endereço resolvido e reabertura
 O autoteste SHALL verificar, sobre cópias alteradas em memória, a resolução de `{idioma}`, a
@@ -427,27 +428,29 @@ apenas o relata. Caso não verificado MUST fazer o autoteste falhar.
 Termo sem casamento exato SHALL ser submetido à consulta por prefixo do serviço
 (`suggestDetails`), com o termo inteiro, no mesmo endereço resolvido. Os itens devolvidos,
 um ou vários, SHALL ir para `termos_localizados`, cada um com o instrumento; da entrada não
-preferida, vai o preferido a que ela remete. A similaridade MUST NOT gerar recomendação nem
-preencher `aceite_ReT`.
+preferida, vai o preferido a que ela remete. A similaridade MUST NOT gerar recomendação de
+linha nem preencher `aceite_ReT`: com item devolvido, `classificacao_recomendada` é
+`sugestão`; sem item de instrumento algum, é `sem sugestões`.
 
 #### Scenario: Item único
 - **WHEN** `teaching method` não casa exatamente no ERIC, e `suggestDetails` devolve só `Teaching Methods`
-- **THEN** `termos_localizados` traz `Teaching Methods (eric)`, e `recomendacao` fica vazia
+- **THEN** `termos_localizados` traz `Teaching Methods (eric)`, e `classificacao_recomendada` é
+  `sugestão`
 
 #### Scenario: Item único por entrada não preferida
 - **WHEN** o único item devolvido casa pela entrada não preferida `Self teaching methods`, que remete a `Self instruction`
 - **THEN** `termos_localizados` traz o preferido `Self instruction`, com o instrumento, e
-  `recomendacao` fica vazia
+  `classificacao_recomendada` é `sugestão`
 
 #### Scenario: Item único com o termo no meio do rótulo
 - **WHEN** o único item devolvido para `ambiente educacional` é o preferido `Organização do Ambiente Educacional`
-- **THEN** o item vai para `termos_localizados`, à disposição do ReT, e `recomendacao` fica
-  vazia
+- **THEN** o item vai para `termos_localizados`, à disposição do ReT, e
+  `classificacao_recomendada` é `sugestão`
 
 #### Scenario: Sem sugestão
 - **WHEN** `suggestDetails` não devolve item
 - **THEN** o instrumento não acrescenta termo; sem termo de instrumento algum,
-  `termos_localizados` é `["sem sugestões"]`
+  `termos_localizados` é `["sem sugestões"]`, e `classificacao_recomendada` é `sem sugestões`
 
 #### Scenario: Candidato não classifica o termo
 - **WHEN** o termo só tem sugestões e `aceite_ReT` está vazio
@@ -457,13 +460,13 @@ preencher `aceite_ReT`.
 ### Requirement: Vários itens não geram recomendação
 Com mais de um item devolvido pela consulta por prefixo, o cliente MUST NOT escolher entre
 eles para recomendar: todos SHALL ir para `termos_localizados`, sem repetição, em ordem de
-semelhança com o termo buscado, e `recomendacao` fica vazia. O item mais próximo SHALL ser
+semelhança com o termo buscado, e `classificacao_recomendada` é `sugestão`. O item mais próximo SHALL ser
 registrado em `termo_recomendado`, e só é adotado com `aceite_ReT = true`, que é a decisão do
 ReT.
 
 #### Scenario: Vários itens
 - **WHEN** `suggestDetails` devolve `Self instruction`, `Teaching method innovations` e `Teaching methods` para `teaching method` na UNESCO
-- **THEN** `recomendacao` fica vazia, e `termos_localizados` traz os três, cada um com
+- **THEN** `classificacao_recomendada` é `sugestão`, e `termos_localizados` traz os três, cada um com
   `(unesco)`, do mais ao menos semelhante ao termo buscado
 
 ### Requirement: Sugestão de similaridade registrada
@@ -587,7 +590,7 @@ pendência em bloco algum, SHALL dizer também "Nada pendente".
 - **THEN** o termo não aparece na listagem
 
 #### Scenario: Parecer a dar com várias sugestões
-- **WHEN** `ontology` está sem aceite, com `recomendacao = descritor` e vários termos
+- **WHEN** `ontology` está sem aceite, com `classificacao_recomendada = descritor` e vários termos
   localizados no registro
 - **THEN** a listagem mostra o termo entre os aceites a dar, com o primeiro termo localizado e
   a contagem dos demais, e a lista inteira continua no registro
@@ -624,7 +627,7 @@ pendência em bloco algum, SHALL dizer também "Nada pendente".
 
 ### Requirement: Consulta manual do termo interrompido
 O pesquisador MAY preencher à mão, na tabela do termo interrompido por fonte externa, os campos
-do script (`consultado_em`, `termos_localizados`, `termo_recomendado` e `recomendacao`) com o
+do script (`consultado_em`, `termos_localizados`, `termo_recomendado` e `classificacao_recomendada`) com o
 resultado da consulta feita no navegador, e MUST gravar `origem_da_consulta = "manual"`. O
 preenchimento MUST respeitar os mesmos domínios e as mesmas regras de cálculo da consulta
 automática. O termo com `consultado_em` fica congelado e não é reconsultado.
@@ -708,7 +711,7 @@ Sem descritor em nenhum, todos SHALL ser consultados e o que cada um devolveu SH
 #### Scenario: Descritor só no segundo
 - **WHEN** a UNESCO devolve só sugestões para `educational practices` e a ERIC o devolve como
   preferido `Educational Practices`
-- **THEN** `termos_localizados = ["Educational Practices (eric)"]`, `recomendacao =
+- **THEN** `termos_localizados = ["Educational Practices (eric)"]`, `classificacao_recomendada =
   "descritor"`, e as sugestões da UNESCO não entram na tabela
 
 #### Scenario: Nenhum descritor
@@ -730,7 +733,7 @@ detectar SHALL ser declarado como limite na ajuda do comando.
 - **THEN** nenhuma requisição é feita para ele e a tabela fica idêntica
 
 #### Scenario: Reconsulta pedida
-- **WHEN** o pesquisador apaga `consultado_em`, `recomendacao`, `termos_localizados` e
+- **WHEN** o pesquisador apaga `consultado_em`, `classificacao_recomendada`, `termos_localizados` e
   `termo_recomendado` de um termo
 - **THEN** o `termos buscar --gravar` seguinte consulta o termo de novo
 
@@ -752,9 +755,16 @@ detectar SHALL ser declarado como limite na ajuda do comando.
   acréscimo não reabre termo e que a reconsulta se pede apagando os campos do script
 
 ### Requirement: Domínio da recomendação e do aceite
-`recomendacao` SHALL admitir só `descritor`, `sinônimo` ou vazio, e é preenchida pelo script.
-`aceite_ReT` SHALL ser `true`, `false` ou vazio (`""`), e o vazio ou a ausência significam sem
-decisão; é preenchido pelo pesquisador. Outro valor de `aceite_ReT`, ou `recomendacao` fora do
+`classificacao_recomendada` SHALL admitir só `descritor`, `sinônimo`, `sugestão` ou
+`sem sugestões`, e é preenchida pelo script. No termo consultado, o campo SHALL ser gravado
+sempre: `sugestão` quando `termos_localizados` traz itens sem casamento exato, e
+`sem sugestões` quando a lista é `["sem sugestões"]`. Só o termo aguardando consulta fica sem
+o campo. No termo consultado sem o campo, a leitura SHALL derivá-lo de `termos_localizados`
+(`sugestão` ou `sem sugestões`), e o `termos validar --gravar` seguinte SHALL gravá-lo, sem
+requisição. `sem sugestões` com itens em `termos_localizados`, ou `descritor`, `sinônimo` ou
+`sugestão` com a lista `["sem sugestões"]`, MUST reprovar na leitura, nomeando o termo e o
+valor. `aceite_ReT` SHALL ser `true`, `false` ou vazio (`""`), e o vazio ou a ausência significam sem
+decisão; é preenchido pelo pesquisador. Outro valor de `aceite_ReT`, ou `classificacao_recomendada` fora do
 domínio, MUST reprovar em `termos validar` e em `protocolo validar --termos`, nomeando o termo e o
 valor. O script MUST NOT recomendar termo livre.
 
@@ -763,8 +773,23 @@ valor. O script MUST NOT recomendar termo livre.
 - **THEN** `protocolo validar --termos` reprova, nomeando o termo e os valores `true`, `false` e vazio
 
 #### Scenario: Recomendação termo livre
-- **WHEN** a tabela traz `recomendacao = "termo livre"`
-- **THEN** a leitura reprova, nomeando os valores `descritor` e `sinônimo`
+- **WHEN** a tabela traz `classificacao_recomendada = "termo livre"`
+- **THEN** a leitura reprova, nomeando os valores `descritor`, `sinônimo`, `sugestão` e
+  `sem sugestões`
+
+#### Scenario: Campo gravado no termo só com sugestões
+- **WHEN** `educacional` (FCT2, pt) é consultado e só recebe sugestões por prefixo
+- **THEN** a tabela traz `classificacao_recomendada = "sugestão"`
+
+#### Scenario: Campo ausente em termo consultado
+- **WHEN** um termo consultado com itens em `termos_localizados` não traz o campo
+- **THEN** a leitura o trata como `sugestão`, e o `termos validar --gravar` seguinte grava
+  `classificacao_recomendada = "sugestão"`, sem consultar o termo
+
+#### Scenario: Valor incoerente com os termos localizados
+- **WHEN** a tabela traz `classificacao_recomendada = "sem sugestões"` e
+  `termos_localizados = ["Fórum Educacional (brased)"]`
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando o termo e o valor
 
 #### Scenario: Caixa diferente
 - **WHEN** a tabela traz `aceite_ReT = "OK"`
@@ -914,14 +939,15 @@ regra MUST ter um caso que falha quando ela é desligada.
 - **THEN** o autoteste falha, nomeando o caso
 
 ### Requirement: Autoteste prova recomendação, aceite e linha
-O autoteste SHALL verificar, sobre registros em memória, o domínio de `recomendacao` e de
+O autoteste SHALL verificar, sobre registros em memória, o domínio de `classificacao_recomendada` e de
 `aceite_ReT`, a regra da linha esperada e a adoção do `termo_recomendado` com
 `aceite_ReT = true`, com e sem recomendação: `true` + `descritor`, `true` + `sinônimo`,
-`false`, aceite ausente e valor fora do domínio reprovado. Caso não verificado MUST fazer o
-autoteste falhar.
+`false`, aceite ausente e valor fora do domínio reprovado; e que `sugestão` e `sem sugestões`
+não impõem linha, que o campo se grava em todo termo consultado e que o valor incoerente com
+`termos_localizados` reprova. Caso não verificado MUST fazer o autoteste falhar.
 
 #### Scenario: Parecer recusado tratado como aceito
-- **WHEN** o autoteste dá a um termo `recomendacao = descritor` e `aceite_ReT = false`, e a
+- **WHEN** o autoteste dá a um termo `classificacao_recomendada = descritor` e `aceite_ReT = false`, e a
   linha calculada é `descritores`
 - **THEN** o autoteste falha, nomeando o caso
 
@@ -930,13 +956,24 @@ autoteste falhar.
   recomendação
 - **THEN** o autoteste falha, nomeando o caso
 
+#### Scenario: Sugestão tratada como descritor
+- **WHEN** com `classificacao_recomendada = sugestão` e `aceite_ReT = true`, a linha calculada
+  é `descritores`
+- **THEN** o autoteste falha, nomeando o caso
+
+#### Scenario: Campo omitido na gravação
+- **WHEN** a gravação de um termo consultado só com sugestões omite `classificacao_recomendada`
+- **THEN** o autoteste falha, nomeando o caso
+
 ### Requirement: Autoteste prova a similaridade sem recomendação
 O autoteste SHALL verificar, sobre respostas e registros em memória, os desfechos da consulta
 por prefixo (item único, item único por entrada não preferida, vários itens, sem item) e que
-nenhum deles gera recomendação. Caso não verificado MUST fazer o autoteste falhar.
+nenhum deles gera recomendação de linha: os três primeiros dão `sugestão`, e o último,
+`sem sugestões`. Caso não verificado MUST fazer o autoteste falhar.
 
 #### Scenario: Recomendação por similaridade
-- **WHEN** um item único de `suggestDetails` gera `recomendacao = descritor`
+- **WHEN** um item único de `suggestDetails` gera `classificacao_recomendada` diferente de
+  `sugestão`
 - **THEN** o autoteste falha, nomeando o caso
 
 ### Requirement: Gravação aplica as ações sobre o quadro
@@ -1298,13 +1335,13 @@ violada e a mudança do protocolo durante a execução impedem a gravação; e q
 
 ### Requirement: Adoção do termo recomendado com o aceite
 Com `aceite_ReT = true` e `termo_adotado` vazio, `termos validar --gravar` SHALL adotar
-`termo_recomendado` quando a forma dele difere da do termo pela normalização, haja
-ou não `recomendacao`. A listagem sem `--gravar` SHALL anunciar o que será adotado. Com
+`termo_recomendado` quando a forma dele difere da do termo pela normalização, qualquer
+que seja `classificacao_recomendada`. A listagem sem `--gravar` SHALL anunciar o que será adotado. Com
 `aceite_ReT = false` ou sem decisão, nada SHALL ser adotado. O script MUST NOT sobrescrever
 `termo_adotado` preenchido.
 
 #### Scenario: Adoção do termo recomendado
-- **WHEN** o ReT preenche `aceite_ReT = true` em `técnica de enseñanza`, com `recomendacao =
+- **WHEN** o ReT preenche `aceite_ReT = true` em `técnica de enseñanza`, com `classificacao_recomendada =
   "sinônimo"` e lista começada por `Método de enseñanza (unesco)`, e deixa `termo_adotado`
   vazio
 - **THEN** o `--gravar` seguinte grava `termo_adotado = "método de enseñanza"`, e a listagem
@@ -1322,7 +1359,7 @@ ou não `recomendacao`. A listagem sem `--gravar` SHALL anunciar o que será ado
 - **THEN** nada é adotado, e o quadro mantém `taxonomia`
 
 #### Scenario: Forma igual à do termo
-- **WHEN** `ontology` tem `aceite_ReT = true`, `recomendacao = "descritor"` e a lista
+- **WHEN** `ontology` tem `aceite_ReT = true`, `classificacao_recomendada = "descritor"` e a lista
   `["Ontology (unesco)"]`
 - **THEN** nada é adotado, porque `termo_recomendado` é `ontology`
 
@@ -1330,10 +1367,10 @@ ou não `recomendacao`. A listagem sem `--gravar` SHALL anunciar o que será ado
 `termo_recomendado` SHALL ser calculado a partir do rótulo, sem o instrumento, mais próximo do
 termo entre os itens de `termos_localizados`, e gravado na forma base, quando as
 regras de flexão a decidem (sem as exceções do arquivo de flexões), e em caixa baixa, preservando sigla e palavra com
-maiúscula interna; onde o número é indecidível, fica o número do rótulo. Com `recomendacao`
-preenchida, o rótulo SHALL ser o do primeiro item, que é o termo recomendado, ainda que a
-lista traga item de consulta anterior; as sugestões por prefixo não entram no grupo. Sem
-recomendação, SHALL considerar todos os itens. Sem sugestões, SHALL ser o próprio
+maiúscula interna; onde o número é indecidível, fica o número do rótulo. Com `classificacao_recomendada`
+`descritor` ou `sinônimo`, o rótulo SHALL ser o do primeiro item, que é o termo recomendado, ainda que a
+lista traga item de consulta anterior; as sugestões por prefixo não entram no grupo. Com
+`sugestão`, SHALL considerar todos os itens. Sem sugestões, SHALL ser o próprio
 termo. O `--gravar` SHALL recalcular e regravar o campo; `termos_localizados`
 conserva a forma do instrumento.
 
@@ -1344,7 +1381,7 @@ conserva a forma do instrumento.
   forma base e em caixa baixa: `teaching method`
 
 #### Scenario: Grupo da recomendação
-- **WHEN** `recomendacao = "descritor"` e uma tabela anterior traz `Ontology (unesco)` seguido
+- **WHEN** `classificacao_recomendada = "descritor"` e uma tabela anterior traz `Ontology (unesco)` seguido
   de `Ontologies (eric)`
 - **THEN** `termo_recomendado` é `ontology`, e `Ontologies` não é escolhido
 
@@ -1408,7 +1445,7 @@ MUST ter um caso que falha quando ela é desligada.
 - **THEN** o autoteste falha, nomeando o caso
 
 #### Scenario: Termo recomendado fora do grupo
-- **WHEN** com `recomendacao` preenchida, `termo_recomendado` deixa de ser o termo recomendado
+- **WHEN** com `classificacao_recomendada` `descritor` ou `sinônimo`, `termo_recomendado` deixa de ser o termo recomendado
 - **THEN** o autoteste falha, nomeando o caso
 
 ### Requirement: Trava da etapa 2 por subbloco
@@ -1576,7 +1613,7 @@ tabela. `consultado_em` sem `origem_da_consulta` MUST reprovar do mesmo modo. A 
 O resultado da consulta de cada termo SHALL ficar na tabela `[[termos]]` do termo no arquivo
 de termos (`gestao-dos-termos`), identificada por `faceta`, `idioma` e `termo`, nos campos
 da consulta, nesta ordem e antes dos campos do pesquisador: `consultado_em`,
-`origem_da_consulta`, `termos_localizados`, `termo_recomendado` e `recomendacao`. Não há
+`origem_da_consulta`, `termos_localizados`, `termo_recomendado` e `classificacao_recomendada`. Não há
 registro de consultas em outro arquivo. Onde outro requisito desta capacidade cita o
 registro, o registro de consultas ou a tabela do termo, trata-se dessa tabela. A ausência de
 `consultado_em` SHALL significar "aguardando consulta". Os campos da consulta SHALL ser
@@ -1586,7 +1623,7 @@ escritos pelo script, salvo na consulta manual do termo interrompido.
 - **WHEN** `teaching methods` (FCT3, en) foi consultado e a UNESCO o devolveu como preferido
 - **THEN** a tabela do termo no arquivo de termos traz `consultado_em`,
   `origem_da_consulta = "automática"`, `termos_localizados = ["Teaching methods (unesco)"]`,
-  `termo_recomendado` e `recomendacao = "descritor"`, seguidos de
+  `termo_recomendado` e `classificacao_recomendada = "descritor"`, seguidos de
   `termo_adotado = ""` e `aceite_ReT = ""`
 
 #### Scenario: Termo ainda não consultado
