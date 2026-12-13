@@ -49,8 +49,9 @@ def casos(ctx, g):
     testa("`[relato] protocolo` fora da pasta do relato",
           valida(cfg.com("relato.protocolo", cfg.valor("protocolo.geral"))),
           ("[relato] protocolo", "[relato] pasta"))
-    testa("registro de consultas ausente", valida(cfg.sem("execucao.consultas")),
-          "execucao.consultas")
+    testa("chave antiga `[execucao] consultas` (o registro de consultas saiu)",
+          valida(cfg.com("execucao.consultas", "execucao/consultas.toml")),
+          ("chave desconhecida", "`[execucao]`", "consultas"))
     testa("arquivo de termos ausente", valida(cfg.sem("protocolo.termos")),
           "protocolo.termos")
     # A validação desce à seção de cada entidade: a seção ausente e a chave fora dela reprovam.
@@ -554,22 +555,22 @@ def _gravacao_no_contexto(ctx, g):
     m5 = ctx.com_destino_em_memoria()
     termos_editados = "# termos editados pelo pesquisador\n"
     m5._destino["termos"] = termos_editados
+    antes5 = m5._lidos[alvo]        # o dicionário de leituras é compartilhado com as cópias
     recusou_varios = None
     try:
-        m5.grava_varios({"termos": "novo termos", "consultas": "novo consultas"})
+        m5.grava_varios({"termos": "novo termos", alvo: "novo protocolo"})
     except FonteMudou as e:
         recusou_varios = str(e)
     g.testa("grava_varios tudo ou nada: um alvo editado recusa e nenhum dos dois é gravado",
             recusou_varios is not None and m5._destino["termos"] == termos_editados
-            and m5._destino["consultas"] == ctx._lidos["consultas"]
-            and m5._lidos["consultas"] == ctx._lidos["consultas"],
+            and m5._destino[alvo] == antes5 and m5._lidos[alvo] == antes5,
             f"{recusou_varios!r}")
     m6 = ctx.com_destino_em_memoria()
-    m6.grava_varios({"termos": "termos novos", "consultas": "consultas novas"})
+    m6.grava_varios({"termos": "termos novos", alvo: "protocolo novo"})
     g.testa("grava_varios grava os dois alvos quando nenhum mudou",
             m6._destino["termos"] == "termos novos"
-            and m6._destino["consultas"] == "consultas novas",
-            f"{m6._destino['termos']!r} {m6._destino['consultas']!r}")
+            and m6._destino[alvo] == "protocolo novo",
+            f"{m6._destino['termos']!r} {m6._destino[alvo]!r}")
 
     m7 = ctx.com_destino_em_memoria()
     nao_lido = None

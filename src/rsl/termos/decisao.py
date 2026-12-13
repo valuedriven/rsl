@@ -1,7 +1,7 @@
 """Recomendação, aceite do ReT e linha do termo no controle terminológico.
 
 A linha esperada de um termo no QT resulta da tabela desse termo no registro
-(`[execucao] consultas` e `[protocolo] termos`), na faceta e no idioma dele:
+(`[protocolo] termos`), na faceta e no idioma dele:
 
 - `aceite_ReT = true` e `recomendacao = descritor` → "Descritores correspondentes";
 - `aceite_ReT = true` e `recomendacao = sinônimo` → "Termos sinônimos ou relacionados";

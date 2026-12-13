@@ -1,4 +1,4 @@
-"""As regras de consistência do quadro terminológico (QT): sincronia com o registro,
+"""As regras de consistência do quadro terminológico (QT): sincronia com o arquivo de termos,
 `equivale`, classificação (a linha de cada termo contra a recomendação e o aceite do ReT),
 repetição, duplicata, comparação entre idiomas e relatos estruturais.
 
@@ -29,28 +29,19 @@ PRIORIDADE_LINHA = {R_DESCRITORES.interno: 0,
                     R_LIVRE.interno: 2}
 
 
-_ARQUIVO_DO_REGISTRO = {"consultas": "registro de consultas (`[execucao] consultas`)",
-                        "termos": "arquivo de termos (`[protocolo] termos`)"}
-
-
 def problemas_sincronia(d, tabelas, ausente=False):
-    """Os dois arquivos (registro de consultas e arquivo de termos) têm, em disco, exatamente
-    uma tabela por termo do quadro: nomeia cada termo do quadro ausente de um deles e cada
-    tabela sem termo no quadro. Os arquivos se sincronizam, sem busca, por `termos validar
-    --gravar`; a busca efetiva é de `termos buscar --gravar`. Registro ausente é um problema
-    só."""
+    """O arquivo de termos (`[protocolo] termos`) tem, em disco, exatamente uma tabela por termo
+    do quadro: nomeia cada termo do quadro sem tabela e cada tabela sem termo no quadro. O
+    arquivo se sincroniza, sem busca, por `termos validar --gravar`; a busca efetiva é de
+    `termos buscar --gravar`. Arquivo ausente é um problema só."""
     cmd = ("python3 -m rsl termos validar --gravar (sincroniza, sem busca; a busca efetiva é "
            "python3 -m rsl termos buscar --gravar)")
     if ausente:
-        return [f"registro das consultas e arquivo de termos ausentes — rode  {cmd}"]
+        return [f"arquivo de termos ausente — rode  {cmd}"]
     ausentes, excedentes = R.diferenca(d, tabelas)
-    em = {R.chave_de(t): t.get("_em") for t in tabelas or []}
-    saida = []
-    for fid, idioma, t in ausentes:
-        faltam = sorted({"consultas", "termos"} - (em.get(R.chave(fid, idioma, t)) or set()))
-        onde = " e ".join(_ARQUIVO_DO_REGISTRO[x] for x in faltam)
-        saida.append(f"registro dessincronizado: termo do quadro {t!r} ({fid}, {idioma}) "
-                     f"ausente do {onde} — rode  {cmd}")
+    saida = [f"registro dessincronizado: termo do quadro {t!r} ({fid}, {idioma}) "
+             f"ausente do arquivo de termos (`[protocolo] termos`) — rode  {cmd}"
+             for fid, idioma, t in ausentes]
     saida += [f"registro dessincronizado: tabela de {t!r} ({fid}, {idioma}) sem termo no "
               f"quadro — rode  {cmd}" for fid, idioma, t in excedentes]
     return saida

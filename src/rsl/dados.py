@@ -365,7 +365,6 @@ def pendencias_artefatos(ctx):
     d = ctx.protocolo()
     linhas = []
     pasta = _pasta_das_buscas(ctx)
-    validacao_ = ctx.config.caminho("execucao.consultas")
     termos_ = ctx.config.caminho("protocolo.termos")
 
     registro, erros = _registro_das_buscas(ctx, d)
@@ -406,10 +405,9 @@ def pendencias_artefatos(ctx):
 
     # Validação terminológica: o registro em memória é o sincronizado com o quadro, de
     # modo que o termo ainda sem tabela conta como aguardando consulta.
-    for arq in (validacao_, termos_):
-        if not arq.exists():
-            linhas.append(f"[validação] {ctx.config.relativo(arq)} ausente: nenhum termo tem aceite "
-                          f"do ReT — rode  {CMD_VALIDAR}")
+    if not termos_.exists():
+        linhas.append(f"[validação] {ctx.config.relativo(termos_)} ausente: nenhum termo tem aceite "
+                      f"do ReT — rode  {CMD_VALIDAR}")
     tabelas = R.sincroniza(d, R.le(ctx.texto_validacao, ctx.caminhos_termos))
     aguardando = sum(1 for t in tabelas
                      if automaticos(d, t["faceta"], t["idioma"]) and not R.consultado(t))

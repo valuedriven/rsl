@@ -26,6 +26,7 @@ from ..saida import Saida
 from ..termos import esquema as TE
 from ..adaptadores import selo_de
 from .fontes import com_fonte, fonte_de, registro_com_sondagem, selado
+from . import resultado
 from .textos import FORA_DA_FORMA, itens_toml, linhas_do_trecho, sub_na_linha, toml_de
 
 
@@ -279,28 +280,8 @@ def _casos_corpus(ctx, g, e):
              Saida.PROTOCOLO_ILEGIVEL, (e.rotulo,))
 
 
-def _casos_consultas(ctx, g, e):
-    """Elemento do registro de consultas: a mutação é no dado TOML do registro, e o leitor
-    reprova com DADOS, nomeando o campo."""
-    import tomllib                                                   # noqa: PLC0415
-    from ..termos.registro import Textos                             # noqa: PLC0415
-    base = ctx.texto_validacao
-    if base is None or not (base.consultas or "").strip():
-        g.falha(f"mutação não aplicada: {e.rotulo} (registro de consultas ausente)")
-        return
-    dado = tomllib.loads(base.consultas)
-    mutante = defeito_toml(e, dado)
-
-    def executa(m):
-        texto = (toml_de(m["termos"], "termos") if isinstance(m.get("termos"), list)
-                 else "termos = 1\n")
-        return conferir(ctx.com_validacao(Textos(texto, base.termos)))
-    g.espera(f"{e.rotulo} do registro de consultas retirado ou deformado", mutante, dado,
-             executa, Saida.DADOS, (getattr(e, "chave", None) or "termos",))
-
-
 def _por_ramo(ctx, g, ramo):
-    """Os casos dos elementos exigidos cujo ramo (consultas, TOML, avaliação, corpus,
+    """Os casos dos elementos exigidos cujo ramo (TOML, avaliação, corpus,
     genérico) é `ramo`; a soma dos ramos é o laço único anterior."""
     d = ctx.protocolo()
     fatia = None
@@ -310,9 +291,7 @@ def _por_ramo(ctx, g, ramo):
     for e in exigidos():
         if e.documento == PROTOCOLO or e.documento in DOC.values():
             continue                    # Markdown sem caso; os oito arquivos, em `arquivos_protocolo`
-        if e.documento == TE.C:
-            r = "consultas"
-        elif e.documento == A.F:
+        if e.documento == A.F:
             r = "toml-estrategia"
         elif e.documento == TE.X:
             r = "toml-termos"
@@ -329,9 +308,6 @@ def _por_ramo(ctx, g, ramo):
             if fatia is not None and n_estrategia % FATIAS_DA_ESTRATEGIA != fatia:
                 continue
         if r != ramo:
-            continue
-        if r == "consultas":
-            _casos_consultas(ctx, g, e)
             continue
         if r.startswith("toml"):
             _casos_toml(ctx, g, d, e)
@@ -355,10 +331,6 @@ def _por_ramo(ctx, g, ramo):
                  Saida.PROTOCOLO_ILEGIVEL, (nomeado.rotulo,))
 
 
-def casos_consultas(ctx, g):
-    _por_ramo(ctx, g, "consultas")
-
-
 FATIAS_DA_ESTRATEGIA = 4
 
 
@@ -373,6 +345,53 @@ casos_toml_estrategia = tuple(_fatia_da_estrategia(k) for k in range(FATIAS_DA_E
 
 def casos_toml_termos(ctx, g):
     _por_ramo(ctx, g, "toml-termos")
+    _casos_termos_dominio_e_consulta(ctx, g)
+
+
+def _casos_termos_dominio_e_consulta(ctx, g):
+    """Os casos do arquivo de termos que o laço dos exigidos não gera: valor fora do domínio
+    de cada campo de `[[termos]]` que declara domínio (gerados da declaração), o campo de nome
+    antigo `termo_informado` e a coerência entre `origem_da_consulta` e `consultado_em`. Todos
+    reprovam com PROTOCOLO_ILEGIVEL, nomeando o campo. O controle de cada caso é a tabela sem
+    o defeito, que a leitura aceita."""
+    import tomllib                                                   # noqa: PLC0415
+    dado = tomllib.loads(ctx.texto_termos)
+    if not dado.get("termos"):
+        g.falha("arquivo de termos da base do autoteste sem [[termos]]")
+        return
+
+    def executa(m):
+        partes = [toml_de(m[c], c) for c in ("termos", "palavras") if c in m]
+        return conferir(ctx.com_termos("\n".join(partes)))
+
+    def com(mexe):
+        m = copy.deepcopy(dado)
+        mexe(m["termos"][0])
+        return m
+    cod, msgs = resultado(lambda: executa(dado))
+    g.testa("controle: o arquivo de termos da base, sem defeito, não reprova a leitura",
+            cod != Saida.PROTOCOLO_ILEGIVEL, f"{cod.name} {msgs[:1]}")
+    for c in TE.T_TERMOS.campos:
+        if not c.dominio or c.tipo_valor != "texto":
+            continue
+        mutante = com(lambda t, c=c: t.update({c.chave: FORA_DA_FORMA}))
+        if c.chave == "origem_da_consulta":
+            mutante["termos"][0].setdefault("consultado_em", "2026-01-01")
+        g.espera(f"{c.rotulo} fora do domínio", mutante, dado, executa,
+                 Saida.PROTOCOLO_ILEGIVEL, (c.chave, FORA_DA_FORMA))
+    g.espera("campo de nome antigo `termo_informado` no arquivo de termos",
+             com(lambda t: t.update({"termo_informado": t["termo"]})), dado, executa,
+             Saida.PROTOCOLO_ILEGIVEL, ("termo_informado", "desconhecido"))
+    def so(campo):
+        def mexe(t):
+            for x in ("consultado_em", "origem_da_consulta"):
+                t.pop(x, None)
+            t[campo] = "2026-01-01" if campo == "consultado_em" else "automática"
+        return mexe
+    g.espera("`consultado_em` sem `origem_da_consulta`", com(so("consultado_em")), dado,
+             executa, Saida.PROTOCOLO_ILEGIVEL, ("origem_da_consulta",))
+    g.espera("`origem_da_consulta` sem `consultado_em`", com(so("origem_da_consulta")), dado,
+             executa, Saida.PROTOCOLO_ILEGIVEL, ("consultado_em",))
 
 
 def casos_toml_sondagens(ctx, g):

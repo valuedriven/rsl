@@ -185,29 +185,30 @@ conceito, e por isso a proposta é do agente. A conferência pela forma é do sc
 
 ## 3. O registro por termo
 
-O resultado da consulta e a decisão do pesquisador ficam em dois arquivos, cada um com **uma
-tabela `[[termos]]` por termo do quadro**, identificada por `faceta`, `idioma` e
-`termo_informado` (na grafia do quadro). A mesma forma em dois idiomas são duas tabelas.
+O resultado da consulta e a decisão do pesquisador ficam no mesmo arquivo (`[protocolo]
+termos`), com **uma tabela `[[termos]]` por termo do quadro**, identificada por `faceta`, `idioma` e
+`termo` (na grafia do quadro). A mesma forma em dois idiomas são duas tabelas.
 
-- **Registro de consultas** (`[execucao] consultas`): só a identificação e os campos que o
-  script escreve. Campo de decisão nele reprova.
-- **Arquivo de termos** (`[protocolo] termos`): a decisão do pesquisador e a contagem de
-  número. `termos validar --gravar` só acrescenta a tabela do termo novo e retira a do termo que
-  saiu do quadro; o resto do arquivo, comentários inclusive, não se reescreve.
+- **Campos da consulta**: escritos pelo script; só no termo interrompido por fonte externa o
+  pesquisador os preenche, com `origem_da_consulta = "manual"`. A reconsulta os apaga e
+  preserva a decisão.
+- **Campos da decisão e da contagem de número**: do pesquisador. `termos validar --gravar` só acrescenta a tabela do termo novo, retira a do
+  termo que saiu do quadro, regrava as linhas da consulta e insere `termo_adotado = ""` em
+  todo termo consultado; o resto do arquivo, comentários inclusive, não se reescreve.
 
-| Campo | Arquivo | Quem escreve | O que é |
+| Campo | Natureza | Quem escreve | O que é |
 | --- | --- | --- | --- |
-| `consultado_em` | consultas | script | data da consulta; marca o termo como congelado |
-| `origem_da_consulta` | consultas | script (`"automática"`); pesquisador (`"manual"`, só no termo interrompido) | de onde veio a consulta: `"automática"`, `"manual"` ou ausente; presente sem `consultado_em` reprova |
-| `termos_localizados` | consultas | script | lista de termos com o instrumento entre parênteses, na forma do instrumento, `["Teaching methods (unesco)"]`; com recomendação, o recomendado primeiro; sem nada devolvido, `["sem sugestões"]` |
-| `termo_recomendado` | consultas | script | o rótulo do primeiro de `termos_localizados` quando há recomendação; sem recomendação, o mais próximo de `termo_informado` pela grafia; gravado na forma base (quando as regras de flexão a decidem, sem a contagem do arquivo de termos) e em caixa baixa, preservando sigla e maiúscula interna (`Teaching methods` → `teaching method`); em `["sem sugestões"]`, o próprio `termo_informado` |
-| `recomendacao` | consultas | script | `descritor`, `sinônimo` ou vazio; nunca "termo livre" |
-| `recusa_padronizacao` | termos | pesquisador | o motivo da recusa da padronização do termo (texto); as propostas em que o termo figura saem da listagem e não são aplicadas |
-| `termo_adotado` | termos | pesquisador | a forma aceita, se diferente |
-| `aceite_ReT` | termos | pesquisador | `true`, `false`, vazio ou ausente (sem decisão); o `--gravar` põe o vazio no termo consultado que aguarda aceite; no termo consultado sem sugestões vale `true` sem se gravar |
-| `equivale` | termos | pesquisador | lista dos termos equivalentes noutro idioma, `["teaching method (en)"]`: cada um é termo do quadro, da mesma faceta e de outro idioma, ou reprova; não precisa ser recíproca |
-| `nota_escopo` | termos | pesquisador | nota de escopo do termo (texto) |
-| `contagem`, `formas`, `origem` | termos | pesquisador | contagem de número do termo: `irregular` (com as `formas` do plural), `nao_contavel` (sem `formas`) ou `vetada` (com a forma que não se usa); `origem` diz de onde vem a decisão |
+| `consultado_em` | consulta | script | data da consulta; marca o termo como congelado |
+| `origem_da_consulta` | consulta | script (`"automática"`); pesquisador (`"manual"`, só no termo interrompido) | de onde veio a consulta: `"automática"`, `"manual"` ou ausente; presente sem `consultado_em` reprova |
+| `termos_localizados` | consulta | script | lista de termos com o instrumento entre parênteses, na forma do instrumento, `["Teaching methods (unesco)"]`; com recomendação, o recomendado primeiro; sem nada devolvido, `["sem sugestões"]` |
+| `termo_recomendado` | consulta | script | o rótulo do primeiro de `termos_localizados` quando há recomendação; sem recomendação, o mais próximo de `termo` pela grafia; gravado na forma base (quando as regras de flexão a decidem, sem a contagem do arquivo de termos) e em caixa baixa, preservando sigla e maiúscula interna (`Teaching methods` → `teaching method`); em `["sem sugestões"]`, o próprio `termo` |
+| `recomendacao` | consulta | script | `descritor`, `sinônimo` ou vazio; nunca "termo livre" |
+| `recusa_padronizacao` | decisão | pesquisador | o motivo da recusa da padronização do termo (texto); as propostas em que o termo figura saem da listagem e não são aplicadas |
+| `termo_adotado` | decisão | pesquisador | a forma aceita, se diferente |
+| `aceite_ReT` | decisão | pesquisador | `true`, `false`, vazio ou ausente (sem decisão); o `--gravar` põe o vazio no termo consultado que aguarda aceite; no termo consultado sem sugestões vale `true` sem se gravar |
+| `equivale` | decisão | pesquisador | lista dos termos equivalentes noutro idioma, `["teaching method (en)"]`: cada um é termo do quadro, da mesma faceta e de outro idioma, ou reprova; não precisa ser recíproca |
+| `nota_escopo` | decisão | pesquisador | nota de escopo do termo (texto) |
+| `contagem`, `formas`, `origem` | decisão | pesquisador | contagem de número do termo: `irregular` (com as `formas` do plural), `nao_contavel` (sem `formas`) ou `vetada` (com a forma que não se usa); `origem` diz de onde vem a decisão |
 
 **Onde declarar a contagem.** A geração das expressões decide o plural na precedência termo →
 palavra principal → regra do idioma. A contagem do termo vai na tabela `[[termos]]` dele; a da

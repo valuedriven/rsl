@@ -183,8 +183,8 @@ _PALAVRAS = [""]
 
 
 def escreve(tabelas, atuais=None):
-    """Os textos (`registro.Textos`) dos dois arquivos para `tabelas`, com todos os campos de
-    cada tabela (decisão e contagem) e as `[[palavras]]` do arquivo de termos de `atuais`, ou,
+    """O texto (`registro.Textos`) do arquivo de termos para `tabelas`, com todos os campos de
+    cada tabela (consulta, decisão e contagem) e as `[[palavras]]` do arquivo de termos de `atuais`, ou,
     sem ele, as da base do autoteste. É o `registro.escreve` do ensaio: este preserva o texto
     atual do arquivo de termos e não regrava a decisão que o caso altera."""
     from ..termos import registro as R                              # noqa: PLC0415
@@ -195,7 +195,7 @@ def escreve(tabelas, atuais=None):
     else:
         palavras = _PALAVRAS[0]
     termos = cru.termos.rstrip("\n") + "\n" + ("\n" + palavras if palavras else "")
-    return R.Textos(cru.consultas, termos)
+    return R.Textos(termos)
 
 
 def registro_coerente(d, extras=(), atuais=None, caminhos=None):
@@ -265,12 +265,12 @@ def grupos():
         ("parâmetro fora do domínio recusado", "protocolo", protocolo.parametro_fora_do_dominio),
         ("configuração", "configuracao", configuracao.casos),
         ("caminho literal fora do config.toml", "configuracao", entidades.caminho_literal),
-        ("dessincronia dos dois arquivos de termos", "validacao", entidades.dessincronia),
+        ("dessincronia do quadro e do arquivo de termos", "validacao", entidades.dessincronia),
         ("equivale entre idiomas", "validacao", entidades.equivale),
         ("formas da base e termo de lista fora do quadro", "protocolo",
          entidades.formas_da_base),
         ("sincronia das listas da estratégia", "protocolo", entidades.sincronia_das_listas),
-        ("gravação dos dois arquivos de termos", "validacao", entidades.gravacao_dos_termos),
+        ("gravação do arquivo de termos", "validacao", entidades.gravacao_dos_termos),
         ("arquivo de sementes", "sementes", sementes.casos),
         ("junção com a cópia do Zotero", "sementes", sementes.juncao),
         ("regra do et al.", "sementes", sementes.et_al),
@@ -366,8 +366,6 @@ def grupos():
          "registro", "configuracao", independencia.casos),
         ("direção das dependências: `termos` não importa `coerencia`", "validacao",
          direcao.casos),
-        ("gramática do protocolo: registro de consultas", "gramatica",
-         gramatica.casos_consultas),
         *((f"gramática do protocolo: TOML da estratégia, parte {k + 1}", "gramatica", f)
           for k, f in enumerate(gramatica.casos_toml_estrategia)),
         ("gramática do protocolo: TOML dos termos", "gramatica", gramatica.casos_toml_termos),
@@ -612,8 +610,7 @@ def _executa_hermetico(ctx, a=None):
 
 
 # Nomes dos grupos que custam mais (medidos com `--tempo`), iniciados antes dos demais.
-CAROS = ("gramática do protocolo: registro de consultas",
-         *(f"gramática do protocolo: TOML da estratégia, parte {k + 1}" for k in range(4)),
+CAROS = (*(f"gramática do protocolo: TOML da estratégia, parte {k + 1}" for k in range(4)),
          "gramática do protocolo: TOML dos termos", "gramática do protocolo: TOML das sondagens",
          "gramática do protocolo: avaliação",
          "gramática do protocolo: corpus", "gramática do protocolo: demais elementos",

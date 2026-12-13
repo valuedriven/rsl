@@ -186,12 +186,12 @@ def casos(ctx, g):
     g.testa("componente com campo fora do esquema reprova como campo desconhecido, nomeando "
             "o campo", "campo desconhecido" in recusa and "campo_alheio" in recusa, recusa[:160])
     cfg0 = ctx.config
-    dado_a = cfg0.com("execucao.consultas", "execucao/nao_existe_autoteste.toml")
+    dado_a = cfg0.com("protocolo.termos", "execucao/nao_existe_autoteste.toml")
     ctx_a = ctx.com_config(Configuracao(dado_a, cfg0.arquivo))
     m = _mutado(ctx)
     for c in m["componentes"]:
         if c["id"] == "PROC":
-            c["chave"] = "execucao.consultas"
+            c["chave"] = "protocolo.termos"
     r = _rubrica(m)
     on = RUB.regra_componentes(ctx_a, d, r, ligada=True)
     off = RUB.regra_componentes(ctx_a, d, r, ligada=False)

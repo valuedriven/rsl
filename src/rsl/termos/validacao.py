@@ -481,7 +481,7 @@ def _fases12(ctx, d, tabelas, arv):
     recusadas): a fonte única da listagem e da trava."""
     from ..erros import DadosInvalidos                              # noqa: PLC0415
     from .padronizacao import achados_e_recusadas                   # noqa: PLC0415
-    caminho = relativo(ctx.config.caminho("execucao.consultas"))
+    caminho = relativo(ctx.config.caminho("protocolo.termos"))
     excecoes = _excecoes(ctx)
     nativa = lingua_nativa(d["idiomas"])
 
@@ -560,7 +560,7 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
     gravação do protocolo ou None). `travado`: o `termos buscar --gravar` parou na etapa 1.
     `fase3`: [(faceta, nó, idioma, texto)] dos candidatos em outros idiomas da execução.
     `regravadas`: com `--gravar`, quantas STRs foram regravadas."""
-    caminho = relativo(ctx.config.caminho("execucao.consultas"))
+    caminho = relativo(ctx.config.caminho("protocolo.termos"))
     aguardando = pendentes(d, tabelas)
     sem_aceite = [t for t in tabelas if R.consultado(t) and not R.decidido(t)
                   and not D.so_sugestoes(t)]
@@ -914,7 +914,7 @@ def _rede(ctx):
 
 
 def _le_registro(ctx):
-    """As tabelas da visão combinada do registro de consultas e do arquivo de termos, dos
+    """As tabelas do arquivo de termos (consulta e decisão), dos
     textos que o `ctx` leu (`ctx.texto_validacao`), que a conferência da gravação usa."""
     return R.le(ctx.texto_validacao, ctx.caminhos_termos)
 
@@ -1200,7 +1200,7 @@ def cmd_buscar(ctx, a, emite=print):
         try:
             caminho_m = M.grava(d, ctx.config.caminho("temporarios.pasta"), t, restantes,
                                 erro_fonte, historico, a_consultar - len(restantes) - 1,
-                                registro=relativo(ctx.config.caminho("execucao.consultas")))
+                                registro=relativo(ctx.config.caminho("protocolo.termos")))
         except OSError as exc:
             falhas_manifesto.append(
                 f"o manifesto da consulta manual não foi gravado em "
