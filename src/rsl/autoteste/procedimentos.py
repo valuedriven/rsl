@@ -24,7 +24,8 @@ from ..config import RAIZ as C_RAIZ, Configuracao
 from ..dados import (problemas_citacoes_execucoes,
                      problemas_citacoes_sondagens)
 from ..erros import ErroRSL
-from ..dominio.termos import Indecidivel, le_excecoes, orfas, plural_por_regra
+from ..dominio.termos import (Indecidivel, le_excecoes, orfas, plural_por_regra,
+                              selo_do_quadro)
 from ..adaptadores import (da_base, _ensaio_derivacoes, _ensaio_flexoes, gera, gera_base,
                            imprime_sondagem, inicia, le_fonte, problemas_igualdade,
                            variantes_previstas)
@@ -885,6 +886,44 @@ def geracao(ctx, g):
                 f"[{disco}]", arq.is_file() and arq.read_text(encoding="utf-8") == esperado)
         g.testa(f"procedimento em dia não reprova na igualdade [{disco}]",
                 not [x for s_, x in problemas_igualdade(cx, dx) if s_ == disco])
+        # Selo do quadro: no aviso; igual com comentário e reordenação das tabelas; muda com
+        # o termo retirado; procedimento sem selo reprova nomeando a base e o comando.
+        selo = PR.selo_gravado(esperado)
+        g.testa(f"aviso do procedimento traz o selo do quadro atual [{disco}]",
+                selo is not None and selo == selo_do_quadro(cx, dx), f"{selo}")
+        partes = cx.texto_termos.split("\n[[")
+        reordenado = partes[0] + "".join("\n[[" + t for t in reversed(partes[1:]))
+        cx_c = (cx.com_termos(reordenado + "\n# comentário do autoteste\n")
+                .com_arquivo("controle_terminologico",
+                             cx.arquivos_do_protocolo["controle_terminologico"]
+                             + "\n# comentário do autoteste\n"))
+        g.testa(f"selo igual com comentário e reordenação das tabelas [{disco}]",
+                len(partes) > 2 and reordenado != cx.texto_termos
+                and selo_do_quadro(cx_c) == selo, f"{selo_do_quadro(cx_c)} {selo}")
+        exc = le_excecoes(cx)
+        palavra = next((k for k, e in exc.items() if e["tipo"] in ("irregular", "vetada")), None)
+        if palavra is None:
+            g.nao_executa("selo muda com a contagem alterada: nenhuma contagem com formas",
+                          quantos=1)
+        else:
+            antes = f'contagem = "{exc[palavra]["tipo"]}"'
+            outra = "vetada" if "irregular" in antes else "irregular"
+            mudado = cx.texto_termos.replace(antes, f'contagem = "{outra}"', 1)
+            g.testa(f"selo muda com a contagem alterada [{disco}]",
+                    antes in cx.texto_termos and selo_do_quadro(cx.com_termos(mudado)) != selo,
+                    f"{antes}")
+        sem_selo = re.sub(r" Selo do quadro: [0-9a-f]{16}\.", "", esperado)
+        arq.write_text(sem_selo, encoding="utf-8")
+        pi = [x for s_, x in problemas_igualdade(cx, dx) if s_ == disco]
+        g.testa(f"procedimento sem selo reprova, nomeando o comando de geração [{disco}]",
+                bool(pi) and "sem o selo" in pi[0]
+                and f"buscas gerar --base {disco} --gravar" in pi[0], f"{pi[:1]}")
+        arq.write_text(esperado.replace(f"Selo do quadro: {selo}.",
+                                        "Selo do quadro: " + "0" * 16 + "."), encoding="utf-8")
+        pi = [x for s_, x in problemas_igualdade(cx, dx) if s_ == disco]
+        g.testa(f"procedimento com selo diferente reprova [{disco}]",
+                bool(pi) and "selo" in pi[0], f"{pi[:1]}")
+        arq.write_text(esperado, encoding="utf-8")
         bloco = re.search(r"```\n(.+?)\n```", esperado, re.S)
         editado = esperado.replace(bloco.group(1), bloco.group(1) + ' OR "autoteste"', 1)
         arq.write_text(editado, encoding="utf-8")

@@ -605,12 +605,13 @@ NEGACAO = re.compile(r"\bNOT\b")
 
 # As sete seções de nível 2 do procedimento, na ordem.
 SECOES_DO_PROCEDIMENTO = tuple(ESQUELETO[f"s{n}"] for n in range(1, 8))
+SELO_DO_AVISO = r"Selo do quadro: ([0-9a-f]{16})\."
 TEXTO_FIXO = {
     "aviso": "<!-- Gerado por `python3 -m rsl buscas gerar --base {sigla} --gravar` a partir "
              "da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e "
              "estrategia.toml), do protocolo "
              "e do arquivo de sementes. Não editar: a edição à mão reprova em `buscas "
-             "validar`. -->",
+             "validar`. Selo do quadro: {selo}. -->",
     "s3_intro": "`STRn` é o identificador do protocolo e `#n` o número da string na "
                 "composição. Mapa das facetas: {mapa}.",
     "s3_declaracao": "Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertura]`; conferida por `python3 -m "

@@ -4131,7 +4131,7 @@ def leitura_da_cadeia(ctx, g):
     """A `Leitura` seleciona as últimas informações disponíveis e registra cada elo defasado
     sem interromper: STR fora do quadro, procedimento fora da geração, texto diferente do
     vigente, texto ausente e exportação ausente no cache. O relato nomeia o elo e o comando
-    que o corrige; mudança do quadro que não altera a STR não registra defasagem. Cada caso de
+    que o corrige; mudança do quadro que não altera a STR deixa só o procedimento defasado (pelo selo do quadro). Cada caso de
     relato se demonstra com o relato desligado: ele deixa de nomear o elo."""
     from ..dominio.controle_terminologico import R_LIVRE
     from ..busca import registro as R
@@ -4252,8 +4252,12 @@ def leitura_da_cadeia(ctx, g):
     bx = cenario(entrada(vigente), protocolo=protocolo_sub)
     cod, texto = relato(bx)
     leitura = bx.registro.leitura(sigla, expressao)
-    g.testa("mudança do quadro que não altera a STR não registra defasagem",
-            nao_mudou and cod == Saida.OK and leitura.defasagens == [],
+    # O selo cobre todos os dados do quadro: o procedimento fica defasado por ele, e só ele.
+    elos = [x["elo"] for x in leitura.defasagens]
+    g.testa("mudança do quadro que não altera a STR deixa só o procedimento defasado (pelo "
+            "selo) e nenhum elo a jusante da STR",
+            nao_mudou and cod == Saida.OK and elos == [R.ELO_PROCEDIMENTO]
+            and "selo" in leitura.defasagens[0]["motivo"],
             f"{cod.name} {leitura.defasagens} {texto[-160:]}")
 
     # Ausência de exportação no cache local: é defasagem registrada, e a leitura prossegue
