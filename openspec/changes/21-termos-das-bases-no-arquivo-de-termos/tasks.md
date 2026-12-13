@@ -7,11 +7,11 @@
 
 ## 2. Forma radical derivada e subconjuntos montados do arquivo de termos
 
-- [ ] 2.1 `src/rsl/adaptadores/esquema.py`: `T_RADICAL` e `T_SUBCONJUNTOS` sem `termos`; `T_REDUCAO` e `T_FORMAS_DA_BASE` saem. Leitura em `adaptadores/pasta.py` (fim de `_le_listas`/`declaradas`).
-- [ ] 2.2 Derivação da forma radical (termos da STR não alcançados por outro, pelas classes de derivação, menos os reduzidos) e montagem dos subconjuntos a partir do arquivo de termos, onde hoje se leem as listas: `adaptadores/composicao.py`, `derivado.py`, `procedimento.py`, `cobertura.py` (`_radical_alcanca`).
-- [ ] 2.3 `src/rsl/sincronia.py`: sai a escrita na `estrategia.toml`; o ensaio de `buscas gerar` lista o que entra ou sai da forma radical e dos subconjuntos em relação ao procedimento gravado.
-- [ ] 2.4 Autoteste `--grupo geracao` e `--grupo procedimentos`: forma radical derivada, termo alcançado fora, reduzido fora, `termos` em `[[radical]]` reprova, seleção defasada com as duas saídas no arquivo de termos. Aprovados.
-- [ ] 2.5 Rodar o autoteste e commitar o bloco.
+- [x] 2.1 `src/rsl/adaptadores/esquema.py`: `T_RADICAL` e `T_SUBCONJUNTOS` sem `termos`; `T_REDUCAO` e `T_FORMAS_DA_BASE` saem. Leitura em `adaptadores/pasta.py` (fim de `_le_listas`/`declaradas`).
+- [x] 2.2 Derivação da forma radical (termos da STR não alcançados por outro, pelas classes de derivação, menos os reduzidos) e montagem dos subconjuntos a partir do arquivo de termos, onde hoje se leem as listas: `adaptadores/composicao.py`, `derivado.py`, `procedimento.py`, `cobertura.py` (`_radical_alcanca`).
+- [x] 2.3 `src/rsl/sincronia.py`: sai a escrita na `estrategia.toml`; o ensaio de `buscas gerar` lista o que entra ou sai da forma radical e dos subconjuntos em relação ao procedimento gravado.
+- [x] 2.4 Autoteste `--grupo geracao` e `--grupo procedimentos`: forma radical derivada, termo alcançado fora, reduzido fora, `termos` em `[[radical]]` reprova, seleção defasada com as duas saídas no arquivo de termos. Aprovados.
+- [x] 2.5 Rodar o autoteste e commitar o bloco.
 
 ## 3. Documentação
 
@@ -20,6 +20,6 @@
 
 ## 4. Migração das bases (passo do pesquisador)
 
-- [ ] 4.1 Script descartável na pasta de rascunho: lê `[[reducao]]` e os `termos` de `[[subconjuntos]]` de cada base e grava `reducao` e `subconjuntos` nas tabelas do arquivo de termos (editor por bloco da change 19); retira as listas das `estrategia.toml`; ensaio de `buscas gerar` de todas as bases, com o diff da forma radical derivada contra a atual entregue ao pesquisador (Q2).
-- [ ] 4.2 Com a autorização do pesquisador: gravar, `buscas gerar --gravar`, e `buscas validar` e `protocolo validar` terminam com OK.
-- [ ] 4.3 Rodar o autoteste e commitar o bloco.
+- [x] 4.1 Script descartável na pasta de rascunho: lê `[[reducao]]` e os `termos` de `[[subconjuntos]]` de cada base e grava `reducao` e `subconjuntos` nas tabelas do arquivo de termos (editor por bloco da change 19); retira as listas das `estrategia.toml`; ensaio de `buscas gerar` de todas as bases, com o diff da forma radical derivada contra a atual entregue ao pesquisador (Q2).
+- [x] 4.2 Com a autorização do pesquisador: gravar, `buscas gerar --gravar`, e `buscas validar` e `protocolo validar` terminam com OK.
+- [x] 4.3 Rodar o autoteste e commitar o bloco.

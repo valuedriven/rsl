@@ -23,7 +23,7 @@ from ..erros import ProtocoloInvalido, Reprovado, Uso
 from ..dominio.sementes import autoria_exibida
 from ..dominio.termos import selo_do_quadro
 from ..saida import Saida, mais_grave
-from ..sincronia import com_estrategia, linha as sincronia_linha, plano_da_base
+from ..sincronia import diferenca_das_listas
 from .composicao import Composicao, _cor, grupo
 from .derivado import base_derivada
 from .pasta import le_fonte, ordem_das_sondagens, semente_no_texto
@@ -498,18 +498,8 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
     for sigla in siglas:
         b = next(x for x in d["bases"] if x["sigla"] == sigla)
         saida(f"== {sigla} ({b['procedimento']})")
-        base_ctx = ctx
-        texto_est, acoes = plano_da_base(ctx, d, sigla)
-        if acoes:
-            for acao in acoes:
-                saida(sincronia_linha(acao, sigla))
-            if texto_est is not None:
-                base_ctx = com_estrategia(ctx, sigla, texto_est)
-                if not gravar:
-                    saida("  Ensaio: a sincronia das listas da estratégia não foi gravada.")
-                    codigo = mais_grave(codigo, Saida.REPROVADO)
         try:
-            fonte, comp, novo = gera_base(base_ctx, d, sigla)
+            fonte, comp, novo = gera_base(ctx, d, sigla)
         except (ProtocoloInvalido, Reprovado) as e:
             saida(f"  {e}")
             saida("  Nada foi gravado para esta base.")
@@ -521,6 +511,8 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
             saida(linha)
         caminho = ctx.config.raiz / b["procedimento"]
         atual = ctx.procedimento(sigla, b["procedimento"])
+        for linha in diferenca_das_listas(sigla, comp, atual, novo):
+            saida(linha)
         if atual == novo:
             saida("  Sem diferença: o procedimento gravado é o gerado.")
             continue
@@ -530,26 +522,12 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
             saida("  Ensaio: nada foi gravado.")
             codigo = mais_grave(codigo, Saida.REPROVADO)
             continue
-        # Relê as fontes imediatamente antes de gravar: fonte que mudou recusa a gravação. A
-        # sincronia das listas, quando há, é refeita sobre o disco e é gravada antes do
-        # procedimento, só nos trechos afetados.
-        texto_de_novo, _ = plano_da_base(releitura(ctx), d, sigla)
-        if texto_est is not None and texto_de_novo != texto_est:
-            saida("  Gravação recusada: a fonte mudou durante a execução. Nada foi gravado.")
-            codigo = Saida.REPROVADO
-            continue
-        _, _, de_novo = gera_base(
-            com_estrategia(releitura(ctx), sigla, texto_de_novo)
-            if texto_de_novo is not None else releitura(ctx), d, sigla)
+        # Relê as fontes imediatamente antes de gravar: fonte que mudou recusa a gravação.
+        _, _, de_novo = gera_base(releitura(ctx), d, sigla)
         if de_novo != novo:
             saida("  Gravação recusada: a fonte mudou durante a execução. Nada foi gravado.")
             codigo = Saida.REPROVADO
             continue
-        if texto_est is not None:
-            alvo = ctx.config.raiz / ctx.config.arquivo_da_base(sigla, "estrategia")
-            grava(alvo, texto_est)
-            saida(f"  Gravado: {ctx.config.arquivo_da_base(sigla, 'estrategia')} (sincronia "
-                  f"das listas).")
         os.makedirs(caminho.parent, exist_ok=True)
         grava(caminho, novo)
         relido = caminho.read_text(encoding="utf-8")

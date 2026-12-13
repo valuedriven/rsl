@@ -166,6 +166,7 @@ origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "controlled vocabulary"
 termo_adotado = ""
+subconjuntos = { eric = ["STR1b"] }
 
 [[termos]]
 faceta = "FCT1"
@@ -1044,6 +1045,7 @@ termo_adotado = ""
 aceite_ReT = true
 contagem = "nao_contavel"
 origem = "substantivo de processo ou de área, sem plural; mesmo tratamento de formação de professores"
+reducao = { eric = "redução desta base" }
 
 [[termos]]
 faceta = "FCT2"

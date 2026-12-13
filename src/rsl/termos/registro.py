@@ -42,8 +42,10 @@ CAMPOS_ID = ("faceta", "idioma", "termo_informado")
 CAMPOS_SCRIPT = ("consultado_em", "origem_da_consulta", "termos_localizados",
                  "termo_recomendado", "recomendacao")
 CAMPOS_RET = ("recusa_padronizacao", "termo_adotado", "aceite_ReT")
-# Campos do arquivo de termos além da decisão: a contagem e as notas do pesquisador.
-CAMPOS_TERMOS = ("contagem", "formas", "origem", "equivale", "nota_escopo")
+# Campos do arquivo de termos além da decisão: a contagem, as notas do pesquisador e a escolha
+# por base (`reducao`, `subconjuntos`: tabelas de base para motivo ou lista de ids).
+CAMPOS_TERMOS = ("contagem", "formas", "origem", "equivale", "nota_escopo", "reducao",
+                 "subconjuntos")
 CAMPOS = CAMPOS_ID + CAMPOS_SCRIPT + CAMPOS_RET
 
 
@@ -208,7 +210,16 @@ def _linha(campo, valor):
         return f"{campo} = " + ("true" if valor else "false")
     if isinstance(valor, list):
         return f"{campo} = [" + ", ".join(_string(x) for x in valor) + "]"
+    if isinstance(valor, dict):
+        return f"{campo} = " + _tabela_em_linha(valor)
     return f"{campo} = {_string(valor)}"
+
+
+def _tabela_em_linha(valor):
+    """A tabela de uma linha TOML (`{ eric = "motivo", wos = ["STR1b"] }`)."""
+    itens = [f"{k} = " + ("[" + ", ".join(_string(x) for x in v) + "]" if isinstance(v, list)
+                          else _string(v)) for k, v in valor.items()]
+    return "{ " + ", ".join(itens) + " }"
 
 
 def linhas_da_consulta(tabela):
@@ -243,7 +254,7 @@ def bloco_novo(tabela):
         if campo == "termo_adotado" and consultado(tabela) and not (valor or "").strip():
             linhas.append(f"{campo} = \"\"")
             continue
-        if valor in (None, "", []):
+        if valor in (None, "", [], {}):
             continue
         if campo == "aceite_ReT" and (not isinstance(valor, bool)
                                       or (valor and sem_sugestoes(tabela))):

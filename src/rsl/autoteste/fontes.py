@@ -48,9 +48,15 @@ def fonte_de(ctx, d, sigla):
 
 def divide(dado):
     """{papel: dado} do dado unido, pelos arquivos que a gramática declara; a chave que
-    nenhum arquivo declara vai à estratégia (o esquema fechado a reprova lá)."""
+    nenhum arquivo declara vai à estratégia (o esquema fechado a reprova lá). Os termos da
+    forma radical e dos subconjuntos e a redução vêm do arquivo de termos (a leitura da fonte
+    os monta em `dado`), e nenhum arquivo da pasta os lista: não voltam."""
     saida = {p: {} for p in A.ARQUIVOS_EDITAVEIS}
     for chave, valor in dado.items():
+        if chave == "reducao":
+            continue
+        if chave in ("radical", "subconjuntos") and isinstance(valor, list):
+            valor = [{k: v for k, v in x.items() if k != "termos"} for x in valor]
         if chave == A.T_PROSA.chave and isinstance(valor, dict):
             for campo, texto in valor.items():
                 papel = A.PROSA_DO_ARQUIVO.get(campo, "estrategia")

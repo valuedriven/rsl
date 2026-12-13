@@ -15,7 +15,6 @@ from . import esquema as A
 from ..erros import ProtocoloInvalido, Reprovado
 from ..dominio.termos import Indecidivel, formas, formas_de_numero, le_excecoes
 from ..geracao import idiomas_do_termo, string_generica
-from ..markdown import normaliza_termo
 from .capacidades import _exige_capacidade, mensagem_sem_lastro
 
 def vigentes(fonte, d, fid):
@@ -38,14 +37,11 @@ def flexiona(fonte, d, fid, termos, excecoes, flexao=True):
     # flexiona de novo, ainda que o bloco (um subconjunto) traga só ela.
     ja_flexionados = formas_de_numero(list(d["strings"][fid]["literais"]) + list(termos),
                                       lambda x: idioma_de.get(x, []), excecoes)
-    da_base = {normaliza_termo(x["forma"]) for x in fonte["dado"].get("formas_da_base", [])
-               if x["faceta"] == fid}
     saida, flexoes, indecidiveis = [], [], []
     for t in termos:
         if t not in saida:
             saida.append(t)
-        # A forma da base se escreve como declarada, sem flexão.
-        if not flexao or t in ja_flexionados or normaliza_termo(t) in da_base:
+        if not flexao or t in ja_flexionados:
             continue
         for i in idioma_de.get(t, []):
             if i not in da_faceta or fonte["plural"].get(i) != A.PLURAL_EXPLICITO:

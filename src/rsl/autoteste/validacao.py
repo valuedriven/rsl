@@ -939,8 +939,8 @@ def orientacao(ctx, g):
 
     esperados = {A.CLASSIFICACAO: ("termos validar --gravar",),
                  A.FLEXAO_ORFA: ("[protocolo] termos",),
-                 A.FORA_DA_LISTA: ("buscas/eric/estrategia.toml", "[[reducao]]",
-                                   "buscas gerar --base eric --gravar"),
+                 A.FORA_DA_LISTA: (ctx.config.valor("protocolo.termos"), "`subconjuntos`",
+                                   "`reducao`", "buscas gerar --base eric --gravar"),
                  A.PROCEDIMENTO_DIFERENTE: ("buscas gerar --base eric --gravar",),
                  A.PROTOCOLO_LEGIVEL_DEFASADO: ("protocolo gerar --gravar", "[protocolo]"),
                  A.SONDAGEM_SEM_ELEMENTO: ("buscas/eric/sondagens.toml", "`elementos`")}
@@ -996,7 +996,8 @@ def orientacao(ctx, g):
             f"{codigo}")
 
     # Ponta a ponta: o termo da STR retirado da lista de uma base chega a `problemas_bases`
-    # com o tipo "fora da lista" e a sigla, e a orientação nomeia a estratégia da base.
+    # com o tipo "fora da lista" e a sigla, e a orientação nomeia o arquivo de termos, onde se
+    # inclui a base em `subconjuntos` ou se declara a redução.
     from ..adaptadores import da_base                                 # noqa: PLC0415
     from ..dominio.termos import le_excecoes                               # noqa: PLC0415
     from ..cobertura import cobertura_base                         # noqa: PLC0415
@@ -1035,8 +1036,9 @@ def orientacao(ctx, g):
                 and p.sigla == sigla]
         texto = " ".join(A.orientacao(alvo, cfg=ctx.config))
         g.testa(f"termo {retirado!r} retirado da lista de {sigla}: o problema chega com o "
-                f"tipo fora da lista e a orientação nomeia buscas/{sigla}/estrategia.toml",
-                bool(alvo) and f"buscas/{sigla}/estrategia.toml" in texto
+                f"tipo fora da lista e a orientação nomeia o arquivo de termos",
+                bool(alvo) and ctx.config.valor("protocolo.termos") in texto
+                and "`subconjuntos`" in texto and "`reducao`" in texto
                 and f"buscas gerar --base {sigla} --gravar" in texto, f"{probs[:2]}")
 
 

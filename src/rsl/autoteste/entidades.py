@@ -1,6 +1,6 @@
 """Autoteste da organização por entidades: o caminho literal fora do `config.toml`, a
-dessincronia do quadro e do arquivo de termos, `equivale`, `[[formas_da_base]]` com o termo de lista
-fora do quadro e a sincronia das listas da estratégia.
+dessincronia do quadro e do arquivo de termos, `equivale`, a escolha por base no termo e a
+forma radical derivada.
 
 Tudo sobre cópias em memória ou em diretório temporário, com caminhos que não são os do projeto.
 Cada conferência tem um caso que falha quando ela é desligada.
@@ -247,123 +247,162 @@ def escolha_por_base(ctx, g):
             "passariam (os casos falhariam)", all(passa), f"{passa}")
 
 
-# ----------------------------------------------- `[[formas_da_base]]` e listas da base
-def formas_da_base(ctx, g):
-    """`[[formas_da_base]]` e o termo das listas da estratégia: o termo de lista que não é do
-    quadro nem forma declarada da base reprova; a forma declarada o permite; a forma que está
-    no quadro, repetida ou de faceta inexistente reprova. Sem a conferência, o termo passaria."""
-    from ..adaptadores import pasta as FO                                      # noqa: PLC0415
-    from ..dominio.controle_terminologico import LINHAS  # noqa: PLC0415
+# ----------------------------------------- forma radical derivada e subconjuntos montados
+def forma_radical_derivada(ctx, g):
+    """A forma radical da base é derivada da STR (os termos que nenhum outro alcança, menos os
+    reduzidos), e os subconjuntos se montam das tabelas dos termos: o termo alcançado fica fora,
+    o novo e não alcançado entra, o reduzido sai; `termos` em `[[radical]]` e
+    `[[formas_da_base]]` reprovam; o ensaio de `buscas gerar` lista o que entra e o que sai da
+    forma radical e dos subconjuntos em relação ao procedimento gravado. Sem a conferência, ou
+    sem a lista do ensaio, os casos falhariam."""
+    import tomllib                                                  # noqa: PLC0415
+    from .. import sincronia as SI                                  # noqa: PLC0415
+    from ..adaptadores import gera, gera_base, pasta as FO          # noqa: PLC0415
+    from ..cobertura import _mesmo_termo, _radical_alcanca          # noqa: PLC0415
+    from ..geracao import idiomas_do_termo                          # noqa: PLC0415
+    from . import resultado                                         # noqa: PLC0415
+    from .textos import toml_de                                     # noqa: PLC0415
     d = ctx.protocolo()
     sigla = next((b["sigla"] for b in d["bases"]
-                  if fonte_de(ctx, d, b["sigla"]).get("subconjuntos")
-                  or fonte_de(ctx, d, b["sigla"]).get("radical")), None)
+                  if fonte_de(ctx, d, b["sigla"]).get("radical")
+                  and fonte_de(ctx, d, b["sigla"]).get("subconjuntos")), None)
     if sigla is None:
-        g.nao_executa("nenhuma base tem lista à mão (`radical` ou `subconjuntos`)", quantos=6)
+        g.nao_executa("nenhuma base declara `[[radical]]` e `[[subconjuntos]]`", quantos=12)
         return
     dado = fonte_de(ctx, d, sigla)
-    lista = "subconjuntos" if dado.get("subconjuntos") else "radical"
-    fid = dado[lista][0]["faceta"]
-    idioma = (dado["cobertura"]["idiomas"].get(fid) or [d["idiomas"][0]])[0]
-    no_quadro = next(t for c in LINHAS for f in d["tabelas"] if f["id"] == fid
-                     for t in f["linhas"][idioma][c])
-    novo = "forma-de-ensaio-fora-do-quadro"
+    rad, sub = dado["radical"][0], dado["subconjuntos"][0]
+    fid = rad["faceta"]
+    idiomas = dado["cobertura"]["idiomas"][fid]
+    idioma = idiomas[0]
+    termos_arq = tomllib.loads(ctx.texto_termos)
 
-    def reprova(mut, trecho):
-        cx = com_fonte(ctx, sigla, mut)
-        from . import resultado                                     # noqa: PLC0415
+    def com_termos(mexe, termo):
+        m = copy.deepcopy(termos_arq)
+        mexe(m["termos"][termos_arq["termos"].index(termo)])
+        return ctx.com_termos(toml_de(m["termos"], "termos")
+                              + (("\n" + toml_de(m["palavras"], "palavras"))
+                                 if m.get("palavras") else ""))
+
+    def literais_de(cx, dd):
+        _, comp, _ = gera_base(cx, dd, sigla)
+        return comp, list(comp.strings[fid]["termos"])
+
+    comp0, base = literais_de(ctx, d)
+    idioma_de = idiomas_do_termo(d, fid)
+    str_ = [t for t in d["strings"][fid]["literais"]
+            if any(i in idiomas for i in idioma_de.get(t, []))]
+    reduzidos = {t["termo"] for t in termos_arq["termos"]
+                 if t["faceta"] == fid and sigla in t.get("reducao", {})}
+    fora = [t for t in str_ if t not in base and t not in reduzidos]
+    alcancado = all(any(_radical_alcanca(t, r) or _mesmo_termo(t, r) for r in base
+                        if r != t) for t in fora)
+    nenhum_alcanca = not any(_radical_alcanca(a, b) and a != b for a in base for b in base
+                             if _conteudo_diferente(a, b))
+    g.testa(f"forma radical derivada: todo termo da STR fora dela, e não reduzido, é alcançado "
+            f"por um dela, e nenhum dela é alcançado por outro [{sigla}, {fid}]",
+            bool(base) and alcancado and nenhum_alcanca and set(base) <= set(str_),
+            f"forma radical {base}, fora {fora}")
+    g.testa("a forma radical da base lê os termos do arquivo de termos, não da pasta da base",
+            comp0.strings[fid]["termos"] == base and "termos" not in dado["radical"][0],
+            f"{dado['radical'][0]}")
+
+    # O termo novo da STR: alcançado por um da forma radical fica fora; isolado entra.
+    d_x = copy.deepcopy(d)
+    alcancado_novo, isolado = f"{base[0]} autoteste", "zzz autoteste isolado"
+    tabela = next(f for f in d_x["tabelas"] if f["id"] == fid)
+    for novo in (alcancado_novo, isolado):
+        d_x["strings"][fid]["literais"].append(novo)
+        tabela["linhas"][idioma]["livre"].append(novo)
+    _, com_novos = literais_de(ctx, d_x)
+    g.testa("termo da STR alcançado por outro da forma radical fica fora dela",
+            alcancado_novo not in com_novos and base[0] in com_novos, f"{com_novos[-3:]}")
+    g.testa("termo novo da STR que nenhum outro alcança entra na forma radical",
+            isolado in com_novos, f"{com_novos[-3:]}")
+
+    # O termo reduzido na base sai da forma radical (a redução é da tabela do termo).
+    reduzido = base[-1]
+    alvo = next(t for t in termos_arq["termos"] if t["faceta"] == fid
+                and t["termo"] == reduzido and t["idioma"] in idiomas)
+    cx_red = com_termos(lambda t: t.update({"reducao": {sigla: "redução de ensaio"}}), alvo)
+    _, sem_reduzido = literais_de(cx_red, d)
+    g.testa("termo reduzido na base, na tabela do termo, sai da forma radical",
+            reduzido in base and reduzido not in sem_reduzido, f"{sem_reduzido}")
+
+    # Lista escrita à mão: `termos` em `[[radical]]` e `[[formas_da_base]]` reprovam.
+    bruta = ctx.fonte_bruta(sigla, ctx.config.fonte(sigla))
+
+    def le(arquivo, texto, trecho):
+        arquivos = dict(bruta["arquivos"])
+        arquivos[arquivo] = texto
+        cx = ctx.com_fontes({sigla: {"arquivos": arquivos, "estranhos": bruta["estranhos"]}})
         cod, msgs = resultado(lambda: FO.le_fonte(cx, d, sigla))
-        return cod == Saida.PROTOCOLO_ILEGIVEL and any(trecho in m for m in msgs), \
-            f"{cod.name} {msgs[:1]}"
-
-    def com_termo_na_lista(x):
-        x = copy.deepcopy(x)
-        x[lista][0]["termos"] = list(x[lista][0]["termos"]) + [novo]
-        return x
-    mut = com_termo_na_lista(dado)
-    ok, det = reprova(mut, "não está no quadro da faceta nem é forma da base")
-    g.testa(f"termo de lista fora do quadro e das formas reprova [{sigla}]", ok, det)
-    declarada = copy.deepcopy(mut)
-    declarada.setdefault("formas_da_base", []).append(
-        {"faceta": fid, "forma": novo, "motivo": "forma de ensaio da base"})
-    ok, det = reprova(declarada, "não está no quadro da faceta nem é forma da base")
-    g.testa("a forma declarada em `[[formas_da_base]]` permite o termo da lista", not ok, det)
-    no_q = copy.deepcopy(dado)
-    no_q.setdefault("formas_da_base", []).append(
-        {"faceta": fid, "forma": no_quadro, "motivo": "ensaio"})
-    ok, det = reprova(no_q, "a forma está no quadro da faceta")
-    g.testa("forma da base que está no quadro reprova, mandando citar o termo do quadro", ok,
-            det)
-    dupla = copy.deepcopy(declarada)
-    dupla["formas_da_base"].append(dict(dupla["formas_da_base"][0]))
-    ok, det = reprova(dupla, "declarada duas vezes")
-    g.testa("forma da base repetida reprova", ok, det)
-    fora = copy.deepcopy(dado)
-    fora.setdefault("formas_da_base", []).append(
-        {"faceta": "FCT99", "forma": novo, "motivo": "ensaio"})
-    ok, det = reprova(fora, "a faceta não existe")
-    g.testa("forma da base de faceta inexistente reprova", ok, det)
-    original = FO._valida_formas_e_listas
-    FO._valida_formas_e_listas = lambda *a, **k: {}
-    try:
-        ok, _ = reprova(mut, "não está no quadro da faceta nem é forma da base")
-    finally:
-        FO._valida_formas_e_listas = original
-    g.testa("com a conferência desligada, o termo de lista fora do quadro passaria (o caso "
-            "falharia)", not ok)
-
-
-def sincronia_das_listas(ctx, g):
-    """`base gerar` sincroniza as listas da `estrategia.toml` com o quadro e a STR: retira o
-    termo de lista que saiu do quadro, e a forma declarada em `[[formas_da_base]]` fica; só o
-    trecho afetado muda."""
-    from .. import sincronia as SI                                  # noqa: PLC0415
-    d = ctx.protocolo()
-    sigla = next((b["sigla"] for b in d["bases"]
-                  if fonte_de(ctx, d, b["sigla"]).get("subconjuntos")), None)
-    if sigla is None:
-        g.nao_executa("nenhuma base tem `subconjuntos`", quantos=4)
-        return
-    pasta = ctx.config.fonte(sigla)
-    bruta = ctx.fonte_bruta(sigla, pasta)
+        return (cod == Saida.PROTOCOLO_ILEGIVEL and any(trecho in m for m in msgs),
+                f"{cod.name} {msgs[:1]}")
     estrategia = bruta["arquivos"]["estrategia"]
-    adaptador = bruta["arquivos"]["adaptador"]
-    novo, acoes = SI.plano_da_base(ctx, d, sigla)
-    g.testa(f"sincronia das listas: a fonte corrente está sincronizada [{sigla}]",
-            novo is None and not acoes, f"{[SI.linha(a, sigla) for a in acoes][:2]}")
-    import tomllib                                                  # noqa: PLC0415
-    dado = tomllib.loads(estrategia)
-    sub = dado["subconjuntos"][0]
-    estranho = "termo-de-ensaio-que-saiu-do-quadro"
-    linha_termos = next(x for x in estrategia.splitlines() if x.startswith("termos"))
-    editada = estrategia.replace(linha_termos, linha_termos.rstrip()[:-1]
-                                 + f', "{estranho}"]', 1)
-    com = SI.com_estrategia(ctx, sigla, editada)
-    novo, acoes = SI.plano_da_base(com, d, sigla)
-    g.testa("sincronia das listas: o termo que não está no quadro nem na STR é retirado, e só "
-            "o trecho da lista muda",
-            any(a[0] == "retirar" and a[3] == estranho for a in acoes)
-            and novo is not None and estranho not in novo
-            and novo.replace(linha_termos, "") == estrategia.replace(linha_termos, ""),
-            f"{acoes[:2]}")
-    declarada = adaptador.rstrip("\n") + (
-        f'\n\n[[formas_da_base]]\nfaceta = "{sub["faceta"]}"\nforma = "{estranho}"\n'
-        'motivo = "forma de ensaio da base"\n')
-    arquivos = dict(bruta["arquivos"])
-    arquivos["estrategia"], arquivos["adaptador"] = editada, declarada
-    com2 = ctx.com_fontes({sigla: {"arquivos": arquivos, "estranhos": bruta["estranhos"]}})
-    novo2, acoes2 = SI.plano_da_base(com2, d, sigla)
-    g.testa("sincronia das listas: a forma declarada em `[[formas_da_base]]` não é retirada",
-            not any(a[0] == "retirar" and a[3] == estranho for a in acoes2),
-            f"{acoes2[:2]}")
-    original = SI._decide
-    SI._decide = lambda *a, **k: []
+    com_lista = estrategia.replace("[[radical]]\n", f'[[radical]]\ntermos = ["{base[0]}"]\n', 1)
+    ok, det = le("estrategia", com_lista, "termos")
+    g.testa("`termos` em `[[radical]]` reprova, nomeando o campo como desconhecido",
+            com_lista != estrategia and ok, det)
+    forma = bruta["arquivos"]["adaptador"].rstrip("\n") + (
+        f'\n\n[[formas_da_base]]\nfaceta = "{fid}"\nforma = "forma-de-ensaio"\n'
+        'motivo = "ensaio"\n')
+    ok, det = le("adaptador", forma, "formas_da_base")
+    g.testa("`[[formas_da_base]]` no adaptador reprova como tabela desconhecida", ok, det)
+    original = FO.valida_esquema
+    FO.valida_esquema = lambda *a, **k: None
     try:
-        _, desligada = SI.plano_da_base(com, d, sigla)
+        passa, _ = le("estrategia", com_lista, "termos")
     finally:
-        SI._decide = original
-    g.testa("com a sincronia desligada, o termo estranho ficaria na lista (o caso falharia)",
-            desligada == [], f"{desligada}")
+        FO.valida_esquema = original
+    g.testa("com a conferência do esquema desligada, `termos` em `[[radical]]` passaria (o "
+            "caso falharia)", not passa)
+
+    # O ensaio lista o que entra e o que sai da forma radical e dos subconjuntos.
+    def ensaio(cx):
+        linhas = []
+        codigo = gera(cx, [sigla], saida=linhas.append)
+        return codigo, [x for x in linhas if x.startswith("  lista ")]
+    codigo, listas = ensaio(ctx)
+    g.testa("ensaio sem mudança no arquivo de termos: nenhuma lista muda",
+            codigo == Saida.OK and not listas, f"{codigo.name} {listas[:2]}")
+    codigo, listas = ensaio(cx_red)
+    g.testa("ensaio: o termo que sai da forma radical é listado, com base, faceta e lista, e "
+            "o ensaio reprova",
+            codigo == Saida.REPROVADO and any(
+                sigla in x and fid in x and "forma radical" in x and "sai" in x
+                and repr(reduzido) in x for x in listas), f"{codigo.name} {listas[:3]}")
+    _, comp_s, _ = gera_base(ctx, d, sigla)
+    novo_sub = next((t for t in termos_arq["termos"]
+                     if t["faceta"] == sub["faceta"] and t["idioma"] in
+                     dado["cobertura"]["idiomas"].get(sub["faceta"], [])
+                     and t["termo"] not in comp_s.subconjuntos[sub["id"]]["termos"]
+                     and sigla not in t.get("subconjuntos", {})), None)
+    if novo_sub is None:
+        g.nao_executa("nenhum termo fora do subconjunto na faceta dele", quantos=2)
+    else:
+        cx_sub = com_termos(lambda t: t.update({"subconjuntos": {sigla: [sub["id"]]}}),
+                            novo_sub)
+        codigo, listas = ensaio(cx_sub)
+        g.testa("ensaio: o termo que entra no subconjunto é listado, e o ensaio reprova",
+                codigo == Saida.REPROVADO and any(
+                    sigla in x and sub["faceta"] in x and sub["id"] in x and "entra" in x
+                    and repr(novo_sub["termo"]) in x for x in listas),
+                f"{codigo.name} {listas[:3]}")
+        original = SI.diferenca_das_listas
+        import rsl.adaptadores.procedimento as PR                   # noqa: PLC0415
+        PR.diferenca_das_listas = lambda *a, **k: []
+        try:
+            _, desligada = ensaio(cx_sub)
+        finally:
+            PR.diferenca_das_listas = original
+        g.testa("sem a lista do ensaio, o termo que entra no subconjunto não seria listado (o "
+                "caso falharia)", desligada == [], f"{desligada}")
+
+
+def _conteudo_diferente(a, b):
+    """Os dois termos não são o mesmo (nem a mesma forma de número)."""
+    from ..cobertura import _mesmo_termo                            # noqa: PLC0415
+    return a != b and not _mesmo_termo(a, b)
 
 
 # ------------------------------------------------- gravação dos dois arquivos de termos
