@@ -187,7 +187,7 @@ conceito, e por isso a proposta é do agente. A conferência pela forma é do sc
 
 O resultado da consulta e a decisão do pesquisador ficam no mesmo arquivo (`[protocolo]
 termos`), com **uma tabela `[[termos]]` por termo do quadro**, identificada por `faceta`, `idioma` e
-`termo_informado` (na grafia do quadro). A mesma forma em dois idiomas são duas tabelas.
+`termo` (na grafia do quadro). A mesma forma em dois idiomas são duas tabelas.
 
 - **Campos da consulta**: escritos pelo script; só no termo interrompido por fonte externa o
   pesquisador os preenche, com `origem_da_consulta = "manual"`. A reconsulta os apaga e
@@ -201,7 +201,7 @@ termos`), com **uma tabela `[[termos]]` por termo do quadro**, identificada por 
 | `consultado_em` | consulta | script | data da consulta; marca o termo como congelado |
 | `origem_da_consulta` | consulta | script (`"automática"`); pesquisador (`"manual"`, só no termo interrompido) | de onde veio a consulta: `"automática"`, `"manual"` ou ausente; presente sem `consultado_em` reprova |
 | `termos_localizados` | consulta | script | lista de termos com o instrumento entre parênteses, na forma do instrumento, `["Teaching methods (unesco)"]`; com recomendação, o recomendado primeiro; sem nada devolvido, `["sem sugestões"]` |
-| `termo_recomendado` | consulta | script | o rótulo do primeiro de `termos_localizados` quando há recomendação; sem recomendação, o mais próximo de `termo_informado` pela grafia; gravado na forma base (quando as regras de flexão a decidem, sem a contagem do arquivo de termos) e em caixa baixa, preservando sigla e maiúscula interna (`Teaching methods` → `teaching method`); em `["sem sugestões"]`, o próprio `termo_informado` |
+| `termo_recomendado` | consulta | script | o rótulo do primeiro de `termos_localizados` quando há recomendação; sem recomendação, o mais próximo de `termo` pela grafia; gravado na forma base (quando as regras de flexão a decidem, sem a contagem do arquivo de termos) e em caixa baixa, preservando sigla e maiúscula interna (`Teaching methods` → `teaching method`); em `["sem sugestões"]`, o próprio `termo` |
 | `recomendacao` | consulta | script | `descritor`, `sinônimo` ou vazio; nunca "termo livre" |
 | `recusa_padronizacao` | decisão | pesquisador | o motivo da recusa da padronização do termo (texto); as propostas em que o termo figura saem da listagem e não são aplicadas |
 | `termo_adotado` | decisão | pesquisador | a forma aceita, se diferente |
