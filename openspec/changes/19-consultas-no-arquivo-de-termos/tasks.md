@@ -21,6 +21,6 @@
 
 ## 4. Migração dos dados (passo do pesquisador)
 
-- [ ] 4.1 Script descartável na pasta de rascunho (D5), com o leitor do `main` para os dois arquivos atuais: grava os campos da consulta (e os `termo_adotado = ""`/`aceite_ReT = ""` ausentes) em cada tabela de `docs/protocolo/termos.toml` pelo editor do bloco 2 e confere que a visão lida depois é igual à de antes, termo a termo e campo a campo. Ensaio sem gravar, com o diff entregue ao pesquisador.
-- [ ] 4.2 Com a autorização do pesquisador: gravar o `termos.toml`, retirar `docs/execucao/consultas_terminologicas.toml`; `termos validar` mostra as mesmas contagens de antes (termos, aguardando consulta, sem aceite).
-- [ ] 4.3 Rodar o autoteste e commitar o bloco.
+- [x] 4.1 Script descartável na pasta de rascunho (D5), com o leitor do `main` para os dois arquivos atuais: grava os campos da consulta (e os `termo_adotado = ""`/`aceite_ReT = ""` ausentes) em cada tabela de `docs/protocolo/termos.toml` pelo editor do bloco 2 e confere que a visão lida depois é igual à de antes, termo a termo e campo a campo. Ensaio sem gravar, com o diff entregue ao pesquisador.
+- [x] 4.2 Com a autorização do pesquisador: gravar o `termos.toml`, retirar `docs/execucao/consultas_terminologicas.toml`; `termos validar` mostra as mesmas contagens de antes (termos, aguardando consulta, sem aceite).
+- [x] 4.3 Rodar o autoteste e commitar o bloco.
