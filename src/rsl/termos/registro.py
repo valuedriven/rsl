@@ -11,7 +11,7 @@ normalizado)`: a mesma forma em dois idiomas são duas tabelas.
   `["sem sugestões"]`), `termo_recomendado` e `recomendacao` (`descritor`, `sinônimo` ou
   vazio). Termo `termo_informado`.
 - **Arquivo de termos** (`[protocolo] termos`), do pesquisador: `recusa_padronizacao`,
-  `termo_adotado`, `aceite_ReT` (booleano; ausente é sem decisão), a contagem (`contagem`,
+  `termo_adotado`, `aceite_ReT` (booleano; vazio ou ausente é sem decisão), a contagem (`contagem`,
   `formas`, `origem`), `equivale` e `nota_escopo`, mais as tabelas `[[palavras]]`. Termo `termo`.
 
 Quem chama vê uma só tabela por termo, a **visão combinada** por chave: a do registro de
@@ -125,8 +125,16 @@ def aceite(tabela):
 
 
 def decidido(tabela):
-    """O ReT deu aceite (True) ou recusou (False); ausente é sem decisão."""
+    """O ReT deu aceite (True) ou recusou (False); vazio ou ausente é sem decisão."""
     return aceite(tabela) is not None
+
+
+def aguarda_aceite(tabela):
+    """O termo consultado, sem decisão do ReT e com termo devolvido pela consulta: o que traz
+    `aceite_ReT = ""` no arquivo de termos, à vista do pesquisador. O termo sem sugestões
+    tem o aceite derivado (true) e não o recebe; o não consultado o recebe ao ser
+    consultado."""
+    return consultado(tabela) and not decidido(tabela) and not sem_sugestoes(tabela)
 
 
 # --------------------------------------------------------------------------- leitura
@@ -319,12 +327,16 @@ def _chave_do_bloco(texto):
 def bloco_novo(tabela):
     """O texto da tabela de um termo novo no arquivo de termos: a identificação e, quando a
     tabela traz (termo transferido pela padronização), os campos de decisão e de contagem. O
-    aceite do termo sem sugestão é derivado na leitura e não se escreve."""
+    aceite do termo sem sugestão é derivado na leitura e não se escreve; o do termo que aguarda
+    aceite (`aguarda_aceite`) se escreve vazio."""
     linhas = ["[[termos]]", f"faceta = {_string(tabela['faceta'])}",
               f"idioma = {_string(tabela['idioma'])}",
               f"termo = {_string(tabela['termo_informado'])}"]
     for campo in CAMPOS_RET + CAMPOS_TERMOS:
         valor = tabela.get(campo)
+        if campo == "aceite_ReT" and aguarda_aceite(tabela):
+            linhas.append(f"{campo} = \"\"")
+            continue
         if valor in (None, "", []):
             continue
         if campo == "aceite_ReT":
@@ -338,17 +350,30 @@ def bloco_novo(tabela):
     return "\n".join(linhas) + "\n"
 
 
+_LINHA_TERMO = re.compile(r"^\s*termo\s*=.*$", re.M)
+
+
+def _com_aceite_vazio(bloco):
+    """O bloco com `aceite_ReT = ""` logo depois da linha `termo`, o resto intacto."""
+    m = _LINHA_TERMO.search(bloco)
+    fim = m.end() + (1 if bloco[m.end():m.end() + 1] == "\n" else 0)
+    return bloco[:fim] + ("" if bloco[:fim].endswith("\n") else "\n") \
+        + 'aceite_ReT = ""\n' + bloco[fim:]
+
+
 def sincroniza_texto_termos(texto, tabelas):
     """(novo texto, acrescentadas, retiradas) do arquivo de termos sincronizado com o quadro
     (`tabelas`, já sincronizadas): acrescenta a tabela do termo novo, só com a identificação,
-    depois da última `[[termos]]`; retira a do termo que saiu do quadro; preserva byte a byte as
-    demais, os comentários e `[[palavras]]`. `acrescentadas`: (faceta, idioma, termo);
+    depois da última `[[termos]]`; retira a do termo que saiu do quadro; na tabela mantida do
+    termo que aguarda aceite (`aguarda_aceite`) e não traz `aceite_ReT`, acrescenta
+    `aceite_ReT = ""` depois da linha `termo`; preserva byte a byte o resto, os comentários e
+    `[[palavras]]`. `acrescentadas`: (faceta, idioma, termo);
     `retiradas`: a tabela lida do termo retirado."""
     quadro = {chave_de(t): t for t in tabelas}
     preambulo, blocos = _blocos_do_texto(texto)
     if not blocos and not (texto or "").strip():
         preambulo = CABECALHO_TERMOS
-    mantidos, retiradas, presentes = [], [], set()
+    mantidos, retiradas, presentes, preenchidas = [], [], set(), 0
     for tipo, bloco in blocos:
         if tipo == "termos":
             k, t = _chave_do_bloco(bloco)
@@ -357,6 +382,9 @@ def sincroniza_texto_termos(texto, tabelas):
                 continue
             if k is not None:
                 presentes.add(k)
+                if "aceite_ReT" not in t and aguarda_aceite(quadro[k]):
+                    bloco = _com_aceite_vazio(bloco)
+                    preenchidas += 1
         mantidos.append((tipo, bloco))
     novas = [t for k, t in quadro.items() if k not in presentes]
     acrescentadas = [(t["faceta"], t["idioma"], t["termo_informado"]) for t in novas]
@@ -380,7 +408,7 @@ def sincroniza_texto_termos(texto, tabelas):
         saida += bloco
     if saida and not saida.endswith("\n"):
         saida += "\n"
-    if not acrescentadas and not retiradas:
+    if not acrescentadas and not retiradas and not preenchidas:
         return texto if texto is not None else saida, [], []
     return saida, acrescentadas, retiradas
 

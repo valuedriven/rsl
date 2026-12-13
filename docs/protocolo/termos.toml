@@ -1252,51 +1252,61 @@ termo = "factor contextual"
 faceta = "FCT2"
 idioma = "pt"
 termo = "escola"
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educacional"
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "pedagógico"
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT3"
 idioma = "pt"
 termo = "processo de ensino-aprendizagem"
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
 idioma = "en"
 termo = "school"
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
 idioma = "en"
 termo = "educational"
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "enseñanza"
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educación"
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "escuela"
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educativo"
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT3"
@@ -1307,6 +1317,7 @@ termo = "sala de aula invertida"
 faceta = "FCT3"
 idioma = "pt"
 termo = "aprendizagem baseada em problemas"
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT3"
@@ -1322,11 +1333,13 @@ termo = "gamificação"
 faceta = "FCT3"
 idioma = "en"
 termo = "active learning"
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT3"
 idioma = "en"
 termo = "flipped classroom"
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT3"
@@ -1342,11 +1355,13 @@ termo = "project-based learning"
 faceta = "FCT3"
 idioma = "en"
 termo = "gamification"
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT3"
 idioma = "es"
 termo = "aprendizaje activo"
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT3"

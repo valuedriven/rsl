@@ -329,6 +329,43 @@ def gravacao_dos_termos(ctx, g):
     g.testa("arquivo de termos já sincronizado: nada se reescreve",
             igual == novo and nenhuma == [] and nada == [])
 
+    # Campo do pesquisador à vista: o termo consultado que aguarda aceite recebe
+    # `aceite_ReT = ""`, na tabela mantida e na nova; o sem sugestões e o decidido, não.
+    consultado = {"consultado_em": "2026-12-01", "termos_localizados": ["X (unesco)"]}
+    quadro_c = [dict(quadro[0], **consultado),
+                dict(quadro[1], **consultado),
+                {"faceta": "FCT1", "idioma": "pt", "termo_informado": "nada",
+                 "consultado_em": "2026-12-01", "termos_localizados": ["sem sugestões"],
+                 "aceite_ReT": True},
+                {"faceta": "FCT1", "idioma": "pt", "termo_informado": "b",
+                 **consultado}]
+    base = ('[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "a"\naceite_ReT = true\n\n'
+            '[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "nada"\n\n'
+            '[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "b"\ncontagem = '
+            '"nao_contavel"\norigem = "x"\n')
+    quadro_c[0]["aceite_ReT"] = True
+
+    def _aceites(fn):
+        original = R.aguarda_aceite
+        R.aguarda_aceite = fn
+        try:
+            return R.sincroniza_texto_termos(base, quadro_c)[0]
+        finally:
+            R.aguarda_aceite = original
+    com = _aceites(R.aguarda_aceite)
+    sem = _aceites(lambda t: False)
+
+    def _vazio(txt):
+        return ('termo = "b"\naceite_ReT = ""\ncontagem' in txt
+                and 'termo = "novo"\naceite_ReT = ""' in txt
+                and txt.count('aceite_ReT = ""') == 2)
+    g.testa("arquivo de termos: o termo consultado sem aceite recebe `aceite_ReT = \"\"` "
+            "(tabela mantida e nova); o sem sugestões e o decidido não; a segunda passada "
+            "não reescreve", _vazio(com)
+            and R.sincroniza_texto_termos(com, quadro_c)[0] == com, com)
+    g.testa("sem a regra do aceite à vista, o campo não apareceria (o caso falharia)",
+            not _vazio(sem), sem)
+
     with tempfile.TemporaryDirectory() as tmp:
         a, b = pathlib.Path(tmp) / "a.toml", pathlib.Path(tmp) / "b.toml"
         a.write_text("a antigo\n", encoding="utf-8")

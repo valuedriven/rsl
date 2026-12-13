@@ -330,11 +330,20 @@ recomendacao = "descritor"
 faceta = "FCT2"
 idioma = "pt"
 termo_informado = "escola"
+consultado_em = "2026-12-13T09:30:42-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Escola (brased)"]
+termo_recomendado = "escola"
+recomendacao = "descritor"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo_informado = "educacional"
+consultado_em = "2026-12-13T09:30:46-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Fórum Educacional (brased)", "Fundo Educacional (brased)", "Centro Educacional (brased)", "Debate Educacional (brased)", "Gestor Educacional (brased)", "Direito Educacional (brased)", "Justiça Educacional (brased)", "Biologia Educacional (brased)", "Campanha Educacional (brased)", "Distrito Educacional (brased)", "Exclusão Educacional (brased)", "Fundação Educacional (brased)", "Imprensa Educacional (brased)", "Inclusão Educacional (brased)", "Abordagem Educacional (brased)", "Axiologia Educacional (brased)", "Autoridade Educacional (brased)", "Cooperação Educacional (brased)", "Integração Educacional (brased)", "Anacronismo Educacional (brased)", "Consciência Educacional (brased)", "Cooperativa Educacional (brased)", "Intercâmbio Educacional (brased)", "Antropologia Educacional (brased)", "Ação Judicial Educacional (brased)", "Administrador Educacional (brased)", "Áreas de Pesquisa Educacional (brased)", "Centro de Pesquisa Educacional (brased)", "Áreas de Orientação Educacional (brased)", "Custo Educacional por Habitante (brased)", "Centro de Orientação Educacional (brased)", "Centro de Tecnologia Educacional (brased)", "Eficiência da Gestão Educacional (brased)", "Função da Orientação Educacional (brased)", "Definição da Política Educacional (brased)", "Domínio da Tecnologia Educacional (brased)", "Habilidades do Gestor Educacional (brased)", "Diretrizes da Política Educacional (brased)", "Estatísticas do Contexto Educacional (brased)", "Habilitação em Avaliação Educacional (brased)", "Informatização da Gestão Educacional (brased)", "Especialista em Avaliação Educacional (brased)", "Habilitação em Orientação Educacional (brased)", "Habilitação em Psicologia Educacional (brased)", "Habilitação em Tecnologia Educacional (brased)", "Descentralização da Gestão Educacional (brased)", "Disseminação da Tecnologia Educacional (brased)", "Habilitação em Planejamento Educacional (brased)", "Especialista em Planejamento Educacional (brased)", "Centro de Documentação e Informação Educacional (brased)"]
+termo_recomendado = "fórum educacional"
 
 [[termos]]
 faceta = "FCT2"
@@ -350,6 +359,10 @@ recomendacao = "descritor"
 faceta = "FCT2"
 idioma = "pt"
 termo_informado = "pedagógico"
+consultado_em = "2026-12-13T09:30:55-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Apoio Pedagógico (brased)", "Diário Pedagógico (brased)", "Ensino Pedagógico (brased)", "Estilo Pedagógico (brased)", "Jogos Pedagógicos (brased)", "Modelo Pedagógico (brased)", "Projeto Pedagógico (brased)", "Estudos Pedagógicos (brased)", "Métodos Pedagógicos (brased)", "Processo Pedagógico (brased)", "Registro Pedagógico (brased)", "Aspectos Pedagógicos (brased)", "Congresso Pedagógico (brased)", "Humanismo Pedagógico (brased)", "Ruralismo Pedagógico (brased)", "Sistemas Pedagógicos (brased)", "Orientador Pedagógico (brased)", "Pluralismo Pedagógico (brased)", "Problemas Pedagógicos (brased)", "Psicodrama Pedagógico (brased)", "Tecnicismo Pedagógico (brased)", "Coordenador Pedagógico (brased)", "Laboratório Pedagógico (brased)", "Pragmatismo Pedagógico (brased)", "Psicologismo Pedagógico (brased)", "Autoritarismo Pedagógico (brased)", "Construtivismo Pedagógico (brased)", "Profissionalismo Pedagógico (brased)", "Projeto Pedagógico da Escola (brased)", "Centro de Estudos Pedagógicos (brased)", "Trabalho Pedagógico em Equipe (brased)", "Modelo Pedagógico do Professor (brased)", "Projeto Pedagógico do Professor (brased)", "Valor Pedagógico da Educação Física (brased)", "Acompanhamento Pedagógico dos Alunos (brased)", "Acompanhamento Pedagógico do Professor (brased)", "Construção do Projeto Pedagógico da Escola (brased)", "Centro de Atendimento Pedagógico Especializado (brased)"]
+termo_recomendado = "apoio pedagógico"
 
 [[termos]]
 faceta = "FCT2"
@@ -636,11 +649,20 @@ recomendacao = "descritor"
 faceta = "FCT2"
 idioma = "en"
 termo_informado = "school"
+consultado_em = "2026-12-13T09:30:59-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Schools (unesco)"]
+termo_recomendado = "school"
+recomendacao = "descritor"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "en"
 termo_informado = "educational"
+consultado_em = "2026-12-13T09:31:06-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educational fees (unesco)", "Educational costs (unesco)", "Educational films (unesco)", "Educational Games (eric)", "Educational grants (unesco)", "Educational reform (unesco)", "Educational choice (unesco)", "Educational demand (unesco)", "Educational Change (eric)", "Educational Demand (eric)", "Educational budgets (unesco)", "Educational courses (unesco)", "Educational finance (unesco)", "Educational Quality (eric)", "Educational Finance (eric)", "Educational History (eric)", "Educational advisers (unesco)", "Educational autonomy (unesco)", "Educational guidance (unesco)", "Educational Benefits (eric)", "Equal Education (eric)", "Educational buildings (unesco)", "Educational equipment (unesco)", "Educational Attitudes (eric)", "Educational Diagnosis (eric)", "Educational Equipment (eric)", "Educational objectives (unesco)", "Educational assistance (unesco)", "Educational background (unesco)", "Educational efficiency (unesco)", "Educational evaluation (unesco)", "Educational facilities (unesco)", "Educational Assessment (eric)", "Educational Attainment (eric)", "Educational Background (eric)", "Educational Experience (eric)", "Educational Facilities (eric)", "Educational Objectives (eric)", "Educational Counseling (eric)", "Educational cooperation (unesco)", "Educational development (unesco)", "Educational information (unesco)", "Educational environment (unesco)", "Educational experiments (unesco)", "Educational Cooperation (eric)", "Educational Development (eric)", "Educational Environment (eric)", "Educational Experiments (eric)", "Educational Gerontology (eric)", "Educational anthropology (unesco)", "Educational articulation (unesco)", "Educational associations (unesco)", "Educational coordination (unesco)", "Educational Anthropology (eric)", "Educational Certificates (eric)", "Educational organizations (unesco)", "Educational Opportunities (eric)", "Extension education (unesco)", "Access to Education (eric)", "Educational accountability (unesco)", "Educational administration (unesco)", "Educational administrators (unesco)", "Educational discrimination (unesco)", "Educational Administration (eric)", "Educational Discrimination (eric)", "Educational Equity (Finance) (eric)", "Educationally Disadvantaged (eric)", "Educational decentralization (unesco)", "Alternative education (unesco)", "Educational Facilities Design (eric)", "Student Educational Objectives (eric)", "Excellence in Education (eric)", "Educational Facilities Planning (eric)", "Coordination (eric)", "Nontraditional Education (eric)", "Educational Facilities Improvement (eric)", "Computer uses in education (unesco)", "Computer Uses in Education (eric)", "Student evaluation (unesco)", "Caring (eric)", "Educational administrative structure (unesco)", "Economics (eric)", "Exchange programmes (unesco)", "Philanthropic Foundations (eric)", "Endowment Funds (eric)", "Admission requirements (unesco)", "Accountability (eric)", "Diplomas (unesco)", "Campuses (eric)", "Futures (of Society) (eric)", "Academic Achievement (eric)", "School Choice (eric)", "School closure (unesco)"]
+termo_recomendado = "educational fee"
 
 [[termos]]
 faceta = "FCT2"
@@ -935,21 +957,40 @@ termo_recomendado = "proceso de enseñanza-aprendizaje"
 faceta = "FCT2"
 idioma = "es"
 termo_informado = "enseñanza"
+consultado_em = "2026-12-13T09:31:13-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Enseñanza (unesco)"]
+termo_recomendado = "enseñanza"
+recomendacao = "descritor"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo_informado = "educación"
+consultado_em = "2026-12-13T09:31:15-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educación (unesco)"]
+termo_recomendado = "educación"
+recomendacao = "descritor"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo_informado = "escuela"
+consultado_em = "2026-12-13T09:31:17-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Escuela (unesco)"]
+termo_recomendado = "escuela"
+recomendacao = "descritor"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo_informado = "educativo"
+consultado_em = "2026-12-13T09:31:23-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Juego educativo (unesco)", "Vídeo educativo (unesco)", "Taller educativo (unesco)", "Costes educativos (unesco)", "Juguete educativo (unesco)", "Sistema educativo (unesco)", "Edificio educativo (unesco)", "Personal educativo (unesco)", "Presupuesto educativo (unesco)", "Indicadores educativos (unesco)", "Modelo educacional (unesco)", "Recursos educativos abiertos (unesco)", "Objetivo educacional (unesco)", "Servicio educativo itinerante (unesco)", "Proyecto de educación (unesco)", "Programas educativos de museos (unesco)", "Teoría de la educación (unesco)", "Programas de educación (unesco)", "Recursos educacionales (unesco)", "Programas educativos de adultos (unesco)", "Calidad de la educación (unesco)", "Elaboración del programa educativo (unesco)", "Desarrollo de la educación (unesco)", "Planificación de la educación (unesco)", "Recursos financieros en educación (unesco)", "Material escolar (unesco)", "Programas de intercambio (unesco)", "Personal paradocente (unesco)", "Organismo educacional gubernamental (unesco)", "Método de enseñanza (unesco)", "Programa informático didáctico (unesco)"]
+termo_recomendado = "juego educativo"
 
 [[termos]]
 faceta = "FCT2"
@@ -1210,6 +1251,11 @@ termo_recomendado = "ruta de aprendizaje"
 faceta = "FCT3"
 idioma = "pt"
 termo_informado = "processo de ensino-aprendizagem"
+consultado_em = "2026-12-13T09:31:24-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Processo de Ensino-Aprendizagem (brased)"]
+termo_recomendado = "processo de Ensino-Aprendizagem"
+recomendacao = "descritor"
 
 [[termos]]
 faceta = "FCT3"
@@ -1443,26 +1489,47 @@ termo_recomendado = "estratégia de aprendizagem"
 faceta = "FCT3"
 idioma = "pt"
 termo_informado = "metodologia ativa"
+consultado_em = "2026-12-13T09:31:45-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "metodologia ativa"
 
 [[termos]]
 faceta = "FCT3"
 idioma = "pt"
 termo_informado = "sala de aula invertida"
+consultado_em = "2026-12-13T09:31:52-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "sala de aula invertida"
 
 [[termos]]
 faceta = "FCT3"
 idioma = "pt"
 termo_informado = "aprendizagem baseada em problemas"
+consultado_em = "2026-12-13T09:31:57-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Aprendizagem Baseada em Problemas (brased)"]
+termo_recomendado = "aprendizagem baseada em problemas"
+recomendacao = "descritor"
 
 [[termos]]
 faceta = "FCT3"
 idioma = "pt"
 termo_informado = "aprendizagem baseada em projetos"
+consultado_em = "2026-12-13T09:32:03-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "aprendizagem baseada em projetos"
 
 [[termos]]
 faceta = "FCT3"
 idioma = "pt"
 termo_informado = "gamificação"
+consultado_em = "2026-12-13T09:32:08-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "gamificação"
 
 [[termos]]
 faceta = "FCT3"
@@ -1692,26 +1759,49 @@ termo_recomendado = "learning strategy"
 faceta = "FCT3"
 idioma = "en"
 termo_informado = "active learning"
+consultado_em = "2026-12-13T09:32:19-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Active Learning (eric)"]
+termo_recomendado = "active learning"
+recomendacao = "descritor"
 
 [[termos]]
 faceta = "FCT3"
 idioma = "en"
 termo_informado = "flipped classroom"
+consultado_em = "2026-12-13T09:32:26-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Flipped Classroom (eric)"]
+termo_recomendado = "flipped classroom"
+recomendacao = "descritor"
 
 [[termos]]
 faceta = "FCT3"
 idioma = "en"
 termo_informado = "problem-based learning"
+consultado_em = "2026-12-13T09:32:55-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "problem-based learning"
 
 [[termos]]
 faceta = "FCT3"
 idioma = "en"
 termo_informado = "project-based learning"
+consultado_em = "2026-12-13T09:33:07-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "project-based learning"
 
 [[termos]]
 faceta = "FCT3"
 idioma = "en"
 termo_informado = "gamification"
+consultado_em = "2026-12-13T09:33:14-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Gamification (eric)"]
+termo_recomendado = "gamification"
+recomendacao = "descritor"
 
 [[termos]]
 faceta = "FCT3"
@@ -1930,21 +2020,38 @@ termo_recomendado = "estrategia de aprendizaje"
 faceta = "FCT3"
 idioma = "es"
 termo_informado = "aprendizaje activo"
+consultado_em = "2026-12-13T09:33:15-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Aprendizaje activo (unesco)"]
+termo_recomendado = "aprendizaje activo"
+recomendacao = "descritor"
 
 [[termos]]
 faceta = "FCT3"
 idioma = "es"
 termo_informado = "aula invertida"
+consultado_em = "2026-12-13T09:33:18-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "aula invertida"
 
 [[termos]]
 faceta = "FCT3"
 idioma = "es"
 termo_informado = "aprendizaje basado en problemas"
+consultado_em = "2026-12-13T09:33:20-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "aprendizaje basado en problemas"
 
 [[termos]]
 faceta = "FCT3"
 idioma = "es"
 termo_informado = "aprendizaje basado en proyectos"
+consultado_em = "2026-12-13T09:33:25-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "aprendizaje basado en proyectos"
 
 [[termos]]
 faceta = "FCT4"

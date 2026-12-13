@@ -254,13 +254,14 @@ inclusive com marcador (`<base>`, `{base}`, `*`).
 | `[protocolo] geral` | informações gerais: tópicos preliminares, delimitação do assunto e objeto | pesquisador |
 | `[protocolo] sementes` | conjunto-semente, uma tabela `[[sementes]]` por estudo, com o controle e o juízo do pesquisador; os dados de cada semente ficam no Zotero, ligados pelo DOI | pesquisador; nenhum subcomando grava |
 | `[protocolo] glossario` | glossário das métricas da busca: pergunta, conjunto, numerador, denominador, cálculo, parâmetro e consequência de cada uma, e os procedimentos que as alimentam; sem valor medido nem valor de limiar | pesquisador e agente, a pedido; nenhum subcomando lê nem grava |
-| `[protocolo] termos` | arquivo de termos: uma tabela `[[termos]]` por termo do quadro, com a decisão do pesquisador (`recusa_padronizacao`, `termo_adotado`, `aceite_ReT`, `equivale`, `nota_escopo`) e a contagem de número (`contagem`, `formas`, `origem`); e tabelas `[[palavras]]` com a contagem da palavra principal de uma locução (em `en`, a última palavra; em `pt` e `es`, a primeira) | pesquisador e agente, a pedido; `termos validar --gravar` só acrescenta a tabela do termo novo e retira a do termo que saiu do quadro, sem reescrever o resto |
+| `[protocolo] termos` | arquivo de termos: uma tabela `[[termos]]` por termo do quadro, com a decisão do pesquisador (`recusa_padronizacao`, `termo_adotado`, `aceite_ReT`, `equivale`, `nota_escopo`) e a contagem de número (`contagem`, `formas`, `origem`); e tabelas `[[palavras]]` com a contagem da palavra principal de uma locução (em `en`, a última palavra; em `pt` e `es`, a primeira) | pesquisador e agente, a pedido; `termos validar --gravar` só acrescenta a tabela do termo novo, retira a do termo que saiu do quadro e põe `aceite_ReT = ""` no termo consultado que aguarda aceite, sem reescrever o resto |
 
 A contagem de número se decide no termo, na palavra principal ou pela regra do idioma, nessa
 precedência; o ensaio de `buscas gerar` mostra a origem de cada forma. Contagem por termo igual à
 da sua palavra é redundante, e várias locuções com a mesma palavra e a mesma contagem são
 palavra candidata: as duas se relatam em `protocolo validar --termos`, sem reprovar. `aceite_ReT` do
-termo consultado sem sugestões vale como aceito e não se grava.
+termo consultado sem sugestões vale como aceito e não se grava; o do termo consultado que aguarda
+a decisão se grava vazio (`""`), à vista do pesquisador.
 
 **Guia** (`[guia] pasta`): o guia de procedimentos, na raiz.
 

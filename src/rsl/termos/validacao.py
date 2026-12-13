@@ -579,9 +579,11 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
     emite(COMPLETUDE_POR_CELULA)
     emite("Ocorrências por bloco de verificação, QT e termo, cada uma com a sugestão.")
     arv.fase = "3"
+    arq_termos = relativo(ctx.config.caminho("protocolo.termos"))
     for t in sem_aceite:
         arv.poe(t["faceta"], t["termo_informado"], t["idioma"],
-                "aceite a dar (`aceite_ReT` = true ou false): "
+                f"aceite a dar (`aceite_ReT = true` ou `false` na tabela do termo em "
+                f"{arq_termos}): "
                 + (f"{t['recomendacao']} — " if t.get("recomendacao")
                    else "sem recomendação — ") + _primeiro(t))
     for t in aguardando:

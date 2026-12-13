@@ -204,7 +204,7 @@ tabela `[[termos]]` por termo do quadro**, identificada por `faceta`, `idioma` e
 | `recomendacao` | consultas | script | `descritor`, `sinônimo` ou vazio; nunca "termo livre" |
 | `recusa_padronizacao` | termos | pesquisador | o motivo da recusa da padronização do termo (texto); as propostas em que o termo figura saem da listagem e não são aplicadas |
 | `termo_adotado` | termos | pesquisador | a forma aceita, se diferente |
-| `aceite_ReT` | termos | pesquisador | `true`, `false` ou ausente (sem decisão); no termo consultado sem sugestões vale `true` sem se gravar |
+| `aceite_ReT` | termos | pesquisador | `true`, `false`, vazio ou ausente (sem decisão); o `--gravar` põe o vazio no termo consultado que aguarda aceite; no termo consultado sem sugestões vale `true` sem se gravar |
 | `equivale` | termos | pesquisador | lista dos termos equivalentes noutro idioma, `["teaching method (en)"]`: cada um é termo do quadro, da mesma faceta e de outro idioma, ou reprova; não precisa ser recíproca |
 | `nota_escopo` | termos | pesquisador | nota de escopo do termo (texto) |
 | `contagem`, `formas`, `origem` | termos | pesquisador | contagem de número do termo: `irregular` (com as `formas` do plural), `nao_contavel` (sem `formas`) ou `vetada` (com a forma que não se usa); `origem` diz de onde vem a decisão |

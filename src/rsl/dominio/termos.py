@@ -42,8 +42,10 @@ CampoFonte(T_TERMOS, "recusa_padronizacao", "texto", OPCIONAL,
            descricao="o motivo da recusa da padronização pelo ReT")
 CampoFonte(T_TERMOS, "termo_adotado", "texto", OPCIONAL,
            descricao="a forma aceita, quando diferente do termo do quadro")
-CampoFonte(T_TERMOS, "aceite_ReT", "booleano", OPCIONAL,
-           descricao="aceite do ReT; ausente é sem decisão")
+CampoFonte(T_TERMOS, "aceite_ReT", "booleano ou vazio", OPCIONAL,
+           descricao="aceite do ReT: true ou false; vazio (\"\") ou ausente é sem decisão; "
+                     "`termos validar --gravar` grava o vazio no termo consultado que aguarda "
+                     "aceite")
 D_CONTAGEM = CampoFonte(T_TERMOS, "contagem", "texto", OPCIONAL,
                         dominio=("irregular", "nao_contavel", "vetada"),
                         descricao="`irregular` e `vetada` exigem `formas`; `nao_contavel` não "
