@@ -243,7 +243,7 @@ def registro_coerente(d, extras=(), atuais=None, caminhos=None):
                   "termos_localizados": [R.sugerido(t["termo_informado"], "autoteste")] if r
                   else [R.SEM_SUGESTOES]})
         if r:
-            t["recomendacao"] = r
+            t["classificacao_recomendada"] = r
     return escreve(tabelas, atuais)
 
 

@@ -124,7 +124,8 @@ def consulta_pendentes(d, tabelas, rede, grava, emite=print, parada=True,
             # Decisão do pesquisador: termo consultado sem sugestão recebe `aceite_ReT = true`.
             t["aceite_ReT"] = True
         feitas.append(t)
-        rec = t.get("recomendacao")
+        rec = t.get("classificacao_recomendada")
+        rec = rec if rec in R.RECOMENDACOES else None
         emite(f"[{len(feitas):>3}] {t['faceta']} {t['idioma']} {t['termo_informado'][:44]!r}: "
               + (f"{rec}: {t['termos_localizados'][0]}" if rec
                  else "sem sugestões (aceite true)" if R.sem_sugestoes(t)
@@ -300,7 +301,7 @@ def sugestoes_do_registro(d, lidas, f, idioma):
             continue
         forma = caixa_baixa(t["termo_informado"])
         if R.consultado(t):
-            rec = t.get("recomendacao")
+            rec = t.get("classificacao_recomendada")
             linha = LINHA_SUGERIDA.get(rec or "")
             info = (f"consultado: {rec} {_primeiro(t)}, linha sugerida {linha!r}" if linha
                     else "consultado, sem recomendação (nenhuma linha sugerida)")
@@ -584,7 +585,8 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
         arv.poe(t["faceta"], t["termo_informado"], t["idioma"],
                 f"aceite a dar (`aceite_ReT = true` ou `false` na tabela do termo em "
                 f"{arq_termos}): "
-                + (f"{t['recomendacao']} — " if t.get("recomendacao")
+                + (f"{t['classificacao_recomendada']} — "
+                   if t.get("classificacao_recomendada") in R.RECOMENDACOES
                    else "sem recomendação — ") + _primeiro(t))
     for t in aguardando:
         if R.chave_de(t) in sem_tabela:
@@ -827,7 +829,7 @@ SEM_LINHA = ("nenhuma linha é sugerida; a ausência de recomendação é da con
 def linha_sugerida(campos):
     """A linha que a recomendação sugere: a mesma regra da linha esperada. Sem recomendação,
     nenhuma, e nunca "Termo livre", que é linha do ReT."""
-    return LINHA_SUGERIDA.get(campos.get("recomendacao") or "")
+    return LINHA_SUGERIDA.get(campos.get("classificacao_recomendada") or "")
 
 
 def argumentos_da_versao(d, a):
@@ -881,7 +883,7 @@ def confere_versao(d, fid, idioma, termos, rede, emite=print, ctx=None):
         itens = campos.get("termos_localizados") or []
         emite(f"\n{termo!r}:")
         if linha:
-            emite(f"  {campos['recomendacao']}: {itens[0]} — linha sugerida: {linha!r}")
+            emite(f"  {campos['classificacao_recomendada']}: {itens[0]} — linha sugerida: {linha!r}")
             if len(itens) > 1:
                 emite(f"  outros termos devolvidos (só informação): {', '.join(itens[1:])}")
         else:
@@ -1219,7 +1221,7 @@ def cmd_buscar(ctx, a, emite=print):
         livres = {(f["id"], normaliza_termo(t)) for f in d["tabelas"]
                   for t in f["linhas"][nativa][R_LIVRE.interno]}
         pedidos = [(t["faceta"], t["idioma"], t["termo_informado"], None) for t in feitas
-                   if t.get("recomendacao")
+                   if t.get("classificacao_recomendada") in R.RECOMENDACOES
                    or (t["idioma"] == nativa and (t["faceta"], normaliza_termo(t["termo_informado"])) in livres)]
         try:
             linhas = []

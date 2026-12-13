@@ -929,7 +929,7 @@ def relatorio(ctx, g):
         campos = C.consulta_termo("tesauro", inst, TM.Rede(chamar, pausa=0), idioma="pt")
         g.testa(f"casamento pela forma base ({via}): 'tesauro' casa com o descritor 'tesauros' "
                 f"do instrumento e recebe a recomendação descritor",
-                campos.get("recomendacao") == R.REC_DESCRITOR
+                campos.get("classificacao_recomendada") == R.REC_DESCRITOR
                 and campos["termos_localizados"] == ["tesauros (tbci)"], f"{campos}")
         original = C.variante_de_numero
         C.variante_de_numero = lambda *a, **k: (lambda x, y: False)
@@ -939,7 +939,7 @@ def relatorio(ctx, g):
         finally:
             C.variante_de_numero = original
         g.testa(f"sem o casamento pela forma base ({via}), 'tesauro' ficaria sem recomendação "
-                f"(o caso falharia)", not sem.get("recomendacao"), f"{sem}")
+                f"(o caso falharia)", sem.get("classificacao_recomendada") not in R.RECOMENDACOES, f"{sem}")
     chamar, _ = rede_falsa({("u", "search", "tesauro"): preferido("tesauro", 8),
                             ("u", "search", "tesauros"): preferido("tesauros", 7)})
     campos = C.consulta_termo("tesauro", inst, TM.Rede(chamar, pausa=0), idioma="pt")
@@ -948,7 +948,7 @@ def relatorio(ctx, g):
     tab = {"faceta": "FCT1", "idioma": "pt", "termo_informado": "tesauro", "consultado_em": "x",
            "termos_localizados": ["tesauros (tbci)", "tesauros facetados (tbci)"],
            "aceite_ReT": True}
-    adotavel = {**tab, "recomendacao": R.REC_DESCRITOR, "termos_localizados": ["tesauros (tbci)"]}
+    adotavel = {**tab, "classificacao_recomendada": R.REC_DESCRITOR, "termos_localizados": ["tesauros (tbci)"]}
     g.testa("termo recomendado na forma base: o descritor no plural dá `termo_recomendado` "
             "no singular, e nada é adotado",
             R.recomendado(dict(adotavel)) == "tesauro" and R.adota(dict(adotavel)) is None,

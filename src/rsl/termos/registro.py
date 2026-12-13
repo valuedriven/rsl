@@ -8,7 +8,8 @@ dois idiomas são duas tabelas. A tabela guarda:
   `origem_da_consulta` (`"automática"`; o pesquisador grava `"manual"` no termo interrompido
   por fonte externa e preenche os demais campos da consulta à mão), `termos_localizados` (cada
   termo com o instrumento entre parênteses; sem nada devolvido, `["sem sugestões"]`),
-  `termo_recomendado` e `recomendacao` (`descritor`, `sinônimo` ou vazio);
+  `termo_recomendado` e `classificacao_recomendada` (`descritor`, `sinônimo`, `sugestão` ou `sem sugestões`,
+  sempre gravado no termo consultado);
 - **a decisão do pesquisador**: `recusa_padronizacao`, `termo_adotado`, `aceite_ReT`
   (booleano; vazio ou ausente é sem decisão), a contagem (`contagem`, `formas`, `origem`),
   `equivale` e `nota_escopo`; e as tabelas `[[palavras]]`.
@@ -37,10 +38,10 @@ from ..markdown import normaliza_termo
 
 CAMPOS_ID = ("faceta", "idioma", "termo_informado")
 # `origem_da_consulta` logo depois de `consultado_em`: sem a consulta, a origem é órfã e a
-# leitura reprova. `termo_recomendado` antes de `recomendacao`: o termo recomendado é o
+# leitura reprova. `termo_recomendado` antes de `classificacao_recomendada`: o termo recomendado é o
 # primeiro item da lista e a recomendação é a linha esperada dele.
 CAMPOS_SCRIPT = ("consultado_em", "origem_da_consulta", "termos_localizados",
-                 "termo_recomendado", "recomendacao")
+                 "termo_recomendado", "classificacao_recomendada")
 CAMPOS_RET = ("recusa_padronizacao", "termo_adotado", "aceite_ReT")
 # Campos do arquivo de termos além da decisão: a contagem, as notas do pesquisador e a escolha
 # por base (`reducao`, `subconjuntos`: tabelas de base para motivo ou lista de ids).
@@ -62,6 +63,8 @@ class Caminhos(NamedTuple):
 SEM_SUGESTOES = "sem sugestões"
 
 REC_DESCRITOR, REC_SINONIMO = "descritor", "sinônimo"
+REC_SUGESTAO, REC_SEM_SUGESTOES = "sugestão", "sem sugestões"
+# As que recomendam linha; `sugestão` e `sem sugestões` não impõem linha.
 RECOMENDACOES = (REC_DESCRITOR, REC_SINONIMO)
 
 ORIGEM_AUTOMATICA, ORIGEM_MANUAL = "automática", "manual"
@@ -70,7 +73,7 @@ ORIGENS = (ORIGEM_AUTOMATICA, ORIGEM_MANUAL)
 CABECALHO_TERMOS = (
     "# Arquivo de termos: uma tabela [[termos]] por termo do quadro, com a consulta, escrita\n"
     "# pelo script (`consultado_em`, `origem_da_consulta`, `termos_localizados`,\n"
-    "# `termo_recomendado`, `recomendacao`), a decisão do pesquisador (`recusa_padronizacao`,\n"
+    "# `termo_recomendado`, `classificacao_recomendada`), a decisão do pesquisador (`recusa_padronizacao`,\n"
     "# `termo_adotado`, `aceite_ReT`, `equivale`, `nota_escopo`) e a contagem (`contagem`,\n"
     "# `formas`, `origem`), e tabelas [[palavras]] com a contagem da palavra principal de uma\n"
     "# locução. `termos validar --gravar` acrescenta a tabela do termo novo, retira a do termo\n"
@@ -122,6 +125,19 @@ def aguarda_aceite(tabela):
 
 
 # --------------------------------------------------------------------------- leitura
+def _classificacao_da_lista(item):
+    """O valor que `termos_localizados` determina quando a classificação não recomenda linha:
+    `sugestão` com itens, `sem sugestões` sem item."""
+    return REC_SEM_SUGESTOES if sem_sugestoes(item) else REC_SUGESTAO
+
+
+def _deriva_classificacao(item):
+    """No termo consultado sem `classificacao_recomendada`, deriva-a de `termos_localizados`
+    (a coerência do valor gravado é conferida em `dominio.termos`)."""
+    if "classificacao_recomendada" not in item:
+        item["classificacao_recomendada"] = _classificacao_da_lista(item)
+
+
 def _nome(caminhos):
     """O arquivo de termos como texto, para as mensagens."""
     if isinstance(caminhos, Caminhos):
@@ -162,6 +178,8 @@ def le(textos, caminhos):
                 item[campo] = t[campo]
         if consultado(item) and sem_sugestoes(item) and not decidido(item):
             item["aceite_ReT"] = True
+        if consultado(item):
+            _deriva_classificacao(item)
         saida.append(item)
     return saida
 
@@ -491,7 +509,7 @@ def sugerido(rotulo, sigla):
 def instrumento(tabela):
     """Sigla do instrumento do termo recomendado (o primeiro de `termos_localizados`), ou ""
     sem recomendação."""
-    if not tabela.get("recomendacao"):
+    if tabela.get("classificacao_recomendada") not in RECOMENDACOES:
         return ""
     itens = tabela.get("termos_localizados") or []
     m = _ORIGEM.search(itens[0]) if itens else None
@@ -546,7 +564,7 @@ def _forma_base(rotulo, tabela, excecoes):
 
 
 def recomendado(tabela, excecoes=None):
-    """O `termo_recomendado` calculado de `termos_localizados`: com `recomendacao`, o primeiro
+    """O `termo_recomendado` calculado de `termos_localizados`: com recomendação de linha, o primeiro
     item, que é o termo recomendado; sem recomendação, o mais próximo de `termo_informado`
     pela semelhança de grafia; sem sugestões, o próprio `termo_informado`. Devolve o rótulo,
     sem o instrumento, na forma base e em caixa baixa (o número do rótulo fica quando é
@@ -554,7 +572,7 @@ def recomendado(tabela, excecoes=None):
     itens = tabela.get("termos_localizados") or []
     if not itens or sem_sugestoes(tabela):
         return (tabela.get("termo_informado") or "").strip()
-    if tabela.get("recomendacao"):
+    if tabela.get("classificacao_recomendada") in RECOMENDACOES:
         escolhido = rotulo(itens[0])
     else:
         escolhido = rotulo(ordena(tabela.get("termo_informado") or "", itens)[0])

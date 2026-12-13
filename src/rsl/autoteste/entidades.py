@@ -439,7 +439,7 @@ def gravacao_dos_termos(ctx, g):
     # `termo_adotado = ""` e o que aguarda aceite recebe também `aceite_ReT = ""`.
     consulta_a = {"consultado_em": "2026-12-01", "origem_da_consulta": "automática",
                   "termos_localizados": ["Novo (unesco)", "Outro (eric)"],
-                  "termo_recomendado": "novo", "recomendacao": "descritor"}
+                  "termo_recomendado": "novo", "classificacao_recomendada": "descritor"}
     quadro_c = [
         dict(quadro[0], **consulta_a, aceite_ReT=True),
         {"faceta": "FCT1", "idioma": "pt", "termo_informado": "nada",
@@ -448,7 +448,7 @@ def gravacao_dos_termos(ctx, g):
         {"faceta": "FCT1", "idioma": "pt", "termo_informado": "b",
          "consultado_em": "2026-12-01", "origem_da_consulta": "automática",
          "termos_localizados": ["X (unesco)"], "termo_recomendado": "x",
-         "recomendacao": "descritor"},
+         "classificacao_recomendada": "descritor"},
         dict(quadro[1], **consulta_a),
         {"faceta": "FCT1", "idioma": "pt", "termo_informado": "c"},
         {"faceta": "FCT1", "idioma": "pt", "termo_informado": "d",
@@ -468,7 +468,7 @@ def gravacao_dos_termos(ctx, g):
             + ident + 'termo = "c"\n\n' + bloco_d)
     esperado_a = ('# nota de a\n' + ident + 'termo = "a"\nconsultado_em = "2026-12-01"\n'
                   'origem_da_consulta = "automática"\ntermos_localizados = ["Novo (unesco)", '
-                  '"Outro (eric)"]\ntermo_recomendado = "novo"\nrecomendacao = "descritor"\n'
+                  '"Outro (eric)"]\ntermo_recomendado = "novo"\nclassificacao_recomendada = "descritor"\n'
                   'termo_adotado = ""\n# decisão de a\naceite_ReT = true\ncontagem = '
                   '"nao_contavel"\norigem = "x"\n')
 
@@ -488,7 +488,7 @@ def gravacao_dos_termos(ctx, g):
                     '\n' in txt
                 and 'termo = "b"\nconsultado_em = "2026-12-01"\norigem_da_consulta = '
                     '"automática"\ntermos_localizados = ["X (unesco)"]\ntermo_recomendado = '
-                    '"x"\nrecomendacao = "descritor"\ntermo_adotado = ""\naceite_ReT = ""\n'
+                    '"x"\nclassificacao_recomendada = "descritor"\ntermo_adotado = ""\naceite_ReT = ""\n'
                     'contagem = "nao_contavel"\norigem = "x"\n' in txt
                 and 'termo = "novo"\nconsultado_em' in txt and txt.count('aceite_ReT = ""') == 2
                 and 'termo = "c"\n\n' in txt and bloco_d in txt
