@@ -939,8 +939,8 @@ def orientacao(ctx, g):
 
     esperados = {A.CLASSIFICACAO: ("termos validar --gravar",),
                  A.FLEXAO_ORFA: ("[protocolo] termos",),
-                 A.FORA_DA_LISTA: ("buscas/eric/estrategia.toml", "[[reducao]]",
-                                   "buscas gerar --base eric --gravar"),
+                 A.FORA_DA_LISTA: (ctx.config.valor("protocolo.termos"), "`subconjuntos`",
+                                   "`reducao`", "buscas gerar --base eric --gravar"),
                  A.PROCEDIMENTO_DIFERENTE: ("buscas gerar --base eric --gravar",),
                  A.PROTOCOLO_LEGIVEL_DEFASADO: ("protocolo gerar --gravar", "[protocolo]"),
                  A.SONDAGEM_SEM_ELEMENTO: ("buscas/eric/sondagens.toml", "`elementos`")}
@@ -996,7 +996,8 @@ def orientacao(ctx, g):
             f"{codigo}")
 
     # Ponta a ponta: o termo da STR retirado da lista de uma base chega a `problemas_bases`
-    # com o tipo "fora da lista" e a sigla, e a orientação nomeia a estratégia da base.
+    # com o tipo "fora da lista" e a sigla, e a orientação nomeia o arquivo de termos, onde se
+    # inclui a base em `subconjuntos` ou se declara a redução.
     from ..adaptadores import da_base                                 # noqa: PLC0415
     from ..dominio.termos import le_excecoes                               # noqa: PLC0415
     from ..cobertura import cobertura_base                         # noqa: PLC0415
@@ -1035,8 +1036,9 @@ def orientacao(ctx, g):
                 and p.sigla == sigla]
         texto = " ".join(A.orientacao(alvo, cfg=ctx.config))
         g.testa(f"termo {retirado!r} retirado da lista de {sigla}: o problema chega com o "
-                f"tipo fora da lista e a orientação nomeia buscas/{sigla}/estrategia.toml",
-                bool(alvo) and f"buscas/{sigla}/estrategia.toml" in texto
+                f"tipo fora da lista e a orientação nomeia o arquivo de termos",
+                bool(alvo) and ctx.config.valor("protocolo.termos") in texto
+                and "`subconjuntos`" in texto and "`reducao`" in texto
                 and f"buscas gerar --base {sigla} --gravar" in texto, f"{probs[:2]}")
 
 
@@ -2078,6 +2080,70 @@ def comando(ctx, g):
                 g.testa("remover-duplicata desligado: com a etapa 1 reprovada só por "
                         "duplicata, o protocolo não seria editado (o caso falharia)",
                         igual and "não é editado" in out_r, out_r[-200:])
+
+    # Escolha por base no arquivo de termos (`reducao`, `subconjuntos`): `termos validar --gravar`
+    # a preserva no termo que fica e a retira com o termo que sai do quadro. Os valores
+    # esperados são literais, lidos do arquivo gravado com `tomllib`, e não de `CAMPOS_TERMOS`:
+    # o controle tira os dois campos da constante e o caso tem de reprovar.
+    tabs_e = R.sincroniza(d, [])
+    fica = tabs_e[0]
+    sai = next((t for t in tabs_e if R.chave_de(t) != R.chave_de(fica)), None)
+    if sai is None:
+        g.falha("escolha por base: o quadro tem um só termo")
+        return
+    texto_e = DP.dados(ctx)
+    for c, v in list(DP.quadro(texto_e, sai["faceta"]).items()):
+        if isinstance(v, dict) and sai["idioma"] in v:
+            texto_e = DP.edita_celula(texto_e, sai["faceta"], c, sai["idioma"],
+                                      lambda l: [x for x in l if R.normaliza_termo(x)
+                                                 != R.normaliza_termo(sai["termo_informado"])])
+    d_e = DP.com_dados(ctx, texto_e).protocolo()
+    if any(R.chave_de(t) == R.chave_de(sai) for t in R.sincroniza(d_e, [])):
+        g.falha("escolha por base: a cópia do protocolo não retirou o termo")
+        return
+    escolha_fica = {"reducao": {"eric": "motivo do pesquisador"},
+                    "subconjuntos": {"eric": ["STR1b"]}}
+    escolha_sai = {"reducao": {"wos": "outro motivo"}, "subconjuntos": {"wos": ["STR2a"]}}
+
+    def com_escolha(base_t, escolhas):
+        """`base_t` com a escolha por base nas tabelas dos termos citados (chave -> campos)."""
+        return [{**t, **escolhas[R.chave_de(t)]} if R.chave_de(t) in escolhas else t
+                for t in base_t]
+
+    def gravado(controle=False):
+        """O que `termos validar --gravar` deixa no arquivo de termos, lido com `tomllib`."""
+        original_ct = R.CAMPOS_TERMOS
+        if controle:
+            R.CAMPOS_TERMOS = tuple(c for c in original_ct if c not in ("reducao", "subconjuntos"))
+        try:
+            with tempfile.TemporaryDirectory() as tmp_e:
+                registro_e = escreve(com_escolha(R.sincroniza(d, []),
+                                                 {R.chave_de(fica): escolha_fica,
+                                                  R.chave_de(sai): escolha_sai}))
+                ctx_e, cam_e = _ctx_temp(ctx, tmp_e, registro_e, texto_e)
+                chamar_e, _ = rede_falsa()
+                _quieto(lambda: V.cmd_validar(ctx_e.com_integracoes(tematres=Tematres(chamar_e)),
+                                              gravar))
+                return tomllib.loads(cam_e.termos.read_text(encoding="utf-8")).get("termos", [])
+        finally:
+            R.CAMPOS_TERMOS = original_ct
+
+    def da_chave(tabelas, t):
+        return next((x for x in tabelas if R.chave(x.get("faceta"), x.get("idioma"),
+                                                    x.get("termo")) == R.chave_de(t)), None)
+
+    for controle in (False, True):
+        e = gravado(controle)
+        mantida, retirada = da_chave(e, fica), da_chave(e, sai)
+        ok = (mantida is not None and retirada is None
+              and mantida.get("reducao") == escolha_fica["reducao"]
+              and mantida.get("subconjuntos") == escolha_fica["subconjuntos"])
+        if not controle:
+            g.testa("`--gravar`: a escolha por base (`reducao`, `subconjuntos`) fica no termo "
+                    "mantido e sai com o termo retirado do quadro", ok, f"{mantida} {retirada}")
+        else:
+            g.testa("escolha por base fora de `CAMPOS_TERMOS`: o termo mantido perderia a "
+                    "escolha (o caso falharia)", not ok, f"{mantida}")
 
     # Instrumento Manual: pendência derivada do protocolo, sem consulta.
     from ..dados import cmd_pendencias                              # noqa: PLC0415

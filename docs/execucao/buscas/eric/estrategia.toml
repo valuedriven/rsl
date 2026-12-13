@@ -63,11 +63,6 @@ FCT2 = ["en"]
 FCT3 = ["en"]
 FCT4 = ["en"]
 
-[[reducao]]
-faceta = "FCT2"
-termo = "teacher training"
-motivo = "redução desta base"
-
 [composicao]
 aspas = "locucao"
 proximidade = "nenhum"
@@ -113,18 +108,20 @@ string = "STR1b"
 campo = "abstract:"
 rotulo = "termo específico no resumo"
 
+# Estrutura apenas: os termos do subconjunto (`subconjuntos = { eric = ["STR1b"] }`) e os reduzidos
+# (`reducao`) são declarados na tabela do termo, em `[protocolo] termos`.
 [[subconjuntos]]
 id = "STR1b"
 faceta = "FCT1"
 campo = "abstract:"
-termos = ["controlled vocabulary"]
 rotulo = "Artefatos, subconjunto específico, no resumo"
 
+# Estrutura apenas: os termos da forma radical derivam-se da STR da faceta (menos os alcançados
+# por outro termo e os reduzidos na base).
 [[radical]]
 id = "STR2"
 faceta = "FCT2"
 campo = "abstract:"
-termos = ["education", "educational", "teaching", "teacher training", "language instruction", "pedagogical content knowledge", "school", "learning path"]
 rotulo = "palavras-raiz no resumo"
 
 # ------------------------------------------------------------------ §4 execução

@@ -32,6 +32,7 @@ from ..dominio import esquema as DE
 from ..erros import BlocoInvalido, ProtocoloInvalido
 from ..markdown import normaliza_termo
 from ..arquivos import TOMLDecodeError, le_toml
+from .selecao import completa
 from .capacidades import (_forma_do_texto, _plural, _teto, _valida_adaptador,
                           _valida_variantes, capacidades_calculadas, linhas_da_prosa)
 
@@ -749,72 +750,41 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
 
 
 
-def _quadro_da_base(d, dado):
-    """{faceta: termos do quadro normalizados, com as formas de número}, nos idiomas que a base
-    declara para a faceta."""
-    from ..dominio.controle_terminologico import LINHAS  # noqa: PLC0415
-    saida = {}
-    for f in d["tabelas"]:
-        conj = set()
-        for i in dado["cobertura"]["idiomas"].get(f["id"], []):
-            for c in LINHAS:
-                conj |= {normaliza_termo(t) for t in f["linhas"][i][c]}
-        saida[f["id"]] = conj
-    return saida
-
-
-def _valida_formas_e_listas(ctx, d, dado, facetas, doc):
-    """`[[formas_da_base]]` do adaptador e os termos das listas da estratégia: a forma da base
-    é de uma faceta, tem motivo, não repete e não está no quadro (cita-se o termo do quadro); o
-    termo de `[[radical]]`, `[[subconjuntos]]` e `[[reducao]]` é termo do quadro da faceta, nos
-    idiomas que a base declara, forma de número de um deles ou forma da base declarada.
-    Devolve {(faceta, forma normalizada): tabela} das formas da base."""
-    from ..dominio.termos import Indecidivel, formas, le_excecoes            # noqa: PLC0415
-    from ..dominio.controle_terminologico import LINHAS  # noqa: PLC0415
-    exc = le_excecoes(ctx)
-    quadro = _quadro_da_base(d, dado)
-    com_numero = {}
-    for f in d["tabelas"]:
-        conj = set(quadro[f["id"]])
-        for i in dado["cobertura"]["idiomas"].get(f["id"], []):
-            for c in LINHAS:
-                for t in f["linhas"][i][c]:
-                    try:
-                        conj |= {normaliza_termo(x) for x, _ in formas(t, i, exc)}
-                    except Indecidivel:
-                        pass
-        com_numero[f["id"]] = conj
-    declaradas = {}
-    for n, x in enumerate(dado.get("formas_da_base", []), 1):
-        onde = f"formas_da_base[{n}] {x['forma']!r} ({x['faceta']})"
-        if x["faceta"] not in facetas:
-            raise ProtocoloInvalido(A.T_FORMAS_DA_BASE, f"{onde}: a faceta não existe", doc)
-        if not x["forma"].strip() or not x["motivo"].strip():
-            raise ProtocoloInvalido(A.T_FORMAS_DA_BASE, f"{onde}: `forma` ou `motivo` vazio",
-                                    doc)
-        k = (x["faceta"], normaliza_termo(x["forma"]))
-        if k in declaradas:
-            raise ProtocoloInvalido(A.T_FORMAS_DA_BASE, f"{onde}: declarada duas vezes", doc)
-        if k[1] in quadro[x["faceta"]]:
-            raise ProtocoloInvalido(
-                A.T_FORMAS_DA_BASE, f"{onde}: a forma está no quadro da faceta; citar o termo "
-                                    f"do quadro nas listas e retirar a declaração da forma da "
-                                    f"base", doc)
-        declaradas[k] = x
-    listas = [(A.T_RADICAL, s["id"], s["faceta"], s["termos"]) for s in dado.get("radical", [])]
-    listas += [(A.T_SUBCONJUNTOS, s["id"], s["faceta"], s["termos"])
-               for s in dado.get("subconjuntos", [])]
-    listas += [(A.T_REDUCAO, "reducao", r["faceta"], [r["termo"]])
-               for r in dado.get("reducao", [])]
-    for decl, ident, faceta, termos in listas:
-        for t in termos:
-            k = normaliza_termo(t)
-            if k not in com_numero[faceta] and (faceta, k) not in declaradas:
-                raise ProtocoloInvalido(
-                    decl, f"{ident} ({faceta}): o termo {t!r} não está no quadro da faceta nem "
-                          f"é forma da base; incluí-lo no quadro ou declará-lo em "
-                          f"[[formas_da_base]] do {A.arquivo('adaptador')}", doc)
-    return declaradas
+def _valida_escolha_por_base(ctx, d, sigla, declarados):
+    """`reducao` e `subconjuntos` da tabela de cada termo do arquivo de termos: a sigla é da
+    tabela de bases do protocolo e o motivo não é vazio (conferidos em toda leitura de base);
+    o id de subconjunto é declarado em `[[subconjuntos]]` da base lida, para a faceta do
+    termo. PROTOCOLO_ILEGIVEL nomeia o arquivo de termos, a tabela, a base e o campo."""
+    from ..dominio import termos as TE                                      # noqa: PLC0415
+    doc = f"{DE.TERMOS} ({ctx.config.valor('protocolo.termos')})"
+    termos, _ = TE.le_termos_texto(ctx.texto_termos, doc)
+    siglas = [x["sigla"] for x in d["bases"]]
+    extras = {x["id"]: x for x in declarados}
+    for t in termos:
+        onde = f"{t['termo']!r} ({t['faceta']}, {t['idioma']})"
+        for campo, decl in (("reducao", TE.D_REDUCAO), ("subconjuntos", TE.D_SUBCONJUNTOS)):
+            for base, valor in t.get(campo, {}).items():
+                if base not in siglas:
+                    raise ProtocoloInvalido(
+                        decl, f"{onde}: `{campo}` da base {base!r}: sigla fora da tabela de "
+                              f"bases do protocolo {siglas}", doc)
+                if campo == "reducao":
+                    if not valor.strip():
+                        raise ProtocoloInvalido(
+                            decl, f"{onde}: `reducao` da base {base!r}: motivo vazio", doc)
+                    continue
+                if base != sigla:
+                    continue
+                for ident in valor:
+                    if ident not in extras:
+                        raise ProtocoloInvalido(
+                            decl, f"{onde}: `subconjuntos` da base {base!r}: o id {ident!r} "
+                                  f"não está declarado em `[[subconjuntos]]` da base", doc)
+                    if extras[ident]["faceta"] != t["faceta"]:
+                        raise ProtocoloInvalido(
+                            decl, f"{onde}: `subconjuntos` da base {base!r}: o id {ident!r} é "
+                                  f"da faceta {extras[ident]['faceta']}, e o termo é da "
+                                  f"{t['faceta']}", doc)
 
 
 def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
@@ -900,9 +870,6 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
         _local_do_recorte(c, ids_recorte, doc)
 
     # Redução, composição, consultas de campo, subconjuntos e forma radical.
-    for r in dado.get("reducao", []):
-        if r["faceta"] not in facetas:
-            raise ProtocoloInvalido(A.T_REDUCAO, f"faceta {r['faceta']!r} não existe", doc)
     comp = dado["composicao"]
     modelo_doi = comp.get("doi")
     _marcador_do_doi(modelo_doi, doc)
@@ -943,7 +910,9 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
     if dado.get("radical") and A.DERIVACAO_RADICAL not in cobertura.get("derivacoes", []):
         raise ProtocoloInvalido(A.T_RADICAL, "forma radical sem `radical` em "
                                              "`[cobertura] derivacoes`", doc)
-    _valida_formas_e_listas(ctx, d, dado, facetas, doc)
+    _valida_escolha_por_base(ctx, d, sigla, dado.get("subconjuntos", []))
+    # Os termos das listas vêm do arquivo de termos: nenhum arquivo da pasta os lista.
+    completa(ctx, d, sigla, dado, f"{DE.TERMOS} ({ctx.config.valor('protocolo.termos')})")
     letras = []
     for q in dado.get("consultas_de_campo", []):
         if not re.fullmatch(r"[a-z]", q["letra"]) or q["letra"] in letras:

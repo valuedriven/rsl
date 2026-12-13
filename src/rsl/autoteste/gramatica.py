@@ -86,7 +86,8 @@ ESPECIFICOS = {}
 
 # ------------------------------------------- arquivos de esquema fechado (TOML)
 _VAZIO = {"texto": "x", "lista de textos": ["x"], "inteiro": 1, "numero": 0.5,
-          "booleano": True, "booleano ou vazio": True, "tabela de listas": {"x": ["x"]}, "inteiro ou texto": 1,
+          "booleano": True, "booleano ou vazio": True, "tabela de listas": {"x": ["x"]},
+          "tabela de textos": {"x": "x"}, "inteiro ou texto": 1,
           "texto ou tabela": "x", "tabela": {}, "lista de tabelas": []}
 
 

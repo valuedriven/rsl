@@ -412,7 +412,7 @@ e de `[[criterios]]`, e MUST NOT ser reconhecidos pelo texto do bloco.
 - **WHEN** a conferência examina o que antes lia nas seções 1, 2 e 3, nos blocos e na forma
   curada
 - **THEN** lê, respectivamente, `[[sintaxe]]` do `adaptador.toml`, `[[criterios]]`,
-  `[cobertura]` e `[[reducao]]` do `estrategia.toml`, os blocos compostos pelo gerador e
+  `[cobertura]` do `estrategia.toml` e `reducao` do arquivo de termos (`[protocolo] termos`), os blocos compostos pelo gerador e
   `[[curadas]]`
 
 #### Scenario: Campo declarado, não inferido

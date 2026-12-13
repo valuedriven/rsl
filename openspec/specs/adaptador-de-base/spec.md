@@ -39,26 +39,6 @@ base.
 - **WHEN** a base declara `derivacoes = []`
 - **THEN** o adaptador usa só a forma da string genérica
 
-### Requirement: Adaptador não inventa termo
-Todo termo da string por base SHALL derivar da string genérica, de `[[reducao]]`,
-`[[subconjuntos]]`, `[[radical]]` ou `[[curadas]]` declarados, cujos termos são termos do
-quadro, ou de `[[formas_da_base]]` do `adaptador.toml` (`gestao-dos-termos`). Termo sem origem
-MUST reprovar a base, nomeando o termo e as duas saídas: incluir o termo no quadro ou
-declará-lo como forma da base.
-
-#### Scenario: Termo estranho
-- **WHEN** um bloco da base traz `termo que não existe no protocolo`
-- **THEN** a conferência da base reprova, nomeando o termo
-
-#### Scenario: Termo reduzido
-- **WHEN** a fonte declara `massive open online course` em `[[reducao]]`
-- **THEN** o adaptador não o inclui na string da base
-
-#### Scenario: Forma da base
-- **WHEN** a forma radical da ERIC traz `learners`, declarada em `[[formas_da_base]]` do
-  `adaptador.toml` da ERIC
-- **THEN** a conferência não reprova por ela
-
 ### Requirement: Vocabulário controlado é capacidade, não padrão
 O adaptador SHALL separar termo de vocabulário controlado de termo livre, usando campo de
 descritor para o primeiro e campo de palavra-chave ou texto para o segundo, só quando a base
@@ -119,3 +99,19 @@ não declarada, a escolha das classes de derivação e a recusa de termo sem ori
 #### Scenario: Termo inventado
 - **WHEN** o adaptador aceita termo sem origem
 - **THEN** o autoteste falha, nomeando o caso
+
+### Requirement: Termo da base tem origem no quadro
+Todo termo da string por base SHALL derivar da string genérica, de `[[subconjuntos]]`,
+`[[radical]]` ou `[[curadas]]` declarados, e do arquivo de termos (`reducao` e `subconjuntos`
+da tabela do termo em `[protocolo] termos`), cujos termos são termos do quadro
+(`gestao-dos-termos`). Termo sem origem MUST reprovar a base, nomeando o termo e a saída:
+incluir o termo no quadro.
+
+#### Scenario: Termo sem origem no quadro
+- **WHEN** um bloco da base traz `termo que não existe no protocolo`
+- **THEN** a conferência da base reprova, nomeando o termo
+
+#### Scenario: Termo reduzido na base
+- **WHEN** a tabela de `massive open online course` em `[protocolo] termos` traz
+  `reducao = { eric = "…" }`
+- **THEN** o adaptador não o inclui na string da base

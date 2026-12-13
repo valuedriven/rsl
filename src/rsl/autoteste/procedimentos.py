@@ -219,9 +219,12 @@ def fonte(ctx, g):
         dado_red = fonte_de(ctx, d, alvo_red)
         dado_red["cobertura"]["derivacoes"] = list(dict.fromkeys(
             list(dado_red["cobertura"].get("derivacoes") or []) + [A.DERIVACAO_SINGULAR]))
-        dado_red.setdefault("reducao", []).append(
-            {"faceta": fid_red, "termo": termo_red, "motivo": "redução desta base"})
-        _, comp_red, _ = gera_base(com_fonte(ctx, alvo_red, dado_red), d_red, alvo_red)
+        # A redução é do termo, no arquivo de termos: a tabela do termo traz a base e o motivo.
+        ctx_red = ctx.com_termos(
+            ctx.texto_termos.rstrip("\n") + f'\n\n[[termos]]\nfaceta = "{fid_red}"\n'
+            f'idioma = "pt"\ntermo = "{termo_red}"\n'
+            f'reducao = {{ {alvo_red} = "redução desta base" }}\n')
+        _, comp_red, _ = gera_base(com_fonte(ctx_red, alvo_red, dado_red), d_red, alvo_red)
         g.testa(f"variante de termo reduzido não entra na string da base [{alvo_red}]",
                 "prática autoteste" not in comp_red.strings[fid_red]["termos"],
                 f"{comp_red.strings[fid_red]['termos'][-3:]}")

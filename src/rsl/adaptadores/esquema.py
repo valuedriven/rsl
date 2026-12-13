@@ -67,10 +67,9 @@ def arquivo(papel):
 # papel do arquivo. `[prosa]` se reparte por campo (`PROSA_DO_ARQUIVO`).
 ARQUIVO_DA_TABELA = {
     "sintaxe": "adaptador", "regras_de_montagem": "adaptador", "adaptador": "adaptador",
-    "formas_da_base": "adaptador",
     "sondagens": "sondagens", "resultados": "sondagens",
     "ressalvas": "estrategia", "criterios": "estrategia", "cobertura": "estrategia",
-    "reducao": "estrategia", "composicao": "estrategia", "consultas_de_campo": "estrategia",
+    "composicao": "estrategia", "consultas_de_campo": "estrategia",
     "subconjuntos": "estrategia", "radical": "estrategia", "execucao": "estrategia",
     "curadas": "estrategia", "sementes": "estrategia", "variantes": "estrategia",
     "execucoes": "execucoes",
@@ -250,13 +249,7 @@ for _cap in CAPACIDADES:
                    "adaptador aplica só medido ou documentado; declarar reprova")
     T_ADAPTADOR_CAPACIDADES[_cap] = _t
 
-T_REDUCAO = TabelaFonte("fonte.reducao", F, "reducao", multipla=True, exigencia=OPCIONAL,
-                        minimo=0, descricao="§3, termo vigente fora dos blocos")
-CampoFonte(T_REDUCAO, "faceta", "texto")
-CampoFonte(T_REDUCAO, "termo", "texto")
-CampoFonte(T_REDUCAO, "motivo", "texto",
-           descricao="com `radical`, afirma alcance pela forma radical (conferido); com "
-                     "`pendente`, lacuna em aberto")
+# Motivos da redução (`reducao` na tabela do termo, no arquivo de termos) que a conferência lê.
 MOTIVO_RADICAL = "radical"
 MOTIVO_PENDENTE = "pendente"
 
@@ -304,15 +297,17 @@ CampoFonte(T_CONSULTAS_CAMPO, "rotulo", "texto")
 
 T_SUBCONJUNTOS = TabelaFonte("fonte.subconjuntos", F, "subconjuntos", multipla=True,
                              exigencia=OPCIONAL, minimo=0,
-                             descricao="termo fora da STR da faceta, e não subsumido por "
-                                       "ela, reprova")
+                             descricao="estrutura do subconjunto; os termos são os que "
+                                       "declaram o id em `subconjuntos` na tabela do termo, "
+                                       "no arquivo de termos")
 T_RADICAL = TabelaFonte("fonte.radical", F, "radical", multipla=True, exigencia=OPCIONAL,
-                        minimo=0, descricao="forma radical que substitui a STR da faceta")
+                        minimo=0, descricao="forma radical que substitui a STR da faceta; os "
+                                            "termos são derivados: os da STR que nenhum "
+                                            "outro alcança, menos os reduzidos")
 for _t in (T_SUBCONJUNTOS, T_RADICAL):
     CampoFonte(_t, "id", "texto", descricao="`STRn` ou `STRn<letra>`")
     CampoFonte(_t, "faceta", "texto")
     CampoFonte(_t, "campo", "texto")
-    CampoFonte(_t, "termos", "lista de textos")
     CampoFonte(_t, "rotulo", "texto")
 
 T_EXECUCAO = TabelaFonte("fonte.execucao", F, "execucao", descricao="§4")
@@ -785,20 +780,6 @@ CampoFonte(T_RES_SONDAGEM, "selo", "texto",
                      "espaços, UTF-8) dos demais campos, calculado por `sondagem "
                      "executar`; ausente ou divergente (resultado editado à mão) reprova")
 
-
-
-# Forma que só a base usa e que não está no quadro (`gestao-dos-termos`): escrita no bloco como
-# declarada, sem flexão. Forma que também está no quadro reprova: cita-se o termo do quadro.
-T_FORMAS_DA_BASE = TabelaFonte(
-    "fonte.formas_da_base", F, "formas_da_base", multipla=True, exigencia=OPCIONAL, minimo=0,
-    descricao="forma da base fora do quadro; a que também está no quadro reprova; termo de "
-              "lista da estratégia fora do quadro e das formas da base reprova a base")
-CampoFonte(T_FORMAS_DA_BASE, "faceta", "texto", descricao="faceta do protocolo (FCTn)")
-CampoFonte(T_FORMAS_DA_BASE, "forma", "texto",
-           descricao="a forma, escrita sem flexão no bloco da base")
-CampoFonte(T_FORMAS_DA_BASE, "motivo", "texto",
-           descricao="por que só esta base usa a forma; vazio ou PENDENTE não substitui o "
-                     "motivo")
 
 
 # Elementos da fonte que não são tabela nem campo, com o arquivo da pasta a que pertencem.

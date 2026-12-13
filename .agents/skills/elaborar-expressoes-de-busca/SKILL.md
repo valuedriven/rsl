@@ -103,10 +103,10 @@ curada executada consulta a consulta.
   outra busca;
 - **composição, contenção e simetria de filtros** das cinco expressões (Parte 1);
 - **termo que não derive do protocolo** — palavra nova só com decisão registrada, e isso vale
-  também para variantes, contingências e camadas. A forma que só uma base usa, fora do quadro
-  (`learner` na ERIC), declara-se no `adaptador.toml` da base, em `[[formas_da_base]]`, com
-  faceta e motivo; termo de lista escrita à mão fora do quadro e fora das formas da base
-  reprova (`adaptar-base`).
+  também para variantes, contingências e camadas. Não há forma da base: termo que só uma base
+  usa entra primeiro no quadro, com a sua decisão; a escolha de quais termos entram em
+  subconjunto ou ficam fora da string de uma base está no termo (`reducao`, `subconjuntos`;
+  `adaptar-base`).
 
 A **equivalência entre idiomas** de um termo do quadro é decisão do pesquisador e se declara
 no arquivo de termos (`[protocolo] termos`), em `equivale` da tabela do termo; não vem da forma

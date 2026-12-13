@@ -53,8 +53,9 @@ ORIENTACAO = {
         "exceção de flexão órfã: retirar a tabela do termo do arquivo de termos (`[protocolo] termos`) ou devolver o termo "
         "a uma STR ou a uma lista de base"),
     FORA_DA_LISTA: lambda s, cfg: (
-        f"termo da STR fora da lista de base: em {_estrategia(cfg, s)}, incluir o termo na lista "
-        f"ou declará-lo em `[[reducao]]`; depois {_gerar(s)}"),
+        f"termo da STR fora das strings da base: na tabela do termo, em "
+        f"`{cfg.valor('protocolo.termos')}`, incluir a base e a seleção em `subconjuntos` ou "
+        f"declarar a base em `reducao`; depois {_gerar(s)}"),
     PROCEDIMENTO_DIFERENTE: lambda s, cfg: (
         f"procedimento diferente da geração: corrigir a fonte da base ({_estrategia(cfg, s)}) e "
         f"executar {_gerar(s)}"),

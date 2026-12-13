@@ -80,14 +80,14 @@ ao subcomando.
 - **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** a saída traz o grupo do `adaptador.toml`, com `[[sintaxe]]`, `situacao` e os seus
   valores declaráveis, `sondagem` e a situação e a citação calculadas, `[adaptador]` com o
-  estado calculado e `[[formas_da_base]]`; o grupo do `sondagens.toml`, com `[[sondagens]]`,
+  estado calculado; o grupo do `sondagens.toml`, com `[[sondagens]]`,
   as leituras e a exigência da leitura inconclusiva; e o grupo do `estrategia.toml`, com os
   campos admitidos de `[prosa]`
 
 #### Scenario: Arquivo de termos no contrato
 - **WHEN** se executa `rsl projeto mostrar --gramatica`
-- **THEN** a saída traz o grupo do arquivo de termos, com `[[termos]]` e `[[palavras]]`, o
-  domínio de `contagem`, a exigência de `origem` e os campos da consulta, e não traz grupo de
+- **THEN** a saída traz o grupo do arquivo de termos, com `[[termos]]` e `[[palavras]]`, os
+  campos `reducao` e `subconjuntos`, o domínio de `contagem`, a exigência de `origem` e os campos da consulta, e não traz grupo de
   registro de consultas; e não traz grupo do arquivo de exceções de flexão
 
 #### Scenario: Procedimento gerado fora do contrato
