@@ -1938,6 +1938,9 @@ def comando(ctx, g):
     adotavel = next((t for t in base if t.get("classificacao_recomendada") and R.aceite(t) is True
                      and R.chave_de(t) not in pend), None)
     if adotavel is not None:
+        # Com contagem `nao_contavel`: ela acompanha a tabela transferida ao termo adotado, e a
+        # STR regravada na mesma execução tem de usá-la (o termo adotado sai sem plural).
+        adotavel["contagem"], adotavel["origem"] = "nao_contavel", "autoteste: termo não contável"
         adotavel["termos_localizados"] = [R.sugerido("forma recomendada diferente",
                                                       "autoteste")]
         adotavel.pop("termo_adotado", None)     # a adoção só vale com `termo_adotado` vazio
@@ -2008,8 +2011,36 @@ def comando(ctx, g):
                             for f_ in d_t["tabelas"] for i in d_t["idiomas"]
                             for x in f_["termos"][i]), f"{transferida}")
         from ..geracao import diferencas                            # noqa: PLC0415
+        from ..dominio.termos import le_excecoes                    # noqa: PLC0415
+        exc_t = le_excecoes(ctx_t.com_validacao(textos_de(caminho)))
         g.testa("`--gravar`: as STRs do protocolo são regeneradas do quadro editado",
-                not diferencas(d_t), f"{sorted(diferencas(d_t))}")
+                not diferencas(d_t, exc_t),
+                str([(k, v["acrescentar"][:3], v["retirar"][:3], v["indecidiveis"][:1])
+                     for k, v in sorted(diferencas(d_t, exc_t).items())]))
+        g.testa("`--gravar`: o termo adotado traz a contagem `nao_contavel` e a STR regravada "
+                "na mesma execução é a esperada com ela (sem o plural do termo adotado)",
+                exc_t.get((novo, adotavel["idioma"]), {}).get("tipo") == "nao_contavel"
+                and not diferencas(d_t, exc_t),
+                f"{exc_t.get((novo, adotavel['idioma']))}")
+        # Contraprova: com a regravação lendo o arquivo de termos anterior (a correção
+        # desligada), o termo adotado sai com plural e a STR difere da esperada.
+        from ..termos import registro as RG                         # noqa: PLC0415
+        original_ctx = RG.ctx_com_termos_gravados
+        RG.ctx_com_termos_gravados = lambda c, tabs: c
+        try:
+            with tempfile.TemporaryDirectory() as tmp2:
+                ctx_c, caminho_c = _ctx_temp(ctx, tmp2, escreve(base))
+                _quieto(lambda: V.cmd_validar(
+                    ctx_c.com_validacao(textos_de(caminho_c)).com_integracoes(
+                        tematres=Tematres(rede_falsa()[0])), gravar))
+                d_c = DP.com_dados(ctx_c, DP.em_disco(ctx_c.config)).protocolo()
+                dif_c = diferencas(d_c, le_excecoes(ctx_c.com_validacao(textos_de(caminho_c))))
+        finally:
+            RG.ctx_com_termos_gravados = original_ctx
+        g.testa("`--gravar`: a regravação da STR com o arquivo de termos anterior deixa o "
+                "plural do termo adotado (o caso falharia sem a correção)", bool(dif_c),
+                f"{sorted(dif_c)}")
+
         g.testa("`--gravar` do autoteste não toca o protocolo do projeto",
                 DP.bytes_em_disco(ctx.config) == antes_proto)
         g.testa("`--gravar`: a listagem é impressa ao fim, com o registro gravado e o que "
@@ -2291,7 +2322,11 @@ def manifesto(ctx, g):
     from ..termos import validacao as V                         # noqa: PLC0415
     from . import resultado, temporarios_em                     # noqa: PLC0415
     d = ctx.protocolo()
-    tabelas = R.sincroniza(d, [])
+    # As contagens do arquivo de termos acompanham o registro: sem elas, a STR do quadro não
+    # se gera (plural indecidível) e o `--gravar` reprova por outro motivo.
+    contagens = [{c: t[c] for c in R.CAMPOS_ID + R.CAMPOS_TERMOS if c in t}
+                 for t in R.le(ctx.texto_validacao, ctx.caminhos_termos)]
+    tabelas = R.sincroniza(d, contagens)
     autos = [t for t in tabelas if automaticos(d, t["faceta"], t["idioma"])]
     if len(autos) < 4:
         g.falha("manifesto: menos de quatro termos com instrumento Automático")
@@ -2601,7 +2636,7 @@ def edicao(ctx, g):
         with tempfile.TemporaryDirectory() as tmp:
             ctx_r, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=editado)
             original_dif = GE.diferencas
-            GE.diferencas = lambda dd: {}
+            GE.diferencas = lambda dd, excecoes=None: {}
             try:
                 _quieto(lambda: V.cmd_validar(ctx_r.com_integracoes(tematres=Tematres(rede_falsa()[0])), gravar))
             finally:
@@ -2920,7 +2955,7 @@ def padronizacao_aplicada(ctx, g):
     forma já no QT (a listagem diz que fica a decidir à mão). Cada regra tem um caso que
     falha quando ela é desligada. Também o plural com exceção declarada, apontado porque o
     controle não usa o arquivo de flexões."""
-    from ..dominio.termos import formas, le_excecoes                        # noqa: PLC0415
+    from ..dominio.termos import EXC_NAO_CONTAVEL, formas, le_excecoes     # noqa: PLC0415
     from ..geracao import diferencas, regrava_toml                  # noqa: PLC0415
     from .. import arquivos as A                                    # noqa: PLC0415
     from ..dominio.controle_terminologico import lingua_nativa  # noqa: PLC0415
@@ -3023,13 +3058,20 @@ def padronizacao_aplicada(ctx, g):
     d_ = DP.com_dados(ctx, texto).protocolo()
     atual = next(x for x in d_["tabelas"] if x["id"] == fx["id"])
     texto = marca_celula(texto, d_, fx["id"], rel, nativa, atual["linhas"][nativa][rel] + [px])
+    cx_texto = DP.com_dados(ctx, texto)
+    # O termo `pl`, no quadro no lugar do singular, é plural de si mesmo para a regra (o -s
+    # final não se decide): a STR só se gera com a contagem declarada, como o pesquisador faria.
+    com_contagem = le_excecoes(cx_texto)
+    com_contagem[(pl, nativa)] = {"tipo": EXC_NAO_CONTAVEL,
+                                  "origem": "autoteste: o termo do quadro já está no plural"}
     texto["expressoes"] = tomllib.loads(regrava_toml(
-        A.documento(texto["expressoes"]), DP.com_dados(ctx, texto).protocolo()))
+        A.documento(texto["expressoes"]), cx_texto.protocolo(), com_contagem))
     dm = DP.com_dados(ctx, texto).protocolo()
     base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
     for t in base:                     # a consulta de `tn` passa a ser a do plural `pl`
         if R.chave_de(t) == R.chave(fn["id"], nativa, tn):
             t["termo_informado"] = pl
+            t["contagem"], t["origem"] = EXC_NAO_CONTAVEL, "autoteste: já no plural"
     tabelas = R.sincroniza(dm, base, excecoes=excecoes)
     for t in tabelas:
         if R.chave_de(t) == R.chave(fr["id"], nativa, Tr):
@@ -3065,6 +3107,9 @@ def padronizacao_aplicada(ctx, g):
             and "proposta(s) de padronização recusada(s)" in out
             and f"    {Tr!r} ({nativa})" not in out, out[:400])
     cod, out, feitas, iguais, gravadas, d2 = roda(True)
+    # As contagens que valem para a STR regenerada são as do registro gravado: a tabela da
+    # forma base nasce sem a contagem que o termo no plural trazia.
+    exc_gravadas = le_excecoes(ctx.com_validacao(escreve(gravadas, ctx.texto_validacao)))
     f2 = {f["id"]: f for f in d2["tabelas"]}
     cel = lambda fid, c: f2[fid]["linhas"][nativa][c]               # noqa: E731
     por = R.por_chave(gravadas)
@@ -3072,7 +3117,7 @@ def padronizacao_aplicada(ctx, g):
             "aplicadas ao quadro, e as STRs regeneradas",
             not feitas and tc in cel(fc["id"], livre) and Tc not in cel(fc["id"], livre)
             and tn in cel(fn["id"], livre) and pl not in cel(fn["id"], livre)
-            and not diferencas(d2), f"{len(feitas)} {cod.name}")
+            and not diferencas(d2, exc_gravadas), f"{len(feitas)} {cod.name}")
 
     def caixa_conserva(por_):
         t = por_.get(R.chave(fc["id"], nativa, tc), {})

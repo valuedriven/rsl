@@ -23,8 +23,11 @@ from ..erros import ProtocoloInvalido, Reprovado
 from ..adaptadores import da_base
 from ..adaptadores.derivado import _chave_derivacao
 from ..dominio.termos import Indecidivel, le_excecoes, plural_por_regra
-from ..geracao import analisa_termo, idiomas_do_termo
+from .. import geracao as GE
+from ..geracao import analisa_termo, esperada_str, idiomas_do_termo, nucleo, texto_str
+from . import dado_protocolo as DP
 from ..adaptadores import Composicao, gera_base
+from ..memo import Memo
 from ..saida import Saida
 from .fontes import resultado_sintetico, base_com, com_fonte, fonte_de
 
@@ -105,6 +108,144 @@ def _transforma_a_executada(dado, executada):
     return any(c.get("expressao") == executada
                and any(x in c for x in ("sem_proximidade", "distancia", "metade", "restricao"))
                for s in dado.get("sondagens", []) for c in s["consultas"])
+
+
+def _textos_da_base(ctx, d, sigla):
+    """Os textos das consultas de todas as expressões da composição corrente da base (sem
+    memo nem conferência de lastro), um por linha."""
+    comp = da_base(ctx, d, sigla, lastro=False).comp
+    return "\n".join(c["texto"] for e in comp.expressoes.values() for c in e["consultas"])
+
+
+def _ligado_a_str():
+    """Contraprova: liga o engine, a composição, a seleção e a cobertura à STR lida do
+    protocolo, e não ao núcleo do quadro (nem ao vocabulário do quadro que a STR traz).
+    Devolve o desfazimento."""
+    from ..adaptadores import composicao, selecao                      # noqa: PLC0415
+    from .. import cobertura                                           # noqa: PLC0415
+    modulos = (GE, composicao, selecao, cobertura)
+    originais = [m.nucleo for m in modulos]
+    vocabulario = cobertura._vocabulario
+    for m in modulos:
+        m.nucleo = lambda d, fid: d["strings"][fid]["literais"]
+    cobertura._vocabulario = lambda fid, d, decl: (
+        list(d["strings"][fid]["literais"]), vocabulario(fid, d, decl)[1])
+
+    def desfaz():
+        for m, o in zip(modulos, originais):
+            m.nucleo = o
+        cobertura._vocabulario = vocabulario
+    return desfaz
+
+
+def plural_da_str(ctx, g, primeira, dado_lematiza):
+    """O plural da STR não chega à base (`engine-de-derivacao`): a base que lematiza não o
+    recebe, a de plural explícito o recebe uma vez, e a composição de cada base é a mesma
+    com e sem o plural na STR. A contraprova liga o engine à STR do protocolo."""
+    d = ctx.protocolo()
+    excecoes = le_excecoes(ctx)
+    alvo = None                 # (faceta, termo do núcleo, forma de plural que a STR traz)
+    for fid in sorted(d["strings"]):
+        base = nucleo(d, fid)
+        esperada = esperada_str(d, fid, excecoes)[0]
+        for t in base:
+            k = esperada.index(t)
+            if (k + 1 < len(esperada) and esperada[k + 1] not in base
+                    and esperada[k + 1] in d["strings"][fid]["literais"]):
+                alvo = (fid, t, esperada[k + 1])
+                break
+        if alvo:
+            break
+    if alvo is None:
+        g.falha("mutação não aplicável: plural da STR na base — a STR do protocolo não traz "
+                "forma de plural")
+        return
+    fid, termo, forma = alvo
+    unico = f'"{forma}"'
+
+    cx_l = com_fonte(ctx, primeira, dado_lematiza)
+    outras = [s for s in (b["sigla"] for b in d["bases"]) if s != primeira]
+    explicita = next((s for s in outras
+                      if forma_pt_en(fonte_de(ctx, d, s), fid, forma, termo, d)), None)
+    lemat = _textos_da_base(cx_l, cx_l.protocolo(), primeira)
+    g.testa(f"plural da STR ({forma!r}): a base que lematiza traz {termo!r} e não traz a "
+            f"forma [{primeira}]", f'"{termo}"' in lemat and unico not in lemat,
+            "o plural da STR chegou à base")
+    if explicita is None:
+        g.falha(f"mutação não aplicável: plural explícito — nenhuma base outra que {primeira} "
+                f"com o idioma de {termo!r} em {fid}")
+    else:
+        texto = _textos_da_base(ctx, d, explicita)
+        g.testa(f"plural da STR ({forma!r}): a base de plural explícito traz a forma "
+                f"[{explicita}], só pela flexão", f'"{forma}"' in texto
+                and all(c["texto"].count(unico) <= 1 for e in
+                        da_base(ctx, d, explicita, lastro=False).comp.expressoes.values()
+                        for c in e["consultas"]), "a forma faltou ou se repetiu")
+
+    # Composição de cada base: a mesma com e sem o plural na STR.
+    sem_plural = DP.textos(ctx)
+    for fx in d["strings"]:
+        sem_plural = DP.troca_string(sem_plural, fx, lambda c, fx=fx: texto_str(nucleo(d, fx)))
+    cx_sem = DP.com_dados(ctx, sem_plural)
+    d_sem = cx_sem.protocolo()
+    siglas = [b["sigla"] for b in d["bases"]]
+    antes = {s: _textos_da_base(cx_sem, d_sem, s) for s in siglas}
+    depois = {s: _textos_da_base(ctx, d, s) for s in siglas}
+    iguais = [s for s in siglas if antes[s] == depois[s]]
+    g.testa("strings das bases inalteradas: a composição de cada base é a mesma com e sem o "
+            "plural na STR", d_sem["strings"][fid]["literais"] != d["strings"][fid]["literais"]
+            and iguais == siglas, f"diferem: {sorted(set(siglas) - set(iguais))}")
+    # O engine parte do quadro: a string genérica de cada faceta é a mesma com e sem o plural
+    # na STR. Ligado à STR do protocolo, ela traz o plural e o caso falharia.
+    g.testa("engine: a string genérica é a mesma com e sem o plural na STR",
+            GE.textos_genericos(d) == GE.textos_genericos(d_sem),
+            "a string genérica mudou com o plural na STR")
+    desfaz = _ligado_a_str()
+    try:
+        ligado = GE.textos_genericos(d)
+        ligado_sem = GE.textos_genericos(d_sem)
+    finally:
+        desfaz()
+    g.testa("com o engine ligado à STR do protocolo, o caso falharia (a string genérica traz o "
+            "plural da STR)", ligado != ligado_sem and f'"{forma}"' in str(ligado),
+            "a string genérica não mudou com o engine ligado à STR")
+
+
+def plural_na_cobertura(ctx, g, primeira, dado_lematiza):
+    """A cobertura vigente ignora as formas de plural da STR: a base que lematiza, com a
+    lematização medida, não reprova pela ausência delas. A contraprova liga a cobertura à STR
+    do protocolo, e a ausência passa a ser apontada."""
+    d = ctx.protocolo()
+    formas_str = [x for fid in sorted(d["strings"]) for x in d["strings"][fid]["literais"]
+                  if x not in nucleo(d, fid)]
+    if not formas_str:
+        g.falha("mutação não aplicável: plural da STR na cobertura — a STR do protocolo não "
+                "traz forma de plural")
+        return
+
+    def ausentes(cx):
+        _, msgs = _problemas(cx, d, primeira)
+        return [x for x in formas_str if any(repr(x) in m for m in msgs)], msgs[:1]
+
+    cx_l = com_fonte(ctx, primeira, dado_lematiza)
+    achadas, msgs = ausentes(cx_l)
+    g.testa(f"plural da STR em base que lematiza: a conferência não reprova pela ausência de "
+            f"{formas_str[0]!r} [{primeira}]", not achadas, f"{achadas[:2]} {msgs}")
+    desfaz = _ligado_a_str()
+    try:
+        # Memo próprio: a cobertura memoizada sem a ligação não pode mascarar a contraprova.
+        ligada, _ = ausentes(com_fonte(ctx._copia(memo=Memo()), primeira, dado_lematiza))
+    finally:
+        desfaz()
+    g.testa("com a cobertura ligada à STR do protocolo, o caso falharia (a ausência do plural "
+            "é apontada)", bool(ligada), "a cobertura não apontou o plural com a ligação")
+
+
+def forma_pt_en(dado, fid, forma, termo, d):
+    """A base declara plural explícito e cobre o idioma de `termo` na faceta `fid`."""
+    idiomas = idiomas_do_termo(d, fid)[termo]
+    return (dado["cobertura"]["plural"] == A.PLURAL_EXPLICITO
+            and any(i in dado["cobertura"]["idiomas"].get(fid, []) for i in idiomas))
 
 
 def casos(ctx, g):
@@ -225,6 +366,8 @@ def casos(ctx, g):
     g.testa(f"plural pela lematização com lematização medida e citada não reprova "
             f"essa dimensão [{primeira}]",
             not any(A.PLURAL_LEMATIZACAO in m for m in msgs), f"{cod.name} {msgs[:1]}")
+    plural_da_str(ctx, g, primeira, dado)
+    plural_na_cobertura(ctx, g, primeira, dado)
 
     # Termo só no singular na forma curada, e o mesmo termo declarado não contável. A base
     # não pode ter sondagem que transforme a expressão executada: na forma curada ela deixa
@@ -363,11 +506,11 @@ def casos(ctx, g):
     # chave. Desligada a chave de conteúdo, o segundo caso devolveria o derivado do primeiro.
     radicais = {r["faceta"] for r in fonte_de(ctx, d, primeira).get("radical", [])}
     fid_m = next((f for f in sorted(d["strings"])
-                  if f not in radicais and len(d["strings"][f]["literais"]) >= 2), None)
+                  if f not in radicais and len(nucleo(d, f)) >= 2), None)
     if fid_m is None:
         g.nao_executa("memo da derivação: nenhuma faceta com dois termos para retirar")
     else:
-        termo_m = d["strings"][fid_m]["literais"][-1]
+        termo_m = nucleo(d, fid_m)[-1]
         d_m = copy.deepcopy(d)
         d_m["strings"][fid_m]["literais"].remove(termo_m)
         # As bases partem do núcleo do quadro: o termo sai também das linhas do QT.

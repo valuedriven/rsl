@@ -57,6 +57,7 @@ O protocolo é conferido antes de gravar, contra o que a execução leu (`Contex
 
 import datetime
 
+from ..dominio.termos import le_excecoes
 from ..dominio.controle_terminologico import (LINHAS, LINHAS_CT, R_DESCRITORES, R_LIVRE,
                                               R_RELACIONADOS, SEM_EQUIVALENTE,
                                               lingua_nativa)
@@ -446,13 +447,13 @@ class Arvore:
                         emite(f"      - {texto}")
 
 
-def secao_strs(d, emite=print, regravadas=None):
+def secao_strs(d, excecoes, emite=print, regravadas=None):
     """A seção das STRs, depois dos blocos: a diferença entre a STR do protocolo e a gerada
     do quadro, por faceta. É só relato — não cria `Problema`, não muda o código de saída e
     não grava; recomenda `expressoes gerar` para o detalhe, e a correção normal é o `--gravar`
     deste comando. `regravadas`: quantas STRs o `--gravar` regravou nesta execução."""
     from ..geracao import descreve, diferencas                     # noqa: PLC0415
-    difs = diferencas(d)
+    difs = diferencas(d, excecoes)
     feito = f"{regravadas} regravada(s) nesta execução; " if regravadas else ""
     emite(f"\nSTRs (relato; não reprova e não grava) — {feito}diferença entre a STR do "
           f"protocolo e a gerada do quadro:")
@@ -663,7 +664,7 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
         arv.imprime(emite)
     else:
         emite("Nada pendente.")
-    secao_strs(d, emite, regravadas)
+    secao_strs(d, le_excecoes(ctx), emite, regravadas)
     secao_classificacao(ctx, d, emite)
     return problemas.codigo
 
@@ -705,11 +706,15 @@ def edita_protocolo(ctx, d, tabelas, emite=print, incluir=()):
     if problemas_atribuicao(d2):
         return ctx, d, tabelas, [], ("o quadro editado violaria a atribuição única; nada foi "
                                      "gravado no protocolo."), 0
-    difs = diferencas(d2)
+    # A STR regravada usa as contagens que a adoção transferiu ao termo novo (por construção:
+    # as do registro sincronizado com o quadro editado, não as do arquivo lido antes).
+    tabelas2 = R.sincroniza(d2, plano.tabelas, excecoes=_excecoes(ctx))
+    excecoes_str = le_excecoes(R.ctx_com_termos_gravados(ctx, tabelas2))
+    difs = diferencas(d2, excecoes_str)
     if not plano.muda and not difs:
         return ctx, d, tabelas, [], None, 0
     try:
-        strings = regrava_toml(arquivos["expressoes"], d2)
+        strings = regrava_toml(arquivos["expressoes"], d2, excecoes_str)
     except ProtocoloInvalido as e:
         return ctx, d, tabelas, [], f"as STRs não se regeneram ({e}); nada foi gravado.", 0
     novos = {"controle_terminologico": quadro, "expressoes": strings}
@@ -718,8 +723,7 @@ def edita_protocolo(ctx, d, tabelas, emite=print, incluir=()):
         return ctx, d, tabelas, [], recusa, 0
     ctx2 = ctx.com_arquivo("controle_terminologico", quadro).com_arquivo("expressoes", strings)
     d2 = ctx2.protocolo()
-    return (ctx2, d2, R.sincroniza(d2, plano.tabelas, excecoes=_excecoes(ctx)),
-            plano.aplicaveis, None, len(difs))
+    return ctx2, d2, tabelas2, plano.aplicaveis, None, len(difs)
 
 
 def _grava_arquivos(ctx, novos):
@@ -775,9 +779,9 @@ def _grava_quadro_padronizado(ctx, d, linhas, tabelas, excecoes):
     if problemas_atribuicao(d2):
         return ctx, d, tabelas, ("o quadro editado violaria a atribuição única; nada foi "
                                  "gravado no protocolo."), 0
-    difs = diferencas(d2)
+    difs = diferencas(d2, le_excecoes(ctx))
     try:
-        strings = regrava_toml(arquivos["expressoes"], d2)
+        strings = regrava_toml(arquivos["expressoes"], d2, le_excecoes(ctx))
     except ProtocoloInvalido as e:
         return ctx, d, tabelas, f"as STRs não se regeneram ({e}); nada foi gravado.", 0
     recusa = _grava_arquivos(ctx, {"controle_terminologico": quadro, "expressoes": strings})

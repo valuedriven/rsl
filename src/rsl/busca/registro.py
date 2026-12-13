@@ -500,8 +500,9 @@ def _elos_da_geracao(ctx, d, siglas):
     inclui a tabela de sementes, cujos dados bibliográficos vêm do Zotero, e o comando não
     os lê. O elo do texto de cada execução continua sendo conferido."""
     from ..geracao import problemas_str                            # noqa: PLC0415
+    from ..dominio.termos import le_excecoes                       # noqa: PLC0415
     from ..adaptadores import problemas_igualdade                  # noqa: PLC0415
-    elos = [_elo(ELO_STR, None, texto) for texto in problemas_str(d)]
+    elos = [_elo(ELO_STR, None, texto) for texto in problemas_str(d, le_excecoes(ctx))]
     if d.get("zotero") is None:
         return elos
     alvo = {str(s) for s in siglas}
@@ -667,9 +668,10 @@ def problemas_defasagem(ctx, d, sigla, ligada=True):
     if not ligada:
         return []
     from ..geracao import problemas_str                            # noqa: PLC0415
+    from ..dominio.termos import le_excecoes                       # noqa: PLC0415
     from ..adaptadores import problemas_igualdade                 # noqa: PLC0415
-    return list(problemas_str(d)) + [texto for s, texto in problemas_igualdade(ctx, d)
-                                     if s == sigla]
+    return list(problemas_str(d, le_excecoes(ctx))) + [
+        texto for s, texto in problemas_igualdade(ctx, d) if s == sigla]
 
 
 def _textos_vigentes(b, cache, sigla, expr):

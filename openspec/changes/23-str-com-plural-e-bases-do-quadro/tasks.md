@@ -18,28 +18,32 @@
 
 ## 2. STR com plural por regra
 
-- [ ] 2.1 Em `src/rsl/geracao.py`, a STR esperada passa a ser o núcleo com as formas de
+- [x] 2.1 Em `src/rsl/geracao.py`, a STR esperada passa a ser o núcleo com as formas de
   `dominio.termos.formas` logo depois de cada termo, no idioma de `idiomas_do_termo` e com as
   exceções de `le_excecoes(ctx)`. Sem repetir forma já presente e sem flexionar o termo que já
   é forma de número de outro (como `formas_de_numero`). Ajustar `diferencas`, `problemas_str`
   e `gera` para receber as exceções. Pronto: casos "Locução no singular", "Plural já no
   quadro", "Não contável", "Plural de subsumido" e "STR sem plural no protocolo" em
   `autoteste/geracao.py:casos`, `--grupo geracao`.
-- [ ] 2.2 Plural indecidível sem exceção reprova `expressoes gerar` e `protocolo validar
+- [x] 2.2 Plural indecidível sem exceção reprova `expressoes gerar` e `protocolo validar
   --expressoes`, nomeando faceta, termo, idioma e motivo; `--gravar` não grava. Pronto: casos
   "Locução com preposição em inglês" e "Exceção declarada", com contraprova (a guarda
   desligada faz o caso falhar), `--grupo geracao`.
-- [ ] 2.3 Regerar a STR do protocolo sintético do autoteste e os fixtures que a trazem
+- [x] 2.3 Regerar a STR do protocolo sintético do autoteste e os fixtures que a trazem
   escrita (`autoteste/dado_protocolo.py`, `autoteste/arquivos_protocolo.py`,
   `autoteste/gravadores_protocolo.py`, conforme o caso). Pronto: `--grupo protocolo` passa.
-- [ ] 2.4 Casos de `engine-de-derivacao`: base que lematiza não recebe o plural da STR; base
+- [x] 2.4 Casos de `engine-de-derivacao`: base que lematiza não recebe o plural da STR; base
   com plural explícito o recebe uma vez; composição de cada base do sintético idêntica antes e
   depois do plural na STR. Contraprova: ligar o engine à STR do protocolo faz o caso falhar.
   `autoteste/derivado.py` ou `autoteste/geracao.py:engine`, `--grupo derivado` e
   `--grupo geracao`.
-- [ ] 2.5 Caso "Plural da STR em base que lematiza" da cobertura em `autoteste/derivado.py`,
+- [x] 2.5 Caso "Plural da STR em base que lematiza" da cobertura em `autoteste/derivado.py`,
   `--grupo derivado`.
-- [ ] 2.6 Rodar o autoteste completo e commitar o bloco. Se ele reprovar por validar o
+- [x] 2.5b Na adoção de termo (`termos validar --gravar`), a regravação da STR na mesma
+  execução usa as contagens e exceções já atualizadas pela adoção (`registro.ctx_com_termos_gravados`),
+  e o caso `termos validar --gravar` exerce um adotável com contagem `nao_contavel`, com
+  contraprova (correção desligada reprova). `--grupo validacao`.
+- [x] 2.6 Rodar o autoteste completo e commitar o bloco. Se ele reprovar por validar o
   protocolo real (STR sem plural), parar e relatar, sem afrouxar.
 
 ## 3. Ensaio e documentação
@@ -57,11 +61,11 @@
 
 ## 4. Passo do pesquisador: regravar a STR do protocolo
 
-- [ ] 4.1 `python3 -m rsl expressoes gerar`: conferir as formas acrescentadas por faceta e a
+- [x] 4.1 `python3 -m rsl expressoes gerar`: conferir as formas acrescentadas por faceta e a
   ausência de indecidível.
-- [ ] 4.2 `python3 -m rsl expressoes gerar --gravar`; depois `protocolo validar --expressoes`
+- [x] 4.2 `python3 -m rsl expressoes gerar --gravar`; depois `protocolo validar --expressoes`
   sem reprovação.
-- [ ] 4.3 `python3 -m rsl buscas gerar` sem `--gravar`: nenhuma diferença em nenhuma base.
+- [x] 4.3 `python3 -m rsl buscas gerar` sem `--gravar`: nenhuma diferença em nenhuma base.
 - [ ] 4.4 `python3 -m rsl termos ensaiar`: a SE15 traz `trilhas de aprendizagem (T)` na FCT2.
 
 ## Workflow follow-up
