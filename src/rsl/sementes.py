@@ -2,7 +2,7 @@
 resumo de cada semente entregam às facetas.
 
 O ensaio só imprime: não grava arquivo. Para cada semente e faceta, imprime os termos da STR
-da faceta encontrados, cada um marcado com o campo onde apareceu (T título, P
+da faceta, com as formas de plural que ela traz, encontrados, cada um marcado com o campo onde apareceu (T título, P
 palavras-chave, R resumo), por frase inteira e sem distinguir acento nem caixa. Relata
 quantas sementes satisfazem a composição da executada e a da expressão de controle, cada uma declarada no
 protocolo, só pelo título e pelos três campos juntos, com as sementes que não a satisfazem, e

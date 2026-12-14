@@ -255,6 +255,25 @@ def ensaio(ctx, g):
             any("campos presentes" in l and ids[2] in l for l in so_titulo)
             and not any("indício de lacuna de vocabulário" in l for l in so_titulo), "\n".join(so_titulo)[:300])
     d["sementes"] = sementes
+    # Plural no título: a STR traz a forma de plural e o ensaio a encontra com a marca T; sem
+    # a forma de plural na STR (o defeito), o título não casa e o caso falharia.
+    sing, plu = "trilha de aprendizagem", "trilhas de aprendizagem"
+    sem_t = {"id": "SXP", "chave": "Autoteste P", "titulo": f"Estudo sobre {plu}", "resumo": "",
+             "palavras_chave": [], "alinhamento_facetas": {ids[1]: "a"}}
+
+    def ensaio_com(lista):
+        dp = dict(d, sementes=[sem_t], strings={
+            k: (dict(v, termos=lista) if k == ids[1] else v) for k, v in d["strings"].items()})
+        return {e["id"]: r for e, r in S.ensaio(dp)}["SXP"][ids[1]]
+    g.testa("plural no título: o termo no plural da STR é encontrado com a marca T",
+            ensaio_com([sing, plu]).get(plu) == ["T"], f"{ensaio_com([sing, plu])}")
+    g.testa("sem a forma de plural na STR, o título não casa (o caso falharia)",
+            not ensaio_com([sing]), f"{ensaio_com([sing])}")
+    g.testa("relato do plural no título: a faceta não é dada como alinhada sem termo",
+            not any("alinhada sem termo" in l and ids[1] in l
+                    for l in S.relata(dict(d, sementes=[sem_t], strings={
+                        k: (dict(v, termos=[sing, plu]) if k == ids[1] else v)
+                        for k, v in d["strings"].items()}))), "")
     g.testa("relato traz as duas contagens e a ressalva sobre as palavras-chave",
             "só pelo título" in texto and "pelos três campos juntos" in texto
             and "OpenAlex" in texto, texto[-300:])

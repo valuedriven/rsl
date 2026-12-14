@@ -19,8 +19,11 @@ Corolário: **sensibilidade e precisão não se trocam termo a termo.** A maior 
 
 A **STR de cada faceta é a união das três linhas do quadro terminológico** — "Termo livre",
 "Descritores correspondentes" e "Termos sinônimos ou relacionados" —, nos idiomas do
-protocolo e na ordem do quadro, menos os subsumidos. As três são vocabulário de busca; a STR
-é a transformação básica dessa união para validação visual, e **não é a string executável**.
+protocolo e na ordem do quadro, menos os subsumidos, **com o plural por regra logo após cada
+termo** (ou pela contagem declarada; plural indecidível sem exceção reprova). As três são
+vocabulário de busca; a STR é a transformação básica dessa união para validação visual e
+para o ensaio (`termos ensaiar`), pode ir a consulta sem expectativa de sucesso, e **não é a
+string executável**: nenhuma base parte dela, e sim do quadro.
 A STR do protocolo é regenerada por `termos validar --gravar`; a passagem dela para a string
 de cada base é do passo de geração dos procedimentos de busca (`adaptar-base`).
 O pesquisador escreve a forma natural no quadro e revisa a saída: não declara padrão, variante

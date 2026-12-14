@@ -48,16 +48,16 @@
 
 ## 3. Ensaio e documentação
 
-- [ ] 3.1 Caso "Plural no título" em `autoteste/sementes.py:ensaio`: semente com
+- [x] 3.1 Caso "Plural no título" em `autoteste/sementes.py:ensaio`: semente com
   "trilhas de aprendizagem" no título encontra o termo na FCT2 com a marca T. `--grupo
   sementes`.
-- [ ] 3.2 Docstring de `src/rsl/sementes.py`: os termos da STR incluem as formas de plural.
-- [ ] 3.3 README (linha da `[protocolo] expressoes`) e skill `gerar-strings-de-busca`
+- [x] 3.2 Docstring de `src/rsl/sementes.py`: os termos da STR incluem as formas de plural.
+- [x] 3.3 README (linha da `[protocolo] expressoes`) e skill `gerar-strings-de-busca`
   (linhas 20–24): a STR traz o plural por regra, serve à validação visual e ao ensaio, pode ir
   a consulta sem expectativa de sucesso, e nenhuma base parte dela. Se o texto do catálogo
   mudar, editar o guia e regenerar `guia/catalogo.md` (`projeto gerar --catalogo --gravar`),
   nunca o catálogo à mão.
-- [ ] 3.4 Rodar o autoteste completo e commitar o bloco.
+- [x] 3.4 Rodar o autoteste completo e commitar o bloco.
 
 ## 4. Passo do pesquisador: regravar a STR do protocolo
 
@@ -66,7 +66,7 @@
 - [x] 4.2 `python3 -m rsl expressoes gerar --gravar`; depois `protocolo validar --expressoes`
   sem reprovação.
 - [x] 4.3 `python3 -m rsl buscas gerar` sem `--gravar`: nenhuma diferença em nenhuma base.
-- [ ] 4.4 `python3 -m rsl termos ensaiar`: a SE15 traz `trilhas de aprendizagem (T)` na FCT2.
+- [x] 4.4 `python3 -m rsl termos ensaiar`: a SE15 traz `trilhas de aprendizagem (T)` na FCT2.
 
 ## Workflow follow-up
 

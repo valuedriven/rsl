@@ -244,7 +244,7 @@ inclusive com marcador (`<base>`, `{base}`, `*`).
 | --- | --- | --- |
 | `[protocolo] questoes` | questão de revisão geral e específicas (com o parágrafo PCC) e facetas | pesquisador |
 | `[protocolo] controle_terminologico` | quadro terminológico por faceta e idioma (linhas `livre`, `descritores`, `relacionados`) e instrumentos de controle terminológico; a consulta e a decisão sobre cada termo ficam em `[protocolo] termos` | pesquisador; `termos validar --gravar` e `termos padronizar --gravar` |
-| `[protocolo] expressoes` | strings de busca por faceta, expressões, notas operacionais e parâmetros de qualidade da busca; fonte única dos parâmetros que declara | pesquisador; `expressoes gerar --gravar`, a partir do quadro terminológico |
+| `[protocolo] expressoes` | strings de busca por faceta, expressões, notas operacionais e parâmetros de qualidade da busca; fonte única dos parâmetros que declara; a STR traz o plural por regra, serve à validação visual e ao ensaio, pode ir a consulta sem expectativa de sucesso, e nenhuma base parte dela (parte do quadro) | pesquisador; `expressoes gerar --gravar`, a partir do quadro terminológico |
 | `[protocolo] criterios` | critérios de elegibilidade | pesquisador |
 | `[protocolo] revocacao` | objetivos da pesquisa, nível de revocação e escada de ajuste | pesquisador |
 | `[protocolo] fontes` | bases de dados (ordem e via de acesso), acervos especiais e pessoais e regras do conjunto-semente | pesquisador |
