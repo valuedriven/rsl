@@ -1557,6 +1557,18 @@ def sondagens(ctx, g):
                     and reg.read_text(encoding="utf-8") == antes_rec,
                     f"{cod.name} {texto[-160:]}")
 
+        original_ret = SO.retornos_por_consulta
+        SO.retornos_por_consulta = lambda sd_, s_, ret: list(ret)
+        try:
+            cod2, _ = cli(*opcoes(completos), "--leitura", "1", "--data-hora", quando,
+                          "--gravar")
+            r2 = le()[0] if le() else {}
+        finally:
+            SO.retornos_por_consulta = original_ret
+        g.testa("com a normalização dos pares desligada, o caso do retorno por consulta falharia",
+                not (cod2 == Saida.OK and [c.get("retorno") for c in r2.get("consultas", [])]
+                     == valores), f"{cod2.name} {r2.get('consultas')}")
+
     # Conferência do resultado registrado (`dados validar`), sobre o bloco de uma base com
     # um resultado sintético válido.
     sigla, dado_r = registro_com_sondagem(ctx, d)

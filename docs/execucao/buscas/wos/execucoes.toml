@@ -335,27 +335,6 @@ idioma = "English OR Portuguese OR Spanish"
 tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
 
 [[execucoes]]
-id = "EX17"
-identificador = "f87817853b94"
-duplicatas = []
-duplicatas_removidas = 0
-expressao = "EB5"
-texto = '''
-TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
-data_hora = "2026-12-04T19:55:00-03:00"
-retorno = 3848
-registros_lidos = 50
-colecao_zotero = "JS56ZSYN"
-status = "divergente_justificada"
-justificativa_divergencia = "lote 1 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 3848, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
-estado = "ativa"
-
-[execucoes.filtros]
-ano = "2017-2026"
-idioma = "English OR Portuguese OR Spanish"
-tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
-
-[[execucoes]]
 id = "EX18"
 identificador = "4cf723e56554"
 duplicatas = []
