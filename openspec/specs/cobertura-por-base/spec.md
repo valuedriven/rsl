@@ -361,7 +361,8 @@ executável da base e MUST reprovar só aquela base quando alguma passar do teto
 expressão, a consulta, o comprimento e o teto. Consulta executável é cada bloco das
 expressões da seção 4, salvo a forma longa e o bloco rotulado como não executado, e cada
 consulta da forma curada. Com `nenhum`, a conferência SHALL relatar, sem reprovar, a maior
-consulta executável da base.
+consulta executável da base, nomeando a expressão e o comprimento; o rótulo da consulta SHALL
+aparecer só quando difere do número da expressão.
 
 #### Scenario: Consulta acima do teto
 - **WHEN** o procedimento de busca da ERIC declara `teto de caracteres | 1400` e a consulta 4a2 tem 1.450
@@ -377,6 +378,10 @@ consulta executável da base.
 - **WHEN** o procedimento de busca da Scopus declara `teto de caracteres | nenhum`
 - **THEN** `buscas validar` relata a maior consulta da Scopus com o comprimento, e o código não
   muda por esse relato
+
+#### Scenario: Rótulo igual ao número da expressão
+- **WHEN** a maior consulta da WoS é o bloco de rótulo `4` de EB4
+- **THEN** o relato nomeia EB4 e o comprimento, e não traz o rótulo `4`
 
 ### Requirement: Estratégia de proximidade não é forma executável
 O campo `[prosa] estrategia_de_proximidade` da fonte SHALL ser texto de discussão. Bloco
@@ -476,6 +481,12 @@ locução). Forma presente por classe não declarada MUST reprovar a base, nomea
 o termo. A conferência SHALL relatar a cobertura por classe, sem confundir cobertura com
 recall.
 
+Na forma textual, quando todas as facetas da base têm todos os termos e todas as classes
+cobertos, sem termo descoberto, o relato SHALL ser uma linha só para a base, nomeando as
+facetas e as classes. Quando alguma faceta não está completa, o relato SHALL ser por faceta.
+O texto do relato MUST omitir as contagens iguais a zero. Com `--json`, o relato SHALL
+continuar por faceta, também quando a base está completa.
+
 #### Scenario: Variante de padrão presente
 - **WHEN** a base declara `padrao` e o bloco traz `prática de ensino` para `prática educacional`
 - **THEN** a conferência não reprova por essa variante e a relata como cobertura da classe
@@ -492,9 +503,14 @@ recall.
 - **THEN** a conferência não reprova por essa forma
 
 #### Scenario: Cobertura por classe
-- **WHEN** a conferência termina
+- **WHEN** a conferência termina e alguma faceta da base não está completa
 - **THEN** o relato mostra, por faceta e classe, quantos termos da STR visual estão no bloco,
-  quantos foram alcançados e quantos ficaram fora
+  quantos foram alcançados e quantos ficaram fora, sem as contagens iguais a zero
+
+#### Scenario: Cobertura completa
+- **WHEN** as quatro facetas da WoS têm todos os termos e todas as classes cobertos
+- **THEN** a forma textual traz uma só linha de cobertura para a WoS, que nomeia FCT1 a FCT4
+  e as classes, e o `--json` traz quatro relatos de cobertura da WoS
 
 ### Requirement: Vocabulário da cobertura é a string do protocolo
 O termo vigente de uma faceta SHALL ser o que consta da STR correspondente no protocolo, sem
