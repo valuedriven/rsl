@@ -540,18 +540,14 @@ def imprime_relatos(ctx):
     except ProtocoloInvalido:
         return
     if linhas_:
-        print("RELATOS (não reprovam):")
-        for x in linhas_:
-            print("  -", x)
-        A.imprime_orientacao(linhas_, ctx.config)
+        for linha in A.formata_bloco("RELATOS (não reprovam):", linhas_, ctx.config):
+            print(linha)
         print()
 
 
 def imprime_problemas(problemas, cfg):
-    print("PROBLEMAS:")
-    for p in problemas:
-        print("  -", p)
-    A.imprime_orientacao(problemas, cfg)
+    for linha in A.formata_bloco("PROBLEMAS:", problemas, cfg):
+        print(linha)
 
 
 def cmd_conferir(ctx, a=None):
@@ -584,12 +580,11 @@ def _json_problemas(resultado, relatos_=(), codigo=None):
                   "codigo": int(codigo)})
 
 
-def _imprime_relatos(relatos_):
+def _imprime_relatos(relatos_, cfg=None):
     if not relatos_:
         return
-    print("RELATOS (não reprovam):")
-    for x in relatos_:
-        print("  -", x)
+    for linha in A.formata_bloco("RELATOS (não reprovam):", relatos_, cfg):
+        print(linha)
     print()
 
 
@@ -620,7 +615,7 @@ def cmd_validar_protocolo(ctx, a=None):
     if getattr(a, "json", False):
         _json_problemas(resultado, relatos_)
         return resultado.codigo
-    _imprime_relatos(relatos_)
+    _imprime_relatos(relatos_, ctx.config)
     if resultado:
         imprime_problemas(resultado, ctx.config)
         return resultado.codigo
@@ -658,7 +653,7 @@ def cmd_validar_buscas(ctx, a=None):
     if getattr(a, "json", False):
         _json_problemas(resultado, relatos_)
         return resultado.codigo
-    _imprime_relatos(relatos_)
+    _imprime_relatos(relatos_, ctx.config)
     if resultado:
         imprime_problemas(resultado, ctx.config)
         return resultado.codigo

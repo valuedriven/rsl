@@ -18,10 +18,10 @@
 
 ## 3. Forma textual dos blocos
 
-- [ ] 3.1 `src/rsl/achados.py`: `formata_bloco(titulo, achados, cfg)`, que devolve as linhas: achados sem base, depois um grupo por sigla na ordem das bases, a ação antes da medida, o prefixo `"{sigla}: "` retirado, a quebra em 100 colunas com recuo (`textwrap`, sem partir palavra) e a orientação ao fim; a cobertura completa de todas as facetas de uma base vira uma linha que nomeia as facetas e as classes.
-- [ ] 3.2 `src/rsl/coerencia.py`: `_imprime_relatos`, `imprime_relatos` e `imprime_problemas` passam a usar `formata_bloco`; `cmd_validar_protocolo` e `cmd_validar_buscas` passam `ctx.config` para que o bloco RELATOS traga orientação; o `--json` (`_json_problemas`) fica como está; pronto quando `python3 -m rsl buscas validar` mostra os cabeçalhos `wos` e `scopus` e `buscas validar --json` é igual ao de antes, exceto pelos relatos da sondagem e pelas contagens zeradas.
-- [ ] 3.3 `src/rsl/autoteste/validacao.py` (grupo `validacao`): provar o agrupamento, a ordem ação/medida, a largura ≤ 100, o texto recuperável juntando as linhas, a cobertura completa em uma linha, a orientação no bloco RELATOS de `buscas validar`, a reprovação do achado de base sem o prefixo da sigla e a falha quando a formatação descarta um achado.
-- [ ] 3.4 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 3.1 `src/rsl/achados.py`: `formata_bloco(titulo, achados, cfg)`, que devolve as linhas: achados sem base, depois um grupo por sigla na ordem das bases, a ação antes da medida, o prefixo `"{sigla}: "` retirado, a quebra em 100 colunas com recuo (`textwrap`, sem partir palavra) e a orientação ao fim; a cobertura completa de todas as facetas de uma base vira uma linha que nomeia as facetas e as classes.
+- [x] 3.2 `src/rsl/coerencia.py`: `_imprime_relatos`, `imprime_relatos` e `imprime_problemas` passam a usar `formata_bloco`; `cmd_validar_protocolo` e `cmd_validar_buscas` passam `ctx.config` para que o bloco RELATOS traga orientação; o `--json` (`_json_problemas`) fica como está; pronto quando `python3 -m rsl buscas validar` mostra os cabeçalhos `wos` e `scopus` e `buscas validar --json` é igual ao de antes, exceto pelos relatos da sondagem e pelas contagens zeradas.
+- [x] 3.3 `src/rsl/autoteste/validacao.py` (grupo `validacao`): provar o agrupamento, a ordem ação/medida, a largura ≤ 100, o texto recuperável juntando as linhas, a cobertura completa em uma linha, a orientação no bloco RELATOS de `buscas validar`, a reprovação do achado de base sem o prefixo da sigla e a falha quando a formatação descarta um achado.
+- [x] 3.4 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## Workflow follow-up
 

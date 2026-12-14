@@ -1047,6 +1047,145 @@ def orientacao(ctx, g):
                 and f"buscas gerar --base {sigla} --gravar" in texto, f"{probs[:2]}")
 
 
+def forma_dos_blocos(ctx, g):
+    """A forma textual dos blocos agrupa por base, põe ação antes de medida, quebra em 100
+    colunas sem perder texto, resume a cobertura completa em uma linha e traz a orientação
+    ao fim; o achado de base sem o prefixo da sigla reprova, e a omissão de um achado é
+    detectada nomeando-o."""
+    from .. import achados as A                                    # noqa: PLC0415
+    from .. import coerencia as CO                                 # noqa: PLC0415
+    d = ctx.protocolo()
+    sigla_a, sigla_b = d["bases"][0]["sigla"], d["bases"][1]["sigla"]
+    medida = A.Relato(f"{sigla_a}: cobertura de ensaio — STR visual 1/1 termos",
+                      A.COBERTURA, sigla_a)
+    acao = A.Relato(f"{sigla_a}: sondagem de ensaio sem elemento",
+                    A.SONDAGEM_SEM_ELEMENTO, sigla_a)
+    longa = A.Relato(
+        f"{sigla_b}: " + " ".join(f"palavra{n:02d}" for n in range(1, 31)) + " fim",
+        A.COBERTURA, sigla_b)
+    solto = A.Relato("relato sem base de ensaio", A.COBERTURA)
+    achados = [medida, solto, acao, longa]
+    linhas = A.formata_bloco("RELATOS (não reprovam):", achados, ctx.config)
+
+    def indexa(predicado):
+        return next(i for i, x in enumerate(linhas) if predicado(x))
+
+    ia = indexa(lambda x: x.strip() == f"{sigla_a}:")
+    ib = indexa(lambda x: x.strip() == f"{sigla_b}:")
+    i_solto = indexa(lambda x: "relato sem base de ensaio" in x)
+    i_acao = indexa(lambda x: "sondagem de ensaio sem elemento" in x)
+    i_medida = indexa(lambda x: "cobertura de ensaio" in x)
+    g.testa("forma textual: achados sem base antes dos grupos, e um grupo por sigla",
+            i_solto < ia < i_acao < i_medida < ib, f"{i_solto} {ia} {i_acao} {i_medida} {ib}")
+    conteudo_a = [x.strip().removeprefix("- ").strip() for x in linhas[ia + 1:ib]]
+    g.testa("forma textual: o grupo não repete a sigla no texto de cada achado",
+            all(not x.startswith(f"{sigla_a}: ") for x in conteudo_a), f"{conteudo_a}")
+
+    def texto_das_linhas(linhas_):
+        partes = []
+        for x in linhas_:
+            s = x.strip()
+            if s.startswith("- "):
+                s = s[2:]
+            elif s.startswith("→ "):
+                s = s[2:]
+            partes.append(s)
+        return " ".join(partes)
+
+    def falhas_da_forma(linhas_, lista):
+        texto_ = texto_das_linhas(linhas_)
+        falhas = []
+        for a in lista:
+            s = getattr(a, "sigla", None)
+            esperado = str(a)[len(s) + 2:] if s else str(a)
+            if esperado not in texto_:
+                falhas.append(f"achado ausente: {esperado}")
+        return falhas
+
+    g.testa("forma textual: quebra em até 100 colunas, sem cortar texto",
+            max(len(x) for x in linhas) <= 100 and not falhas_da_forma(linhas, achados),
+            f"largura {max(len(x) for x in linhas)}; {falhas_da_forma(linhas, achados)}")
+    g.testa("forma textual: achado de 180 caracteres ocupa mais de uma linha e o texto "
+            "completo é recuperável juntando as linhas",
+            len([x for x in linhas if "palavra" in x]) > 1
+            and not falhas_da_forma(linhas, [longa]),
+            f"{[len(x) for x in linhas]}")
+
+    esperado_medida = str(medida)[len(sigla_a) + 2:]
+    sem_ultimo = [a for a in achados if a is not medida]
+    falhas_mut = falhas_da_forma(
+        A.formata_bloco("RELATOS (não reprovam):", sem_ultimo, ctx.config), achados)
+    g.testa("forma textual: descartar o último achado de um grupo é detectado, nomeando o "
+            "achado ausente",
+            any(f"achado ausente: {esperado_medida}" == x for x in falhas_mut),
+            f"{falhas_mut}")
+
+    reais = CO.relatos_bases(ctx, d)
+    linhas_reais = A.formata_bloco("RELATOS (não reprovam):", reais, ctx.config)
+    por_sigla = {}
+    for r in reais:
+        if r.tipo == A.COBERTURA and getattr(r, "dados", None):
+            por_sigla.setdefault(r.sigla, []).append(r)
+    siglas = {b["sigla"] for b in d["bases"]}
+
+    def bloco_da_base(s):
+        inicio = next(i for i, x in enumerate(linhas_reais) if x.strip() == f"{s}:")
+        fim = next((i for i in range(inicio + 1, len(linhas_reais))
+                    if linhas_reais[i].strip().removesuffix(":") in siglas), len(linhas_reais))
+        return linhas_reais[inicio + 1:fim]
+
+    for sigla, rs in por_sigla.items():
+        bloco = bloco_da_base(sigla)
+        texto_ = texto_das_linhas(bloco)
+        completa = len(rs) == len(d["strings"]) and all(
+            r.dados["descobertos"] == 0 and r.dados["cobertos"] == r.dados["esperados"]
+            and all(v["fora"] == 0 for v in r.dados["classes"].values()) for r in rs)
+        facetas = [r.dados["faceta"] for r in rs]
+        classes = list(dict.fromkeys(
+            c for r in rs for c, v in r.dados["classes"].items() if v["esperados"]))
+        if completa:
+            g.testa(f"cobertura completa de {sigla}: uma linha só, nomeando facetas e "
+                    f"classes",
+                    texto_.count("cobertura") == 1
+                    and all(f in texto_ for f in facetas)
+                    and all(c in texto_ for c in classes),
+                    f"{texto_[:200]!r}")
+        else:
+            g.testa(f"cobertura incompleta de {sigla}: o relato continua por faceta",
+                    texto_.count("cobertura de") == len(rs), f"{texto_[:200]!r}")
+
+    original = CO.relatos_bases
+    ensaio = A.Relato(f"{sigla_a}: sondagem de ensaio sem elemento",
+                      A.SONDAGEM_SEM_ELEMENTO, sigla_a)
+    CO.relatos_bases = lambda c, dd: [ensaio]
+    saida = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(saida):
+            CO.cmd_validar_buscas(ctx)
+    finally:
+        CO.relatos_bases = original
+    texto_saida = " ".join(saida.getvalue().split())
+    g.testa("bloco RELATOS de `buscas validar` traz a orientação do achado com ação",
+            "RELATOS (não reprovam):" in texto_saida
+            and f"{sigla_a}:" in texto_saida
+            and "→ " in texto_saida and 'apura = "retorno"' in texto_saida
+            and f"{sigla_a}: sondagem de ensaio" not in texto_saida,
+            texto_saida[:300])
+
+    def levanta(funcao):
+        try:
+            funcao()
+        except ValueError as e:
+            return str(e)
+        return ""
+
+    erro = levanta(lambda: A.formata_bloco(
+        "RELATOS (não reprovam):",
+        [A.Relato("sem prefixo", A.COBERTURA, sigla_a)], ctx.config))
+    g.testa("achado de base sem o prefixo da sigla reprova, nomeando a sigla",
+            sigla_a in erro and f"{sigla_a}: " in erro, f"{erro!r}")
+
+
 def relato_da_classificacao(ctx, g):
     """O termo aceito sem recomendação não é relatado, o sem aceite continua relatado, e
     `documentos validar` e `termos validar` relatam o mesmo conjunto."""

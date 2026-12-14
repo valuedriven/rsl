@@ -290,6 +290,7 @@ def grupos():
         ("linha esperada pelo aceite do ReT", "validacao", validacao.classificacao),
         ("conferência estrutural do QT", "validacao", validacao.estruturais),
         ("orientação dos achados", "validacao", validacao.orientacao),
+        ("forma textual dos blocos de achados", "validacao", validacao.forma_dos_blocos),
         ("relato da classificação nos dois comandos", "validacao",
          validacao.relato_da_classificacao),
         ("registro por termo, sincronia e congelamento", "validacao", validacao.registros),
