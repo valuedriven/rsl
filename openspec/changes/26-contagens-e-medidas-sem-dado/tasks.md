@@ -10,10 +10,10 @@
 
 ## 2. Coerência dos lotes de uma consulta
 
-- [ ] 2.1 `src/rsl/busca/registro.py`, `problemas_registro`: agrupar as execuções ativas por (base, expressão, texto da consulta); em grupo com mais de uma, reprovar (problema que vira DADOS) quando o `retorno` difere entre elas ou quando a soma de `registros_lidos` difere do retorno, nomeando o grupo, as execuções, a soma e o retorno. Pronto quando, numa cópia do projeto com a EX17 recolocada, `buscas validar` reprova; no projeto real, não reprova.
-- [ ] 2.2 `src/rsl/tabela_de_comandos.py`, ajuda de `buscas validar`: acrescentar "os lotes de uma consulta" entre as conferências do registro.
-- [ ] 2.3 `src/rsl/autoteste/busca.py`, junto dos casos de `problemas_registro` (`--grupo busca`): os quatro cenários do delta `registro-das-execucoes`, com a prova de que, desligada a regra, o caso de retorno divergente falha.
-- [ ] 2.4 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 2.1 `src/rsl/busca/registro.py`, `problemas_registro`: agrupar as execuções ativas por (base, expressão, texto da consulta); em grupo com mais de uma, reprovar (problema que vira DADOS) quando o `retorno` difere entre elas ou quando a soma de `registros_lidos` difere do retorno, nomeando o grupo, as execuções, a soma e o retorno. Pronto quando, numa cópia do projeto com a EX17 recolocada, `buscas validar` reprova; no projeto real, não reprova.
+- [x] 2.2 `src/rsl/tabela_de_comandos.py`, ajuda de `buscas validar`: acrescentar "os lotes de uma consulta" entre as conferências do registro.
+- [x] 2.3 `src/rsl/autoteste/busca.py`, junto dos casos de `problemas_registro` (`--grupo busca`): os quatro cenários do delta `registro-das-execucoes`, com a prova de que, desligada a regra, o caso de retorno divergente falha.
+- [x] 2.4 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 3. Medida sem exportação e relatos do dossiê e do panorama
 

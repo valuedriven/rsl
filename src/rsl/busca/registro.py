@@ -24,10 +24,12 @@ from .. import arquivos as A
 from .. import cache
 from .. import adaptadores as AD
 from ..dominio.expressoes import PAPEL_CONTROLE
+from ..achados import Problema
 from ..config import relativo
 from ..dados import CMD_IMPORTAR
 from ..erros import DadosInvalidos
 from ..markdown import normaliza
+from ..saida import Saida
 from ..adaptadores import arquivo as nome_do_arquivo, le_exportacao
 
 # Vocabulário da execução: o status e o estado gravados. O nome por extenso fica aqui e nos
@@ -1176,4 +1178,52 @@ def _problemas_versao_ativa(dado, sigla_de, nome):
                 f"em {c.get('data_hora')}, mais recente que o grupo ativo "
                 f"({', '.join(x['execucao'] for x in grupo)}); o expurgo só vale para a versão "
                 f"vencida")
+    problemas += _problemas_lotes(ativas, nome)
+    return problemas
+
+
+def _milhar(n):
+    """Inteiro com espaço como separador de milhar: 4 848."""
+    return f"{n:,}".replace(",", " ")
+
+
+def _problemas_lotes(ativas, nome):
+    """Coerência dos lotes de uma consulta no grupo ativo de cada par.
+
+    Execuções ativas da mesma base, da mesma expressão e com o mesmo texto de consulta são
+    lotes da exportação de uma só consulta: reprovam, com DADOS, quando o `retorno`
+    declarado difere entre elas ou quando a soma de `registros_lidos` difere do retorno —
+    nomeando o grupo, as execuções, a soma e o retorno. Grupo com um lote só é a consulta
+    inteira e não tem o que conferir; consultas de uma expressão particionada têm textos
+    diferentes e são grupos distintos. A soma confere contra o retorno declarado pela
+    execução mais recente do grupo. O lote com `retorno` ou `registros_lidos` não inteiro
+    fica fora: o campo inválido já reprova na conferência do registro, e sem número não há
+    retorno nem soma a comparar."""
+    problemas = []
+    grupos = {}
+    for c in ativas:
+        grupos.setdefault((c["base"], c["expressao"], str(c.get("texto") or "")),
+                          []).append(c)
+    for (base, expressao, _texto), grupo in grupos.items():
+        if len(grupo) < 2:
+            continue
+        ordenadas = sorted(grupo, key=lambda c: (instante(c), c["execucao"]))
+        inteiro = lambda v: isinstance(v, int) and not isinstance(v, bool)  # noqa: E731
+        if not all(inteiro(c["retorno_declarado"]) and inteiro(c["registros_lidos"])
+                   for c in ordenadas):
+            continue
+        execucoes = ", ".join(c["execucao"] for c in ordenadas)
+        retornos = {c["retorno_declarado"] for c in ordenadas}
+        if len(retornos) > 1:
+            problemas.append(Problema(
+                f"{nome}: {base} {expressao}: os lotes {execucoes} da mesma consulta têm "
+                f"retornos declarados diferentes "
+                f"({', '.join(_milhar(r) for r in sorted(retornos))})", Saida.DADOS))
+        retorno = ordenadas[-1]["retorno_declarado"]
+        soma = sum(c["registros_lidos"] for c in ordenadas)
+        if soma != retorno:
+            problemas.append(Problema(
+                f"{nome}: {base} {expressao}: os lotes {execucoes} da mesma consulta: os "
+                f"registros lidos somam {_milhar(soma)} para o retorno de "
+                f"{_milhar(retorno)}", Saida.DADOS))
     return problemas

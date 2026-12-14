@@ -343,6 +343,8 @@ def grupos():
         ("gravação no registro da base afetada", "busca", busca.registro_por_base),
         ("versão ativa, estado e `execucoes versoes`", "busca",
          busca.versoes_das_execucoes),
+        ("lotes de uma consulta coerentes no registro", "busca",
+         busca.lotes_de_uma_consulta),
         ("conferência das cópias das execuções", "busca", busca.copias_conferidas),
         ("modo cache nas cópias de execução", "busca", busca.modo_cache_das_execucoes),
         ("recuperação com a cópia das sementes renovada", "busca",
