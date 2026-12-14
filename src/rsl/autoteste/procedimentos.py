@@ -1152,6 +1152,139 @@ def sondagens(ctx, g):
         g.testa(f"reprovou (PROTOCOLO_ILEGIVEL): valor de apura fora do domínio [{alvo}]",
                 cod == P and vazia["id"] in texto and "apura" in texto
                 and "domínio" in texto, f"{cod.name} {texto[-160:]}")
+    # Relato da sondagem sem resultado registrado, sobre cópia mutada do `sondagens.toml`:
+    # retorno pendente, sintaxe pendente, sondagem registrada não relatada, restrição por
+    # base e código de saída inalterado; e a prova de que restringir o relato à sondagem de
+    # sintaxe faz o caso do retorno falhar.
+    from .. import coerencia as COER                                  # noqa: PLC0415
+    from types import SimpleNamespace                                 # noqa: PLC0415
+
+    def dado_de(sigla):
+        try:
+            return copy.deepcopy(fonte_de(ctx, d, sigla))
+        except LookupError:
+            return {}
+
+    outra = next((b["sigla"] for b in d["bases"]
+                  if b["sigla"] != alvo and dado_de(b["sigla"]).get("sondagens")), None)
+    if outra is None:
+        g.falha("mutação não aplicada: menos de duas bases com sondagem")
+    else:
+        def sem_resultado(x, sd_):
+            x[A.TABELA_RESULTADOS] = [r for r in x.get(A.TABELA_RESULTADOS, [])
+                                       if r.get("sondagem") != sd_]
+
+        def com_sem_resultado(sigla, sd_):
+            x = dado_de(sigla)
+            sem_resultado(x, sd_)
+            return com_fonte(ctx, sigla, x)
+
+        def relata_sr(cx, sigla, sd_):
+            esperado = f"{sigla}: sondagem {sd_} sem resultado registrado"
+            return any(getattr(x, "tipo", None) == AH.SONDAGEM_SEM_RESULTADO
+                       and str(x) == esperado for x in COER.relatos_bases(cx, d))
+
+        dado_w = dado_de(alvo)
+        feitas_w = {r.get("sondagem") for r in dado_w.get(A.TABELA_RESULTADOS, [])}
+        retornos = [s_["id"] for s_ in dado_w.get("sondagens", [])
+                    if s_.get("apura") == "retorno"]
+        sd_ret = next((sd_ for sd_ in retornos if sd_ not in feitas_w),
+                      retornos[0] if retornos else None)
+        if sd_ret is None:
+            g.falha(f"mutação não aplicada: {alvo} sem sondagem de retorno")
+        else:
+            cx_ret = com_sem_resultado(alvo, sd_ret)
+            g.testa(f"sondagem de retorno sem resultado é relatada como sem resultado "
+                    f"registrado [{alvo}/{sd_ret}]",
+                    relata_sr(cx_ret, alvo, sd_ret), "")
+
+            def tem_sintaxe_registrada(sigla):
+                x = dado_de(sigla)
+                feitas = {r.get("sondagem") for r in x.get(A.TABELA_RESULTADOS, [])}
+                return any(s_.get("apura", "sintaxe") == "sintaxe" and s_.get("elementos")
+                           and s_["id"] in feitas for s_ in x.get("sondagens", []))
+
+            sigla_e = next((s_ for s_ in ("eric", outra, alvo)
+                            if tem_sintaxe_registrada(s_)), None)
+            if sigla_e is None:
+                g.falha("mutação não aplicada: nenhuma sondagem de sintaxe registrada")
+            else:
+                dado_e = dado_de(sigla_e)
+                feitas_e = {r.get("sondagem") for r in dado_e.get(A.TABELA_RESULTADOS, [])}
+                candidatas = [s_["id"] for s_ in dado_e["sondagens"]
+                              if s_.get("apura", "sintaxe") == "sintaxe"
+                              and s_.get("elementos") and s_["id"] in feitas_e]
+                escolhida = None
+                for sd_ in candidatas:
+                    cx_sin = com_sem_resultado(sigla_e, sd_)
+                    try:
+                        da_base(cx_sin, d, sigla_e).derivado
+                    except Exception:                                   # noqa: BLE001
+                        continue              # sem resultado sustenta capacidade lida
+                    escolhida = sd_
+                    break
+                g.testa(f"sondagem de sintaxe sem resultado é relatada como sem resultado "
+                        f"registrado [{sigla_e}/{escolhida}]",
+                        escolhida is not None
+                        and relata_sr(com_sem_resultado(sigla_e, escolhida),
+                                      sigla_e, escolhida),
+                        f"{candidatas[:4]}")
+
+            ids_w = [s_["id"] for s_ in dado_w.get("sondagens", [])]
+            sd_reg = next((sd_ for sd_ in ("SD9", *ids_w)
+                           if sd_ in feitas_w and sd_ != sd_ret), None)
+            g.testa(f"sondagem com resultado vigente não é relatada como sem resultado "
+                    f"[{alvo}/{sd_reg}]",
+                    sd_reg is not None and not relata_sr(cx_ret, alvo, sd_reg), f"{sd_reg}")
+
+            dado_o = dado_de(outra)
+            feitas_o = {r.get("sondagem") for r in dado_o.get(A.TABELA_RESULTADOS, [])}
+            sd_out = next((s_["id"] for s_ in dado_o.get("sondagens", [])
+                           if s_["id"] not in feitas_o),
+                          next((s_["id"] for s_ in dado_o.get("sondagens", [])
+                                if s_["id"] in feitas_o), None))
+            if sd_out is None:
+                g.falha(f"mutação não aplicada: {outra} sem sondagem")
+            else:
+                sem_resultado(dado_o, sd_out)
+                cx_dois = com_fonte(cx_ret, outra, dado_o)
+                _, texto_base = _codigo(lambda: COER.cmd_validar_buscas(
+                    cx_dois, SimpleNamespace(base=outra, json=True)))
+                try:
+                    relatos_base = json.loads(texto_base).get("relatos", [])
+                except (TypeError, ValueError):
+                    relatos_base = []
+                esperado_out = f"{outra}: sondagem {sd_out} sem resultado registrado"
+                esperado_alvo = f"{alvo}: sondagem {sd_ret} sem resultado registrado"
+                g.testa(f"`buscas validar --base {outra}` relata só a sondagem da base",
+                        esperado_out in relatos_base
+                        and esperado_alvo not in relatos_base,
+                        f"{relatos_base[:4]}")
+
+                cod_com, _ = _codigo(lambda: COER.cmd_validar_buscas(
+                    cx_dois, SimpleNamespace(base=None, json=True)))
+                original_rb = COER.relatos_bases
+                COER.relatos_bases = lambda c, dd: [
+                    x for x in original_rb(c, dd)
+                    if getattr(x, "tipo", None) != AH.SONDAGEM_SEM_RESULTADO]
+                try:
+                    cod_sem, _ = _codigo(lambda: COER.cmd_validar_buscas(
+                        cx_dois, SimpleNamespace(base=None, json=True)))
+                finally:
+                    COER.relatos_bases = original_rb
+                g.testa("o relato da sondagem sem resultado não altera o código de saída",
+                        cod_com == cod_sem, f"{cod_com.name} != {cod_sem.name}")
+
+                cond = COER._sem_resultado_registrado
+                COER._sem_resultado_registrado = lambda fonte, sd_: (
+                    fonte["sondagens"][sd_].get("apura", "sintaxe") == "sintaxe"
+                    and cond(fonte, sd_))
+                try:
+                    sobrou = relata_sr(cx_ret, alvo, sd_ret)
+                finally:
+                    COER._sem_resultado_registrado = cond
+                g.testa("com o relato restrito à sondagem de sintaxe, o caso da sondagem "
+                        "de retorno falharia", not sobrou, f"{sobrou}")
     import hashlib                                                   # noqa: PLC0415
     from . import temporarios_em                                     # noqa: PLC0415
     bd = next(b["id"] for b in d["bases"] if b["sigla"] == alvo)

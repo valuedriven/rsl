@@ -484,9 +484,15 @@ def relatos_protocolo(ctx, d, estrutural=True):
     return saida
 
 
+def _sem_resultado_registrado(fonte, sd):
+    """A sondagem `sd` não tem resultado vigente no bloco de resultados da base."""
+    return not (fonte.get("resultados") or {}).get(sd)
+
+
 def relatos_bases(ctx, d):
     """Achados de cada base que não reprovam: subsumidos usados nos blocos, a maior consulta
-    da base sem teto de caracteres, a cobertura por faceta e as sondagens sem elemento."""
+    da base sem teto de caracteres, a cobertura por faceta, as sondagens sem elemento e as
+    sondagens sem resultado registrado."""
     try:
         excecoes = le_excecoes(ctx)
     except ProtocoloInvalido:
@@ -526,6 +532,10 @@ def relatos_bases(ctx, d):
             if not s["elementos"] and s.get("apura", "sintaxe") == "sintaxe":
                 saida.append(Relato(f"{sigla}: sondagem {sd} sem elemento",
                                     A.SONDAGEM_SEM_ELEMENTO, sigla))
+        for sd in AD.ordem_das_sondagens(base["fonte"]["sondagens"]):
+            if _sem_resultado_registrado(base["fonte"], sd):
+                saida.append(Relato(f"{sigla}: sondagem {sd} sem resultado registrado",
+                                    A.SONDAGEM_SEM_RESULTADO, sigla))
     return saida
 
 

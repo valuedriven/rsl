@@ -14,6 +14,7 @@ FORA_DA_LISTA = "fora_da_lista"
 PROCEDIMENTO_DIFERENTE = "procedimento_diferente"
 PROTOCOLO_LEGIVEL_DEFASADO = "protocolo_legivel_defasado"
 SONDAGEM_SEM_ELEMENTO = "sondagem_sem_elemento"
+SONDAGEM_SEM_RESULTADO = "sondagem_sem_resultado"
 
 # Tipos de medida: não pedem ação, e o bloco só deles não traz orientação.
 ESTRUTURA = "estrutura"
@@ -33,6 +34,11 @@ CMD = "python3 -m rsl"
 def _gerar(siglas):
     return " e ".join(f"`{CMD} buscas gerar --base {s} --gravar`" for s in siglas) \
         or f"`{CMD} buscas gerar --base <sigla> --gravar`"
+
+
+def _sondar(siglas):
+    return (" e ".join(f"`{CMD} buscas sondar --base {s} --sondagem <SDn>`" for s in siglas)
+            or f"`{CMD} buscas sondar --base <sigla> --sondagem <SDn>`")
 
 
 def _arquivo(cfg, siglas, nome):
@@ -69,6 +75,9 @@ ORIENTACAO = {
         f"os elementos de `[[sintaxe]]` ou as regras de montagem que a sondagem apura, ou "
         f"declarar `apura = \"retorno\"` se ela mede volume (skill `sondar-base`); depois "
         f"`{CMD} buscas validar`"),
+    SONDAGEM_SEM_RESULTADO: lambda s, cfg: (
+        f"sondagem sem resultado registrado: executar o roteiro com {_sondar(s)} e registrar "
+        f"o resultado por `--retorno` ou pela folha de sessão (`--folha`, `--lote`)"),
 }
 
 TIPOS = frozenset(ORIENTACAO) | SEM_ACAO

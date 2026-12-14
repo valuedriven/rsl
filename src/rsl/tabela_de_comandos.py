@@ -695,7 +695,8 @@ COMANDOS = (
             "geração, pasta de cada base fechada, registro das execuções (campos, cache, "
             "coleção, versão), citações de execução e de sondagem sem lastro, e os resultados "
             "registrados das sondagens; relata, sem reprovar, os subsumidos, o teto de "
-            "caracteres, a cobertura por faceta e a sondagem sem elemento. Com `--base`, "
+            "caracteres, a cobertura por faceta, a sondagem sem elemento e a sondagem sem "
+            "resultado registrado. Com `--base`, "
             "restringe à base; a conferência das bases segue a regra mais estrita",
             "coerencia", "cmd_validar_buscas",
             opcoes=(
