@@ -11,10 +11,10 @@
 
 ## 2. Relatos da cobertura e do teto
 
-- [ ] 2.1 `src/rsl/coerencia.py`, `relatos_bases`: omitir do texto da cobertura as contagens iguais a zero (`por radical`, `declarados`, `descobertos`); levar os números da faceta no relato (atributo de `Relato`, em `achados.py`, que não entra em `str`); pronto quando `buscas validar --json` traz os relatos por faceta sem `0 por radical`.
-- [ ] 2.2 `src/rsl/coerencia.py`, relato do teto: omitir o rótulo quando igual ao número da expressão (`EB4` e `'4'`); pronto quando o relato da WoS diz `(EB4)` e o de uma consulta `4a2` mantém o rótulo.
-- [ ] 2.3 `src/rsl/autoteste/derivado.py`: casos do cenário "Rótulo igual ao número da expressão" e do relato incompleto sem contagem zerada (`--grupo derivado`).
-- [ ] 2.4 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 2.1 `src/rsl/coerencia.py`, `relatos_bases`: omitir do texto da cobertura as contagens iguais a zero (`por radical`, `declarados`, `descobertos`); levar os números da faceta no relato (atributo de `Relato`, em `achados.py`, que não entra em `str`); pronto quando `buscas validar --json` traz os relatos por faceta sem `0 por radical`.
+- [x] 2.2 `src/rsl/coerencia.py`, relato do teto: omitir o rótulo quando igual ao número da expressão (`EB4` e `'4'`); pronto quando o relato da WoS diz `(EB4)` e o de uma consulta `4a2` mantém o rótulo.
+- [x] 2.3 `src/rsl/autoteste/derivado.py`: casos do cenário "Rótulo igual ao número da expressão" e do relato incompleto sem contagem zerada (`--grupo derivado`).
+- [x] 2.4 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 3. Forma textual dos blocos
 

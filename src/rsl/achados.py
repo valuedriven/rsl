@@ -90,7 +90,12 @@ class Achado(str):
 
 
 class Relato(Achado):
-    """Achado que não reprova."""
+    """Achado que não reprova; `dados` guarda os números do relato, fora do texto."""
+
+    def __new__(cls, texto, tipo=None, sigla=None, dados=None):
+        obj = super().__new__(cls, texto, tipo, sigla)
+        obj.dados = dados
+        return obj
 
 
 class Problema(Achado):
