@@ -63,9 +63,10 @@ ORIENTACAO = {
         "protocolo legível defasado: ele é saída, e não se edita; corrigir o arquivo de "
         f"`[protocolo]` e executar `{CMD} protocolo gerar --gravar`"),
     SONDAGEM_SEM_ELEMENTO: lambda s, cfg: (
-        f"sondagem sem elemento: em {_arquivo(cfg, s, 'sondagens.toml')}, listar em `elementos` os "
-        f"elementos de `[[sintaxe]]` ou as regras de montagem que a sondagem apura (skill "
-        f"`sondar-base`); depois `{CMD} buscas validar`"),
+        f"sondagem sem elemento: em {_arquivo(cfg, s, 'sondagens.toml')}, listar em `elementos` "
+        f"os elementos de `[[sintaxe]]` ou as regras de montagem que a sondagem apura, ou "
+        f"declarar `apura = \"retorno\"` se ela mede volume (skill `sondar-base`); depois "
+        f"`{CMD} buscas validar`"),
 }
 
 TIPOS = frozenset(ORIENTACAO) | SEM_ACAO

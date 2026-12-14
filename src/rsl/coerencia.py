@@ -516,7 +516,7 @@ def relatos_bases(ctx, d):
                 f"{c['declarados']} declarados, {c['descobertos']} descobertos; "
                 f"classes: {classes} (medida, não recall)", A.COBERTURA, sigla))
         for sd, s in sorted(base["fonte"]["sondagens"].items()):
-            if not s["elementos"]:
+            if not s["elementos"] and s.get("apura", "sintaxe") == "sintaxe":
                 saida.append(Relato(f"{sigla}: sondagem {sd} sem elemento",
                                     A.SONDAGEM_SEM_ELEMENTO, sigla))
     return saida

@@ -947,7 +947,8 @@ def orientacao(ctx, g):
                                    "`reducao`", "buscas gerar --base eric --gravar"),
                  A.PROCEDIMENTO_DIFERENTE: ("buscas gerar --base eric --gravar",),
                  A.PROTOCOLO_LEGIVEL_DEFASADO: ("protocolo gerar --gravar", "[protocolo]"),
-                 A.SONDAGEM_SEM_ELEMENTO: ("buscas/eric/sondagens.toml", "`elementos`")}
+                 A.SONDAGEM_SEM_ELEMENTO: ("buscas/eric/sondagens.toml", "`elementos`",
+                                           'apura = "retorno"')}
     for tipo, trechos in esperados.items():
         texto = " ".join(A.orientacao([A.Relato("x", tipo, "eric")], cfg=ctx.config))
         g.testa(f"orientação do tipo {tipo}: nomeia o que ajustar e o comando",

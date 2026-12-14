@@ -2,12 +2,12 @@
 
 ## 1. Campo `apura` da sondagem
 
-- [ ] 1.1 `src/rsl/adaptadores/esquema.py`: declarar `CampoFonte(T_SONDAGENS, "apura", "texto", OPCIONAL, dominio=("sintaxe", "retorno"))`, com a descrição; pronto quando `apura = "volume"` reprova com PROTOCOLO_ILEGIVEL nomeando a sondagem e o domínio (`--grupo procedimentos`).
-- [ ] 1.2 `src/rsl/adaptadores/pasta.py`, `_elementos_da_sondagem`: com `apura == "retorno"` e `elementos` não vazio, `ProtocoloInvalido(A.T_SONDAGENS, …)` nomeando a sondagem; pronto quando o caso reprova (`--grupo procedimentos`).
-- [ ] 1.3 `src/rsl/coerencia.py`, `relatos_bases`: relatar sem elemento só a sondagem com `apura` ausente ou `"sintaxe"`; `src/rsl/achados.py`, `ORIENTACAO[SONDAGEM_SEM_ELEMENTO]`: nomear as duas saídas (`elementos` ou `apura = "retorno"`).
-- [ ] 1.4 `src/rsl/autoteste/procedimentos.py`, junto de `sondagens`: os quatro cenários de "O que a sondagem apura" e a prova de que desligar a reprovação da 1.2 faz o caso falhar; `src/rsl/autoteste/validacao.py`, `orientacao`: incluir `apura = "retorno"` nos trechos esperados de `SONDAGEM_SEM_ELEMENTO`.
-- [ ] 1.5 `docs/execucao/buscas/wos/sondagens.toml` (SD9, SD10, SD11) e `docs/execucao/buscas/scopus/sondagens.toml` (SD10, SD13, SD14): acrescentar `apura = "retorno"` no roteiro, sem tocar o bloco de resultados; pronto quando `python3 -m rsl buscas validar` não relata nenhuma delas e não reprova por selo.
-- [ ] 1.6 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 1.1 `src/rsl/adaptadores/esquema.py`: declarar `CampoFonte(T_SONDAGENS, "apura", "texto", OPCIONAL, dominio=("sintaxe", "retorno"))`, com a descrição; pronto quando `apura = "volume"` reprova com PROTOCOLO_ILEGIVEL nomeando a sondagem e o domínio (`--grupo procedimentos`).
+- [x] 1.2 `src/rsl/adaptadores/pasta.py`, `_elementos_da_sondagem`: com `apura == "retorno"` e `elementos` não vazio, `ProtocoloInvalido(A.T_SONDAGENS, …)` nomeando a sondagem; pronto quando o caso reprova (`--grupo procedimentos`).
+- [x] 1.3 `src/rsl/coerencia.py`, `relatos_bases`: relatar sem elemento só a sondagem com `apura` ausente ou `"sintaxe"`; `src/rsl/achados.py`, `ORIENTACAO[SONDAGEM_SEM_ELEMENTO]`: nomear as duas saídas (`elementos` ou `apura = "retorno"`).
+- [x] 1.4 `src/rsl/autoteste/procedimentos.py`, junto de `sondagens`: os quatro cenários de "O que a sondagem apura" e a prova de que desligar a reprovação da 1.2 faz o caso falhar; `src/rsl/autoteste/validacao.py`, `orientacao`: incluir `apura = "retorno"` nos trechos esperados de `SONDAGEM_SEM_ELEMENTO`.
+- [x] 1.5 `docs/execucao/buscas/wos/sondagens.toml` (SD9, SD10, SD11) e `docs/execucao/buscas/scopus/sondagens.toml` (SD10, SD13, SD14): acrescentar `apura = "retorno"` no roteiro, sem tocar o bloco de resultados; pronto quando `python3 -m rsl buscas validar` não relata nenhuma delas e não reprova por selo.
+- [x] 1.6 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 2. Relatos da cobertura e do teto
 
