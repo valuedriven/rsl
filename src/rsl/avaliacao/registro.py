@@ -336,26 +336,27 @@ def _medida_coerencia_expressoes(ctx):
 
 
 def _medida_contagens(ctx):
-    from ..busca import Busca
-    from ..busca.registro import caminho_do_registro, exige_ativa, versao_ativa
-    b = Busca(ctx)
-    ativas, _, _, sem_ativa = versao_ativa(b.registro.consultas())
-    exige_ativa(sem_ativa)
-    validas = ativas
+    from ..auditoria_corpus.contagem import _identificacao        # noqa: PLC0415
+    from ..busca import Busca                                      # noqa: PLC0415
+    from ..busca.registro import (caminho_do_registro,             # noqa: PLC0415
+                                  versao_ativa)
+    # Fonte única, a mesma de `corpus contar` e do panorama: só as execuções ativas da
+    # executada, pela soma de `registros_lidos` (spec `panorama-do-projeto`,
+    # "Identificados iguais aos de corpus contar").
+    b = Busca(ctx, com_zotero=False)
+    ident = _identificacao(b)
     por_base = {}
-    for base in b.d["bases"]:
-        por_base[base["sigla"]] = {"execucoes": 0, "identificados": 0,
-                                   "duplicatas": 0, "unicos": 0}
-    for c in validas:
-        k = por_base.setdefault(c["base"], {"execucoes": 0, "identificados": 0,
-                                            "duplicatas": 0, "unicos": 0})
-        k["execucoes"] += 1
-        k["identificados"] += int(c.get("retorno_declarado") or 0)
-        k["duplicatas"] += int(c.get("duplicatas_removidas") or 0)
-        k["unicos"] = max(0, k["identificados"] - k["duplicatas"])
+    for x in ident["por_base"]:
+        por_base[x["base"]] = {"execucoes": x["execucoes"],
+                               "identificados": x["registros_lidos"],
+                               "duplicatas": x["duplicatas_removidas"],
+                               "unicos": max(0, x["registros_lidos"]
+                                             - x["duplicatas_removidas"])}
     if not any(v["execucoes"] for v in por_base.values()):
         raise SemDado("nenhuma execução registrada")
-    defasadas = _defasadas(b, validas)
+    ativas, _, _, _ = versao_ativa(b.registro.consultas())
+    defasadas = _defasadas(b, [c for c in ativas
+                               if c.get("expressao") == b.executada])
     detalhe = "; ".join(f"{k}: {v['identificados']} identificados, "
                         f"{v['unicos']} únicos" for k, v in por_base.items())
     if defasadas:

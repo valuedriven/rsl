@@ -2,11 +2,11 @@
 
 ## 1. Identificados da executada, numa só conta
 
-- [ ] 1.1 `src/rsl/auditoria_corpus/contagem.py`, `_identificacao(b)`: somar só as execuções ativas cuja `expressao` é `b.executada` (o mesmo corpus de `_selecao_do_corpus` em `src/rsl/busca/registro.py`). Pronto quando `corpus contar` no projeto real dá na WoS a soma dos `registros_lidos` da EB4 ativa (183), sem EB2, EB3 nem EB5.
-- [ ] 1.2 `src/rsl/avaliacao/estado.py`, bloco do `por_base` (linhas ~155-160): trocar a soma de `retorno_declarado` pela chamada à função da 1.1 (fonte única), mantendo as chaves `execucoes`, `identificados`, `duplicatas` e `unicos` que o panorama e `_medida_contagens` (`src/rsl/avaliacao/registro.py`) leem. Pronto quando `projeto mostrar --copia` e `corpus contar` dão os mesmos identificados por base.
-- [ ] 1.3 `src/rsl/autoteste/corpus.py`, `_identificacao` (`--grupo corpus`): casos "Expressões fora do corpus" e "Lotes de uma consulta" do delta `fluxograma-prisma`, com a prova de que somar todas as ativas faz o caso falhar.
-- [ ] 1.4 `src/rsl/autoteste/avaliacao.py` (`--grupo avaliacao`): caso do delta `panorama-do-projeto` "Autoteste da contagem" — lotes com retorno repetido; identificados do panorama iguais aos de `corpus contar`; com a soma do retorno, o caso falha.
-- [ ] 1.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 1.1 `src/rsl/auditoria_corpus/contagem.py`, `_identificacao(b)`: somar só as execuções ativas cuja `expressao` é `b.executada` (o mesmo corpus de `_selecao_do_corpus` em `src/rsl/busca/registro.py`). Pronto quando `corpus contar` no projeto real dá na WoS a soma dos `registros_lidos` da EB4 ativa (183), sem EB2, EB3 nem EB5.
+- [x] 1.2 `src/rsl/avaliacao/estado.py`, bloco do `por_base` (linhas ~155-160): trocar a soma de `retorno_declarado` pela chamada à função da 1.1 (fonte única), mantendo as chaves `execucoes`, `identificados`, `duplicatas` e `unicos` que o panorama e `_medida_contagens` (`src/rsl/avaliacao/registro.py`) leem. Pronto quando `projeto mostrar --copia` e `corpus contar` dão os mesmos identificados por base.
+- [x] 1.3 `src/rsl/autoteste/corpus.py`, `_identificacao` (`--grupo corpus`): casos "Expressões fora do corpus" e "Lotes de uma consulta" do delta `fluxograma-prisma`, com a prova de que somar todas as ativas faz o caso falhar.
+- [x] 1.4 `src/rsl/autoteste/avaliacao.py` (`--grupo avaliacao`): caso do delta `panorama-do-projeto` "Autoteste da contagem" — lotes com retorno repetido; identificados do panorama iguais aos de `corpus contar`; com a soma do retorno, o caso falha.
+- [x] 1.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 2. Coerência dos lotes de uma consulta
 

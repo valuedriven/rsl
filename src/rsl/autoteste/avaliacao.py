@@ -1143,6 +1143,80 @@ def panorama(ctx, g):
                 "falharia)", [x["id"] for x in todas["itens"]] == ["EXVELHA", "EXNOVA"],
                 f"{[x['id'] for x in todas['itens']]}")
 
+    # Identificados do panorama iguais aos de `corpus contar` (spec `panorama-do-projeto`,
+    # "Autoteste da contagem"): lotes da executada com retorno repetido; a conta é a soma dos
+    # `registros_lidos`, não a do retorno declarado de cada lote.
+    from ..auditoria_corpus import contagem as CT                    # noqa: PLC0415
+    from ..busca import Busca                                         # noqa: PLC0415
+    with tempfile.TemporaryDirectory() as pasta:
+        base = ctx.protocolo()["bases"][0]
+        sigla = base["sigla"]
+        expr = ctx.protocolo()["executada"]
+        retorno, lidos = 4798, [600, 700, 800, 900, 1798]
+        reg = pathlib.Path(pasta) / sigla / "execucoes.toml"
+        reg.parent.mkdir(parents=True, exist_ok=True)
+        reg.write_text(texto_do_registro([
+            {"id": f"LOTE{i}", "identificador": f"identL{i}", "expressao": expr,
+             "texto": "T", "filtros": {}, "data_hora": "2026-01-01T10:00",
+             "retorno": retorno, "registros_lidos": n, "colecao_zotero": "COL",
+             "duplicatas_removidas": 0, "duplicatas": [], "status": "valida",
+             "estado": "ativa"}
+            for i, n in enumerate(lidos)]), encoding="utf-8")
+        ctx6 = ctx.com_config(Configuracao(
+            ctx.config.com("execucao.buscas", str(pathlib.Path(pasta) / "{sigla}")),
+            ctx.config.arquivo))
+        b6 = Busca(ctx6, com_zotero=False)
+        ident = CT._identificacao(b6)
+        por_base = S.execucoes(ctx6, ctx6.protocolo())["por_base"]
+        lote = next(x for x in ident["por_base"] if x["base"] == sigla)
+        g.testa("identificados do panorama iguais aos de `corpus contar`: soma dos "
+                "registros_lidos dos lotes ativos da executada",
+                por_base[sigla]["identificados"] == ident["total_registros_lidos"] == 4798
+                and lote["execucoes"] == len(lidos) == 5,
+                f"{por_base} {ident}")
+
+        m_cont = R._medida_contagens(ctx6)
+        g.testa("métrica contagens_busca: identificados iguais aos do panorama e de "
+                "`corpus contar` (lote a lote, soma dos registros_lidos)",
+                m_cont.valor[sigla]["identificados"] == 4798
+                and m_cont.valor[sigla]["identificados"] == por_base[sigla]["identificados"]
+                and m_cont.valor[sigla]["unicos"] == 4798,
+                f"{m_cont.valor} {m_cont.detalhe}")
+
+        def ident_pelo_retorno(b):
+            """A conta antiga: o retorno declarado de cada lote, em vez dos lidos."""
+            from ..busca.registro import versao_ativa                # noqa: PLC0415
+            ativas, _, _, _ = versao_ativa(b.registro.consultas())
+            por_base = {}
+            for c in ativas:
+                if c.get("expressao") != b.executada:
+                    continue
+                k = por_base.setdefault(c["base"], {"base": c["base"], "execucoes": 0,
+                                                    "registros_lidos": 0,
+                                                    "duplicatas_removidas": 0})
+                k["execucoes"] += 1
+                k["registros_lidos"] += int(c.get("retorno_declarado") or 0)
+                k["duplicatas_removidas"] += int(c.get("duplicatas_removidas") or 0)
+            total = sum(x["registros_lidos"] for x in por_base.values())
+            return {"por_base": list(por_base.values()),
+                    "total_registros_lidos": total,
+                    "duplicatas_removidas": 0,
+                    "identificacao_depurada": total}
+        antes_ident = CT._identificacao
+        try:
+            CT._identificacao = ident_pelo_retorno
+            com_retorno = S.execucoes(ctx6, ctx6.protocolo())["por_base"]
+            m_com_retorno = R._medida_contagens(ctx6)
+        finally:
+            CT._identificacao = antes_ident
+        g.testa("com a soma do retorno de cada lote (5×4798), o panorama e a métrica "
+                "divergiriam e o caso falharia",
+                com_retorno[sigla]["identificados"] == 5 * retorno
+                and com_retorno[sigla]["identificados"] != 4798
+                and m_com_retorno.valor[sigla]["identificados"] == 5 * retorno
+                and m_com_retorno.valor[sigla]["identificados"] != 4798,
+                f"{com_retorno} {m_com_retorno.valor}")
+
     g.testa("as degradações recalculam só a parte afetada, sem nova coleta completa",
             not coletas_degradacao, f"{len(coletas_degradacao)} coletas completas")
 

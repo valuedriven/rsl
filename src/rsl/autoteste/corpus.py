@@ -60,9 +60,13 @@ def _cenario(ctx, pasta):
 def _com_execucoes(cx, por_sigla):
     """O contexto com o `execucoes.toml` de cada base em memória; a base sem entrada fica sem
     arquivo. A execução sem texto recebe o texto vigente da expressão na sua base, para o
-    caso não nascer defasado; o texto explicitado (o da execução de antes da mudança) fica."""
+    caso não nascer defasado; o texto explicitado (o da execução de antes da mudança) fica.
+    A execução sem expressão é da executada: as contagens do fluxograma são do corpus dela."""
+    executada = cx.protocolo()["papeis"]["executada"]
     for x in cx.protocolo()["bases"]:
         for e in por_sigla.get(x["sigla"]) or []:
+            if not e.get("expressao"):
+                e["expressao"] = executada
             if not e.get("texto"):
                 e["texto"] = _texto_vigente(cx, x["sigla"], e.get("expressao") or "")
     return com_registro(cx, {"bases": {
@@ -71,7 +75,11 @@ def _com_execucoes(cx, por_sigla):
 
 
 def _execucao(ident, lidos, quando="2026-01-01T10:00", **extra):
-    return entrada_do_registro(ident, quando, "ativa", lidos=lidos, **extra)
+    """A entrada do registro; sem `expressao` explícita, fica None e `_com_execucoes` a
+    completa com a executada (as contagens do fluxograma são do corpus dela)."""
+    e = entrada_do_registro(ident, quando, "ativa", lidos=lidos, **extra)
+    e["expressao"] = extra.get("expressao")
+    return e
 
 
 def _item(chave, titulo, colecoes=(), tags=()):
@@ -172,6 +180,100 @@ def _identificacao(ctx, g):
                 "Zotero (nenhum pedido)",
                 cod_v == Saida.OK and vivo.pedidos == [],
                 f"{cod_v.name} {erro_v[:120]} {len(vivo.pedidos)} pedido(s)")
+
+
+def _identificacao_de_todas(b):
+    """A identificação como antes da change 26: todas as ativas, sem o recorte da executada
+    (a prova de "Expressões fora do corpus")."""
+    from ..busca.registro import versao_ativa                        # noqa: PLC0415
+    ativas, _, _, _ = versao_ativa(b.registro.consultas())
+    por_base = {}
+    for c in ativas:
+        k = por_base.setdefault(c["base"], {"base": c["base"], "execucoes": 0,
+                                            "registros_lidos": 0,
+                                            "duplicatas_removidas": 0})
+        k["execucoes"] += 1
+        k["registros_lidos"] += c.get("registros_lidos") or 0
+        k["duplicatas_removidas"] += c.get("duplicatas_removidas") or 0
+    ordem = [x["sigla"] for x in b.d["bases"]]
+    itens = [por_base[x] for x in ordem if x in por_base]
+    total = sum(x["registros_lidos"] for x in itens)
+    duplicatas = sum(x["duplicatas_removidas"] for x in itens)
+    return {"por_base": itens, "total_registros_lidos": total,
+            "duplicatas_removidas": duplicatas,
+            "identificacao_depurada": total - duplicatas}
+
+
+def _identificacao_pelo_retorno(b):
+    """A identificação que somaria o retorno declarado de cada lote, e não os
+    `registros_lidos` (a prova de "Lotes de uma consulta")."""
+    from ..busca.registro import versao_ativa                        # noqa: PLC0415
+    ativas, _, _, _ = versao_ativa(b.registro.consultas())
+    total = sum(c.get("retorno_declarado") or 0 for c in ativas)
+    return {"por_base": [], "total_registros_lidos": total,
+            "duplicatas_removidas": 0, "identificacao_depurada": total}
+
+
+def _fora_do_corpus_e_lotes(ctx, g):
+    """As contagens somam só a executada — fidelidade e controle ficam fora — e os lotes de
+    uma consulta somam os `registros_lidos`, não o retorno vezes o número de lotes. Cada
+    recorte é provado desligado: sem ele, o caso falharia."""
+    # Expressões fora do corpus (spec `fluxograma-prisma`).
+    with tempfile.TemporaryDirectory() as tmp:
+        cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
+        executada = cx.protocolo()["papeis"]["executada"]
+        wos = next(x["sigla"] for x in ctx.protocolo()["bases"]
+                   if x["sigla"] == "wos")
+        cx = _com_execucoes(cx, {wos: [
+            _execucao("E4", 183, expressao=executada),
+            _execucao("E2", 49, expressao="EB2"),
+            _execucao("E3", 53, expressao="EB3"),
+            _execucao("E5", 4798, expressao="EB5")]})
+        cod, saida, erro = _roda(lambda: CT.cmd_contar(cx, _args(json=True)))
+        dado = json.loads(saida)["identificacao"]
+        w = next(x for x in dado["por_base"] if x["base"] == wos)
+        g.testa("expressões fora do corpus: os identificados da WoS são só os da executada "
+                "(183), sem as de fidelidade nem a de controle",
+                cod == Saida.OK and w["registros_lidos"] == 183 and w["execucoes"] == 1
+                and dado["total_registros_lidos"] == 183,
+                f"{cod.name} {erro[:120]} {w}")
+        original = CT._identificacao
+        try:
+            CT._identificacao = _identificacao_de_todas
+            cod, saida, _ = _roda(lambda: CT.cmd_contar(cx, _args(json=True)))
+            total = json.loads(saida)["identificacao"]["total_registros_lidos"]
+        finally:
+            CT._identificacao = original
+        g.testa("sem o recorte da executada, as quatro expressões da WoS somariam 5 083 "
+                "(o caso falharia)", total == 5083, f"{cod.name} {total}")
+
+    # Lotes de uma consulta (spec `fluxograma-prisma`).
+    with tempfile.TemporaryDirectory() as tmp:
+        cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
+        executada = cx.protocolo()["papeis"]["executada"]
+        eric = next(x["sigla"] for x in ctx.protocolo()["bases"]
+                    if x["sigla"] == "eric")
+        fracionados = [189, 189, 189, 189, 189, 190, 190, 190]
+        lotes = [_execucao(f"L{i}", lidos, expressao=executada, retorno=1515)
+                 for i, lidos in enumerate(fracionados, 1)]
+        cx = _com_execucoes(cx, {eric: lotes})
+        cod, saida, erro = _roda(lambda: CT.cmd_contar(cx, _args(json=True)))
+        dado = json.loads(saida)["identificacao"]
+        e = next(x for x in dado["por_base"] if x["base"] == eric)
+        g.testa("lotes de uma consulta: a ERIC soma os registros lidos dos oito lotes "
+                "(1 515) e não oito vezes o retorno",
+                cod == Saida.OK and e["registros_lidos"] == 1515 and e["execucoes"] == 8
+                and dado["total_registros_lidos"] == 1515,
+                f"{cod.name} {erro[:120]} {e}")
+        original = CT._identificacao
+        try:
+            CT._identificacao = _identificacao_pelo_retorno
+            cod, saida, _ = _roda(lambda: CT.cmd_contar(cx, _args(json=True)))
+            total = json.loads(saida)["identificacao"]["total_registros_lidos"]
+        finally:
+            CT._identificacao = original
+        g.testa("somando o retorno de cada lote ativo, os identificados da ERIC sairiam com "
+                "12 120 (o caso falharia)", total == 8 * 1515, f"{cod.name} {total}")
 
 
 def _triagem_e_texto(ctx, g):
@@ -367,7 +469,8 @@ def _colecao_ausente_e_etapa_vazia(ctx, g):
         g.testa("coleção mapeada ausente: sai REPROVADO, nomeando a etapa e a chave, sem "
                 "exibir contagem de etapa",
                 cod == Saida.REPROVADO and EC.TEXTO in erro and "FANT0001" in erro
-                and saida == "", f"{cod.name} {erro[:160]} {saida[:120]!r}")
+                and "IDENTIFICAÇÃO" not in saida and "CONTAGENS" not in saida,
+                f"{cod.name} {erro[:160]} {saida[:120]!r}")
 
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
@@ -471,6 +574,7 @@ def _dados_validar(ctx, g):
 
 def casos(ctx, g):
     _identificacao(ctx, g)
+    _fora_do_corpus_e_lotes(ctx, g)
     _triagem_e_texto(ctx, g)
     _gravacao_e_instantaneo(ctx, g)
     _divergencias(ctx, g)
