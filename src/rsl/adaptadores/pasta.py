@@ -761,7 +761,8 @@ def _valida_escolha_por_base(ctx, d, sigla, declarados):
     from ..dominio import termos as TE                                      # noqa: PLC0415
     doc = f"{DE.TERMOS} ({ctx.config.valor('protocolo.termos')})"
     termos, _ = TE.le_termos_texto(ctx.texto_termos, doc)
-    siglas = [x["sigla"] for x in d["bases"]]
+    bases = (d.get("fontes") or {}).get("bases") or d["bases"]
+    siglas = [x["sigla"] for x in bases]
     extras = {x["id"]: x for x in declarados}
     for t in termos:
         onde = f"{t['termo']!r} ({t['faceta']}, {t['idioma']})"

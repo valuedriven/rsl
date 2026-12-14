@@ -948,7 +948,9 @@ def orientacao(ctx, g):
                  A.PROCEDIMENTO_DIFERENTE: ("buscas gerar --base eric --gravar",),
                  A.PROTOCOLO_LEGIVEL_DEFASADO: ("protocolo gerar --gravar", "[protocolo]"),
                  A.SONDAGEM_SEM_ELEMENTO: ("buscas/eric/sondagens.toml", "`elementos`",
-                                           'apura = "retorno"')}
+                                           'apura = "retorno"'),
+                 A.SONDAGEM_SEM_RESULTADO: ("buscas sondar --base eric --sondagem <SDn>",
+                                            "--retorno", "--folha", "--lote")}
     for tipo, trechos in esperados.items():
         texto = " ".join(A.orientacao([A.Relato("x", tipo, "eric")], cfg=ctx.config))
         g.testa(f"orientação do tipo {tipo}: nomeia o que ajustar e o comando",
@@ -956,6 +958,17 @@ def orientacao(ctx, g):
     tres = [A.Relato(f"órfã {n}", A.FLEXAO_ORFA) for n in range(3)]
     g.testa("orientação: uma só por tipo, e não por ocorrência",
             len(A.orientacao(tres)) == 1, f"{A.orientacao(tres)}")
+    duas_sondagens = [A.Relato(f"eric: sondagem {sd} sem resultado registrado",
+                               A.SONDAGEM_SEM_RESULTADO, "eric")
+                      for sd in ("SD11", "SD22")]
+    linhas_duas = A.formata_bloco("RELATOS (não reprovam):", duas_sondagens, ctx.config)
+    setas = [x.strip() for x in linhas_duas if x.strip().startswith("→")]
+    texto_bloco = " ".join(x.strip() for x in linhas_duas)
+    g.testa("orientação: duas sondagens sem resultado trazem uma só orientação",
+            len(setas) == 1
+            and all(t in texto_bloco for t in ("buscas sondar", "--retorno", "--folha",
+                                               "--lote")),
+            f"{linhas_duas}")
     misto = [A.Relato("a", A.FLEXAO_ORFA), A.Relato("b", A.CLASSIFICACAO),
              A.Relato("c", A.FLEXAO_ORFA)]
     g.testa("orientação: na ordem em que os tipos aparecem no bloco",
