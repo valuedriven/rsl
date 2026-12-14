@@ -21,7 +21,7 @@ from .dominio.expressoes import PAPEL_EXECUTADA
 from . import adaptadores as A
 from .achados import Achado, FORA_DA_LISTA
 from .dominio.termos import Indecidivel, formas, formas_de_numero, nao_contavel, vetadas
-from .geracao import analisa_termo, subsume
+from .geracao import analisa_termo, nucleo, subsume
 from .adaptadores import MODO_CURADA, MODOS_EXECUCAO
 from .dominio.comum import sem_repeticao
 from .dominio.controle_terminologico import LINHAS
@@ -138,7 +138,7 @@ def _vocabulario(fid, d, decl):
 
 def _subsumido_por(termo_quadro, fid, d):
     """Termo da STR da faceta que subsume o termo do quadro, na regra da geração; ou None."""
-    return next((x for x in d["strings"][fid]["literais"] if subsume(x, termo_quadro)), None)
+    return next((x for x in nucleo(d, fid) if subsume(x, termo_quadro)), None)
 
 
 def subsumidos_na_base(base, d):
@@ -212,7 +212,7 @@ def numero_unico_na_base(base, d, excecoes):
             if f_ != fid:
                 continue
             presentes = {normaliza(x) for x in termos}
-            literais = d["strings"][fid]["literais"]
+            literais = nucleo(d, fid)
             ja = formas_de_numero(literais, lambda x: idioma_de.get(x, ()), excecoes)
             for t in literais:
                 if normaliza(t) not in presentes or _truncamento_alcanca(t, termos) or t in ja:
@@ -255,7 +255,7 @@ def _variantes(fid, d, classes=None, idiomas=None):
     """
     idioma_de = _idiomas_do_termo(d, fid)
     saida = {}
-    for termo in d["strings"][fid]["literais"]:
+    for termo in nucleo(d, fid):
         for idioma in idioma_de.get(termo, ()):
             if idiomas is not None and idioma not in idiomas:
                 continue
@@ -306,7 +306,7 @@ def esperado_por_faceta(base, d, excecoes):
 
 def _com_plurais(termos, fid, d, decl, excecoes):
     idioma_de = _idiomas_do_termo(d, fid)
-    ja = formas_de_numero(list(d["strings"][fid]["literais"]) + list(termos),
+    ja = formas_de_numero(list(nucleo(d, fid)) + list(termos),
                           lambda x: idioma_de.get(x, ()), excecoes)
     saida = list(termos)
     for t in termos:

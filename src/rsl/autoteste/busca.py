@@ -46,7 +46,7 @@ from ..markdown import normaliza
 from ..memo import Memo
 from ..saida import Saida
 from ..adaptadores import da_base
-from ..geracao import idiomas_do_termo
+from ..geracao import idiomas_do_termo, nucleo
 from . import copia_da_entidade, temporarios_em
 from .fontes import com_fonte, com_registro, execucoes_gravadas, fonte_de
 from ..integracoes.zotero.copia import CMD_COPIAR as Z_CMD
@@ -225,9 +225,11 @@ def casamento(ctx, g):
         g.nao_executa("nenhuma base com composição legível — " + "; ".join(comp))
         return
     vocab = carrega_facetas(b, [sigla])
-    antigos = {fid: [_padrao_com_sufixo(t) for t in v["termos"]]
-               for fid, v in b.d["strings"].items()}
-    do_protocolo = {fid: {t.lower() for t in v["termos"]} for fid, v in b.d["strings"].items()}
+    # O casamento antigo partia dos termos do protocolo sem o plural que a STR agora traz (o
+    # núcleo do quadro): com a STR, `thesauri` seria termo do protocolo e o caso perderia a
+    # premissa de uma forma de número fora do alcance do sufixo.
+    antigos = {fid: [_padrao_com_sufixo(t) for t in nucleo(b.d, fid)] for fid in b.d["strings"]}
+    do_protocolo = {fid: {t.lower() for t in nucleo(b.d, fid)} for fid in b.d["strings"]}
     achado = None
     for fid in comp.strings:
         for forma in _formas_da_composicao(b.d, comp, fid):
@@ -4136,6 +4138,7 @@ def leitura_da_cadeia(ctx, g):
     from ..dominio.controle_terminologico import R_LIVRE
     from ..busca import registro as R
     from ..geracao import problemas_str
+    from ..dominio.termos import le_excecoes
     from . import dado_protocolo as DP
 
     b, sigla, comp = _base_que_compoe(ctx)
@@ -4248,7 +4251,7 @@ def leitura_da_cadeia(ctx, g):
     protocolo_sub = DP.troca_lista(DP.textos(ctx), fid, R_LIVRE.interno, idioma,
                                    lambda c: c + [subsumido])
     cx_sub = DP.com_dados(ctx, protocolo_sub)
-    nao_mudou = not problemas_str(cx_sub.protocolo())
+    nao_mudou = not problemas_str(cx_sub.protocolo(), le_excecoes(cx_sub))
     bx = cenario(entrada(vigente), protocolo=protocolo_sub)
     cod, texto = relato(bx)
     leitura = bx.registro.leitura(sigla, expressao)

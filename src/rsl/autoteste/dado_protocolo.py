@@ -210,9 +210,11 @@ def regrava_strings(ctx, D):
     """Cópia de `D` com as STRs de `[protocolo] expressoes` regeneradas do quadro de `D`, pelo
     gravador do projeto (`geracao.regrava_toml`)."""
     from ..geracao import regrava_toml                              # noqa: PLC0415
+    from ..dominio.termos import le_excecoes                        # noqa: PLC0415
     m = copia(D)
+    novo = com_dados(ctx, D)
     m["expressoes"] = tomllib.loads(regrava_toml(A.documento(D["expressoes"]),
-                                                 com_dados(ctx, D).protocolo()))
+                                                 novo.protocolo(), le_excecoes(novo)))
     return m
 
 

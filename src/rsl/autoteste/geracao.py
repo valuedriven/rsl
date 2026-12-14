@@ -16,8 +16,10 @@ from .. import geracao
 from ..dominio.controle_terminologico import (LINHAS, R_DESCRITORES, R_LIVRE,
                                               R_RELACIONADOS, instrumentos_do_termo)
 from .. import adaptadores as A
-from ..geracao import (analisa_termo, composicao_generica, esperada, gera, string_generica,
-                       subsume, tem_marca_de_base)
+from ..dominio.termos import (EXC_IRREGULAR, EXC_NAO_CONTAVEL, Excecoes, formas,
+                              le_excecoes)
+from ..geracao import (analisa_termo, composicao_generica, esperada, esperada_str, gera, nucleo,
+                       string_generica, subsume, tem_marca_de_base)
 from ..saida import Saida
 from . import dado_protocolo as DP
 from . import registro_coerente, resultado
@@ -109,11 +111,15 @@ def casos(ctx, g):
                 "sinônimos do último idioma")
     else:
         com_rel = DP.troca_lista(t, f1, rel, ultimo_idioma, lambda c: c + [so_rel])
-        registro = registro_coerente(d, [(f1, ultimo_idioma, so_rel, rel)])
+        registro = registro_coerente(d, [(f1, ultimo_idioma, so_rel, rel)],
+                                     atuais=ctx.texto_validacao, caminhos=ctx.caminhos_termos)
         executa_rel = DP.conferir_dados(ctx.com_validacao(registro))
         g.espera("termo de 'Termos sinônimos ou relacionados' ausente da STR", com_rel, t,
                  executa_rel, R, ("difere da STR gerada", "a menos", repr(so_rel)))
-        na_str = DP.troca_string(com_rel, f1, lambda c: f'{c.rstrip()[:-1]} OR "{so_rel}")')
+        # A STR traz o plural logo depois do termo: o termo entra com as suas formas.
+        com_formas = " OR ".join(f'"{x}"' for x in [so_rel] + [
+            f for f, _ in formas(so_rel, ultimo_idioma, le_excecoes(ctx))])
+        na_str = DP.troca_string(com_rel, f1, lambda c: f'{c.rstrip()[:-1]} OR {com_formas})')
         cod, mensagens = resultado(lambda: executa_rel(na_str))
         # A cópia muda a STR sem regerar os procedimentos: a divergência deles é esperada.
         # O que se prova é que o termo de sinônimos, posto na STR, não reprova por si. A
@@ -197,6 +203,109 @@ def casos(ctx, g):
             termos == ["livre do autoteste", "descritor do autoteste",
                        "relacionado do autoteste"],
             f"STR esperada {termos}")
+    plural_da_str(ctx, g)
+
+
+def _str_de(idiomas, linhas, excecoes=()):
+    """(STR esperada, indecidíveis) de uma faceta sintética, com as contagens `excecoes`
+    {(termo, idioma): tabela}. `linhas` é {idioma: [termos livres]}."""
+    vazio = {c: [] for c in LINHAS}
+    faceta = {"id": "FX", "linhas": {i: dict(vazio) for i in idiomas}}
+    for i, termos in linhas.items():
+        faceta["linhas"][i][LINHAS[0]] = list(termos)
+    d = {"idiomas": list(idiomas), "tabelas": [faceta]}
+    return esperada_str(d, "FX", Excecoes(excecoes))
+
+
+def plural_da_str(ctx, g):
+    """STR esperada com o plural por regra (`geracao-das-strings`): o plural logo depois de
+    cada termo, sem repetição, sem flexão do plural de outro, sem plural do subsumido, e o
+    plural indecidível reprova a geração e a validação, com contraprova da guarda."""
+    t, d = DP.textos(ctx), ctx.protocolo()
+    nome = "STR esperada"
+    por_regra = {("educação", "pt"): {"tipo": EXC_NAO_CONTAVEL, "origem": "autoteste"},
+                 ("thesaurus", "en"): {"tipo": EXC_IRREGULAR, "formas": ["thesauri"],
+                                       "origem": "autoteste"}}
+    termos, ind = _str_de(["pt"], {"pt": ["trilha de aprendizagem"]})
+    g.testa(f"{nome}: locução no singular traz o plural logo depois do termo",
+            termos == ["trilha de aprendizagem", "trilhas de aprendizagem"] and not ind,
+            f"{termos} {ind}")
+    termos, ind = _str_de(["en"], {"en": ["thesaurus", "thesauri"]}, por_regra)
+    g.testa(f"{nome}: plural já no quadro entra uma vez e não se flexiona de novo",
+            termos == ["thesaurus", "thesauri"] and not ind, f"{termos} {ind}")
+    termos, ind = _str_de(["pt"], {"pt": ["educação"]}, por_regra)
+    g.testa(f"{nome}: termo não contável não ganha forma",
+            termos == ["educação"] and not ind, f"{termos} {ind}")
+    termos, ind = _str_de(["en"], {"en": ["ontology", "domain ontology"]})
+    g.testa(f"{nome}: o subsumido não entra pelo plural",
+            termos == ["ontology", "ontologies"] and not ind, f"{termos} {ind}")
+
+    # STR do protocolo sem o plural: reprova, e a gravação a regenera.
+    f1 = d["facetas"][0]["id"]
+    executa = DP.conferir_dados(ctx)
+    excecoes = le_excecoes(ctx)
+    plurais = [x for x in esperada_str(d, f1, excecoes)[0] if x not in nucleo(d, f1)]
+    if not plurais:
+        g.falha("mutação não aplicável: STR sem plural no protocolo — a primeira faceta não "
+                "tem forma de plural")
+    else:
+        forma = plurais[0]
+        sem = DP.troca_string(t, f1, lambda c: c.replace(f' OR "{forma}"', "", 1))
+        g.espera("STR do protocolo sem o plural", sem, t, executa, R,
+                 ("difere da STR gerada", "a menos", repr(forma)))
+        cod, depois = _grava_em_copia(ctx, sem)
+        g.testa("gravação acrescenta o plural à STR e preserva o restante byte a byte",
+                sem != t and cod == OK and depois == t["expressoes"],
+                f"código {cod.name}, {'igual' if depois == t['expressoes'] else 'diferente'} "
+                f"do documento corrente")
+
+    # Plural indecidível: reprova a geração e a validação, nomeando faceta, termo, idioma e
+    # motivo; sem exceção declarada, e a gravação não grava.
+    if "en" not in d["idiomas"]:
+        g.falha("mutação não aplicável: plural indecidível — o quadro não tem o idioma en")
+        return
+    locucao = "body of knowledge"
+    com_locucao = DP.troca_lista(t, f1, R_LIVRE.interno, "en", lambda c: c + [locucao])
+    nomeia = (f1, repr(locucao), "en", "locução com preposição")
+
+    def reprova(textos, termos=None):
+        cx = DP.com_dados(ctx, textos)
+        if termos is not None:
+            cx = cx.com_termos(termos)
+        mem = cx.com_destino_em_memoria()
+        linhas = []
+        cod = gera(mem, gravar=True, saida=linhas.append)
+        texto = "\n".join(linhas)
+        detalhe[:] = [cod.name, texto[-200:]]
+        return (cod == R and all(x in texto for x in nomeia)
+                and mem._destino[("protocolo", "expressoes")] == textos["expressoes"])
+
+    detalhe = []
+
+    g.testa("plural indecidível sem exceção: `expressoes gerar --gravar` reprova, nomeia "
+            "faceta, termo, idioma e motivo, e não grava",
+            reprova(com_locucao), f"{nomeia} {detalhe}")
+    g.espera("plural indecidível sem exceção: `protocolo validar --expressoes` reprova",
+             com_locucao, t, executa, R, nomeia)
+    declarada = (ctx.texto_termos.rstrip("\n") + f'\n\n[[termos]]\nfaceta = "{f1}"\n'
+                 f'idioma = "en"\ntermo = "{locucao}"\ncontagem = "irregular"\n'
+                 f'formas = ["bodies of knowledge"]\norigem = "autoteste"\n')
+    cx_d = DP.com_dados(ctx, com_locucao).com_termos(declarada)
+    termos, ind = esperada_str(cx_d.protocolo(), f1, le_excecoes(cx_d))
+    g.testa("exceção declarada: a geração não reprova pelo termo e a STR traz as formas "
+            "declaradas",
+            not reprova(com_locucao, declarada) and not ind
+            and "bodies of knowledge" in termos
+            and termos.index("bodies of knowledge") == termos.index(locucao) + 1,
+            f"{ind} {termos[:4]}")
+    original = geracao.esperada_str
+    geracao.esperada_str = lambda *a: (original(*a)[0], [])
+    try:
+        desligada = reprova(com_locucao)
+    finally:
+        geracao.esperada_str = original
+    g.testa("com a guarda do plural indecidível desligada, o caso falharia (a geração não "
+            "reprova)", not desligada, "a reprovação continuou sem a guarda")
 
 
 def _prova_derivacao(analisa):
@@ -250,7 +359,7 @@ def engine(ctx, g):
     antes = copy.deepcopy(d)
     fid0 = next(iter(d["strings"]))
     entradas = string_generica(d, fid0)
-    originais = set(d["strings"][fid0]["literais"])
+    originais = set(nucleo(d, fid0))
     g.testa("engine não altera o QT nem a STR visual e preserva a forma original",
             d == antes and all(any(x["termo"] == t and x["classe"] == "original"
                                    for x in entradas) for t in originais),

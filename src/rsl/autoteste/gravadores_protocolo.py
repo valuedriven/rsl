@@ -21,6 +21,7 @@ import pathlib
 import tempfile
 import tomllib
 
+from ..dominio.termos import le_excecoes
 from .. import geracao as GE
 from .. import arquivos as A
 from ..arquivos import toml_edicao as TE
@@ -119,8 +120,7 @@ def _strings(ctx, g):
         d = ctx_t.protocolo()
         antes = _bytes(ctx_t, CHAVE_STRINGS)[CHAVE_STRINGS].decode("utf-8")
         i = next(k for k, s in enumerate(tomllib.loads(antes)["strings"]) if s["faceta"] == fid)
-        nova = GE.texto_str(GE.esperada(next(f for f in d["tabelas"] if f["id"] == fid),
-                                        d["idiomas"])[0])
+        nova = GE.texto_str(GE.esperada_str(d, fid, le_excecoes(ctx_t))[0])
         esperado = A.troca(antes, ("strings", i, "string"), A.valor(nova))
 
         cod, _ = _quieto(lambda s: GE.gera(ctx_t, gravar=True, saida=s))

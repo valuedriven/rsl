@@ -442,12 +442,24 @@ def grava(ctx, tabelas):
     leu (`ctx.texto_validacao`), e `ctx.grava_varios` o confere contra o lido antes de gravar
     e grava só se mudou — o arquivo que mudou depois da leitura recusa a gravação
     (`FonteMudou`). Devolve `(acrescentadas, retiradas)`."""
-    atuais = ctx.texto_validacao
-    antigo = None if atuais is None else atuais.termos
-    texto, acrescentadas, retiradas = sincroniza_texto_termos(antigo, tabelas)
+    antigo, texto, acrescentadas, retiradas = _texto_novo(ctx, tabelas)
     if texto != antigo:
         ctx.grava_varios({"termos": texto})
     return acrescentadas, retiradas
+
+
+def _texto_novo(ctx, tabelas):
+    atuais = ctx.texto_validacao
+    antigo = None if atuais is None else atuais.termos
+    return (antigo, *sincroniza_texto_termos(antigo, tabelas))
+
+
+def ctx_com_termos_gravados(ctx, tabelas):
+    """O contexto com o texto do arquivo de termos que `grava` grava para `tabelas`: as
+    contagens e exceções que a adoção transferiu ao termo novo já valem para quem lê
+    `le_excecoes(ctx)` depois (a regravação da STR na mesma execução)."""
+    _antigo, texto, _a, _r = _texto_novo(ctx, tabelas)
+    return ctx.com_termos(texto or "")
 
 
 # -------------------------------------------------------------------- sincronização

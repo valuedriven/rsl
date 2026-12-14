@@ -18,6 +18,7 @@ from ..dominio.controle_terminologico import (D_MODO, LINHAS, LINHAS_CT, MODO_MA
                                               lingua_nativa)
 from ..dominio.questoes import I_FCT
 from ..termos.consistencia import relatos_estruturais
+from ..dominio.termos import le_excecoes
 from ..geracao import diferencas, esperada
 from ..markdown import normaliza_termo
 from ..erros import Uso
@@ -764,12 +765,13 @@ def relatorio(ctx, g):
         # célula esvaziada torna a STR da faceta divergente. Medido logo depois do
         # `validar`, antes de o `buscar` rodar sobre a mesma cópia.
         depois = DP.em_disco(ctx_t.config)
-        esperado = DP.regrava_strings(ctx, texto_pend) if diferencas(dp) else texto_pend
+        esperado = (DP.regrava_strings(ctx, texto_pend)
+                    if diferencas(dp, le_excecoes(ctx_t)) else texto_pend)
         g.testa("`termos validar --gravar` sem ação no quadro: o quadro fica idêntico e só as "
                 "STRs divergentes são regravadas, com a regravação relatada",
                 depois == esperado
                 and DP.com_dados(ctx_t, depois).protocolo()["tabelas"] == dp["tabelas"]
-                and (not diferencas(dp) or "regravada(s) nesta execução" in out),
+                and (not diferencas(dp, le_excecoes(ctx_t)) or "regravada(s) nesta execução" in out),
                 f"protocolo {'igual' if DP.bytes_em_disco(ctx_t.config) == antes_proto else 'alterado'}"
                 f" ao de entrada; igual ao esperado: {depois == esperado}")
         ctx_t2 = ctx_t.com_validacao(escreve(gravadas))

@@ -126,7 +126,8 @@ def _check_dados(ctx):
 
 def _check_estrutura_str(ctx):
     from ..geracao import problemas_str                            # noqa: PLC0415
-    return problemas_str(ctx.protocolo())
+    from ..dominio.termos import le_excecoes                       # noqa: PLC0415
+    return problemas_str(ctx.protocolo(), le_excecoes(ctx))
 
 
 def _check_coerencia_expressoes(ctx):

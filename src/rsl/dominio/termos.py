@@ -420,7 +420,8 @@ def _como_excecao(t):
 def orfas(excecoes, d, a_mao=()):
     """Contagens de termo que não está em nenhuma STR nem em lista escrita à mão na fonte de
     uma base (`a_mao`: termos de subconjuntos e da forma curada), para relato."""
-    usados = {t for s in d["strings"].values() for t in s["literais"]} | set(a_mao)
+    from ..geracao import nucleo                                          # noqa: PLC0415
+    usados = {t for f in d["tabelas"] for t in nucleo(d, f["id"])} | set(a_mao)
     return [k for k in excecoes if k[0] not in usados]
 
 

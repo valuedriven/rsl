@@ -22,7 +22,8 @@ from . import arquivos as A
 from .dominio.expressoes import T_E_STRINGS
 from . import adaptadores as AD
 from .erros import FonteMudou, ProtocoloInvalido
-from .dominio.termos import Indecidivel, plural_por_regra
+from .dominio.termos import (Indecidivel, formas, formas_de_numero, le_excecoes,
+                             plural_por_regra)
 from .dominio.controle_terminologico import LINHAS
 from .markdown import normaliza, normaliza_termo
 from .saida import Saida
@@ -84,38 +85,90 @@ def esperada(f, idiomas):
     return [x for x in todos if x not in sub], sub
 
 
+def nucleo(d, fid):
+    """Termos do núcleo da faceta: o quadro nos idiomas do protocolo, menos os subsumidos.
+
+    É a STR esperada sem acréscimos. Engine, composição, seleção, cobertura e relato de
+    exceções órfãs partem daqui, e não da STR lida do protocolo.
+    """
+    f = next(x for x in d["tabelas"] if x["id"] == fid)
+    return esperada(f, d["idiomas"])[0]
+
+
+def esperada_str(d, fid, excecoes):
+    """(termos da STR esperada, [Indecidivel]): o núcleo da faceta com as formas de plural logo
+    depois de cada termo, no idioma de cada um (`idiomas_do_termo`) e com as contagens do
+    arquivo de termos (`excecoes`).
+
+    Forma que já consta do núcleo ou já foi posta não se repete. O termo que já é forma de
+    número de outro não se flexiona, e o não contável não ganha forma. Só o núcleo se
+    flexiona, e por isso o subsumido não entra pelo plural. O termo de plural indecidível sem
+    contagem declarada fica sem forma e vai na lista, para reprovar a geração e a validação.
+    """
+    base = nucleo(d, fid)
+    idiomas = idiomas_do_termo(d, fid)
+    de_numero = formas_de_numero(base, lambda t: idiomas[t], excecoes)
+    vistos, saida, indecidiveis = set(base), [], []
+    for t in base:
+        saida.append(t)
+        if t in de_numero:
+            continue
+        for i in idiomas[t]:
+            try:
+                novas = formas(t, i, excecoes)
+            except Indecidivel as e:
+                indecidiveis.append(e)
+                continue
+            for f, _ in novas:
+                if f not in vistos:
+                    vistos.add(f)
+                    saida.append(f)
+    return saida, indecidiveis
+
+
 def texto_str(termos):
     """A célula de string: termos entre aspas ligados por OR, entre parênteses."""
     return "(" + " OR ".join(f'"{t}"' for t in termos) + ")"
 
 
-def diferencas(d):
+def diferencas(d, excecoes):
     """Diferença de cada faceta entre a STR do protocolo e a esperada.
 
-    {fid: {"esperada", "subsumidos", "acrescentar", "retirar", "duplicados", "ordem"}}, só
-    para as facetas que diferem. `duplicados` é {termo: ocorrências} dos termos que a STR do
+    {fid: {"esperada", "subsumidos", "acrescentar", "retirar", "duplicados", "ordem",
+    "indecidiveis"}}, só para as facetas que diferem ou têm termo de plural indecidível.
+    `excecoes` são as contagens do arquivo de termos (`dominio.termos.le_excecoes`).
+    `duplicados` é {termo: ocorrências} dos termos que a STR do
     protocolo traz mais de uma vez; `ordem` é verdadeiro quando os termos coincidem, sem
     duplicidade, e só a ordem difere.
     """
     saida = {}
     for f in d["tabelas"]:
         fid = f["id"]
-        termos, sub = esperada(f, d["idiomas"])
+        sub = esperada(f, d["idiomas"])[1]
+        termos, indecidiveis = esperada_str(d, fid, excecoes)
         atual = d["strings"][fid]["literais"]
         duplicados = d["strings"][fid].get("repetidos", {})
-        if atual == termos and not duplicados:
+        if atual == termos and not duplicados and not indecidiveis:
             continue
         a_mais = [t for t in atual if t not in termos]
         a_menos = [t for t in termos if t not in atual]
         saida[fid] = {"esperada": termos, "subsumidos": sub,
                       "acrescentar": a_menos, "retirar": a_mais, "duplicados": duplicados,
-                      "ordem": not a_mais and not a_menos and not duplicados}
+                      "indecidiveis": indecidiveis,
+                      "ordem": not a_mais and not a_menos and not duplicados
+                      and not indecidiveis}
     return saida
 
 
 def duplicidade(termo, vezes):
     """A mensagem única da duplicidade, usada pela geração e por `protocolo validar`."""
     return f"{termo!r} em DUPLICIDADE: {vezes} ocorrências na STR; a STR gerada o traz uma vez"
+
+
+def indecidivel(fid, e):
+    """A mensagem única do plural indecidível, usada pela geração e por `protocolo validar`."""
+    return (f"{fid}: plural de {e.termo!r} ({e.idioma}) indecidível: {e.motivo}; declarar a "
+            f"contagem do termo no arquivo de termos")
 
 
 def descreve(fid, dif, d):
@@ -125,6 +178,8 @@ def descreve(fid, dif, d):
         return [f"{sid} ({fid}): mesmos termos, ordem diferente da do quadro"]
     saida = [f"{sid} ({fid}): {len(dif['acrescentar'])} a acrescentar, "
              f"{len(dif['retirar'])} a retirar, {len(dif['duplicados'])} em duplicidade"]
+    for e in dif["indecidiveis"]:
+        saida.append(f"    ! {indecidivel(fid, e)}")
     for t, n in dif["duplicados"].items():
         saida.append(f"    ! {duplicidade(t, n)}")
     for t in dif["acrescentar"]:
@@ -161,11 +216,14 @@ def problemas_atribuicao(d):
             f"só (atribuição única)" for x, fs in atribuicao_unica(d)]
 
 
-def problemas_str(d):
+def problemas_str(d, excecoes):
     """Problemas de STR divergente da esperada, para `protocolo validar`."""
     saida = []
-    for fid, dif in sorted(diferencas(d).items()):
+    for fid, dif in sorted(diferencas(d, excecoes).items()):
         sid = d["strings"][fid]["id"]
+        saida += [f"{sid}: {indecidivel(fid, e)}" for e in dif["indecidiveis"]]
+        if not (dif["ordem"] or dif["duplicados"] or dif["retirar"] or dif["acrescentar"]):
+            continue
         if dif["ordem"]:
             saida.append(f"{sid}: mesmos termos da STR gerada, em ordem diferente da do "
                          f"quadro; corrigir com `termos validar --gravar` (detalhe em "
@@ -360,15 +418,16 @@ def analisa_termo(termo, idioma, padrao=True):
 def string_generica(d, fid, padrao=True):
     """Entradas da string genérica da faceta, na ordem da STR visual.
 
+    Parte do núcleo do quadro (`nucleo`), não da STR do protocolo: a STR é saída paralela.
     Cada entrada é `{termo, idioma, classe, origem, estado, origem_termo}`. A forma original
     entra uma vez, com `classe = "original"`; as variantes entram logo depois e só se não
-    repetirem um termo já presente. `origem_termo` é o termo da STR visual de que a entrada
+    repetirem um termo já presente. `origem_termo` é o termo do núcleo de que a entrada
     nasceu — o próprio termo, quando original — e permite ao adaptador aplicar a redução e os
     idiomas ao termo de origem, não só à variante. A função é somente leitura sobre o
     protocolo.
     """
     idioma_de = idiomas_do_termo(d, fid)
-    originais = set(d["strings"][fid]["literais"])
+    originais = set(nucleo(d, fid))
     saida, vistos = [], {}
 
     def entra(termo, idioma, classe, origem, estado, origem_termo):
@@ -384,7 +443,7 @@ def string_generica(d, fid, padrao=True):
         saida.append({"termo": termo, "idioma": idioma, "classe": classe,
                       "origem": origem, "estado": estado, "origem_termo": origem_termo})
 
-    for termo in d["strings"][fid]["literais"]:
+    for termo in nucleo(d, fid):
         idiomas = idioma_de.get(termo) or [None]
         for idioma in idiomas:
             if idioma is None:
@@ -398,7 +457,8 @@ def string_generica(d, fid, padrao=True):
 
 
 def textos_genericos(d, padrao=True):
-    """{fid: texto genérico} de cada faceta, para a composição genérica."""
+    """{fid: texto genérico} de cada faceta, para a composição genérica, a partir do núcleo
+    do quadro (não da STR do protocolo)."""
     return {fid: texto_str([x["termo"] for x in string_generica(d, fid, padrao)])
             for fid in d["strings"]}
 
@@ -433,14 +493,20 @@ def tem_marca_de_base(texto, siglas=()):
 
 
 # ------------------------------------------------------------------------ gravação
-def regrava_toml(texto, d):
+def regrava_toml(texto, d, excecoes):
     """Texto de `[protocolo] expressoes` com o campo `string` de cada `[[strings]]` trocado
     pela STR esperada do quadro. Só o valor divergente muda; o resto fica igual byte a byte.
     O resultado é relido e tem de ser o dado lido com só as strings trocadas: senão a
     gravação é recusada (ProtocoloInvalido), e nada se grava."""
     dado = A.le_toml(texto)
     esperado = copy.deepcopy(dado)
-    novas = {f["id"]: texto_str(esperada(f, d["idiomas"])[0]) for f in d["tabelas"]}
+    novas = {}
+    for f in d["tabelas"]:
+        termos, indecidiveis = esperada_str(d, f["id"], excecoes)
+        if indecidiveis:
+            raise ProtocoloInvalido(T_E_STRINGS, "; ".join(
+                indecidivel(f["id"], e) for e in indecidiveis))
+        novas[f["id"]] = texto_str(termos)
     for i, item in enumerate(dado["strings"]):
         nova = novas.get(item["faceta"])
         if nova is None or item["string"].strip() == nova:
@@ -465,8 +531,10 @@ def gera(ctx, gravar=False, saida=print):
     Devolve o código de saída.
     """
     d = ctx.protocolo()
+    excecoes = le_excecoes(ctx)
     duplicados = problemas_atribuicao(d)
-    difs = diferencas(d)
+    difs = diferencas(d, excecoes)
+    indecidiveis = any(dif["indecidiveis"] for dif in difs.values())
 
     for fid in sorted(difs):
         for linha in descreve(fid, difs[fid], d):
@@ -478,6 +546,10 @@ def gera(ctx, gravar=False, saida=print):
         for p in duplicados:
             saida(f"  - {p}")
 
+    if indecidiveis:
+        saida("\nPlural indecidível: a STR não se gera sem a contagem declarada. "
+              + ("Nada foi gravado." if gravar else "Ensaio: nada foi gravado."))
+        return Saida.REPROVADO
     if not gravar:
         if difs or duplicados:
             saida("\nEnsaio: nada foi gravado.")
@@ -490,7 +562,7 @@ def gera(ctx, gravar=False, saida=print):
     if not difs:
         return Saida.OK
     try:
-        novo = regrava_toml(ctx.arquivos_do_protocolo["expressoes"], d)
+        novo = regrava_toml(ctx.arquivos_do_protocolo["expressoes"], d, excecoes)
     except ProtocoloInvalido as e:
         saida(f"\nGravação recusada: {e}. Nada foi gravado.")
         return Saida.REPROVADO

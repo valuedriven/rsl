@@ -9,11 +9,13 @@ de modo que a STR seja reprodutível a partir do quadro e não divirja dele sem 
 
 ### Requirement: STR é a união do quadro da faceta
 A STR esperada de uma faceta SHALL conter todo termo das linhas `livre`, `descritores` e
-`relacionados` do quadro dessa faceta, nos idiomas do quadro, uma única vez, exceto o subsumido. A STR é transformação básica do QT para
-validação visual e não é string executável: ela MUST NOT aplicar singularização, variante de
-padrão, ordenação operacional nem sintaxe de base. A ordem SHALL ser a dos idiomas do
-quadro; dentro do idioma, a das linhas (termo livre, descritores correspondentes, termos
-sinônimos ou relacionados); dentro da linha, a do QT.
+`relacionados` do quadro dessa faceta, nos idiomas do quadro, uma única vez, exceto o
+subsumido, e as formas de plural desses termos (requisito "STR traz o plural por regra").
+A STR é transformação básica do QT para validação visual e para o ensaio, e não é string
+executável: ela MUST NOT aplicar singularização, variante de padrão, ordenação operacional
+nem sintaxe de base. A ordem SHALL ser a dos idiomas do quadro; dentro do idioma, a das
+linhas (termo livre, descritores correspondentes, termos sinônimos ou relacionados); dentro
+da linha, a do QT.
 
 #### Scenario: Termo acrescentado ao quadro
 - **WHEN** o pesquisador acrescenta `taxonomía facetada` à linha "Termo livre" do QT1, em es
@@ -139,3 +141,50 @@ da linha "Termos sinônimos ou relacionados".
 #### Scenario: Sinônimo na STR
 - **WHEN** a cópia da STR1 traz o termo da linha "Termos sinônimos ou relacionados" do QT1
 - **THEN** `protocolo validar --expressoes` não reprova por esse termo
+
+### Requirement: STR traz o plural por regra
+Cada termo da STR SHALL vir seguido das suas formas de plural, pela regra regular do idioma
+ou pela contagem declarada no arquivo de termos (`flexao-dos-termos`). O termo não contável
+MUST NOT ganhar forma. A forma que já consta da STR MUST NOT se repetir, e o termo subsumido
+MUST NOT entrar por meio do seu plural.
+
+#### Scenario: Locução no singular
+- **WHEN** o QT2 traz `trilha de aprendizagem` em pt, sem exceção declarada
+- **THEN** a STR2 esperada traz `"trilhas de aprendizagem"` logo depois de
+  `"trilha de aprendizagem"`
+
+#### Scenario: Plural já no quadro
+- **WHEN** o QT1 traz `thesaurus` e `thesauri`, e o arquivo de termos declara `thesauri` como
+  plural de `thesaurus`
+- **THEN** a STR1 esperada traz `"thesauri"` uma única vez
+
+#### Scenario: Não contável
+- **WHEN** o arquivo de termos declara `educação` como não contável
+- **THEN** a STR2 esperada traz `"educação"` sem forma de plural
+
+#### Scenario: Plural de subsumido
+- **WHEN** o QT1 traz `ontology` e `domain ontology`
+- **THEN** a STR1 esperada traz `"ontologies"` e não traz `"domain ontology"` nem
+  `"domain ontologies"`
+
+#### Scenario: STR sem plural no protocolo
+- **WHEN** a STR2 do protocolo não traz `"trilhas de aprendizagem"`, e o QT2 traz
+  `trilha de aprendizagem`
+- **THEN** `protocolo validar --expressoes` reprova a STR2, dizendo que o termo está ausente,
+  e `expressoes gerar --gravar` grava a STR com ele
+
+### Requirement: Plural indecidível reprova a geração da STR
+O termo da STR cujo plural a regra não decide, sem exceção declarada, MUST reprovar
+`expressoes gerar` e `protocolo validar --expressoes`, nomeando a faceta, o termo, o idioma e
+o motivo. `expressoes gerar --gravar` MUST NOT gravar enquanto houver termo indecidível.
+
+#### Scenario: Locução com preposição em inglês
+- **WHEN** o QT1 traz `body of knowledge` em en e o arquivo de termos não declara contagem
+  para ele
+- **THEN** `expressoes gerar` reprova, nomeando FCT1, `body of knowledge`, en e a locução com
+  preposição, e `--gravar` não grava
+
+#### Scenario: Exceção declarada
+- **WHEN** o arquivo de termos declara a contagem de `body of knowledge` em en
+- **THEN** `expressoes gerar` não reprova por esse termo, e a STR1 esperada traz as formas
+  declaradas

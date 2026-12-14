@@ -7,24 +7,6 @@ genérica independente de base, com as derivações de forma que qualquer adapta
 
 ## Requirements
 
-### Requirement: Engine produz a string genérica a partir da STR visual
-O engine SHALL consumir a STR visual de cada faceta e produzir uma string genérica
-independente de base, preservando todos os termos e aplicando só transformações de forma. A
-string genérica MUST NOT conter campo, filtro, operador de proximidade nem qualquer sintaxe
-de base.
-
-#### Scenario: Termos preservados
-- **WHEN** a STR3 traz `prática educacional` e `práticas educacionais`
-- **THEN** a string genérica de FCT3 contém as duas formas, com a forma original preservada
-
-#### Scenario: Sem sintaxe de base
-- **WHEN** a string genérica é produzida para qualquer faceta
-- **THEN** ela não contém `TS=`, `TITLE-ABS-KEY`, `abstract:` nem outro campo de base
-
-#### Scenario: Mesma string para bases diferentes
-- **WHEN** o engine roda com a mesma STR visual e o mesmo QT para duas bases
-- **THEN** a string genérica é a mesma, porque o engine não conhece a base
-
 ### Requirement: Padrão reconhecido gera variantes marcadas
 O engine SHALL reconhecer os padrões de locução do idioma — `N+ADJ`, `N+PREP+N` e `ADJ+N` —
 e gerar as formas equivalentes possíveis **no mesmo idioma do termo**. Cada forma gerada
@@ -59,9 +41,10 @@ gerúndio, locução com preposição que muda o núcleo ou termo de classe amb�
 - **THEN** a string genérica mantém a forma e registra `indeterminado`
 
 ### Requirement: Ordenação e composição genérica
-O engine SHALL manter a ordem determinística dos termos da string genérica — a ordem da STR
-visual — e SHALL compor as expressões genéricas a partir das strings genéricas das facetas.
-A composição genérica MUST NOT aplicar campo, filtro ou sintaxe de base.
+O engine SHALL manter a ordem determinística dos termos da string genérica — a ordem dos
+termos do quadro na STR, sem as formas de plural — e SHALL compor as expressões genéricas a
+partir das strings genéricas das facetas. A composição genérica MUST NOT aplicar campo,
+filtro ou sintaxe de base.
 
 #### Scenario: Composição genérica
 - **WHEN** o protocolo declara `EB4 = STR1 AND STR2 AND (STR3 OR STR4)`
@@ -91,3 +74,40 @@ derivação no indecidível e a ausência de sintaxe de base.
 #### Scenario: Base no engine
 - **WHEN** uma sigla de base aparece na saída da string genérica
 - **THEN** o autoteste falha, nomeando o caso
+
+### Requirement: Engine produz a string genérica a partir do quadro
+O engine SHALL consumir os termos do quadro de cada faceta, nos idiomas do quadro e menos os
+subsumidos, na regra de `geracao-das-strings`, e produzir uma string genérica independente
+de base, preservando todos esses termos e aplicando só transformações de forma. A string
+genérica MUST NOT conter campo, filtro, operador de proximidade nem qualquer sintaxe de base.
+
+#### Scenario: Termos preservados
+- **WHEN** o QT3 traz `prática educacional` e `práticas educacionais`
+- **THEN** a string genérica de FCT3 contém as duas formas, com a forma original preservada
+
+#### Scenario: Sem sintaxe de base
+- **WHEN** a string genérica é produzida para qualquer faceta
+- **THEN** ela não contém `TS=`, `TITLE-ABS-KEY`, `abstract:` nem outro campo de base
+
+#### Scenario: Mesma string para bases diferentes
+- **WHEN** o engine roda com o mesmo QT para duas bases
+- **THEN** a string genérica é a mesma, porque o engine não conhece a base
+
+### Requirement: Plural da STR não chega à base
+A string de cada base MUST NOT depender das formas de plural que a STR traz. O plural da base
+SHALL vir só da estratégia que ela declara em `[cobertura] plural` (`adaptador-de-base`).
+
+#### Scenario: Base que lematiza
+- **WHEN** a STR2 traz `"trilhas de aprendizagem"`, e a base declara plural pela lematização
+  em pt, com lematização medida
+- **THEN** a string da base traz `trilha de aprendizagem` e não traz
+  `trilhas de aprendizagem`
+
+#### Scenario: Base com plural explícito
+- **WHEN** a STR2 traz `"trilhas de aprendizagem"`, e a base declara plural explícito em pt
+- **THEN** a string da base traz `trilhas de aprendizagem` uma única vez
+
+#### Scenario: Strings das bases inalteradas
+- **WHEN** a STR passa a trazer as formas de plural, sem outra mudança no quadro, no arquivo
+  de termos ou nos procedimentos
+- **THEN** `buscas gerar` não acusa diferença em nenhuma base

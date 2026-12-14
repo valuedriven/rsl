@@ -24,7 +24,7 @@ from .cobertura import (cobertura_por_faceta, listas_a_mao, cobertura_base, maio
 from .erros import ProtocoloInvalido, Uso
 from .adaptadores import da_base
 from .dominio.termos import le_excecoes, orfas, relatos_de_contagem
-from .geracao import candidatos, problemas_atribuicao, problemas_str
+from .geracao import candidatos, esperada_str, problemas_atribuicao, problemas_str
 from .dominio.sementes import confere_referencia_curta, referencia_curta_sugerida
 from .markdown import normaliza_termo
 from .saida import Saida, imprime_json
@@ -347,12 +347,14 @@ def problemas_pastas(ctx, d):
     return problemas_pasta_de_cada_base(ctx, d) + problemas_pasta_das_bases(ctx, d)
 
 
-def _problemas_expressoes(d):
+def _problemas_expressoes(ctx, d):
     """Termo da STR fora do QT da faceta e forma da STR divergente da geração, atribuição e
     relações entre as expressões."""
     rotulos = (", ".join(repr(r.texto) for r in LINHAS_CT[:-1]) +
                f" e {LINHAS_CT[-1].texto!r}")
+    excecoes = le_excecoes(ctx)
     quadro = {f["id"]: {normaliza_termo(x) for x in candidatos(f, d["idiomas"])}
+                       | {normaliza_termo(x) for x in esperada_str(d, f["id"], excecoes)[0]}
               for f in d["tabelas"]}
     problemas = []
     for n, s in d["strings"].items():
@@ -360,7 +362,7 @@ def _problemas_expressoes(d):
             if normaliza_termo(termo) not in quadro[n]:
                 problemas.append(f"faceta {n}: termo {termo!r} da string não consta das "
                                  f"linhas {rotulos} do QT da faceta")
-    problemas += problemas_str(d)
+    problemas += problemas_str(d, excecoes)
     problemas += problemas_atribuicao(d)
     problemas += coerencia_expressoes(d)
     return [Problema(x) for x in problemas]
@@ -421,7 +423,7 @@ def conferir(ctx):
     """Problemas encontrados (Resultado). ProtocoloInvalido sobe: é outro código."""
     d = ctx.protocolo()
     resultado = Resultado()
-    resultado += _problemas_expressoes(d)
+    resultado += _problemas_expressoes(ctx, d)
     resultado += _problemas_criterios(d)
     resultado += _problemas_fontes(d)
     resultado += _problemas_questoes(d)
@@ -593,7 +595,7 @@ def cmd_validar_protocolo(ctx, a=None):
     atributo = _atributo(a, ATRIBUTOS_PROTOCOLO)
     resultado, relatos_ = Resultado(), []
     if atributo in (None, "expressoes_atributo"):
-        resultado += _problemas_expressoes(d)
+        resultado += _problemas_expressoes(ctx, d)
     if atributo in (None, "termos_atributo"):
         resultado += C.problemas_classificacao(ctx, d)
         resultado += problemas_quadro_defasado(ctx, d)

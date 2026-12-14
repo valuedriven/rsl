@@ -14,7 +14,7 @@ from ..dominio.expressoes import I_EB, PAPEL_CONTROLE, PAPEL_EXECUTADA
 from . import esquema as A
 from ..erros import ProtocoloInvalido, Reprovado
 from ..dominio.termos import Indecidivel, formas, formas_de_numero, le_excecoes
-from ..geracao import idiomas_do_termo, string_generica
+from ..geracao import idiomas_do_termo, nucleo, string_generica
 from .capacidades import _exige_capacidade, mensagem_sem_lastro
 
 def vigentes(fonte, d, fid):
@@ -25,7 +25,7 @@ def vigentes(fonte, d, fid):
     f = next(x for x in d["tabelas"] if x["id"] == fid)
     admitidos = {t for i in idiomas for c in LINHAS for t in f["linhas"][i][c]}
     reduzidos = {r["termo"] for r in fonte["dado"].get("reducao", []) if r["faceta"] == fid}
-    return [t for t in d["strings"][fid]["literais"] if t in admitidos and t not in reduzidos]
+    return [t for t in nucleo(d, fid) if t in admitidos and t not in reduzidos]
 
 
 def flexiona(fonte, d, fid, termos, excecoes, flexao=True):
@@ -35,7 +35,7 @@ def flexiona(fonte, d, fid, termos, excecoes, flexao=True):
     da_faceta = fonte["dado"]["cobertura"]["idiomas"].get(fid, [])
     # Forma de número de outro termo da STR da faceta (`thesauri` de `thesaurus`) não se
     # flexiona de novo, ainda que o bloco (um subconjunto) traga só ela.
-    ja_flexionados = formas_de_numero(list(d["strings"][fid]["literais"]) + list(termos),
+    ja_flexionados = formas_de_numero(list(nucleo(d, fid)) + list(termos),
                                       lambda x: idioma_de.get(x, []), excecoes)
     saida, flexoes, indecidiveis = [], [], []
     for t in termos:
@@ -172,7 +172,7 @@ class Composicao:
         vigentes_ = vigentes(self.fonte, self.d, fid)
         permitidos = set(vigentes_)
         idiomas_faceta = self.fonte["dado"]["cobertura"]["idiomas"].get(fid, [])
-        originais_str = set(self.d["strings"][fid]["literais"])
+        originais_str = set(nucleo(self.d, fid))
         reduzidos = {r["termo"] for r in self.fonte["dado"].get("reducao", [])
                      if r["faceta"] == fid}
         termos = []
@@ -206,7 +206,7 @@ class Composicao:
         campos += [r["campo"] for r in dado.get("radical", []) if r["campo"]]
         if campos:
             self._usa("campo", U["campo"])
-        termos = [t for s in self.d["strings"].values() for t in s["literais"]]
+        termos = [t for fid_ in self.d["strings"] for t in nucleo(self.d, fid_)]
         termos += [t for s in dado.get("subconjuntos", []) for t in s["termos"]]
         termos += [t for r in dado.get("radical", []) for t in r["termos"]]
         if self.aspas == A.ASPAS_TODO_TERMO or any(re.search(r"[\s-]", t) for t in termos):
