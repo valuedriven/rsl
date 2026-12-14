@@ -504,19 +504,26 @@ def relatos_bases(ctx, d):
         maior = maior_consulta(base)
         if base["declaracao"].get("teto") is None and maior:
             n, ident, rotulo = maior
+            extra = "" if rotulo == ident.removeprefix("EB") else f", {rotulo[:50]!r}"
             saida.append(Relato(f"{sigla}: teto de caracteres {AD.TETO_NENHUM!r}; a maior "
-                                f"consulta executável tem {n} caracteres ({ident}, "
-                                f"{rotulo[:50]!r})", A.TETO, sigla))
+                                f"consulta executável tem {n} caracteres ({ident}{extra})",
+                                A.TETO, sigla))
         for fid, c in cobertura_por_faceta(base, d, excecoes).items():
             classes = "; ".join(f"{classe} {v['cobertos']}/{v['esperados']}"
                                 for classe, v in c["classes"].items() if v["esperados"])
+            contagens = [f"STR visual {c['cobertos']}/{c['esperados']} termos"]
+            if c["por_radical"]:
+                contagens.append(f"{c['por_radical']} por radical")
+            if c["declarados"]:
+                contagens.append(f"{c['declarados']} declarados")
+            if c["descobertos"]:
+                contagens.append(f"{c['descobertos']} descobertos")
             saida.append(Relato(
-                f"{sigla}: cobertura de {fid} — STR visual {c['cobertos']}/"
-                f"{c['esperados']} termos, {c['por_radical']} por radical, "
-                f"{c['declarados']} declarados, {c['descobertos']} descobertos; "
-                f"classes: {classes} (medida, não recall)", A.COBERTURA, sigla))
+                f"{sigla}: cobertura de {fid} — {', '.join(contagens)}; "
+                f"classes: {classes} (medida, não recall)", A.COBERTURA, sigla,
+                dados={**c, "faceta": fid}))
         for sd, s in sorted(base["fonte"]["sondagens"].items()):
-            if not s["elementos"]:
+            if not s["elementos"] and s.get("apura", "sintaxe") == "sintaxe":
                 saida.append(Relato(f"{sigla}: sondagem {sd} sem elemento",
                                     A.SONDAGEM_SEM_ELEMENTO, sigla))
     return saida
@@ -533,18 +540,14 @@ def imprime_relatos(ctx):
     except ProtocoloInvalido:
         return
     if linhas_:
-        print("RELATOS (não reprovam):")
-        for x in linhas_:
-            print("  -", x)
-        A.imprime_orientacao(linhas_, ctx.config)
+        for linha in A.formata_bloco("RELATOS (não reprovam):", linhas_, ctx.config):
+            print(linha)
         print()
 
 
 def imprime_problemas(problemas, cfg):
-    print("PROBLEMAS:")
-    for p in problemas:
-        print("  -", p)
-    A.imprime_orientacao(problemas, cfg)
+    for linha in A.formata_bloco("PROBLEMAS:", problemas, cfg):
+        print(linha)
 
 
 def cmd_conferir(ctx, a=None):
@@ -577,12 +580,11 @@ def _json_problemas(resultado, relatos_=(), codigo=None):
                   "codigo": int(codigo)})
 
 
-def _imprime_relatos(relatos_):
+def _imprime_relatos(relatos_, cfg=None):
     if not relatos_:
         return
-    print("RELATOS (não reprovam):")
-    for x in relatos_:
-        print("  -", x)
+    for linha in A.formata_bloco("RELATOS (não reprovam):", relatos_, cfg):
+        print(linha)
     print()
 
 
@@ -613,7 +615,7 @@ def cmd_validar_protocolo(ctx, a=None):
     if getattr(a, "json", False):
         _json_problemas(resultado, relatos_)
         return resultado.codigo
-    _imprime_relatos(relatos_)
+    _imprime_relatos(relatos_, ctx.config)
     if resultado:
         imprime_problemas(resultado, ctx.config)
         return resultado.codigo
@@ -651,7 +653,7 @@ def cmd_validar_buscas(ctx, a=None):
     if getattr(a, "json", False):
         _json_problemas(resultado, relatos_)
         return resultado.codigo
-    _imprime_relatos(relatos_)
+    _imprime_relatos(relatos_, ctx.config)
     if resultado:
         imprime_problemas(resultado, ctx.config)
         return resultado.codigo

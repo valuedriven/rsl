@@ -307,7 +307,10 @@ def _valida_sondagens(lista, nomes, doc):
 
 def _elementos_da_sondagem(sd, s, nomes, doc):
     """Cada elemento listado pela sondagem existe em `[[sintaxe]]` ou em
-    `[[regras_de_montagem]]`."""
+    `[[regras_de_montagem]]`; a sondagem de retorno não lista elemento."""
+    if s.get("apura") == "retorno" and s["elementos"]:
+        raise ProtocoloInvalido(A.T_SONDAGENS, f"{sd}: `apura = \"retorno\"` exige "
+                                               f"`elementos` vazio", doc)
     for el in s["elementos"]:
         if el not in nomes:
             raise ProtocoloInvalido(A.T_SONDAGENS, f"{sd}: elemento {el!r} não existe em "

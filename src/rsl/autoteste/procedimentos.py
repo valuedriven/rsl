@@ -1107,6 +1107,51 @@ def sondagens(ctx, g):
             f"{sd['id']} e o campo [{alvo}]",
             cod == P and "campo desconhecido" in texto and "campo_alheio" in texto
             and f"({sd['id']})" in texto, f"{cod.name} {texto[-160:]}")
+
+    # O que a sondagem apura: os quatro cenários, com a prova de que desligar a reprovação
+    # da sondagem de retorno com elemento faz o caso falhar.
+    from ..coerencia import relatos_bases                             # noqa: PLC0415
+    from .. import achados as AH                                      # noqa: PLC0415
+    vazia = next((x for x in dado["sondagens"] if not x["elementos"]), None)
+    if vazia is None:
+        g.falha("mutação não aplicada: nenhuma sondagem sem elemento")
+    else:
+        def com_sondagem(mutar):
+            mut = copy.deepcopy(dado)
+            s_ = next(x for x in mut["sondagens"] if x["id"] == vazia["id"])
+            mutar(s_)
+            return mut
+
+        def relata(mut):
+            return any(getattr(x, "tipo", None) == AH.SONDAGEM_SEM_ELEMENTO
+                       and vazia["id"] in str(x)
+                       for x in relatos_bases(com_fonte(ctx, alvo, mut), d))
+
+        retorno = com_sondagem(lambda x: x.__setitem__("apura", "retorno"))
+        g.testa(f"sondagem de retorno sem elemento não é relatada como sem elemento "
+                f"[{alvo}]", not relata(retorno), "")
+        sintaxe = com_sondagem(lambda x: x.pop("apura", None))
+        g.testa(f"sondagem de sintaxe sem elemento é relatada como sem elemento "
+                f"[{alvo}]", relata(sintaxe), "")
+        com_elemento = copy.deepcopy(dado)
+        com_elemento["sondagens"][0]["apura"] = "retorno"
+        cod, texto = _codigo(lambda: le_fonte(com_fonte(ctx, alvo, com_elemento), d, alvo))
+        g.testa(f"reprovou (PROTOCOLO_ILEGIVEL): sondagem de retorno com elemento "
+                f"[{alvo}]",
+                cod == P and sd["id"] in texto and "apura" in texto
+                and "elementos" in texto, f"{cod.name} {texto[-160:]}")
+        cod2, texto2 = _desligada(
+            F, "_elementos_da_sondagem", _nada,
+            lambda: le_fonte(com_fonte(ctx, alvo, com_elemento), d, alvo))
+        g.testa("com `_elementos_da_sondagem` desligada, o caso da sondagem de retorno "
+                "com elemento falharia", not (cod2 == P and sd["id"] in texto2
+                                              and "apura" in texto2),
+                f"{cod2} — {texto2[-160:]}")
+        fora = com_sondagem(lambda x: x.__setitem__("apura", "volume"))
+        cod, texto = _codigo(lambda: le_fonte(com_fonte(ctx, alvo, fora), d, alvo))
+        g.testa(f"reprovou (PROTOCOLO_ILEGIVEL): valor de apura fora do domínio [{alvo}]",
+                cod == P and vazia["id"] in texto and "apura" in texto
+                and "domínio" in texto, f"{cod.name} {texto[-160:]}")
     import hashlib                                                   # noqa: PLC0415
     from . import temporarios_em                                     # noqa: PLC0415
     bd = next(b["id"] for b in d["bases"] if b["sigla"] == alvo)

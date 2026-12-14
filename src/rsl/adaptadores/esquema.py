@@ -362,6 +362,9 @@ CampoFonte(T_SONDAGENS, "pre_requisitos", "lista de textos")
 CampoFonte(T_SONDAGENS, "passos", "lista de textos")
 CampoFonte(T_SONDAGENS, "observar", "lista de textos")
 CampoFonte(T_SONDAGENS, "depende_de", "lista de textos", OPCIONAL)
+CampoFonte(T_SONDAGENS, "apura", "texto", OPCIONAL, dominio=("sintaxe", "retorno"),
+           descricao="o que a sondagem apura: `sintaxe` (padrão) ou `retorno`; com "
+                     "`retorno`, `elementos` vazio")
 T_SOND_CONSULTAS = TabelaFonte("fonte.sondagens.consultas", F, "sondagens.consultas",
                                multipla=True, pai=T_SONDAGENS,
                                descricao="ao menos uma por sondagem")

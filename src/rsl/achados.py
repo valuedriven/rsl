@@ -4,6 +4,8 @@ ao fim de cada bloco; o tipo fora da tabela e fora de `SEM_ACAO` é recusado na 
 achado, de modo que um tipo novo não nasce sem decisão sobre a sua orientação.
 """
 
+import textwrap
+
 from .saida import Saida, mais_grave
 
 CLASSIFICACAO = "classificacao"
@@ -63,9 +65,10 @@ ORIENTACAO = {
         "protocolo legível defasado: ele é saída, e não se edita; corrigir o arquivo de "
         f"`[protocolo]` e executar `{CMD} protocolo gerar --gravar`"),
     SONDAGEM_SEM_ELEMENTO: lambda s, cfg: (
-        f"sondagem sem elemento: em {_arquivo(cfg, s, 'sondagens.toml')}, listar em `elementos` os "
-        f"elementos de `[[sintaxe]]` ou as regras de montagem que a sondagem apura (skill "
-        f"`sondar-base`); depois `{CMD} buscas validar`"),
+        f"sondagem sem elemento: em {_arquivo(cfg, s, 'sondagens.toml')}, listar em `elementos` "
+        f"os elementos de `[[sintaxe]]` ou as regras de montagem que a sondagem apura, ou "
+        f"declarar `apura = \"retorno\"` se ela mede volume (skill `sondar-base`); depois "
+        f"`{CMD} buscas validar`"),
 }
 
 TIPOS = frozenset(ORIENTACAO) | SEM_ACAO
@@ -89,7 +92,12 @@ class Achado(str):
 
 
 class Relato(Achado):
-    """Achado que não reprova."""
+    """Achado que não reprova; `dados` guarda os números do relato, fora do texto."""
+
+    def __new__(cls, texto, tipo=None, sigla=None, dados=None):
+        obj = super().__new__(cls, texto, tipo, sigla)
+        obj.dados = dados
+        return obj
 
 
 class Problema(Achado):
@@ -131,3 +139,92 @@ def orientacao(achados, tabela=None, cfg=None):
 def imprime_orientacao(achados, cfg=None, emite=print):
     for texto in orientacao(achados, cfg=cfg):
         emite(f"  → {texto}")
+
+
+LARGURA_DO_BLOCO = 100
+
+
+def _quebra(texto, prefixo, recuo):
+    """Linhas de `texto` com `prefixo` na primeira e `recuo` nas seguintes, em até
+    `LARGURA_DO_BLOCO` colunas, sem partir palavra nem hífen."""
+    return textwrap.wrap(texto, width=LARGURA_DO_BLOCO, initial_indent=prefixo,
+                         subsequent_indent=recuo, break_long_words=False,
+                         break_on_hyphens=False) or [prefixo.rstrip()]
+
+
+def _em_ordem_acao(achados):
+    """Os achados que pedem ação antes dos que são só medida, preservando a ordem interna."""
+    return sorted(achados,
+                  key=lambda x: 0 if getattr(x, "tipo", None) in ORIENTACAO else 1)
+
+
+def _cobertura_completa(dados):
+    """A faceta tem todos os termos e todas as classes cobertos, sem termo descoberto."""
+    if not dados or dados.get("descobertos", 0) != 0:
+        return False
+    if dados.get("cobertos") != dados.get("esperados"):
+        return False
+    return all(v.get("fora", 0) == 0 for v in dados.get("classes", {}).values())
+
+
+def _resumo_cobertura(achados):
+    """Linha única de uma base com todas as facetas cobertas: nomeia facetas e classes."""
+    facetas = [a.dados["faceta"] for a in achados]
+    classes = []
+    for a in achados:
+        for classe, v in a.dados.get("classes", {}).items():
+            if v.get("esperados") and classe not in classes:
+                classes.append(classe)
+    return (f"cobertura completa — facetas {', '.join(facetas)}; "
+            f"classes: {', '.join(classes)} (medida, não recall)")
+
+
+def formata_bloco(titulo, achados, cfg=None):
+    """Linhas do bloco de achados: os sem base, depois um grupo por sigla na ordem em que
+    aparecem, ação antes de medida, o prefixo `"{sigla}: "` retirado, quebra em 100 colunas
+    com recuo e a orientação ao fim. A cobertura completa de todas as facetas de uma base
+    vira uma linha só. Achado de base sem o prefixo da sigla levanta ValueError."""
+    achados = list(achados)
+    if not achados:
+        return []
+    sem_base, grupos, ordem = [], {}, []
+    for a in achados:
+        s = getattr(a, "sigla", None)
+        if s:
+            if s not in grupos:
+                grupos[s] = []
+                ordem.append(s)
+            grupos[s].append(a)
+        else:
+            sem_base.append(a)
+    linhas = [titulo]
+    mostrados = []
+    for a in _em_ordem_acao(sem_base):
+        mostrados.append(a)
+        linhas += _quebra(str(a), "  - ", "    ")
+    for s in ordem:
+        prefixo = f"{s}: "
+        for a in grupos[s]:
+            if not str(a).startswith(prefixo):
+                raise ValueError(f"achado de base {s!r} sem o prefixo {prefixo!r}: {str(a)!r}")
+        linhas.append(f"  {s}:")
+        itens = list(grupos[s])
+        cobertura = [a for a in itens if getattr(a, "tipo", None) == COBERTURA]
+        if cobertura and all(_cobertura_completa(getattr(a, "dados", None))
+                             for a in cobertura):
+            resumo = Relato(f"{s}: {_resumo_cobertura(cobertura)}", COBERTURA, s)
+            ids = {id(a) for a in cobertura}
+            trocados = []
+            for a in itens:
+                if id(a) in ids:
+                    if not any(x is resumo for x in trocados):
+                        trocados.append(resumo)
+                else:
+                    trocados.append(a)
+            itens = trocados
+        for a in _em_ordem_acao(itens):
+            mostrados.append(a)
+            linhas += _quebra(str(a)[len(prefixo):], "    - ", "      ")
+    for texto in orientacao(mostrados, cfg=cfg):
+        linhas += _quebra(f"→ {texto}", "  ", "    ")
+    return linhas

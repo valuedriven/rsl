@@ -18,7 +18,8 @@ import re
 
 from ..dominio.criterios import I_CE
 from .. import adaptadores as A
-from ..cobertura import cobertura_base, cobertura_por_faceta, esperado_por_faceta
+from ..cobertura import (cobertura_base, cobertura_por_faceta, esperado_por_faceta,
+                        maior_consulta)
 from ..erros import ProtocoloInvalido, Reprovado
 from ..adaptadores import da_base
 from ..adaptadores.derivado import _chave_derivacao
@@ -559,3 +560,56 @@ def casos(ctx, g):
     g.testa(f"memo da derivação ({primeira}): cópia do protocolo dá a mesma chave",
             _chave_derivacao(ctx, copy.deepcopy(d), primeira, True) == chave,
             "chave diferente")
+
+    # Relatos das bases: o rótulo do teto igual ao número da expressão não se repete, e a
+    # cobertura omite as contagens iguais a zero.
+    from .. import achados as AH                                    # noqa: PLC0415
+    from .. import coerencia as CO                                  # noqa: PLC0415
+    derivadas = {s: da_base(ctx, d, s).derivado for s in siglas}
+    rels = CO.relatos_bases(ctx, d)
+    alvo_rotulo = next((s for s in siglas
+                        if derivadas[s]["declaracao"].get("teto") is None
+                        and (m := maior_consulta(derivadas[s]))
+                        and m[2] == m[1].removeprefix("EB")), None)
+    if alvo_rotulo:
+        m = maior_consulta(derivadas[alvo_rotulo])
+        texto = next(str(x) for x in rels if x.tipo == AH.TETO and x.sigla == alvo_rotulo)
+        g.testa(f"relato do teto [{alvo_rotulo}]: rótulo do teto igual ao número da "
+                f"expressão é omitido", f"({m[1]})" in texto and f"({m[1]}," not in texto,
+                texto)
+        original = CO.maior_consulta
+        try:
+            CO.maior_consulta = lambda base: (123, "EB4", "4a2")
+            texto_r = next(str(x) for x in CO.relatos_bases(ctx, d)
+                           if x.tipo == AH.TETO and x.sigla == alvo_rotulo)
+        finally:
+            CO.maior_consulta = original
+        g.testa(f"relato do teto [{alvo_rotulo}]: rótulo diferente do número da expressão "
+                f"mantém o rótulo", "(EB4, '4a2')" in texto_r, texto_r)
+    else:
+        g.falha("mutação não aplicada: rótulo do teto igual ao número da expressão")
+
+    covs = [x for x in rels if x.tipo == AH.COBERTURA and x.dados]
+    com_zero = [str(x) for x in covs
+                if any(x.dados[k] == 0 and f"0 {rotulo}" in str(x)
+                       for k, rotulo in (("por_radical", "por radical"),
+                                         ("declarados", "declarados"),
+                                         ("descobertos", "descobertos")))]
+    g.testa("relatos de cobertura omitem as contagens iguais a zero", not com_zero,
+            f"{com_zero[:1]}")
+    incompleta = next((x for x in covs
+                       if x.dados["descobertos"] == 0
+                       and (x.dados["cobertos"] != x.dados["esperados"]
+                            or any(v["fora"] for v in x.dados["classes"].values()))), None)
+    if incompleta:
+        texto = str(incompleta)
+        g.testa("relato incompleto de cobertura sem contagem zerada: mantém as contagens "
+                "positivas e omite as zeradas",
+                "0 descobertos" not in texto and "0 por radical" not in texto
+                and "0 declarados" not in texto
+                and any(f"{incompleta.dados[k]} {rotulo}" in texto
+                        for k, rotulo in (("por_radical", "por radical"),
+                                          ("declarados", "declarados"))),
+                texto)
+    else:
+        g.falha("mutação não aplicada: relato incompleto de cobertura com contagem zerada")
