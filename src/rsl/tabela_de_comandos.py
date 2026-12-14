@@ -102,9 +102,7 @@ DECLARACOES = {
         "--mensagem", metavar=("CONSULTA", "TEXTO"), nargs=2, acao="append", padrao=[], ajuda=""),
     "submetido": Declaracao(
         "--submetido", metavar=("CONSULTA", "TEXTO"), nargs=2, acao="append", padrao=[], ajuda=""),
-    "exportacao_consulta": Declaracao(
-        "--exportacao", metavar=("CONSULTA", "ARQUIVO"), nargs=2, acao="append", padrao=[],
-        ajuda=""),
+    "exportacao": Declaracao("--exportacao", metavar="ARQUIVO", padrao=None, ajuda=""),
     "exportacao_nivel": Declaracao(
         "--exportacao", metavar=("NIVEL", "ARQUIVO"), nargs=2, acao="append", padrao=[], ajuda=""),
     "observacao": Declaracao("--observacao", metavar="TEXTO", padrao=None, ajuda=""),
@@ -134,7 +132,7 @@ DECLARACOES = {
 # um só. As chaves listadas são as da família declarada.
 FORMAS_POR_NOME = {
     "--retorno": ("retorno", "retorno_consulta", "retorno_nivel"),
-    "--exportacao": ("exportacao_consulta", "exportacao_nivel"),
+    "--exportacao": ("exportacao", "exportacao_nivel"),
     "--termo": ("termo", "termo_faceta"),
 }
 
@@ -593,7 +591,7 @@ COMANDOS = (
                 op("base", "sigla da tabela de bases"),
                 op("sondagem", "SDn da sondagem no roteiro da base; sem ele, --folha ou --lote"),
                 op("retorno_consulta", "retorno RETORNO exibido pela consulta CONSULTA "
-                   "submetida; repetível, com ele o comando registra"),
+                   "submetida; uma vez por consulta declarada, com ele o comando registra"),
                 op("leitura", "número da leitura observada (1, 2, …); dispensado quando a leitura é "
                    "calculada; diferente da calculada, só a inconclusiva, com --observacao"),
                 op("conferido", "a conferência qualitativa (`conferir`) da leitura calculada foi "
@@ -611,8 +609,8 @@ COMANDOS = (
                    "padrão: o registro costuma ser posterior à sondagem"),
                 op("mensagem", "mensagem exibida pela interface na consulta CONSULTA (número da "
                    "consulta; ex.: \"No results matched your query.\"); repetível"),
-                op("exportacao_consulta", "exportação ARQUIVO usada na consulta CONSULTA, dentro "
-                   "de [temporarios] pasta; o comando grava o nome, o SHA-256 e as contagens "
+                op("exportacao", "exportação ARQUIVO usada na sondagem, dentro de "
+                   "[temporarios] pasta; o comando grava o nome, o SHA-256 e as contagens "
                    "calculadas dela"),
                 op("submetido", "texto efetivamente submetido na consulta CONSULTA, quando difere do "
                    "declarado"),

@@ -231,7 +231,7 @@ O roteiro MUST NOT pedir evidência a guardar em arquivo: o que se registra é o
 `python3 -m rsl buscas sondar --base <base> --sondagem <SDn>`, com `--retorno`, SHALL gravar, de forma atômica, o
 resultado de uma sondagem no bloco de resultados do `sondagens.toml` da base, criando o bloco
 quando não existe. O registro da mesma sondagem SHALL substituir o resultado anterior.
-Recebe `--retorno` uma vez por consulta declarada, na ordem, `--leitura` (número da leitura
+Recebe `--retorno CONSULTA RETORNO` uma vez por consulta declarada, em qualquer ordem, `--leitura` (número da leitura
 observada, dispensado quando a leitura é calculada, conforme “Leitura calculada no
 registro”), `--data-hora` ISO 8601 obrigatório e, opcionais, `--conferido`, `--submetido <k>
 <texto>`, `--mensagem <k> <texto>` (mensagem exibida pela interface na consulta k),
@@ -259,7 +259,7 @@ nenhum arquivo de transcrição o acompanha.
   sufixo, quando é esse o vigente (`sd1-2026-11-25-2`), porque a prosa da fonte pode citá-lo
 
 #### Scenario: Registro sem arquivo de evidência
-- **WHEN** se executa `buscas sondar --base eric --sondagem SD3 --retorno 0 --retorno 214 --leitura 2 --data-hora 2026-11-12T15:40`
+- **WHEN** se executa `buscas sondar --base eric --sondagem SD3 --retorno 1 0 --retorno 2 214 --leitura 2 --data-hora 2026-11-12T15:40`
 - **THEN** o resultado é gravado no `sondagens.toml` da ERIC, e nenhum outro arquivo do
   projeto é criado ou alterado
 
@@ -280,7 +280,7 @@ ele sustenta, a situação e o estado calculados. O comando MUST NOT alterar o r
 `adaptador.toml` nem o `estrategia.toml`.
 
 #### Scenario: Sondagem já feita registrada depois
-- **WHEN** se executa `buscas sondar --base eric --sondagem SD3 --retorno 0 --retorno 214 --leitura 2 --data-hora 2026-11-12T15:40`
+- **WHEN** se executa `buscas sondar --base eric --sondagem SD3 --retorno 1 0 --retorno 2 214 --leitura 2 --data-hora 2026-11-12T15:40`
 - **THEN** o bloco da ERIC ganha o resultado `sd3-2026-11-12`, com as duas consultas, os
   retornos, a leitura `2` e o selo. A saída mostra `BD3/sd3-2026-11-12` e os elementos de SD3
   com a situação da leitura 2
@@ -453,7 +453,7 @@ Sondagem com alguma leitura não inconclusiva sem `relacao` SHALL continuar exig
 `declarada`.
 
 #### Scenario: Leitura calculada sem conferência
-- **WHEN** a SD3 da ERIC tem relações nas leituras e se executa `buscas sondar --base eric --sondagem SD3 --retorno 0 --retorno 214 --data-hora 2026-11-12T15:40`
+- **WHEN** a SD3 da ERIC tem relações nas leituras e se executa `buscas sondar --base eric --sondagem SD3 --retorno 1 0 --retorno 2 214 --data-hora 2026-11-12T15:40`
 - **THEN** o resultado é gravado com a leitura cuja relação se verifica e
   `leitura_origem = "calculada"`
 
@@ -636,7 +636,7 @@ PROTOCOLO_ILEGIVEL, nomeando a sondagem e o campo.
 `buscas sondar` MUST recusar a gravação, sem gravar, quando:
 - a sigla não é base do protocolo, com o código USO;
 - o roteiro não declara a sondagem, com PROTOCOLO_ILEGIVEL;
-- o número de `--retorno` difere do número de consultas declaradas, com USO;
+- falta, repete ou nomeia consulta inexistente em `--retorno CONSULTA RETORNO`, com USO;
 - a leitura não existe, com USO;
 - falta `--data-hora`, com USO;
 - `--mensagem` ou `--submetido` nomeia consulta que não existe, com USO;
@@ -646,8 +646,13 @@ PROTOCOLO_ILEGIVEL, nomeando a sondagem e o campo.
 - o bloco de resultados está fora da forma, ou algum resultado tem selo divergente, com
   DADOS.
 
+#### Scenario: Retorno faltando na sondagem
+- **WHEN** se executa `buscas sondar --base eric --sondagem SD3 --retorno 1 0
+  --leitura 2 --data-hora 2026-11-12T15:40`
+- **THEN** nada é gravado, e a saída tem o código USO, nomeando as consultas sem retorno
+
 #### Scenario: Opção desconhecida no registro
-- **WHEN** se executa `buscas sondar --base eric --sondagem SD3 --retorno 0 --retorno 214 --leitura 2 --data-hora 2026-11-12T15:40 --inexistente x`
+- **WHEN** se executa `buscas sondar --base eric --sondagem SD3 --retorno 1 0 --retorno 2 214 --leitura 2 --data-hora 2026-11-12T15:40 --inexistente x`
 - **THEN** nada é gravado, e a saída tem o código USO e nomeia a opção como desconhecida
 
 #### Scenario: Exportação em data/

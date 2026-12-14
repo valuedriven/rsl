@@ -177,10 +177,9 @@ Tratar um achado e registrar emenda continuam sendo decisão do pesquisador
 - Validar o protocolo
   - Enviar protocolo para validação do especialista
   - Documento: `[gestao.plano] qualidade` §6.1 (validação do protocolo por revisor expert)
-  - Skills:
-    - `validar-protocolo` (pode usar outra IA para fazer revisão e incluir o relatório para análise)
-    - `registrar-decisao`
-
+  - Skill:
+    - `revisar-projeto`
+  
 ### E2 — Localização dos estudos
 
 - Realizar teste de aderência

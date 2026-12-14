@@ -90,6 +90,37 @@ def _consulta(k, n, opcao, sd):
     return idx
 
 
+def retornos_por_consulta(sd, s, retornos):
+    """Lista de retornos na ordem das consultas declaradas. Aceita a forma da interface
+    (`--retorno CONSULTA RETORNO`, cada consulta uma vez, em qualquer ordem) e a lista plana
+    na ordem (folha e chamadas internas). Nomeada para que o autoteste a desligue e prove que
+    o caso falharia."""
+    retornos = list(retornos)
+    n = len(s["consultas"])
+    if any(isinstance(x, (list, tuple)) for x in retornos):
+        if not all(isinstance(x, (list, tuple)) and len(x) == 2 for x in retornos):
+            raise Uso(f"--retorno {retornos!r}: esperado CONSULTA RETORNO por ocorrência")
+        por_consulta = {}
+        for k, valor in retornos:
+            idx = _consulta(k, n, "--retorno", sd)
+            if idx in por_consulta:
+                raise Uso(f"--retorno {idx}: consulta repetida em {sd}; cada consulta recebe "
+                          f"um --retorno CONSULTA RETORNO")
+            if not isinstance(valor, int) or isinstance(valor, bool):
+                raise Uso(f"--retorno {idx} {valor!r}: RETORNO é um número inteiro")
+            por_consulta[idx] = valor
+        faltam = [k for k in range(1, n + 1) if k not in por_consulta]
+        if faltam:
+            raise Uso(f"--retorno: faltam as consultas {faltam} de {sd}; cada consulta "
+                      f"declarada recebe um --retorno CONSULTA RETORNO")
+        return [por_consulta[k] for k in range(1, n + 1)]
+    if len(retornos) != n:
+        raise Uso(f"{sd} declara {n} consulta(s); vieram {len(retornos)} --retorno")
+    if not all(isinstance(x, int) and not isinstance(x, bool) for x in retornos):
+        raise Uso(f"--retorno {retornos!r}: a lista tem um inteiro por consulta")
+    return retornos
+
+
 def id_do_registro(lista, sd, quando):
     """O id do resultado: o da entrada vigente da mesma sondagem quando a data é a mesma
     (a citação na fonte continua valendo), senão `sd<n>-<data>`."""
@@ -361,10 +392,8 @@ def prepara(ctx, d, fonte, comp, sigla, sd, retornos, leitura, data_hora, submet
         raise ProtocoloInvalido(A.T_SONDAGENS, f"o roteiro de {sigla} não declara a sondagem "
                                                f"{sd!r} ({sorted(fonte['sondagens'])})",
                                 fonte["doc"])
-    if len(retornos) != len(s["consultas"]):
-        raise Uso(f"{sd} declara {len(s['consultas'])} consulta(s); vieram {len(retornos)} "
-                  f"--retorno")
     n = len(s["consultas"])
+    retornos = retornos_por_consulta(sd, s, retornos)
     mensagens_ = {}
     for k, texto in mensagens:
         mensagens_[_consulta(k, n, "--mensagem", sd)] = texto
@@ -488,12 +517,12 @@ def recusa_registro_sem_retorno(leitura=None, data_hora=None, submetidos=(), obs
         ("--leitura", leitura is not None), ("--data-hora", data_hora is not None),
         ("--conferido", bool(conferido)),
         ("--mensagem", bool(mensagens)), ("--submetido", bool(submetidos)),
-        ("--exportacao", exportacao is not None), ("--observacao", observacao is not None))
+        ("--exportacao", bool(exportacao)), ("--observacao", observacao is not None))
         if valor]
     if dadas:
         raise Uso(f"{', '.join(dadas)} sem --retorno: sem --retorno, `buscas sondar` só "
-                  f"imprime o roteiro; para registrar, passe --retorno uma vez por consulta "
-                  f"declarada. Nada foi gravado")
+                  f"imprime o roteiro; para registrar, passe --retorno CONSULTA RETORNO uma "
+                  f"vez por consulta declarada. Nada foi gravado")
 
 
 # ------------------------------------------------------------ folha de sessão e lote
@@ -684,7 +713,7 @@ def recusa_lote_com_individual(sd=None, retornos=(), leitura=None, data_hora=Non
         ("SDn", sd is not None), ("--folha", folha), ("--retorno", bool(retornos)),
         ("--leitura", leitura is not None), ("--data-hora", data_hora is not None),
         ("--conferido", bool(conferido)), ("--mensagem", bool(mensagens)),
-        ("--submetido", bool(submetidos)), ("--exportacao", exportacao is not None),
+        ("--submetido", bool(submetidos)), ("--exportacao", bool(exportacao)),
         ("--observacao", observacao is not None)) if valor]
     if dadas:
         raise Uso(f"--lote com {', '.join(dadas)}: o lote lê da folha cada sondagem e os "
@@ -731,5 +760,6 @@ def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None,
 
 def cmd_executar(ctx, a):
     return sonda(ctx, a.base, a.sondagem, a.retorno, a.leitura, a.data_hora,
-                 a.submetido, a.observacao, a.mensagem, a.exportacao, conferido=a.conferido,
-                 folha_=a.folha, lote_=a.lote, substituir=a.substituir, gravar=a.gravar)
+                 a.submetido, a.observacao, a.mensagem, a.exportacao or None,
+                 conferido=a.conferido, folha_=a.folha, lote_=a.lote,
+                 substituir=a.substituir, gravar=a.gravar)

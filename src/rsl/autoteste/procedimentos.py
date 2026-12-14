@@ -75,6 +75,17 @@ def _nada(*_a, **_k):
     return None
 
 
+def _pelo_parser(argv):
+    """(Namespace, saída) do parser real para `argv`; recusa do parser vira (None, saída)."""
+    from ..__main__ import _parser                                  # noqa: PLC0415
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        try:
+            return _parser()[0].parse_args(argv), out.getvalue()
+        except SystemExit:
+            return None, out.getvalue()
+
+
 def _registro_capturado(cx, sigla, sd, n, k):
     """O texto gravado da consulta `k` (índice 0) pelo registro de `sd` sobre a fonte em
     memória de `cx`, com a gravação no destino em memória: nada se grava em disco. None se o
@@ -1491,6 +1502,60 @@ def sondagens(ctx, g):
         exp.unlink()
         g.testa("exportação ausente (num clone): a conferência não reprova por isso",
                 not [x for x in problemas_sondagens_registradas(cx, dx) if sha in x])
+
+        # Caminho da linha de comando (`buscas sondar`): retornos como pares CONSULTA
+        # RETORNO e exportação como arquivo único; sem opções, imprime o roteiro.
+        reg.write_text(sem_bloco, encoding="utf-8")
+        cx = cx._copia(fontes={}, lidos={}, destino=None)
+
+        def cli(*argv):
+            a_, saida_p = _pelo_parser(["buscas", "sondar", "--base", alvo,
+                                        "--sondagem", sd["id"], *argv])
+            if a_ is None:
+                return U, saida_p
+            return _codigo(lambda: SO.cmd_executar(cx, a_))
+
+        antes_cli = reg.read_text(encoding="utf-8")
+        cod, texto = cli()
+        g.testa("buscas sondar sem --retorno imprime o roteiro, sem confundir a exportação "
+                "ausente com opção dada",
+                cod == Saida.OK and f"#### {sd['id']} —" in texto
+                and reg.read_text(encoding="utf-8") == antes_cli, f"{cod.name} {texto[-160:]}")
+
+        valores = [11 + k for k in range(n)]
+        completos = [(k + 1, valores[k]) for k in range(n)]
+        opcoes = lambda pares: [x for par in pares                  # noqa: E731
+                                for x in ("--retorno", str(par[0]), str(par[1]))]
+        cod, texto = cli(*opcoes(list(reversed(completos))), "--leitura", "1",
+                         "--data-hora", quando, "--gravar")
+        r_cli = le()[0] if le() else {}
+        g.testa("buscas sondar mapeia --retorno CONSULTA RETORNO pela consulta indicada, em "
+                "qualquer ordem",
+                cod == Saida.OK and [c.get("retorno") for c in r_cli.get("consultas", [])]
+                == valores, f"{cod.name} {r_cli.get('consultas')} {texto[-160:]}")
+
+        exp2 = temporarios / "sondagens" / alvo / "SD_cli.ris"
+        exp2.parent.mkdir(parents=True, exist_ok=True)
+        exp2.write_text("TY  - JOUR\nTI  - Primeiro\nER  - \n", encoding="utf-8")
+        cod, texto = cli(*opcoes(completos), "--leitura", "1", "--data-hora", quando,
+                         "--exportacao", str(exp2), "--gravar")
+        e_cli = le()[0].get("exportacao") if le() else None
+        g.testa("buscas sondar aceita --exportacao ARQUIVO único e grava o hash",
+                cod == Saida.OK and e_cli is not None
+                and e_cli.get("arquivo") == f"sondagens/{alvo}/SD_cli.ris"
+                and e_cli.get("registros") == 1, f"{cod.name} {e_cli} {texto[-160:]}")
+
+        antes_rec = reg.read_text(encoding="utf-8")
+        for nome, pares, trechos in (
+                ("consulta repetida", completos + [completos[0]], ("repetida", "1")),
+                ("consulta faltando", completos[:-1], ("faltam", str(n))),
+                ("consulta inexistente", completos[:-1] + [(n + 1, 0)],
+                 ("não existe", str(n + 1)))):
+            cod, texto = cli(*opcoes(pares), "--leitura", "1", "--data-hora", quando)
+            g.testa(f"buscas sondar recusa {nome} em --retorno, sem gravar",
+                    cod == U and all(x in texto for x in trechos)
+                    and reg.read_text(encoding="utf-8") == antes_rec,
+                    f"{cod.name} {texto[-160:]}")
 
     # Conferência do resultado registrado (`dados validar`), sobre o bloco de uma base com
     # um resultado sintético válido.

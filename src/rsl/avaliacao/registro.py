@@ -375,7 +375,7 @@ MANUAIS = {
                                    skill="revisar-projeto"),
     "revisao_protocolo": Verificacao("revisao_protocolo", "manual",
                                      "O protocolo foi validado com pesquisador expert",
-                                     skill="validar-protocolo"),
+                                     skill="revisar-projeto"),
     "revisao_terminologica": Verificacao("revisao_terminologica", "manual",
                                          "As decisões terminológicas foram revistas",
                                          skill="estabelecer-controle-terminologico"),

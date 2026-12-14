@@ -24,10 +24,9 @@ Passos: 63 do modelo + 0 de adaptação do projeto = 63.
 | `gerar-strings-de-busca` | M3/E1 › Estabelecer o controle terminológico | `expressoes gerar`; `termos buscar`; `termos validar` | citada |
 | `redigir-questoes-de-revisao` | M2/E2 › Redigir as questões de revisão e registrá-las no protocolo (IO 1) | — | citada |
 | `redigir-relatorio` | M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Incluir estudos de acervos especiais e pessoais; M4/E2 › Redigir o texto final; M4/E2 › Formatar as seções do relatório; M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | `expressoes contar` | citada |
-| `registrar-decisao` | M1/E2 › Decidir quanto à execução da revisão; M3/E1 › Validar o protocolo | — | citada |
-| `revisar-projeto` | M1/E5 › Preparar o cronograma (IO 7); M3/E1 › Montar o protocolo de revisão (IO 1) | `buscas gerar`; `buscas iniciar`; `buscas sondar`; `projeto mostrar`; `protocolo gerar`; `protocolo validar`; `sementes sincronizar`; `termos ensaiar` | citada |
+| `registrar-decisao` | M1/E2 › Decidir quanto à execução da revisão | — | citada |
+| `revisar-projeto` | M1/E5 › Preparar o cronograma (IO 7); M3/E1 › Montar o protocolo de revisão (IO 1); M3/E1 › Validar o protocolo | `buscas gerar`; `buscas iniciar`; `buscas sondar`; `projeto mostrar`; `protocolo gerar`; `protocolo validar`; `sementes sincronizar`; `termos ensaiar` | citada |
 | `sondar-base` | M3/E1 › Montar o protocolo de revisão (IO 1) | `buscas gerar`; `buscas iniciar`; `buscas sondar`; `protocolo gerar`; `protocolo validar`; `sementes sincronizar`; `termos ensaiar` | citada |
-| `validar-protocolo` | M3/E1 › Validar o protocolo | — | citada |
 
 ## Por comando
 

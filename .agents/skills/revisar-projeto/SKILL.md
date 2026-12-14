@@ -5,9 +5,10 @@ description: "Revisão do projeto inteiro: panorama, dossiê, conferências tran
 
 # Revisar o projeto
 
-A revisão **produz** achados percorrendo o estado do projeto inteiro. Não se confunde
-com o parecer: o parecer **confere** achados que chegam prontos (`validar-protocolo`).
-Aqui se procura o que ninguém apontou ainda.
+A revisão **produz** achados percorrendo o estado do projeto inteiro: procura o que ninguém
+apontou ainda. Parecer externo (de especialista ou de outra IA) entra como fonte adicional de
+achados, que chegam prontos e são **hipótese sobre o documento**: cada um se confere no texto
+corrente antes de ser aceito, pelas classes da seção Produto.
 
 Ela não escreve, não acessa fonte externa e não decide. O produto é um relatório; a promoção
 de um achado a pendência ou a change depende de pedido do pesquisador.
@@ -220,13 +221,26 @@ Relatório com:
 - o resultado primeiro;
 - a tabela do que se executou — leitura ou conferência — e o resultado de cada item;
 - os achados, cada um com a evidência (`arquivo:linha` ou comando), o estatuto epistêmico
-  (verificado, inferido ou hipótese), a classe de conferência de `validar-protocolo`
-  (por remissão), a natureza do conserto (unilateral, decisão do pesquisador ou código) e a
+  (verificado, inferido ou hipótese), a classe de conferência (abaixo), a natureza do conserto (unilateral, decisão do pesquisador ou código) e a
   garantia proposta;
 - o que não se fez e por quê;
 - as frentes sugeridas, com o impacto de cada uma.
 
-Não copiar para o relatório as classes nem as regras de `validar-protocolo`: remeter.
+Classes de conferência — aplicam-se ao achado da revisão e ao que vem de parecer:
+
+| Classe | O que fazer |
+| --- | --- |
+| **Confirmado** | aplicar |
+| **Confirmado, e mais grave do que se apontou** | aplicar, com o alcance corrigido |
+| **Não reproduzível** — o trecho não existe no documento | não aplicar; dizer onde se procurou |
+| **Já declarado** como pendência no próprio instrumento | não é achado; apontar a declaração |
+| **Descreve estado já corrigido** | não aplicar; dizer quando foi corrigido |
+
+Onde o achado admitir número, **medi-lo** em vez de raciocinar: a medição costuma mudar a
+ação (vários sintomas com causa única). Recomendação certa no mérito e errada na forma se
+declina com a razão — por exemplo, versão revisada à mão de instrumento gerado de fonte, que
+a geração seguinte sobrescreveria. Do parecer, dizer também o que ele não alcançou
+(pendências de execução, medições já feitas, limitações de base), para não o dar por exaustivo.
 
 ## Três regras próprias
 
@@ -243,8 +257,7 @@ Não copiar para o relatório as classes nem as regras de `validar-protocolo`: r
 
 ## Remissões
 
-Mapa e precedência: `README.md`; etapas e comandos: `[guia] fluxo`. Classes de achado e medição do que se raciocina:
-`validar-protocolo`. Vocabulário, facetas e strings: `destacar-termos-da-questao`,
+Mapa e precedência: `README.md`; etapas e comandos: `[guia] fluxo`. Vocabulário, facetas e strings: `destacar-termos-da-questao`,
 `gerar-strings-de-busca` e `elaborar-expressoes-de-busca`. Sementes: `definir-conjunto-semente`.
 Critérios: `definir-criterios-de-elegibilidade`. Decisão e propagação: `registrar-decisao`.
 Lacunas e síntese: `analisar-conteudo-dos-estudos`.

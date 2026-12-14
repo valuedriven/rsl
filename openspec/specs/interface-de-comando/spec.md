@@ -490,15 +490,15 @@ registro e MUST NOT ter padrão.
 - **THEN** a montagem da tabela reprova, nomeando a opção e os dois comandos
 
 ### Requirement: Retorno e exportação por consulta
-Quando o subcomando submete várias consultas, a opção que se refere a uma delas SHALL ser
+Quando o subcomando recebe consultas declaradas, a opção que se refere a uma delas SHALL ser
 repetível e trazer o identificador da consulta antes do valor (`--retorno CONSULTA RETORNO`,
-`--retorno NIVEL RETORNO`); com uma consulta só, o valor vem sozinho (`--retorno RETORNO`).
+`--retorno NIVEL RETORNO`), uma vez por consulta declarada. Na sondagem, a exportação SHALL
+ser um único arquivo (`--exportacao ARQUIVO`).
 
 #### Scenario: Retorno por consulta na sondagem
-- **WHEN** se executa `buscas sondar --base wos --sondagem SD3 --retorno 2 15
-  --data-hora 2026-12-10T10:00 --gravar`
-- **THEN** o retorno 15 é registrado para a consulta 2 da SD3, e as demais consultas ficam
-  sem retorno
+- **WHEN** se executa `buscas sondar --base wos --sondagem SD3 --retorno 1 1 --retorno 2 15
+  --retorno 3 0 --data-hora 2026-12-10T10:00 --gravar`
+- **THEN** cada retorno é registrado para a consulta indicada, na ordem declarada
 
 ### Requirement: Repartição das conferências
 Os comandos agregados `documentos validar` e `dados validar` MUST NOT existir. As

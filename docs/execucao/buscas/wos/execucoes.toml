@@ -54,7 +54,7 @@ registros_lidos = 98
 colecao_zotero = "AMYPGIWN"
 status = "valida"
 justificativa_divergencia = ""
-estado = "vencido"
+estado = "expurgada"
 
 [execucoes.filtros]
 ano = "2017-2026"
@@ -75,7 +75,7 @@ registros_lidos = 716
 colecao_zotero = "LQJGLZBP"
 status = "valida"
 justificativa_divergencia = ""
-estado = "vencido"
+estado = "expurgada"
 
 [execucoes.filtros]
 ano = "2017-2026"
@@ -96,7 +96,7 @@ registros_lidos = 183
 colecao_zotero = "6GGC87SF"
 status = "valida"
 justificativa_divergencia = ""
-estado = "vencido"
+estado = "expurgada"
 
 [execucoes.filtros]
 ano = "2017-2026"
@@ -117,7 +117,7 @@ registros_lidos = 1000
 colecao_zotero = "GVFI3FQ8"
 status = "divergente_justificada"
 justificativa_divergencia = "lote 1 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
-estado = "vencido"
+estado = "expurgada"
 
 [execucoes.filtros]
 ano = "2017-2026"
@@ -138,7 +138,7 @@ registros_lidos = 1000
 colecao_zotero = "BYVKEHNF"
 status = "divergente_justificada"
 justificativa_divergencia = "lote 2 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
-estado = "vencido"
+estado = "expurgada"
 
 [execucoes.filtros]
 ano = "2017-2026"
@@ -159,7 +159,7 @@ registros_lidos = 1000
 colecao_zotero = "CQU74K4L"
 status = "divergente_justificada"
 justificativa_divergencia = "lote 3 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
-estado = "vencido"
+estado = "expurgada"
 
 [execucoes.filtros]
 ano = "2017-2026"
@@ -180,7 +180,7 @@ registros_lidos = 793
 colecao_zotero = "Z2TIH398"
 status = "divergente_justificada"
 justificativa_divergencia = "lote 4 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
-estado = "vencido"
+estado = "expurgada"
 
 [execucoes.filtros]
 ano = "2017-2026"
@@ -201,7 +201,7 @@ registros_lidos = 183
 colecao_zotero = "7VVZB6QH"
 status = "valida"
 justificativa_divergencia = ""
-estado = "vencido"
+estado = "expurgada"
 
 [execucoes.filtros]
 ano = "2017-2026"
@@ -222,7 +222,7 @@ registros_lidos = 1000
 colecao_zotero = "HTWN3NZB"
 status = "divergente_justificada"
 justificativa_divergencia = "lote 1 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
-estado = "vencido"
+estado = "expurgada"
 
 [execucoes.filtros]
 ano = "2017-2026"
@@ -243,7 +243,7 @@ registros_lidos = 1000
 colecao_zotero = "SA6RRPTG"
 status = "divergente_justificada"
 justificativa_divergencia = "lote 2 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
-estado = "vencido"
+estado = "expurgada"
 
 [execucoes.filtros]
 ano = "2017-2026"
@@ -264,7 +264,7 @@ registros_lidos = 1000
 colecao_zotero = "MJG7KM6Y"
 status = "divergente_justificada"
 justificativa_divergencia = "lote 3 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
-estado = "vencido"
+estado = "expurgada"
 
 [execucoes.filtros]
 ano = "2017-2026"
@@ -285,7 +285,7 @@ registros_lidos = 1000
 colecao_zotero = "Y4MW3H4Q"
 status = "divergente_justificada"
 justificativa_divergencia = "lote 4 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
-estado = "vencido"
+estado = "expurgada"
 
 [execucoes.filtros]
 ano = "2017-2026"
@@ -306,7 +306,7 @@ registros_lidos = 798
 colecao_zotero = "D9TCWKDT"
 status = "divergente_justificada"
 justificativa_divergencia = "lote 5 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
-estado = "vencido"
+estado = "expurgada"
 
 [execucoes.filtros]
 ano = "2017-2026"

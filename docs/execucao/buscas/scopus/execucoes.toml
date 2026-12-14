@@ -11,7 +11,7 @@ registros_lidos = 133
 colecao_zotero = "4JYDYAPG"
 status = "valida"
 justificativa_divergencia = ""
-estado = "vencido"
+estado = "expurgada"
 
 [[execucoes.duplicatas]]
 item = "TUNF6HKC"
@@ -170,7 +170,7 @@ registros_lidos = 1082
 colecao_zotero = "RA3389TW"
 status = "valida"
 justificativa_divergencia = ""
-estado = "vencido"
+estado = "expurgada"
 
 [execucoes.filtros]
 ano = "2017-2026"
