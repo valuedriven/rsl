@@ -179,6 +179,8 @@ Tratar um achado e registrar emenda continuam sendo decisão do pesquisador
   - Documento: `[gestao.plano] qualidade` §6.1 (validação do protocolo por revisor expert)
   - Skill:
     - `revisar-projeto`
+  - Script: 
+    - `projeto validar --tudo`
   
 ### E2 — Localização dos estudos
 
