@@ -49,6 +49,22 @@ baixadas.
 - **THEN** o comando lê o instantâneo, sem acesso à rede, e informa a via e a data e hora da
   cópia
 
+### Requirement: Identificados iguais aos de corpus contar
+Os identificados, as duplicatas e os únicos por base que o panorama e a métrica de contagens
+da busca exibem SHALL ser os de `corpus contar` para o mesmo registro: a soma de
+`registros_lidos` das execuções ativas da executada, e não o retorno declarado de cada
+execução.
+
+#### Scenario: Exportação em lotes
+- **WHEN** a executada da WoS tem cinco lotes ativos com retorno 4 798 cada e registros lidos
+  que somam 4 798
+- **THEN** o panorama mostra 4 798 identificados na WoS, o mesmo número de `corpus contar`
+
+#### Scenario: Autoteste da contagem
+- **WHEN** o autoteste registra uma execução em lotes e compara os identificados do panorama
+  com os de `corpus contar`
+- **THEN** o caso passa com os números iguais; com a soma do retorno de cada lote, o caso falha
+
 ### Requirement: Degradação graciosa
 Artefato ausente ou ilegível SHALL ser relatado como `ausente`/`ilegível`, com a consequência,
 e MUST NOT interromper a visão geral. Só `config.toml` inválido e protocolo ilegível — que
@@ -214,3 +230,13 @@ inclusive em `--json`.
 #### Scenario: JSON sem registradas
 - **WHEN** se executa `projeto mostrar --json`
 - **THEN** o JSON traz as pendências dos artefatos e nenhum campo de pendências registradas
+
+### Requirement: Pendências vazias declaradas
+Sem pendência nos artefatos, a seção de pendências do panorama SHALL dizer que nenhuma
+pendência foi encontrada, com a origem, e MUST NOT exibir o estado do artefato no lugar da
+lista.
+
+#### Scenario: Nenhuma pendência
+- **WHEN** se executa `projeto mostrar` e `projeto mostrar --pendencias` não encontra pendência
+- **THEN** a seção de pendências diz que não há pendência, e a palavra `presente` não aparece
+  nela
