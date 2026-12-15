@@ -1,34 +1,35 @@
 ## Why
 
-`indicadores medir --recuperacao` relata como defasagem a exportação ausente do cache sem
-baixá-la do Zotero, embora confira com ele as presentes: a leitura descarta as ausentes antes
-da conferência. As specs se contradizem sobre esse caso.
+Cada script trata de um jeito a cópia da exportação: `indicadores medir` não baixa a ausente,
+outros leem sem conferir, e quem nem a lê a acusa ausente. As specs se contradizem.
 
 ## What Changes
 
-- Nos comandos que conferem as cópias de execução (os que aceitam `--rebaixar`), a exportação
-  ausente é baixada antes da leitura e do relato.
-- Ausente com o Zotero sem resposta: defasagem registrada, nunca DADOS nem FONTE_EXTERNA; sem
-  novo pedido depois da primeira falha.
-- O comando corretor nomeia base, expressão e execução.
+- Um só ponto lê toda exportação, em todos os scripts: primeiro pergunta ao Zotero se há
+  versão mais atual; mais nova ou ausente, baixa; igual, usa o cache.
+- Zotero sem resposta, em qualquer modo: presente não verificada, ausente é defasagem; sem
+  novo pedido após a primeira falha.
+- `--copia`: sem rede; presente lida como está, ausente é defasagem.
+- Comando que não lê exportação não acessa o Zotero por ela nem a acusa ausente.
+- Comando corretor com base, expressão e execução.
 
 ## Fora de escopo
 
-- Comandos que não conferem (`corpus deduplicar`, `complementar`, `filtrar`, `contar`,
-  `projeto mostrar`, `projeto avaliar`).
-- Cópia presente sem resposta do Zotero; instantâneo das sementes.
+- Sementes (instantâneo e leitura viva).
+- Opção `--rebaixar` em comandos que não leem exportação.
 
 ## Capabilities
 
 ### New Capabilities
 
 ### Modified Capabilities
-- `vigencia-das-execucoes`: só a exportação não obtida é defasagem.
-- `registro-das-execucoes`: leitura sem cache e sem Zotero deixa de ser DADOS.
-- `cache-local`: cópia de execução ausente sem Zotero deixa de ser DADOS.
-- `relatorio-de-indicadores`: "não medido" só para a exportação não obtida.
+- `acesso-ao-zotero`: ponto único da leitura.
+- `vigencia-das-execucoes`: defasagem só da lida e não obtida.
+- `registro-das-execucoes`: sem cache e sem Zotero, não DADOS.
+- `cache-local`: execuções fora do modo cache.
+- `relatorio-de-indicadores`: `--copia` sem rede.
 
 ## Impact
 
-`src/rsl/busca/registro.py`, `src/rsl/busca/copias.py`, autoteste (`busca`, `indicadores`),
+`busca/registro.py`, `busca/copias.py`, `Busca`, comandos que leem exportação, autoteste,
 `README.md`, skill `avaliar-busca`.

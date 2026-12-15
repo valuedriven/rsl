@@ -1,13 +1,13 @@
 ## MODIFIED Requirements
 
 ### Requirement: Cópia local sem Zotero
-No modo cache, sem resposta do Zotero, o subcomando SHALL calcular sobre as cópias presentes e
-relatá-las não verificadas, com a data da última verificação; MUST NOT tentar de novo e MUST
-NOT sair com FONTE_EXTERNA por isso. O instantâneo das sementes ausente sem resposta do Zotero
-MUST sair com DADOS, nomeando o arquivo e `sementes sincronizar --gravar`. A cópia de execução
-ausente sem resposta do Zotero MUST NOT sair com DADOS: é defasagem registrada, pela exigência
-"Exportação ausente é defasagem, nunca DADOS" de `vigencia-das-execucoes`, nomeando a
-execução e `buscas obter`. `--copia` fora do modo cache continua sem acesso à rede e sem
+No modo cache, sem resposta do Zotero, o subcomando SHALL calcular sobre o instantâneo das
+sementes presente e relatá-lo não verificado, com a data da última verificação; MUST NOT tentar
+de novo e MUST NOT sair com FONTE_EXTERNA por isso. O instantâneo ausente sem resposta do
+Zotero MUST sair com DADOS, nomeando o arquivo e `sementes sincronizar --gravar`. As cópias de
+execução, presentes ou ausentes, seguem em qualquer modo a exigência "Análises leem a cópia
+conferida com o Zotero" de `acesso-ao-zotero`: a presente é usada não verificada e a ausente é
+defasagem, nunca DADOS. `--copia` fora do modo cache continua sem acesso à rede e sem
 conferência.
 
 #### Scenario: Zotero indisponível
@@ -24,3 +24,13 @@ conferência.
 - **WHEN** o Zotero não responde e a cópia de uma execução lida não existe, no modo cache
 - **THEN** o subcomando prossegue com as cópias presentes e registra a cópia ausente como
   defasagem, nomeando a execução e `buscas obter`, sem sair com DADOS
+
+### Requirement: Estado do cache no panorama
+`projeto mostrar` SHALL listar, sem acessar o Zotero, as cópias usadas sem verificação — o
+instantâneo das sementes no modo cache e as cópias de execução em qualquer modo —, com a data
+da última verificação e o comando que as renova; `--falhas` SHALL incluí-las.
+
+#### Scenario: Não verificada no panorama
+- **WHEN** a última leitura do instantâneo no modo cache foi feita sem resposta do Zotero
+- **THEN** `projeto mostrar --falhas` lista o instantâneo como não verificado, com a data da
+  última verificação e `sementes sincronizar --gravar`

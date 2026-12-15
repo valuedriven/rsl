@@ -1,50 +1,67 @@
 ## Context
 
-Nos comandos com `Busca(conferir=True)`, a `Leitura` calcula os elos de execução
-(`elos_das_execucoes`) ao ser construída, e `Leitura.registros` passa a `_coleta` só as
-consultas com exportação no disco. `confere_execucoes`, chamada dentro de `_coleta`, já sabe
-baixar a cópia ausente, mas nunca a recebe. Resultado observado em 2026-12-15, com
-`tmp/execucoes/` inexistente: `indicadores medir --recuperacao` relatou como ausente cada exportação
-e saiu DADOS ("Nenhum registro lido"), sem nenhum pedido ao Zotero.
+Hoje quem decide se uma cópia de execução é conferida com o Zotero é o comando, pela flag
+`Busca(conferir=…)`. Os comandos com `--rebaixar` conferem; `projeto avaliar` calcula
+indicadores sobre as cópias sem conferir. Mesmo nos que conferem, a `Leitura` calcula o elo
+"exportação ausente" ao ser construída, e `Leitura.registros` passa a `_coleta` só as cópias
+que estão no disco. Por isso `confere_execucoes`, que sabe baixar a ausente, nunca a recebe.
+Comandos que nem leem o conteúdo da exportação (`corpus contar`, `deduplicar`, `complementar`,
+`projeto mostrar`) também relatam a ausente. Foi observado em 2026-12-15, com `tmp/execucoes/`
+inexistente: `indicadores medir --recuperacao` relatou cada exportação como ausente e saiu
+DADOS, sem nenhum pedido ao Zotero.
 
 ## Goals / Non-Goals
 
-**Goals:** obter a exportação ausente antes de calcular os elos e de ler; ausente não obtida é
-defasagem, nunca DADOS nem FONTE_EXTERNA; nenhum pedido ao Zotero depois da primeira falta de
-resposta; comando corretor concreto.
+**Goals:** um só ponto lê toda cópia de execução, igual em todos os scripts. O primeiro passo
+é sempre perguntar ao Zotero se há versão mais atual. Sem resposta, a presente é usada não
+verificada e a ausente vira defasagem. Depois da primeira falha, nenhum pedido novo. Com
+`--copia`, nenhum acesso à rede. Só quem lê a exportação acusa a ausência. O comando corretor
+sai com os valores reais.
 
-**Non-Goals:** mudar os comandos sem conferência; mudar a regra da cópia presente sem resposta
-do Zotero; mudar o instantâneo das sementes.
+**Non-Goals:** as sementes (instantâneo e leitura viva) e a lista de comandos com `--rebaixar`.
 
 ## Decisions
 
-1. **Obtenção no ponto único da `Leitura`.** Em `Registro._leitura`, quando `b.conferir`,
-   resolver o caminho de cada consulta selecionada e obter as ausentes antes de
-   `elos_das_execucoes`. Assim o relato das defasagens já sai sem as obtidas, e todo comando
-   com conferência herda o comportamento sem tocar em cada `cmd_*`. Alternativa descartada:
-   tirar o filtro de `Leitura.registros` — a obtenção viria depois do relato, que continuaria
-   nomeando como ausente o que acabou de ser baixado.
-2. **Obtenção reaproveita a baixa existente.** A ausente passa por `confere_copia` (que a dá
-   como obsoleta sem pedido) e por `_baixa`/`baixa_execucao`, com marcador e conferência de
-   `registros_lidos`. `DadosInvalidos` da baixa (contagem divergente, item movido ausente)
-   continua DADOS, como `registro-das-execucoes` exige.
-3. **Falta de resposta guardada no contexto.** A primeira `FonteExterna` na obtenção de uma
-   ausente é guardada no `Contexto` (como `_copias_conferidas`), com o motivo. Daí em diante,
-   nesta execução do comando, nenhuma obtenção de ausente faz pedido: a ausente fica
-   defasagem, com o motivo "Zotero sem resposta". A conferência das presentes, com a falta já
-   guardada, também não faz pedido: fora do modo cache sai FONTE_EXTERNA com o motivo guardado
-   (regra atual); no modo cache, a presente é usada como não verificada (regra atual). Isso
-   cumpre a parada sem nova tentativa do `AGENTS.md` §9, inclusive entre várias `Leitura` do
-   mesmo comando (uma por base).
-4. **Comando corretor concreto.** `OBTER_DO_ZOTERO` vira função da consulta, que monta
-   `python3 -m rsl buscas obter --base <sigla> --expressao <EB> --execucao <id>` com os valores
-   da execução. Os usos no autoteste passam a conferir o comando montado.
+1. **O ponto único fica na leitura do conteúdo, não no comando.** `_coleta` (em
+   `busca/registro.py`) é o único chamador de produção de `registros_da_consulta`. Antes de
+   ler cada consulta, ela passa a chamar uma função de `busca/copias.py` que torna a cópia
+   disponível:
+   - com `--copia`, lê sem rede;
+   - com `--rebaixar`, baixa sem conferir;
+   - nos demais casos, confere pelo `confere_copia`, que é o primeiro passo: o pedido
+     condicional da biblioteca e, se preciso, o mapa da coleção.
+
+   A presente igual é reaproveitada; a ausente ou desatualizada é baixada por
+   `baixa_execucao`. A flag `Busca.conferir` sai: o comando não escolhe mais. `force` continua
+   sendo `--rebaixar`. Alternativa descartada: conferir ao construir a `Leitura`. Ela obrigaria
+   `corpus contar`, `projeto mostrar` e a deduplicação, que não leem a cópia, a acessar o
+   Zotero, contra as specs de `--copia`, do panorama e da deduplicação.
+2. **Garantia por construção.** O autoteste de "Acesso único aos caches" (`autoteste/cache.py`)
+   ganha a varredura que reprova, nomeando arquivo e linha, toda leitura de cópia de execução
+   fora do ponto único. O caso demonstra que falha com uma leitura direta plantada.
+3. **O elo "exportação ausente" nasce na leitura.** `elos_das_execucoes` deixa de calcular a
+   ausência ao construir a `Leitura`; continua só com o texto contra o vigente. O ponto único
+   acrescenta às defasagens da `Leitura` a exportação que precisava ler e não obteve, com o
+   motivo (Zotero sem resposta, ou `--copia`) e o comando corretor, e a relata no momento da
+   leitura. Quem não lê não acusa. O "não medido" e a marca `defasado` dos indicadores
+   (`defasagens_da_leitura`, `indicadores.py`) passam a consultar as defasagens depois da
+   leitura.
+4. **Falta de resposta guardada no contexto.** A primeira `FonteExterna` do ponto único fica no
+   `Contexto`, ao lado de `_copias_conferidas`, com o motivo. Depois disso, nesta execução do
+   comando, nenhum pedido ao Zotero por cópia de execução: a presente segue não verificada e a
+   ausente vira defasagem, em qualquer valor de `usar_cache`. É a parada sem nova tentativa do
+   `AGENTS.md` §9, valendo também entre as várias `Leitura` de um comando. `DadosInvalidos` da
+   baixa (contagem divergente, item movido ausente) continua DADOS.
+5. **Comando corretor concreto.** `OBTER_DO_ZOTERO` vira função da consulta e monta
+   `python3 -m rsl buscas obter --base <sigla> --expressao <EB> --execucao <id>`.
 
 ## Risks / Trade-offs
 
-- Um comando de medição pode passar a baixar muitas coleções na primeira execução após apagar
-  `tmp/`: pedidos sequenciais, um por execução, sem paralelismo. Aceito: é o que `buscas
-  obter` faria, um a um.
-- Fora do modo cache, ausentes sem resposta viram defasagem, mas uma presente na mesma
-  execução do comando ainda sai FONTE_EXTERNA. Assimetria aceita pelo escopo (regra da
-  presente mantida).
+- `projeto avaliar` e os demais leitores passam a fazer pedidos ao Zotero: um pedido
+  condicional por cópia, e o download quando ela mudou ou falta. Aceito: é o primeiro passo que
+  o pesquisador pediu. Os pedidos são sequenciais e param na primeira falha.
+- A primeira execução depois de apagar `tmp/` baixa todas as coleções lidas, uma a uma, como
+  faria `buscas obter`.
+- No autoteste, o Zotero é o cliente em memória do contexto hermético. Os casos que liam
+  cópias sintéticas sem conferir passam a conferi-las contra ele e podem precisar das coleções
+  das execuções sintéticas no simulador.

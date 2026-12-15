@@ -4,10 +4,11 @@
 Os comandos `indicadores medir`, `indicadores diagnosticar`, `indicadores simular`,
 `indicadores gerar`, `corpus deduplicar`, `corpus complementar`, `corpus derivar`,
 `corpus filtrar` e `corpus contar` SHALL ler as execuções pela `Leitura` do registro, do cache
-local, antes de qualquer gravação. O único acesso externo admitido antes da leitura é a
-conferência e a obtenção das cópias de execução com o Zotero, nos comandos que as conferem.
-Cadeia defasada MUST NOT interrompê-los: o comando SHALL prosseguir, registrar no relato cada
-elo defasado — elo, base e comando que o corrige — e sair com OK.
+local, antes de qualquer gravação. O único acesso externo admitido antes da leitura é o da
+leitura das exportações que o comando lê, pela exigência "Análises leem a cópia conferida com o
+Zotero" de `acesso-ao-zotero`. Cadeia defasada MUST NOT interrompê-los: o comando SHALL
+prosseguir, registrar no relato cada elo defasado — elo, base e comando que o corrige — e sair
+com OK.
 
 #### Scenario: Execução defasada na anatomia
 - **WHEN** a execução de um nível da anatomia da Scopus tem texto diferente do vigente
@@ -25,14 +26,12 @@ elo defasado — elo, base e comando que o corrige — e sair com OK.
   no ensaio sem `--gravar` — sem acessar o Zotero nem exigir baixa
 
 ### Requirement: Exportação ausente é defasagem, nunca DADOS
-Nos comandos que conferem as cópias de execução com o Zotero (os que aceitam `--rebaixar`), a
-exportação ausente no cache local SHALL ser obtida do Zotero, com o marcador, antes da leitura
-e antes do relato das defasagens; obtida, MUST NOT figurar como defasagem. Só a exportação que
-a leitura não obteve — o Zotero não respondeu, ou o comando não confere as cópias — é
-defasagem: MUST NOT sair DADOS nem FONTE_EXTERNA por isso, e o comando SHALL prosseguir com o
-que houver, nomeando o comando que a obtém com a base, a expressão e a execução. Depois da
-primeira falta de resposta do Zotero, o comando MUST NOT fazer novo pedido ao Zotero para
-obter outra exportação ausente: as restantes são defasagem pelo mesmo motivo.
+A exportação que um comando lê e que não está no cache SHALL ser obtida do Zotero antes da
+leitura, pelo ponto único de `acesso-ao-zotero`; obtida, MUST NOT figurar como defasagem. Só a
+exportação que o comando precisava ler e não obteve — o Zotero não respondeu, ou o comando
+roda com `--copia` — é defasagem: MUST NOT sair DADOS nem FONTE_EXTERNA por isso, e o comando
+SHALL prosseguir com o que houver, nomeando o comando que a obtém com a base, a expressão e a
+execução. Comando que não lê a exportação MUST NOT relatá-la como ausente.
 
 #### Scenario: Exportação ausente na derivação
 - **WHEN** a execução da EB4 da WoS não tem exportação no cache local e o Zotero responde
@@ -51,7 +50,8 @@ obter outra exportação ausente: as restantes são defasagem pelo mesmo motivo.
   exportações como defasagem, cada uma com `buscas obter` com a sua base, expressão e
   execução, e não sai com DADOS nem FONTE_EXTERNA por isso
 
-#### Scenario: Exportação ausente em comando que não confere
+#### Scenario: Exportação ausente em comando que não a lê
 - **WHEN** a execução da EB4 da WoS não tem exportação no cache e se executa `corpus contar`
-- **THEN** o comando não acessa o Zotero, prossegue com o que há e registra a defasagem da
-  obtenção, nomeando `buscas obter` com a base, a expressão e a execução
+  ou `corpus deduplicar`
+- **THEN** o comando não acessa o Zotero por ela e não registra defasagem de exportação
+  ausente
