@@ -395,6 +395,8 @@ def grupos():
         ("defasagem das métricas", "avaliacao", avaliacao.defasagem),
         ("contrato de --json", "avaliacao", avaliacao.cli_json),
         ("panorama e degradação", "avaliacao", avaliacao.panorama),
+        ("validação agregada e relato orientado ao conserto", "avaliacao",
+         avaliacao.validacao_agregada),
         ("panorama: resumo e falhas", "atualizacao", atualizacao.panorama_resumo_falhas),
         ("catálogo de apoio", "catalogo", catalogo.casos),
         ("mensagem da recusa de uso", "nomes-antigos", nomes_antigos.mensagens_de_uso),

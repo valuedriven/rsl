@@ -26,7 +26,8 @@ QUANDO = {
                               "sementes, de exceções de flexão, resultado de sondagem ou "
                               "arquivo de avaliação fora da gramática que o leitor exige",
     Saida.DADOS: "arquivo alimentado, exportação ou arquivo de entrada ausente ou ilegível",
-    Saida.PARCIAL: "autoteste sem falha, com casos não executados",
+    Saida.PARCIAL: "autoteste sem falha, com casos não executados; validação agregada sem "
+                   "reprovação, com conferência pulada",
     Saida.FONTE_EXTERNA: "fonte externa com erro, bloqueio, captcha ou limite excedido",
 }
 

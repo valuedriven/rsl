@@ -217,7 +217,7 @@ o objeto legível por máquina:
 | 3 | CONFIGURACAO | `config.toml` ausente, inválido ou incompleto, ou protocolo inexistente |
 | 4 | PROTOCOLO_ILEGIVEL | protocolo, fonte de procedimento de busca, arquivo de sementes, de exceções de flexão, resultado de sondagem ou arquivo de avaliação fora da gramática que o leitor exige |
 | 5 | DADOS | arquivo alimentado, exportação ou arquivo de entrada ausente ou ilegível |
-| 6 | PARCIAL | autoteste sem falha, com casos não executados |
+| 6 | PARCIAL | autoteste sem falha, com casos não executados; validação agregada sem reprovação, com conferência pulada |
 | 7 | FONTE_EXTERNA | fonte externa com erro, bloqueio, captcha ou limite excedido |
 
 Quando mais de uma condição ocorre, vale a mais grave: CONFIGURACAO, PROTOCOLO_ILEGIVEL,

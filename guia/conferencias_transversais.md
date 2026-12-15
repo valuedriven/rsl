@@ -26,6 +26,7 @@ quando executar e o que relatam.
 | `projeto mostrar --configuracao` | antes de citar um parâmetro ou limiar | o que foi lido e os parâmetros em uso, com a origem | não — consulta de contrato ou parâmetro, não confere |
 | `projeto mostrar --pendencias` | ao revisar o estado do projeto | pendências encontradas nos artefatos, sem escrever | não — contidas em `projeto mostrar --falhas` |
 | `projeto gerar --catalogo` | após alterar este guia, uma skill ou um comando; `--gravar` regrava o arquivo `[guia] catalogo` | citações de skill e de comando, cobertura de apoio, contagem de passos e arquivo do catálogo defasado | conferência |
+| `projeto validar --tudo` | ao revisar o projeto inteiro | resultado, tabela das citações executadas ou puladas com código e tempo, cada reprovação com a saída integral, a orientação do código, as linhas do guia que a consertam e o comando para repetir, a saída de cada linha `leitura`, as linhas `não` e as puladas com a razão | não — é a própria validação agregada |
 
 Decisão que altere questão, facetas, critérios ou busca é emenda: altera-se a fonte e
 registra-se na mensagem do commit (skill `registrar-decisao`).

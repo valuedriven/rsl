@@ -119,6 +119,11 @@ DECLARACOES = {
     "dependencias": Declaracao("--dependencias", acao="store_true", ajuda=""),
     "catalogo": Declaracao("--catalogo", acao="store_true", ajuda=""),
     "autoteste": Declaracao("--autoteste", acao="store_true", ajuda=""),
+    "tudo": Declaracao("--tudo", acao="store_true", ajuda=""),
+    "sem_autoteste": Declaracao(
+        "--sem-autoteste", acao="store_true",
+        ajuda="com `--tudo`, pula a linha `projeto validar --autoteste`; sem reprovação, "
+              "termina PARCIAL"),
     "versao": Declaracao("--versao", acao="store_true", ajuda=""),
     "recuperacao": Declaracao("--recuperacao", acao="store_true", ajuda=""),
     "fidelidade": Declaracao("--fidelidade", acao="store_true", ajuda=""),
@@ -331,7 +336,9 @@ COMANDOS = (
             "confere a infraestrutura do projeto: com --configuracao, a correspondência "
             "entre o `config.toml` e os arquivos; com --dependencias, a semântica da rubrica e "
             "do grafo; com --autoteste, injeta defeitos em cópias e exige que cada conferência "
-            "os reprove com o código esperado",
+            "os reprove com o código esperado; com --tudo, executa em sequência as citações "
+            "do guia marcadas `conferência` ou `leitura` e relata o resultado orientado ao "
+            "conserto",
             "avaliacao.comandos", "cmd_validar",
             opcoes=(
                 op("json", "emite a saída em JSON"),
@@ -345,6 +352,13 @@ COMANDOS = (
                    ajuda="injeta defeitos em cópias e exige que cada conferência os reprove "
                          "com o código esperado; por padrão, traz uma linha por grupo, com o "
                          "resultado, as falhas sob o grupo e a conclusão"),
+                op("tudo", atributo=True,
+                   ajuda="executa, uma por vez e na ordem do guia, as citações das linhas "
+                         "marcadas `conferência` ou `leitura` na coluna `Na validação "
+                         "agregada`, sem gravar arquivo; com --copia e --json, repassa-os às "
+                         "citações que os aceitam; termina com o código mais grave"),
+                op("sem_autoteste", "com --tudo, pula a linha `projeto validar --autoteste`; "
+                   "sem reprovação, termina PARCIAL"),
                 op("verbose", "com --autoteste, lista as falhas, os casos não executados e o "
                    "resumo por grupo, com a contagem de cada um"),
                 op("detalhado", "com --autoteste, implica --verbose e lista também cada caso "
@@ -354,12 +368,13 @@ COMANDOS = (
                    "inexistente termina USO"),
                 op("tempo", "com --autoteste, relata o tempo de cada grupo e o total"),
             ),
-            exclusivos=(("configuracao", "dependencias", "autoteste"),),
+            exclusivos=(("configuracao", "dependencias", "autoteste", "tudo"),),
             requer_atributo=True,
             restritas=(("detalhado", frozenset({"autoteste"})),
                        ("verbose", frozenset({"autoteste"})),
                        ("grupo", frozenset({"autoteste"})),
-                       ("tempo", frozenset({"autoteste"})))),
+                       ("tempo", frozenset({"autoteste"})),
+                       ("sem_autoteste", frozenset({"tudo"})))),
     Comando("projeto", "gerar",
             "deriva do guia de procedimentos o catálogo de skills e "
             "comandos por passo, imprime-o e confere as citações, a cobertura, a contagem "
