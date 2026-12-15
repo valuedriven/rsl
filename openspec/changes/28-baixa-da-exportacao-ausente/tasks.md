@@ -18,8 +18,8 @@
 
 ## 3. Documentação
 
-- [ ] 3.1 `README.md` (linhas 100, 116 e 308 e a da exportação ausente) e `.agents/skills/avaliar-busca/SKILL.md` (trecho "com a exportação ausente no cache … A leitura é do cache local e vem antes de gravar"): o ponto único, o primeiro passo no Zotero, a regra sem resposta e `--copia` sem rede. Se o guia (`guia/`) descrever a conferência por comando, alinhar; o pesquisador tem alterações locais em `guia/catalogo.md` e `guia/fluxo.md`: partir da versão corrente.
-- [ ] 3.2 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 3.1 `README.md` (linhas 100, 116 e 308 e a da exportação ausente) e `.agents/skills/avaliar-busca/SKILL.md` (trecho "com a exportação ausente no cache … A leitura é do cache local e vem antes de gravar"): o ponto único, o primeiro passo no Zotero, a regra sem resposta e `--copia` sem rede. Se o guia (`guia/`) descrever a conferência por comando, alinhar; o pesquisador tem alterações locais em `guia/catalogo.md` e `guia/fluxo.md`: partir da versão corrente.
+- [x] 3.2 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 4. Conferência no projeto real (passo do pesquisador)
 
