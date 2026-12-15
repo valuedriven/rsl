@@ -675,7 +675,7 @@ def sensibilidade(b, base=None):
 
 
 def cmd_sensibilidade(ctx, a):
-    b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False))
+    b = Busca(ctx, force=getattr(a, "rebaixar", False))
     codigo = sensibilidade(b, a.base)
     relata_status(ctx)
     return codigo

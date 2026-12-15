@@ -430,7 +430,7 @@ def simula_base(b, base, termos):
 
 
 def cmd_diagnosticar(ctx, a):
-    b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False))
+    b = Busca(ctx, force=getattr(a, "rebaixar", False))
     codigo = diagnostica(b, a.base)
     relata_status(ctx)
     return codigo
@@ -440,7 +440,7 @@ def cmd_simular(ctx, a):
     # Sem termo, USO antes de qualquer leitura: nem a conferência das cópias roda.
     if not getattr(a, "termo", None):
         raise Uso(SEM_TERMO)
-    b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False))
+    b = Busca(ctx, force=getattr(a, "rebaixar", False))
     codigo = simula_base(b, a.base, a.termo)
     relata_status(ctx)
     return codigo

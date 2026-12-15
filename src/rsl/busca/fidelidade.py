@@ -145,7 +145,7 @@ def fidelidade(b, base, expr, caminho=None):
 
 
 def cmd_fidelidade(ctx, a):
-    b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False))
+    b = Busca(ctx, force=getattr(a, "rebaixar", False))
     codigo = fidelidade(b, a.base, a.expressao, a.arquivo)
     relata_status(ctx)
     return codigo

@@ -1228,7 +1228,7 @@ def _em_cache(ctx, registro, pasta):
     junto) e a pasta de `[execucao]` copiada para `pasta/execucao`."""
     dado = temporarios_em(copy.deepcopy(ctx.config.dado), pasta / "tmp")
     # Os casos que usam este cenário provam a leitura do instantâneo e das cópias já
-    # registradas, não o modo cache: a conferência não entra.
+    # registradas, não o modo cache: `usar_cache` é falso desde o cenário.
     dado["temporarios"]["usar_cache"] = False
     (pasta / "tmp").mkdir(parents=True, exist_ok=True)
     # A pasta de `[execucao]` é copiada: o caso escreve a análise de sensibilidade e o registro
@@ -2255,12 +2255,29 @@ def _sem_zotero(chamadas, *buscas):
             b.ctx = ctx
 
 
+class _SemResposta:
+    """O Zotero que registra o uso e falha com `FonteExterna`, como a falha de rede: a análise
+    consulta o Zotero uma vez e, sem resposta, a cópia presente é usada não verificada e a
+    ausente fica indisponível, sem novo pedido (a falta é guardada no contexto). `via` e
+    `chave` são atributos de classe porque a conferência os lê sem pedido."""
+
+    via, chave = "web", None
+
+    def __init__(self, registra):
+        self._registra = registra
+
+    def __getattr__(self, nome):
+        self._registra(f"zotero.{nome}")
+        raise FonteExterna(f"o Zotero não respondeu ({nome})")
+
+
 def exportacao_do_cache(ctx, g):
     """Execução registrada com `identificador`: a exportação é lida do cache em
-    `[temporarios] execucoes`, pelo ponto único de resolução. Cache vazio: a leitura sai DADOS,
-    nomeando a execução e a obtenção do Zotero, sem pedido ao Zotero, e a conferência
+    `[temporarios] execucoes`, pelo ponto único de resolução. Cache vazio: a leitura consulta o
+    Zotero uma única vez (a falha de resposta fica guardada), prossegue sem DADOS, registra a
+    execução com a baixa explícita e indica a obtenção do Zotero; a conferência
     (`dados validar`) não reprova por cache ausente; com o arquivo no cache, a mesma derivação
-    passa (controle)."""
+    passa e não repete o pedido (controle)."""
     b, sigla, motivos = _base_que_compoe(ctx)
     if sigla is None:
         g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
@@ -2294,13 +2311,16 @@ def exportacao_do_cache(ctx, g):
         cx = com_registro(ctx.com_config(cfg), registro)
         bx = Busca(cx)
         chamadas = []
-        with _sem_zotero(chamadas, bx):
-            cod_d, texto_d, erro_d = _roda_analise(lambda: derivar(bx))
-            cod_s, texto_s, erro_s = _roda_analise(lambda: sensibilidade(bx, sigla))
-            arquivos = {x["id"]: {"execucoes": (registro["bases"].get(x["id"])
-                                                or {}).get("execucoes", [])}
-                        for x in b.d["bases"]}
-            problemas = problemas_registro(cx, arquivos, b.d["bases"])
+        # O spy fica no contexto por atribuição (fora de qualquer `with`): `com_integracoes`
+        # copia o contexto, e a falta de resposta guardada nele precisa valer para os dois
+        # trechos seguintes, inclusive o controle.
+        bx.ctx = bx.ctx.com_integracoes(zotero=_SemResposta(chamadas.append))
+        cod_d, texto_d, erro_d = _roda_analise(lambda: derivar(bx))
+        cod_s, texto_s, erro_s = _roda_analise(lambda: sensibilidade(bx, sigla))
+        arquivos = {x["id"]: {"execucoes": (registro["bases"].get(x["id"])
+                                            or {}).get("execucoes", [])}
+                    for x in b.d["bases"]}
+        problemas = problemas_registro(cx, arquivos, b.d["bases"])
         esperado = cfg.caminho("temporarios.execucoes") / sigla / f"{ids['EX1']}.ris"
         g.testa("cache vazio: `expressoes derivar` prossegue sem DADOS, registra a execução "
                 "com a baixa explícita e indica a obtenção do Zotero",
@@ -2315,8 +2335,9 @@ def exportacao_do_cache(ctx, g):
                 "exige o cache; a leitura recupera)",
                 not any(f"{bd}/EX1" in x and OBTER_DO_ZOTERO in x for x in problemas),
                 f"{problemas[:1]}")
-        g.testa("cache vazio: nenhum pedido ao Zotero nem cliente construído",
-                not chamadas, f"{chamadas[:2]}")
+        g.testa("cache vazio: um único pedido ao Zotero (a primeira falta sem resposta fica "
+                "guardada e a leitura não repete o pedido)",
+                len(chamadas) == 1, f"{chamadas[:2]}")
         prova = []
         with _sem_zotero(prova, bx):
             try:
@@ -2329,11 +2350,11 @@ def exportacao_do_cache(ctx, g):
         esperado.write_text(_ris(executados), encoding="utf-8")
         (esperado.parent / f"{ids['EX2']}.ris").write_text(_ris(executados),
                                                            encoding="utf-8")
-        with _sem_zotero(chamadas, bx):
-            cod_c, saida_c, erro_c = _roda_analise(lambda: derivar(bx))
+        antes = len(chamadas)
+        cod_c, saida_c, erro_c = _roda_analise(lambda: derivar(bx))
         g.testa("controle: com a exportação no cache (<execucoes>/<sigla>/<identificador>.ris)"
-                ", a mesma derivação lê os registros, sem pedido ao Zotero",
-                cod_c == Saida.OK and not chamadas
+                ", a mesma derivação lê os registros, sem novo pedido ao Zotero",
+                cod_c == Saida.OK and len(chamadas) == antes
                 and f"{len(executados)} registros" in saida_c, f"{cod_c.name} {erro_c[:160]}")
 
 
@@ -2585,8 +2606,8 @@ def _ris_dedup(registros):
 def copias_conferidas(ctx, g):
     """A conferência da cópia de execução em dois níveis: nível 1 (versão da biblioteca) e
     nível 2 (mapa da coleção), com download só do que mudou, rebaixamento para o caminho
-    barato quando a mudança é em outra coleção, `--force`, e marcador que não avança quando o
-    download se interrompe.
+    barato quando a mudança é em outra coleção, `--force`, e download interrompido que deixa a
+    cópia anterior sendo usada não verificada, para a conferência seguinte baixar de novo.
 
     Cada caso exige o comportamento observável: o status da cópia e o marcador. Os casos de
     contagem divergente (`registros_lidos`) exigem DADOS, como o desenho quer, e o marcador
@@ -2624,13 +2645,13 @@ def copias_conferidas(ctx, g):
              "duplicatas": []}
 
         def confere(force=False):
-            for attr in ("_copias_conferidas", "_copias_status"):
+            for attr in ("_copias_conferidas", "_copias_status", "_copias_sem_resposta"):
                 if hasattr(cx, attr):
                     delattr(cx, attr)
-            b = types.SimpleNamespace(ctx=cx, config=cx.config, conferir=True, force=force)
+            b = types.SimpleNamespace(ctx=cx, config=cx.config, force=force)
 
             def executa():
-                CP.confere_execucoes(b, [c], force=force)
+                CP.disponibiliza_execucao(b, c)
                 return Saida.OK
             return _roda_analise(executa)
 
@@ -2709,17 +2730,20 @@ def copias_conferidas(ctx, g):
                             in caminho for _, caminho, _ in fake.pedidos[pedidos_antes:]),
                 f"{len(fake.pedidos) - pedidos_antes} pedido(s)")
 
-        # Download interrompido: nada se grava, o marcador anterior fica.
+        # Download interrompido: sem resposta do Zotero, a cópia anterior é usada não
+        # verificada, com cópia e texto intactos; a conferência seguinte (outro comando) baixa.
         antes_marca, _ = ZP.le_marcador(cache)
         texto_antes = cache.read_text(encoding="utf-8")
         mexe("A1", title="Mudança que não deve ser gravada")
         fake.falhar_ris = True
         cod, saida, erro = confere()
         depois_marca, _ = ZP.le_marcador(cache)
-        g.testa("download interrompido: nada é gravado e o marcador anterior fica, para a "
-                "conferência seguinte baixar de novo",
-                cod == Saida.FONTE_EXTERNA and cache.read_text(encoding="utf-8") == texto_antes
-                and depois_marca == antes_marca, f"{cod.name} {erro} {depois_marca}")
+        g.testa("download interrompido: a cópia anterior fica intacta e é usada não "
+                "verificada, e a falta de resposta fica guardada no contexto",
+                cod == Saida.OK and cache.read_text(encoding="utf-8") == texto_antes
+                and ultimo().get("estado") == "não verificada"
+                and (depois_marca or {}).get("nao_verificada") is True,
+                f"{cod.name} {erro} {depois_marca}")
         fake.falhar_ris = False
         antes_b = ris_baixados()
         cod, saida, erro = confere()
@@ -2770,9 +2794,10 @@ def modo_cache_das_execucoes(ctx, g):
 
     A cópia atual é usada sem download e a verificação vai ao marcador; a ausente, com o
     Zotero respondendo, é baixada antes da leitura; a divergente cujo download se interrompe
-    sai sem calcular, com cópia e marcador intactos; sem resposta do Zotero, a presente é
-    usada e relatada não verificada, e a ausente sai com DADOS nomeando `buscas obter`. Cada
-    caso exige o comportamento observável: o status relatado, o marcador e o download."""
+    é usada não verificada, com a cópia intacta; sem resposta do Zotero, a presente é usada e
+    relatada não verificada, e a ausente fica indisponível, com a defasagem registrada
+    nomeando `buscas obter`. Cada caso exige o comportamento observável: o status relatado, o
+    marcador e o download."""
     import types                                                    # noqa: PLC0415
     from ..busca import copias as CP                                # noqa: PLC0415
 
@@ -2805,17 +2830,17 @@ def modo_cache_das_execucoes(ctx, g):
         c = {"id": "EX1", "execucao": "wos/EX1", "identificador": "COPIA1",
              "colecao_zotero": "COL1", "exportacao": cache, "registros_lidos": 2,
              "duplicatas": []}
-        b = types.SimpleNamespace(ctx=cx, config=cx.config, conferir=True, force=False)
+        b = types.SimpleNamespace(ctx=cx, config=cx.config, force=False)
 
         def confere(contexto=None):
             contexto = contexto or cx
-            for attr in ("_copias_conferidas", "_copias_status"):
+            for attr in ("_copias_conferidas", "_copias_status", "_copias_sem_resposta"):
                 if hasattr(contexto, attr):
                     delattr(contexto, attr)
             b.ctx, b.config = contexto, contexto.config
 
             def executa():
-                CP.confere_execucoes(b, [c])
+                CP.disponibiliza_execucao(b, c)
                 CP.relata_status(contexto)
                 return Saida.OK
             return _roda_analise(executa)
@@ -2861,19 +2886,18 @@ def modo_cache_das_execucoes(ctx, g):
                 f"{cod.name} {erro} {motivo}")
 
         # "Download da renovação falha": a conferência aponta a cópia divergente e o
-        # download é interrompido; nada é gravado e nada é calculado.
-        antes_marca, _ = ZP.le_marcador(cache)
+        # download é interrompido; sem resposta, nada é baixado e a cópia anterior é usada
+        # não verificada, intacta.
         texto_antes = cache.read_text(encoding="utf-8")
         mexe("A1", title="Mudança que não deve ser gravada")
         fake.falhar_ris = True
         cod, saida, erro = confere()
-        depois_marca, _ = ZP.le_marcador(cache)
         fake.falhar_ris = False
-        g.testa("Download da renovação falha: sai sem calcular, com a cópia e o marcador "
-                "anteriores intactos",
-                cod == Saida.FONTE_EXTERNA
+        g.testa("Download da renovação falha: sem resposta, a cópia anterior é usada não "
+                "verificada e o download não é repetido",
+                cod == Saida.OK
                 and cache.read_text(encoding="utf-8") == texto_antes
-                and depois_marca == antes_marca, f"{cod.name} {erro}")
+                and ultimo().get("estado") == "não verificada", f"{cod.name} {erro}")
 
         # "Zotero indisponível": a cópia presente é usada e relatada não verificada, sem
         # FONTE_EXTERNA.
@@ -2892,13 +2916,19 @@ def modo_cache_das_execucoes(ctx, g):
                 and cache.read_text(encoding="utf-8") == texto_antes,
                 f"{cod.name} {erro} {saida[-160:]!r} {motivo} {marca}")
 
-        # "Zotero indisponível sem cópia": DADOS, nomeando o arquivo e `buscas obter`.
+        # "Zotero indisponível sem cópia": a execução fica indisponível, sem DADOS nem
+        # FONTE_EXTERNA; a defasagem registrada nomeia o arquivo e `buscas obter`.
+        from ..busca import registro as R                       # noqa: PLC0415
         cache.unlink(missing_ok=True)
         ZP.caminho_do_marcador(cache).unlink(missing_ok=True)
         cod, saida, erro = confere(cx_off)
-        g.testa("Zotero indisponível sem cópia: DADOS, nomeando o arquivo e `buscas obter`",
-                cod == Saida.DADOS and "buscas obter" in erro
-                and "COPIA1.ris" in erro, f"{cod.name} {erro}")
+        elos = R.elos_das_execucoes(b, [c])
+        g.testa("Zotero indisponível sem cópia: a leitura não sai DADOS nem FONTE_EXTERNA, e "
+                "a defasagem registrada nomeia o arquivo e `buscas obter`",
+                cod == Saida.OK
+                and any("buscas obter" in e.get("correcao", "")
+                        and "COPIA1.ris" in e.get("motivo", "") for e in elos),
+                f"{cod.name} {erro} {elos}")
 
 
 def instantaneo_renovado_em_cache(ctx, g):
@@ -3114,13 +3144,13 @@ def recuperacao_com_copia_renovada(ctx, g):
         vivo = com_registro(
             Contexto(cx.config, copia=False).com_integracoes(zotero=cliente), registro)
         cod_v, out_v, erro_v = _roda_analise(
-            lambda: R.recuperacao(Busca(vivo, conferir=True)))
+            lambda: R.recuperacao(Busca(vivo)))
         antes = caminho_semente.read_bytes()
         pedidos = len(fake.pedidos)
         velha = com_registro(
             Contexto(cx.config, copia=True).com_integracoes(zotero=cliente), registro)
         cod_c, out_c, erro_c = _roda_analise(
-            lambda: R.recuperacao(Busca(velha, conferir=True)))
+            lambda: R.recuperacao(Busca(velha)))
         intocada = caminho_semente.read_bytes() == antes and len(fake.pedidos) == pedidos
         renovada_doc = copy.deepcopy(copia)
         for it in renovada_doc["itens"]:
@@ -3130,7 +3160,7 @@ def recuperacao_com_copia_renovada(ctx, g):
         renovada = com_registro(
             Contexto(cx.config, copia=True).com_integracoes(zotero=cliente), registro)
         cod_n, out_n, erro_n = _roda_analise(
-            lambda: R.recuperacao(Busca(renovada, conferir=True)))
+            lambda: R.recuperacao(Busca(renovada)))
         g.testa("leitura viva padrão: a medição usa o título atual do Zotero",
                 cod_v == Saida.OK and novo[:40] in out_v and velho[:40] not in out_v,
                 f"{cod_v.name} {erro_v} {out_v[-200:]!r}")
@@ -4341,9 +4371,12 @@ def leitura_da_cadeia(ctx, g):
             and "selo" in leitura.defasagens[0]["motivo"],
             f"{cod.name} {leitura.defasagens} {texto[-160:]}")
 
-    # Ausência de exportação no cache local: é defasagem registrada, e a leitura prossegue
-    # com as últimas informações sem DADOS.
+    # Ausência de exportação no cache local: com o Zotero sem resposta, é defasagem
+    # registrada, e a leitura prossegue com as últimas informações sem DADOS e sem novo
+    # pedido (a falta fica guardada no contexto).
     bx = cenario(entrada(vigente, lidos=5))
+    chamadas = []
+    bx.ctx = bx.ctx.com_integracoes(zotero=_SemResposta(chamadas.append))
     cod, texto = relato(bx)
     leitura = bx.registro.leitura(sigla, expressao)
     g.testa("ausência de exportação no cache: a leitura prossegue sem DADOS e registra a "
@@ -4353,7 +4386,8 @@ def leitura_da_cadeia(ctx, g):
                     and "exportação" in x["motivo"] and "ausente no cache" in x["motivo"]
                     and "buscas obter" in x["correcao"]
                     for x in leitura.defasagens)
-            and leitura.registros() == [], f"{cod.name} {texto[-200:]}")
+            and leitura.registros() == [] and len(chamadas) == 1,
+            f"{cod.name} {texto[-200:]}")
     _, sem_relato = desligado(lambda: relato(bx))
     g.testa("ausência de exportação no cache: sem o relato da Leitura, o caso falharia "
             "(o elo some)", "ausente no cache" not in sem_relato, sem_relato[-160:])
@@ -4563,8 +4597,7 @@ def leitura_sem_registros(ctx, g):
             execucoes_comp = _execucoes_gravadas(bx, bd_comp)
             execucoes_comp.append(entrada_do_registro(
                 "EX0", quando, estado="ativa", lidos=len(lidos), expressao=conferencia,
-                colecao=cx.config.valor("zotero.search_collection"),
-                texto=_texto_vigente(cx, sigla_comp, conferencia),
+                colecao="", texto=_texto_vigente(cx, sigla_comp, conferencia),
                 identificador=ident_der))
             _grava_execucoes_da_base(bx, sigla_comp, execucoes_comp)
             b = Busca(bx.ctx)

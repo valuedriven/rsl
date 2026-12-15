@@ -581,17 +581,10 @@ class Leitura:
         self.fora = list(fora)
         self.defasagens = list(defasagens)
 
-    def _disponivel(self, c):
-        return vazia(c) or (c.get("exportacao") is not None
-                            and c["exportacao"].exists())
-
     def registros(self, memo=None, retirados=None, saida=print):
-        """Os registros das exportações disponíveis no cache local; a ausência de uma
-        exportação é defasagem registrada, não DADOS."""
-        lidas = [c for c in self.execucoes if self._disponivel(c)]
-        if not lidas:
-            return []
-        return _coleta(self.b, lidas, saida=saida, retirados=retirados, memo=memo)
+        """Os registros das exportações disponíveis pelo ponto único das cópias; a que ele
+        não obtém é defasagem registrada, não DADOS."""
+        return _coleta(self.b, self.execucoes, saida=saida, retirados=retirados, memo=memo)
 
     def identificados(self, saida=print, retirados=None, relatar=True):
         """Os registros identificados, com o relato das defasagens por onde a saída vai.
@@ -769,15 +762,16 @@ def _coleta(b, consultas, saida=print, retirados=None, memo=None):
 
     Na base que declara o recorte local, o registro fora da janela do protocolo sai da
     leitura depois de conferida a contagem do arquivo inteiro. `retirados`, quando dado,
-    recebe esses registros (marcados com `recorte = "local"`). Com `b.conferir`, a cópia de
-    cada consulta é conferida com o Zotero antes da leitura (ponto único). A leitura usa o
+    recebe esses registros (marcados com `recorte = "local"`). Antes de cada leitura, o ponto
+    único das cópias (`disponibiliza_execucao`) confere a cópia com o Zotero e baixa a que
+    faltar ou tiver mudado; a cópia que fica indisponível sai da leitura. A leitura usa o
     memo do cálculo (caminho, tamanho e mtime do arquivo)."""
     memo = b.memo if memo is None else memo
-    if getattr(b, "conferir", False):
-        from .copias import confere_execucoes                       # noqa: PLC0415
-        confere_execucoes(b, consultas, force=getattr(b, "force", False))
+    from .copias import disponibiliza_execucao                       # noqa: PLC0415
     tudo = []
     for c in consultas:
+        if not disponibiliza_execucao(b, c):
+            continue
         caminho = c["exportacao"]
         regs = registros_da_consulta(c, memo=memo)
         if len(regs) != int(c.get("registros_lidos", -1)):

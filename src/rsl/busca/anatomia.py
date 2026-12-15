@@ -423,7 +423,7 @@ def diagnosticar(b, base, retornos=(), exportacoes=(), data_hora=None, sementes=
 
 
 def cmd_diagnosticar(ctx, a):
-    b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False))
+    b = Busca(ctx, force=getattr(a, "rebaixar", False))
     codigo = diagnosticar(b, a.base, a.retorno or (), a.exportacao or (), a.data_hora)
     relata_status(ctx)
     return codigo

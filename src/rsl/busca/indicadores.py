@@ -337,8 +337,7 @@ def _registros_unicos(b, sigla, expr, validas):
     base —, de modo que a medida do dossiê e o relatório de indicadores as compartilhem. A
     marca de defasagem e o casamento continuam recalculados a cada chamada, porque o
     autoteste os desliga para provar o caso. A lista volta copiada: os indicadores marcam
-    `base` no registro, e um não pode contaminar o outro. Com `conferir`, a conferência das
-    cópias lê o mundo a cada chamada e não se cacheia. A exportação ausente no cache é
+    `base` no registro, e um não pode contaminar o outro. A exportação ausente no cache é
     defasagem registrada: a leitura prossegue com as que houver, sem DADOS.
     """
     consultas = [c for c in validas
@@ -348,7 +347,7 @@ def _registros_unicos(b, sigla, expr, validas):
     # Resolve a exportação antes da chave do memo: o estado do arquivo entra nela.
     leitura = _leitura_de(b, consultas)
     memo = getattr(b, "memo", None)
-    if memo is None or getattr(b, "conferir", False):
+    if memo is None:
         return _unicos(leitura.registros(saida=_quieto))
     chave = digest({
         "sigla": sigla,
@@ -853,7 +852,7 @@ def _leituras_do_relatorio(b, sigla=None):
 
 
 def cmd_indicadores(ctx, a=None):
-    b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False) if a else False)
+    b = Busca(ctx, force=getattr(a, "rebaixar", False) if a else False)
     sigla = getattr(a, "base", None) if a is not None else None
     if sigla:
         _, sigla = b.exige_bd(sigla)

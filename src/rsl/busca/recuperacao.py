@@ -245,7 +245,7 @@ def recuperacao(b):
 
 
 def cmd_recuperacao(ctx, a=None):
-    b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False) if a else False)
+    b = Busca(ctx, force=getattr(a, "rebaixar", False) if a else False)
     codigo = recuperacao(b)
     relata_status(ctx)
     return codigo
