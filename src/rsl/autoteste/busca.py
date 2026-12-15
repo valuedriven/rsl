@@ -3591,10 +3591,10 @@ def _entrada(chave, doi, titulo, base="B", execucao="EX1", colecao="COL"):
 
 
 def plano_de_duplicatas(ctx, g):
-    """Plano e contagem da deduplicação: chave exata, par duvidoso, registro sem chave e
-    soma das removidas, em `D.plano` e `D._relato` puros; e o comando sobre um cenário real
-    em memória — a mesclagem reprova e não grava, e a mesma DOI em duas bases é uma
-    duplicata relatada."""
+    """Plano e contagem da deduplicação: chave exata (inclusive DOI com prefixo de URL ou
+    `doi:`), par duvidoso, registro sem chave e soma das removidas, em `D.plano` e `D._relato`
+    puros; a prova da normalização da chave; e o comando sobre um cenário real em memória — a
+    mesclagem reprova e não grava, e a mesma DOI em duas bases é uma duplicata relatada."""
     p = D.plano([_entrada("A", "10.1/x", "Mesmo estudo"),
                  _entrada("B", "10.1/x", "Mesmo estudo", base="C"),
                  _entrada("C", "10.1/y", "Mesmo estudo"),
@@ -3611,6 +3611,38 @@ def plano_de_duplicatas(ctx, g):
     g.testa("plano: registros sem DOI e sem título não se agrupam e são relatados",
             [e["campos"]["chave_item"] for e in p.vazios] == ["F", "G"],
             str([e["campos"]["chave_item"] for e in p.vazios]))
+    pref = D.plano([_entrada("A2", "10.1111/EXSY.12246", "Estudo com prefixo"),
+                    _entrada("B2", "https://doi.org/10.1111/exsy.12246", "Estudo com prefixo"),
+                    _entrada("C2", "doi:10.2/b", "Estudo com prefixo doi:"),
+                    _entrada("D2", "10.2/B", "Estudo com prefixo doi:")])
+    movidos_pref = [(m["campos"]["chave_item"], x["campos"]["chave_item"])
+                    for m, x, _ in pref.grupos]
+    g.testa("plano: mesmo DOI com e sem prefixo de URL, e com e sem `doi:`, é duplicata",
+            movidos_pref == [("A2", "B2"), ("C2", "D2")], str(movidos_pref))
+    g.testa("chave: a exportação com `doi:`, a semente na outra caixa e o DOI com URL dão a "
+            "mesma chave de deduplicação",
+            chave_dedup({"doi": "doi:10.1/a", "titulo": "T"})
+            == chave_dedup({"doi": "10.1/A", "titulo": "T"})
+            == chave_dedup({"doi": "https://doi.org/10.1/a", "titulo": "T"})
+            == "doi:10.1/a",
+            chave_dedup({"doi": "doi:10.1/a", "titulo": "T"}))
+    # Prova da normalização da chave (delta controle-de-duplicatas): com a regra antiga —
+    # caixa baixa apenas —, o mesmo DOI com e sem prefixo deixa de casar; o caso falharia.
+    def so_caixa_baixa(valor):
+        return str(valor or "").strip().lower()
+
+    def com_a_normalizacao_desligada():
+        p_ = D.plano([_entrada("A3", "10.1111/EXSY.12246", "Estudo com prefixo"),
+                      _entrada("B3", "https://doi.org/10.1111/exsy.12246", "Estudo com prefixo")])
+        return Saida.OK if not p_.grupos else Saida.DADOS
+
+    from ..busca import registro as R                                # noqa: PLC0415
+    from .procedimentos import _desligada                            # noqa: PLC0415
+    cod, _ = _desligada(R, "normaliza_doi", so_caixa_baixa,
+                        com_a_normalizacao_desligada)
+    g.testa("prova: com a normalização da chave desligada (caixa baixa apenas), o mesmo DOI "
+            "com e sem prefixo deixa de ser duplicata — o caso falharia",
+            cod == Saida.OK, f"{cod.name}")
     m = D.plano([_entrada("A", "10.1/x", "Mesmo item", execucao="EX1", colecao="COL1"),
                  _entrada("A", "10.1/x", "Mesmo item", execucao="EX2", colecao="COL2")])
     g.testa("plano: mesmo item em duas coleções de execução é mesclagem e fica fora do plano",
