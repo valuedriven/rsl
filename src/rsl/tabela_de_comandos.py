@@ -66,6 +66,10 @@ DECLARACOES = {
     "substituir": Declaracao("--substituir", acao="store_true", ajuda=""),
     "conferido": Declaracao("--conferido", acao="store_true", ajuda=""),
     "sem-filtro": Declaracao("--sem-filtro", acao="store_true", ajuda=""),
+    "sem_consulta": Declaracao(
+        "--sem-consulta", acao="store_true",
+        ajuda="lista as células pendentes de idioma sem consultar os instrumentos; cada uma "
+              "continua pendente, com a remissão a `termos sugerir`"),
     "secao": Declaracao("--secao", metavar="ID", ajuda=""),
     "grupo": Declaracao("--grupo", metavar="CHAVE", ajuda=""),
     "tempo": Declaracao("--tempo", acao="store_true", ajuda=""),
@@ -429,9 +433,13 @@ COMANDOS = (
             "do protocolo e a gerada do quadro, sem reprovar (o detalhe é de `expressoes "
             "gerar`); e a seção do relato da classificação, sempre presente, traz as mesmas "
             "divergências de `protocolo validar --termos` (o termo aceito sem recomendação "
-            "não é relatado), sem reprovar, com a orientação ao fim. Com --versao, confere "
-            "candidatos a versão de um termo nativo nos instrumentos Automático da faceta no "
-            "idioma, sem gravar. Sem --gravar, nada é gravado e nenhum arquivo é alterado",
+            "não é relatado), sem reprovar, com a orientação ao fim. Com --sem-consulta, não "
+            "consulta os instrumentos: cada célula pendente de idioma continua pendente, sem "
+            "candidatos, com a indicação de que os instrumentos não foram consultados e a "
+            "remissão a `termos sugerir`; não se combina com --gravar nem com --versao. Com "
+            "--versao, confere candidatos a versão de um termo nativo nos instrumentos "
+            "Automático da faceta no idioma, sem gravar. Sem --gravar, nada é gravado e "
+            "nenhum arquivo é alterado",
             "termos.validacao", "cmd_validar",
             opcoes=(
                 op("json", "emite a saída em JSON"),
@@ -443,6 +451,9 @@ COMANDOS = (
                    "caixa baixa) e a mudança para a linha esperada, regenera as STRs "
                    "divergentes mesmo sem ação sobre o quadro e lista as pendências ao fim"),
                 op("listar", "só lista as pendências, sem gravar (o mesmo que sem opção)"),
+                op("sem_consulta", "lista as células pendentes de idioma sem consultar os "
+                   "instrumentos; cada uma continua pendente, com a remissão a `termos "
+                   "sugerir`; não se combina com `--gravar` nem com `--versao`"),
                 op("versao", atributo=True,
                    ajuda="confere candidatos a versão de um termo nativo nos instrumentos "
                          "Automático da faceta no idioma; nada é gravado (nem o registro nem "
@@ -454,6 +465,7 @@ COMANDOS = (
             ),
             grava=True,
             restritas=(("gravar", frozenset({None})), ("listar", frozenset({None})),
+                       ("sem_consulta", frozenset({None})),
                        ("faceta", frozenset({"versao"})), ("idioma", frozenset({"versao"})),
                        ("termo", frozenset({"versao"})))),
     Comando("termos", "padronizar",

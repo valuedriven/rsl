@@ -296,6 +296,8 @@ def grupos():
         ("registro por termo, sincronia e congelamento", "validacao", validacao.registros),
         ("comandos validar e buscar do controle terminológico", "validacao",
          validacao.comando),
+        ("`termos validar --sem-consulta` sem rede", "validacao",
+         validacao.sem_consulta),
         ("manifesto da consulta manual e origem", "validacao", validacao.manifesto),
         ("edição do quadro pelo --gravar", "validacao", validacao.edicao),
         ("padronização e outros idiomas", "validacao", validacao.fases),

@@ -12,6 +12,7 @@ falha quando ela é desligada.
 import contextlib
 import copy
 import io
+import json
 import pathlib
 import tempfile
 import tomllib
@@ -2462,6 +2463,94 @@ def comando(ctx, g):
     V.listagem(ctx_m.com_validacao(escreve(tabs)), dm, tabs, saida.append)
     g.testa("listagem mostra a pendência de validação manual",
             f"pendente de validação manual em {sigla}" in "\n".join(saida))
+
+
+def sem_consulta(ctx, g):
+    """`termos validar --sem-consulta`: listagem sem requisição, com a célula pendente
+    mantida e a remissão a `termos sugerir`; `--sem-consulta --gravar` é USO; com uma rede
+    que falha a qualquer requisição, a listagem termina sem FONTE_EXTERNA e a contraprova
+    sem `--sem-consulta` falha na coleta."""
+    from ..termos import validacao as V                             # noqa: PLC0415
+    from ..dominio.controle_terminologico import lingua_nativa      # noqa: PLC0415
+    from . import resultado                                         # noqa: PLC0415
+    d = ctx.protocolo()
+    nativa = lingua_nativa(d["idiomas"])
+    cel = None
+    for ff in d["tabelas"]:
+        for r in LINHAS_CT:
+            cc = r.interno
+            for ii in d["idiomas"]:
+                if (ii != nativa and ff["linhas"][nativa][cc] and ff["linhas"][ii][cc]
+                        and automaticos(d, ff["id"], ii) and automaticos(d, ff["id"], nativa)):
+                    cel = (ff, cc, ii)
+                    break
+            if cel:
+                break
+        if cel:
+            break
+    if cel is None:
+        g.falha("mutação não aplicada: nenhuma célula de outro idioma com instrumento "
+                "Automático nos dois idiomas")
+        return
+    ff, cc, ii = cel
+    texto_pend = marca_celula(DP.dados(ctx), d, ff["id"], cc, ii, "")
+    base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
+    ns_sem = types.SimpleNamespace(gravar=False, listar=False, sem_consulta=True, json=False)
+    ns_sem_json = types.SimpleNamespace(gravar=False, listar=False, sem_consulta=True,
+                                        json=True)
+    ns_gravar = types.SimpleNamespace(gravar=True, listar=False, sem_consulta=True)
+    ns_versao = types.SimpleNamespace(gravar=False, listar=False, sem_consulta=True,
+                                      versao=True)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx_t, caminho = _ctx_temp(ctx, tmp, escreve(base), texto_pend)
+        antes = (bytes_de(caminho), DP.bytes_em_disco(ctx_t.config))
+        feitas = []
+
+        def falha_qualquer(end, task, arg):
+            feitas.append((end, task, arg))
+            raise FonteExterna("rede falha a qualquer requisição")
+
+        ctx_f = ctx_t.com_integracoes(tematres=Tematres(falha_qualquer))
+        cod, out = _quieto(lambda: resultado(lambda: V.cmd_validar(ctx_f, ns_sem)))
+        cod_j, out_j = _quieto(lambda: resultado(lambda: V.cmd_validar(ctx_f, ns_sem_json)))
+        doc = json.loads(out_j) if cod_j[0] != Saida.FONTE_EXTERNA and out_j else None
+        linha = next((x for x in out.split("\n") if "instrumentos não consultados" in x), "")
+        g.testa("`--sem-consulta` com célula pendente: nenhuma requisição, a célula segue "
+                "pendente, sem candidatos, com a indicação de que os instrumentos não foram "
+                "consultados e a remissão a `termos sugerir`",
+                not feitas and cod[0] != Saida.FONTE_EXTERNA
+                and "célula vazia" in out and "instrumentos não consultados" in linha
+                and "termos sugerir" in linha
+                and (bytes_de(caminho), DP.bytes_em_disco(ctx_t.config)) == antes,
+                f"{cod[0].name} feitas={len(feitas)} linha={linha!r}")
+        g.testa("`--sem-consulta --json`: a mesma listagem e o mesmo código, com a indicação "
+                "de que os instrumentos não foram consultados",
+                not feitas and doc is not None
+                and doc["codigo"] == int(cod[0])
+                and any("instrumentos não consultados" in x and "termos sugerir" in x
+                        for x in doc["saida"]), f"{cod_j[0].name} {out_j[:200]!r}")
+
+        # Sem consulta com gravar (e com versao): USO, sem requisição nem gravação.
+        for nome, ns in (("--gravar", ns_gravar), ("--versao", ns_versao)):
+            cod_u, _ = _quieto(lambda: resultado(lambda: V.cmd_validar(ctx_f, ns)))
+            msgs_u = cod_u[1]
+            g.testa(f"`--sem-consulta {nome}`: USO, sem requisição e sem gravar",
+                    cod_u[0] == Saida.USO and msgs_u and "--sem-consulta" in msgs_u[0]
+                    and not feitas
+                    and (bytes_de(caminho), DP.bytes_em_disco(ctx_t.config)) == antes,
+                    f"{cod_u[0].name} {msgs_u[:1]}")
+
+        # Contraprova: sem `--sem-consulta`, a coleta bate na rede que falha e termina
+        # FONTE_EXTERNA; com `--sem-consulta`, a listagem termina sem FONTE_EXTERNA.
+        ns_consulta = types.SimpleNamespace(gravar=False, listar=False, sem_consulta=False)
+        feitas.clear()
+        cod_c, out_c = _quieto(lambda: resultado(lambda: V.cmd_validar(ctx_f, ns_consulta)))
+        g.testa("sem `--sem-consulta`, a coleta com a rede que falha termina FONTE_EXTERNA "
+                "(o caso falharia se `--sem-consulta` ainda coletasse)",
+                cod_c[0] == Saida.FONTE_EXTERNA and bool(feitas)
+                and cod[0] != Saida.FONTE_EXTERNA,
+                f"{cod_c[0].name} feitas={len(feitas)} sem={cod[0].name}")
 
 
 def manifesto(ctx, g):

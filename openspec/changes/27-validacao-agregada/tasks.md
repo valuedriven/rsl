@@ -11,11 +11,11 @@
 
 ## 2. `termos validar --sem-consulta`
 
-- [ ] 2.1 `src/rsl/tabela_de_comandos.py`, `Comando("termos", "validar"…)`: opção `sem_consulta`, que não se combina com `gravar` nem com `versao` (USO); ajuda do comando. Pronto quando `termos validar --sem-consulta --gravar` sai USO.
-- [ ] 2.2 `src/rsl/termos/validacao.py`, `cmd_validar` (linha ~1055, `coleta_das_celulas(d, celulas, _rede(ctx))`): com `--sem-consulta`, não coletar; cada célula pendente sai como pendente, sem candidatos, com a indicação de que os instrumentos não foram consultados e a remissão a `termos sugerir`, também na forma `--json`. Pronto quando `termos validar --sem-consulta --copia` no projeto real dá a mesma listagem de `termos validar --copia` (hoje sem célula pendente).
-- [ ] 2.3 `src/rsl/autoteste/validacao.py` (`--grupo validacao`): os três cenários do delta `validacao-terminologica`, com uma rede que falha a qualquer requisição; provar que, se a coleta fosse feita, o caso falharia.
-- [ ] 2.4 `guia/conferencias_transversais.md`: a linha de `termos validar` passa a citar `termos validar --sem-consulta`, marcada `conferência`. Pronto quando `projeto gerar --catalogo` passa.
-- [ ] 2.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 2.1 `src/rsl/tabela_de_comandos.py`, `Comando("termos", "validar"…)`: opção `sem_consulta`, que não se combina com `gravar` nem com `versao` (USO); ajuda do comando. Pronto quando `termos validar --sem-consulta --gravar` sai USO.
+- [x] 2.2 `src/rsl/termos/validacao.py`, `cmd_validar` (linha ~1055, `coleta_das_celulas(d, celulas, _rede(ctx))`): com `--sem-consulta`, não coletar; cada célula pendente sai como pendente, sem candidatos, com a indicação de que os instrumentos não foram consultados e a remissão a `termos sugerir`, também na forma `--json`. Pronto quando `termos validar --sem-consulta --copia` no projeto real dá a mesma listagem de `termos validar --copia` (hoje sem célula pendente).
+- [x] 2.3 `src/rsl/autoteste/validacao.py` (`--grupo validacao`): os três cenários do delta `validacao-terminologica`, com uma rede que falha a qualquer requisição; provar que, se a coleta fosse feita, o caso falharia.
+- [x] 2.4 `guia/conferencias_transversais.md`: a linha de `termos validar` passa a citar `termos validar --sem-consulta`, marcada `conferência`. Pronto quando `projeto gerar --catalogo` passa.
+- [x] 2.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 3. Comando `projeto validar --tudo`
 
