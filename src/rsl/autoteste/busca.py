@@ -3458,6 +3458,84 @@ def versoes_das_execucoes(ctx, g):
                 f"{cod.name} {erro[:120]} {saida[:200]}")
 
 
+def lotes_de_uma_consulta(ctx, g):
+    """Coerência dos lotes de uma consulta em `problemas_registro`: execuções ativas da
+    mesma base, expressão e texto são lotes de uma só exportação, com o mesmo retorno e a
+    soma de `registros_lidos` igualando-o. O retorno divergente reprova com DADOS nomeando o
+    grupo, as execuções, a soma e o retorno; oito lotes coerentes da ERIC não reprovam; e a
+    prova desligada mostra que é esta a regra que reprova o caso divergente."""
+    from .procedimentos import _desligada                            # noqa: PLC0415
+    from ..busca import registro as R                                # noqa: PLC0415
+
+    bases = ctx.protocolo()["bases"]
+    por_sigla = {b["sigla"]: b for b in bases}
+    if "wos" not in por_sigla or "eric" not in por_sigla:
+        g.nao_executa("o protocolo não traz as bases wos e eric do cenário", quantos=4)
+        return
+
+    # O instante de importação é o mesmo para os lotes de uma consulta: na versão ativa
+    # eles empatam e ficam ativos juntos, como no registro real (Ex.: ERIC EB5, EX4-EX11,
+    # todas "2026-12-03T21:40:00-03:00").
+    quando = "2026-12-03T21:40:00-03:00"
+
+    def consulta(sigla, expressao, lotes):
+        """{BDn: entradas ativas} da consulta, com `lotes` como (id, retorno, lidos,
+        texto); os demais campos são os que a conferência do registro exige."""
+        bd = por_sigla[sigla]["id"]
+        return {bd: {"execucoes": [
+            entrada_do_registro(ident, quando, "ativa", lidos=lidos, retorno=retorno,
+                                expressao=expressao, colecao="COL", texto=texto,
+                                ctx=ctx, sigla=sigla)
+            for ident, retorno, lidos, texto in lotes]}}
+
+    def problemas(sigla, expressao, lotes):
+        return problemas_registro(ctx, consulta(sigla, expressao, lotes), bases)
+
+    def lotes_wos():
+        """Seis lotes da EB5 da WoS, um com retorno divergente (a EX17 recolocada)."""
+        texto = "texto da EB5 da WoS"
+        return [("EX17", 3848, 50, texto), ("EX18", 4798, 1000, texto),
+                ("EX19", 4798, 1000, texto), ("EX20", 4798, 1000, texto),
+                ("EX21", 4798, 798, texto), ("EX22", 4798, 1000, texto)]
+
+    probs = problemas("wos", "EB5", lotes_wos())
+    g.testa("lotes: retorno divergente reprova com DADOS, nomeando o grupo, as execuções, "
+            "a soma e o retorno",
+            any(getattr(x, "codigo", None) == Saida.DADOS and "wos EB5" in x
+                and "EX17" in x and "EX22" in x
+                and "os registros lidos somam 4 848 para o retorno de 4 798" in x
+                for x in probs),
+            "; ".join(str(x) for x in probs[:3]))
+
+    def lotes_eric():
+        """Oito lotes coerentes da EB5 da ERIC: retorno 1 515, lidos somando 1 515."""
+        texto = "texto da EB5 da ERIC"
+        return [("EX4", 1515, 200, texto), ("EX5", 1515, 200, texto),
+                ("EX6", 1515, 200, texto), ("EX7", 1515, 200, texto),
+                ("EX8", 1515, 200, texto), ("EX9", 1515, 200, texto),
+                ("EX10", 1515, 200, texto), ("EX11", 1515, 115, texto)]
+    g.testa("lotes: oito lotes da ERIC com o mesmo retorno e a soma dos lidos igualando-o "
+            "não reprovam", problemas("eric", "EB5", lotes_eric()) == [],
+            str(problemas("eric", "EB5", lotes_eric())[:2]))
+
+    def lotes_particionadas():
+        """Quatro textos da EB4 da ERIC: expressão particionada em consultas distintas."""
+        return [("EX1", 67, 67, "texto A"), ("EX2", 10, 10, "texto B"),
+                ("EX3", 7, 7, "texto C"), ("EX13", 0, 0, "texto D")]
+    g.testa("lotes: textos diferentes partem a expressão em grupos próprios, sem reprovação "
+            "pela regra", problemas("eric", "EB4", lotes_particionadas()) == [],
+            str(problemas("eric", "EB4", lotes_particionadas())[:2]))
+
+    def casos_lotes():
+        p = problemas("wos", "EB5", lotes_wos())
+        return Saida.DADOS if any(getattr(x, "codigo", None) == Saida.DADOS
+                                  for x in p) else Saida.OK
+    cod, texto = _desligada(R, "_problemas_lotes", lambda *a, **k: [], casos_lotes)
+    g.testa("lotes: desligada a conferência, o retorno divergente deixa de reprovar e o "
+            "caso falharia", cod == Saida.OK and not texto.strip(),
+            f"{cod} {texto[:160]}")
+
+
 def _execucoes_gravadas(bx, bd):
     """As execuções gravadas na base `bd`: lidas do `execucoes.toml` dela, na cópia em
     memória (alvo ausente: nenhuma) ou no disco."""

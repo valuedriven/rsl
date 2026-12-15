@@ -120,20 +120,25 @@ def execucoes(ctx, d=None):
     cfg = ctx.config
     if d is None:
         d = ctx.protocolo()
-    from ..busca.registro import (Registro, caminho_do_cache,        # noqa: PLC0415
-                                  versao_ativa)
-    from ..integracoes.zotero import copia as ZP                     # noqa: PLC0415
+    from ..busca import Busca                                    # noqa: PLC0415
+    from ..busca.registro import caminho_do_cache, versao_ativa  # noqa: PLC0415
+    from ..auditoria_corpus.contagem import _identificacao       # noqa: PLC0415
+    from ..integracoes.zotero import copia as ZP                 # noqa: PLC0415
     raiz = cfg.raiz_das_buscas()
     pasta = cfg.relativo(cfg.raiz / (raiz or cfg.valor("execucao.pasta")))
-    registro, erros = Registro.le(ctx, d["bases"])
-    if erros:
-        return {"estado": f"ilegível ({next(iter(erros.values()))})", "caminho": pasta,
+    # A leitura de `corpus contar` (sem o Zotero): a mesma Busca dá o registro e a fonte
+    # única dos identificados, duplicatas e únicos por base — o panorama não decide a
+    # conta por conta própria (spec `panorama-do-projeto`).
+    b = Busca(ctx, com_zotero=False)
+    registro = b.registro
+    if registro.erros:
+        return {"estado": f"ilegível ({next(iter(registro.erros.values()))})", "caminho": pasta,
                 "itens": [], "por_base": {}}
     if not registro.existe:
         return {"estado": "ausente", "caminho": pasta, "itens": [], "por_base": {}}
     ativas, _, _, _ = versao_ativa(registro.consultas())
     ativas_ids = {(c.get("base"), c.get("execucao_id")) for c in ativas}
-    itens, por_base = [], {}
+    itens = []
     for c in registro.consultas():
         if (c.get("base"), c.get("execucao_id")) not in ativas_ids:
             continue
@@ -152,12 +157,14 @@ def execucoes(ctx, d=None):
                 "nao_verificada": bool(marca.get("nao_verificada")),
                 "verificada_em": marca.get("verificada_em") or marca.get("lida_em") or ""}
         itens.append(item)
-        k = por_base.setdefault(c.get("base"), {"execucoes": 0, "identificados": 0,
-                                                "duplicatas": 0, "unicos": 0})
-        k["execucoes"] += 1
-        k["identificados"] += int(c.get("retorno_declarado") or 0)
-        k["duplicatas"] += int(c.get("duplicatas_removidas") or 0)
-        k["unicos"] = max(0, k["identificados"] - k["duplicatas"])
+    ident = _identificacao(b)
+    por_base = {}
+    for x in ident["por_base"]:
+        por_base[x["base"]] = {"execucoes": x["execucoes"],
+                               "identificados": x["registros_lidos"],
+                               "duplicatas": x["duplicatas_removidas"],
+                               "unicos": max(0, x["registros_lidos"]
+                                             - x["duplicatas_removidas"])}
     return {"estado": "presente", "caminho": pasta, "itens": itens,
             "por_base": por_base}
 

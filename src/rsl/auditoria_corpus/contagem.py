@@ -195,10 +195,11 @@ def _registro_ausente(b):
 
 
 def _identificacao(b):
-    """A identificação e as duplicatas das execuções ativas, por base e no total.
+    """A identificação e as duplicatas da executada, por base e no total.
 
-    O registro é a fonte: `registros_lidos` e `duplicatas_removidas` das execuções ativas.
-    Base sem execução ativa não entra; sem nenhum arquivo de registro é DADOS."""
+    O registro é a fonte: `registros_lidos` e `duplicatas_removidas` das execuções ativas da
+    executada — o mesmo corpus de `_selecao_do_corpus`, sem a expressão de controle nem as
+    de conferência. Base sem execução ativa não entra; sem nenhum arquivo de registro é DADOS."""
     registro = b.registro
     if registro.erros:
         raise DadosInvalidos(next(iter(registro.erros.values())))
@@ -218,6 +219,9 @@ def _identificacao(b):
             raise DadosInvalidos(f"{onde}: sem a lista `execucoes`")
     ativas, _, _, sem_ativa = versao_ativa(registro.consultas())
     exige_ativa(sem_ativa)
+    # O corpus é só a executada (spec `fluxograma-prisma`): as ativas das expressões de
+    # controle e de conferência saem da identificação, como em `_selecao_do_corpus`.
+    ativas = [c for c in ativas if c.get("expressao") == b.executada]
     por_base = {}
     for c in ativas:
         k = por_base.setdefault(c["base"], {"base": c["base"], "execucoes": 0,
@@ -249,7 +253,7 @@ def _json(dado):
 
 
 def _imprime_identificacao(ident):
-    print("IDENTIFICAÇÃO — registro das execuções ativas")
+    print("IDENTIFICAÇÃO — execuções ativas da executada")
     for x in ident["por_base"]:
         print(f"  {x['base']}: {x['execucoes']} execução(ões) ativa(s), "
               f"{x['registros_lidos']} registro(s) lido(s), "

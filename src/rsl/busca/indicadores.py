@@ -28,7 +28,8 @@ from ..dominio.expressoes import satisfaz_em
 from .derivacao import carrega_facetas, facetas_atingidas
 from .fidelidade import mede_divergencia
 from .registro import (Leitura, chave_dedup, defasagens_da_leitura, elos_das_execucoes,
-                       exige_ativa, relata_defasagens, une_defasagens, versao_ativa)
+                       exige_ativa, exportacao, falta_exportacao, relata_defasagens,
+                       une_defasagens, vazia, versao_ativa)
 from .sensibilidade import (conta_lacuna, elegivel_de, le_arquivo_sensibilidade)
 
 # Nome com que o registro de integridade descreve cada relação.
@@ -71,6 +72,44 @@ def defasadas(b, consultas):
     ausente no cache. O motivo indeterminável continua fora, como antes."""
     leitura = Leitura(b, list(consultas or []), [], elos_das_execucoes(b, list(consultas or [])))
     return defasagens_da_leitura(leitura)
+
+
+def _sem_exportacao(b, consultas):
+    """None, ou {"estado", "motivo"} quando alguma das consultas lidas tem exportação ausente
+    no cache.
+
+    Execução vazia não conta (não tem exportação a ler), e arquivo vazio existente conta
+    disponível: falta é o arquivo inexistente. O caminho da exportação é resolvido aqui, pelo
+    mesmo ponto único de `elos_das_execucoes`, para a falta valer do mesmo jeito em qualquer
+    indicador — sozinho (`apenas=[...]`, como o dossiê pede) ou no cálculo inteiro. O motivo
+    nomeia as execuções sem exportação e o comando que a reobtém, e a causa de texto da
+    defasagem (texto diferente do vigente), que também decide o estado: `defasado` quando ela
+    couber, senão `nao_medido`. A causa "ausente no cache" não decide estado nem volta ao
+    motivo — essa é a falta, já nomeada."""
+    faltando = []
+    for c in consultas or []:
+        if vazia(c) or c.get("exportacao") is not None:
+            caminho = c.get("exportacao")
+        elif not c.get("identificador"):
+            continue
+        else:
+            try:
+                caminho = c["exportacao"] = exportacao(b.config, c)
+            except DadosInvalidos:
+                continue
+        if caminho is not None and not caminho.exists():
+            faltando.append((c, caminho))
+    if not faltando:
+        return None
+    motivo = "; ".join(falta_exportacao(caminho, c.get("execucao"))
+                       for c, caminho in faltando)
+    causas = [f"{s} {e} ({m})" for s, e, m in defasadas(b, consultas)
+              if "ausente no cache" not in m]
+    if causas:
+        motivo = "; ".join(x for x in (motivo, "; ".join(causas)) if x)
+    if not motivo:
+        return None
+    return {"estado": "defasado" if causas else "nao_medido", "motivo": motivo}
 
 
 def _origem(b, chave):
@@ -117,6 +156,10 @@ def _recuperacao_base(b, sigla, validas):
     if not sementes:
         return [_nao_medido(sigla, "recuperacao_sementes", conjunto,
                             "nenhuma semente indexada na base")]
+    sem = _sem_exportacao(b, consultas)
+    if sem:
+        return [_registro(sigla, "recuperacao_sementes", conjunto, _execucoes(consultas),
+                          estado=sem["estado"], motivo=sem["motivo"])]
     regs = _registros_unicos(b, sigla, b.executada, validas) or []
     recuperadas = {e["id"] for e, via, _, _ in recupera_sementes(sementes, regs) if via}
     av = avalia_recuperacao(sementes, recuperadas, b.d["limiar"])
@@ -142,6 +185,10 @@ def _recuperacao_uniao(b, regs_por_base, execucoes, faltam, consultas):
     if not consultas:
         return [_nao_medido(None, "recuperacao_sementes", conjunto,
                             "nenhuma execução da executada registrada")]
+    sem = _sem_exportacao(b, consultas)
+    if sem:
+        return [_registro(None, "recuperacao_sementes", conjunto, execucoes,
+                          estado=sem["estado"], motivo=sem["motivo"])]
     recuperadas = set()
     for sigla, regs in regs_por_base.items():
         base_sementes = [e for e in sementes if sigla in e["bases"]]
@@ -195,6 +242,10 @@ def _volume_uniao(b, regs_por_base, execucoes, faltam, consultas, rec_uniao):
     if not consultas:
         return [_nao_medido(None, "volume_filtragem", conjunto,
                             "nenhuma execução da executada registrada")]
+    sem = _sem_exportacao(b, consultas)
+    if sem:
+        return [_registro(None, "volume_filtragem", conjunto, execucoes,
+                          estado=sem["estado"], motivo=sem["motivo"])]
     chaves, sem_chave = set(), 0
     for regs in regs_por_base.values():
         for r in regs:
@@ -239,6 +290,10 @@ def _calibracao(b, sigla, validas):
     if expr is None:
         return [_nao_medido(sigla, "calibracao", conjunto,
                             "protocolo sem expressão que exija todas as facetas")]
+    sem = _sem_exportacao(b, consultas)
+    if sem:
+        return [_registro(sigla, "calibracao", conjunto, _execucoes(consultas),
+                          estado=sem["estado"], motivo=sem["motivo"])]
     regs = _registros_unicos(b, sigla, b.executada, validas)
     if not regs:
         return [_nao_medido(sigla, "calibracao", conjunto,
@@ -331,6 +386,11 @@ def _sensibilidade(b, sigla, validas):
     if not consultas:
         return [_nao_medido(sigla, "sensibilidade", conjunto,
                             f"sem execução de {b.controle} registrada em {sigla}")]
+    lidas = _consultas(validas, sigla, b.executada) + consultas
+    sem = _sem_exportacao(b, lidas)
+    if sem:
+        return [_registro(sigla, "sensibilidade", conjunto, _execucoes(lidas),
+                          estado=sem["estado"], motivo=sem["motivo"])]
     exec_regs = _registros_unicos(b, sigla, b.executada, validas)
     controle_regs = _registros_unicos(b, sigla, b.controle, validas)
     if exec_regs is None or controle_regs is None:
@@ -456,12 +516,18 @@ def _fidelidade(b, sigla, validas):
                 sigla, "fidelidade", f"{conjunto} ({expr})",
                 "sem piloto de fidelidade: derivada localmente"))
             continue
+        consultas = diretas + _consultas(validas, sigla, b.executada)
+        sem = _sem_exportacao(b, consultas)
+        if sem:
+            registros.append(_registro(sigla, "fidelidade", f"{conjunto} ({expr})",
+                                       _execucoes(consultas), estado=sem["estado"],
+                                       motivo=sem["motivo"]))
+            continue
         try:
             medida = mede_divergencia(b, sigla, expr, saida=_quieto)
         except DadosInvalidos as e:
             registros.append(_nao_medido(sigla, "fidelidade", f"{conjunto} ({expr})", str(e)))
             continue
-        consultas = diretas + _consultas(validas, sigla, b.executada)
         defas = defasadas(b, consultas)
         reprovada = medida["divergencia"] > b.limite_divergencia
         leitura = ("defasado: a execução registrada difere do texto vigente; não se compara "
@@ -488,6 +554,10 @@ def _fracao_cega(b, sigla, validas):
     if not consultas:
         return [_nao_medido(sigla, "fracao_cega", conjunto,
                             f"sem execução de {b.executada} registrada em {sigla}")]
+    sem = _sem_exportacao(b, consultas)
+    if sem:
+        return [_registro(sigla, "fracao_cega", conjunto, _execucoes(consultas),
+                          estado=sem["estado"], motivo=sem["motivo"])]
     regs = _unicos(_leitura_de(b, consultas).registros(saida=_quieto))
     if not regs:
         return [_nao_medido(sigla, "fracao_cega", conjunto,
@@ -520,6 +590,11 @@ def _integridade(b, sigla, validas):
     if not consultas:
         return [_nao_medido(sigla, "integridade", f"execuções registradas em {sigla}",
                             f"sem execução registrada em {sigla}")]
+    sem = _sem_exportacao(b, consultas)
+    if sem:
+        return [_registro(sigla, "integridade", f"execuções registradas em {sigla}",
+                          _execucoes(consultas), estado=sem["estado"],
+                          motivo=sem["motivo"])]
     retornos = [c for c in consultas if c.get("retorno_declarado") is not None]
     divergentes = [c for c in retornos
                    if int(c.get("retorno_declarado") or 0) != int(c.get("registros_lidos") or 0)]

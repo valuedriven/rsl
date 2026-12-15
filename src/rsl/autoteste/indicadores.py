@@ -103,12 +103,12 @@ def _sintetico(ctx, g):
             motivos.append(f"{sigla}: {str(e)[:60]}")
     else:
         g.nao_executa("ensaio sintético: nenhuma base com composição legível — "
-                      + "; ".join(motivos), quantos=28)
+                      + "; ".join(motivos), quantos=31)
         return
 
     titulo2 = _titulo_que_satisfaz(b0, sigla, I._expr_calibracao(b0), vocab)
     if not titulo2:
-        g.nao_executa(f"ensaio sintético: {sigla} sem termo em todos os grupos", quantos=28)
+        g.nao_executa(f"ensaio sintético: {sigla} sem termo em todos os grupos", quantos=31)
         return
     semente = next(e for e in b0.d["sementes"] if sigla in e["bases"])
     sementes_base = sum(1 for e in b0.d["sementes"] if sigla in e["bases"])
@@ -587,6 +587,79 @@ def _sintetico(ctx, g):
         g.testa("sintético: união sem execução da executada sai não medido",
                 uniao_s is not None and uniao_s["estado"] == "nao_medido"
                 and uniao_s["valor"] is None and bool(uniao_s["motivo"]), repr(uniao_s))
+
+        # Cache ausente: a exportação da executada some do cache; a recuperação das
+        # sementes sai não medida, sem valor, numerador nem leitura, nomeando a execução e
+        # o comando de reobtenção — na base e na união.
+        def caches_da_executada():
+            return [cfg.caminho("temporarios.execucoes") / sigla / f"{c['identificador']}.ris"
+                    for c in base.registro.consultas()
+                    if c["base"] == sigla and c["expressao"] == b0.executada]
+
+        def sem_cache(funcao):
+            guarda = [(c, c.read_bytes()) for c in caches_da_executada()]
+            for c in caches_da_executada():
+                c.unlink()
+            try:
+                return funcao()
+            finally:
+                for c, conteudo in guarda:
+                    c.write_bytes(conteudo)
+
+        ausente = sem_cache(
+            lambda: I.calcula(Busca(cx), apenas=["recuperacao_sementes"]))
+        base_ausente = next((r for r in ausente if r["base"] == sigla), None)
+        uniao_ausente = next((r for r in ausente if r["base"] is None), None)
+        g.testa("sintético: cache ausente da executada sai não medido, sem valor, "
+                "numerador nem leitura, nomeando a execução e a reobtenção",
+                base_ausente is not None and uniao_ausente is not None
+                and base_ausente["estado"] == "nao_medido"
+                and base_ausente["valor"] is None and base_ausente["numerador"] is None
+                and base_ausente["leitura"] == ""
+                and f"{bd}/EX1" in base_ausente["motivo"]
+                and OBTER_DO_ZOTERO in base_ausente["motivo"]
+                and uniao_ausente["estado"] == "nao_medido"
+                and uniao_ausente["valor"] is None
+                and f"{bd}/EX1" in uniao_ausente["motivo"]
+                and OBTER_DO_ZOTERO in uniao_ausente["motivo"],
+                repr(base_ausente) + repr(uniao_ausente))
+
+        # Cache ausente e texto defasado: a marca `defasado` se mantém, o valor não sai, e
+        # o motivo nomeia a defasagem do texto e a exportação ausente.
+        defasado_ausente = copy.deepcopy(registro)
+        defasado_ausente["bases"][bd]["execucoes"][0]["texto"] = "texto que não é o vigente"
+        cx_da = com_registro(cx, defasado_ausente)
+        defasados = sem_cache(
+            lambda: I.calcula(Busca(cx_da), apenas=["recuperacao_sementes"]))
+        base_defasado = next((r for r in defasados if r["base"] == sigla), None)
+        g.testa("sintético: cache ausente com texto diferente do vigente sai `defasado`, "
+                "sem valor, nomeando a defasagem e a exportação ausente",
+                base_defasado is not None and base_defasado["estado"] == "defasado"
+                and base_defasado["valor"] is None
+                and "texto diferente do vigente" in base_defasado["motivo"]
+                and "ausente no cache" in base_defasado["motivo"]
+                and f"{bd}/EX1" in base_defasado["motivo"],
+                repr(base_defasado))
+
+        # A guarda do cache é o que impede a falta de exportação de virar 0,0%: com ela, a
+        # recuperação sai sem valor; desligada, sai com valor zero e o caso falharia.
+        com_guarda = sem_cache(
+            lambda: I.calcula(Busca(cx), apenas=["recuperacao_sementes"]))
+        base_guarda = next((r for r in com_guarda if r["base"] == sigla), None)
+        original_guarda = I._sem_exportacao
+        I._sem_exportacao = lambda *a, **k: None
+        try:
+            sem_guarda = sem_cache(
+                lambda: I.calcula(Busca(cx), apenas=["recuperacao_sementes"]))
+        finally:
+            I._sem_exportacao = original_guarda
+        base_sem_guarda = next((r for r in sem_guarda if r["base"] == sigla), None)
+        g.testa("sintético: exportação ausente sai sem valor; a guarda desligada a leria "
+                "como 0,0% e o caso falharia",
+                base_guarda is not None and base_guarda["estado"] == "nao_medido"
+                and base_guarda["valor"] is None
+                and base_sem_guarda is not None and base_sem_guarda["valor"] == 0.0,
+                repr(base_guarda) + repr(base_sem_guarda))
 
 
 

@@ -97,6 +97,21 @@ MUST ser listados no relatório.
 - **WHEN** uma métrica não tem valor
 - **THEN** o índice da seção não sobe por causa da ausência
 
+### Requirement: Motivo do sem dado
+Critério `sem dado` SHALL trazer o motivo do indicador que o alimenta. Havendo execução direta
+de expressão de fidelidade registrada e a medição não sendo possível, o motivo SHALL ser o
+dessa impossibilidade, e MUST NOT ser que nenhuma execução direta foi registrada.
+
+#### Scenario: Fidelidade sem exportação
+- **WHEN** a WoS tem execuções diretas ativas da EB2 e da EB3 e as exportações não estão no
+  cache
+- **THEN** o critério de fidelidade sai `sem dado` e o motivo nomeia as exportações ausentes
+
+#### Scenario: Fidelidade sem execução direta
+- **WHEN** nenhuma base tem execução direta de expressão de fidelidade
+- **THEN** o critério de fidelidade sai `sem dado` e o motivo diz que não há execução direta
+  registrada
+
 ### Requirement: Dossiê simples, detalhado e JSON
 `projeto avaliar` SHALL imprimir o dossiê e MUST NOT gravar arquivo. Sem opção, a saída é
 simples: índice global, tabela por seção, achados prioritários e o que não foi medido. Com

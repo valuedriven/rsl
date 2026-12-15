@@ -241,8 +241,8 @@ def problemas_das_buscas(ctx, d):
     problemas = Resultado()
     registro, erros = _registro_das_buscas(ctx, d)
     problemas += erros
-    problemas += [Problema(x) for x in problemas_registro(
-        ctx, registro.arquivos, d["bases"])]
+    problemas += [Problema(x, getattr(x, "codigo", Saida.REPROVADO)) for x in
+                  problemas_registro(ctx, registro.arquivos, d["bases"])]
     # Cada arquivo confere as suas citações, sem ler o do outro; a fonte ilegível sairia nas
     # duas, e se relata uma vez.
     vistos = set(problemas)
@@ -263,8 +263,8 @@ def conferir_dados(ctx):
 
     registro, erros = _registro_das_buscas(ctx, d)
     problemas += erros
-    problemas += [Problema(x) for x in problemas_registro(
-        ctx, registro.arquivos, d["bases"])]
+    problemas += [Problema(x, getattr(x, "codigo", Saida.REPROVADO)) for x in
+                  problemas_registro(ctx, registro.arquivos, d["bases"])]
     problemas += problemas_do_corpus(ctx)
 
     problemas += problemas_bases(ctx, d, igualdade=False)

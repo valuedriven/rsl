@@ -945,6 +945,37 @@ def panorama(ctx, g):
             and not hasattr(S, "pendencias_registradas"),
             f"{sorted(k for k in s if 'registr' in k)}")
 
+    # Pendências dos artefatos vazias: a seção diz que não há pendência, com a origem, e
+    # nunca o estado do artefato no lugar da lista (a versão antiga imprimia "presente").
+    sem_pendencias = dict(s, pendencias_artefatos=dict(
+        s["pendencias_artefatos"], itens=[]))
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        C._imprime_pendencias_e_passo(sem_pendencias)
+    secao = buf.getvalue().partition("PRÓXIMO PASSO")[0]
+    g.testa("pendências vazias dizem que não há pendência, com a origem",
+            "Nenhuma pendência encontrada" in secao
+            and "origem: projeto mostrar --pendencias" in secao,
+            f"{secao!r}")
+    g.testa("a palavra `presente` não aparece na seção de pendências",
+            "presente" not in secao, f"{secao!r}")
+
+    def pendencias_antiga(s_):
+        print(f"\nPENDÊNCIAS DOS ARTEFATOS (origem: "
+              f"{s_['pendencias_artefatos'].get('origem')}):")
+        for x in s_["pendencias_artefatos"].get("itens", []):
+            print(f"  - {x}")
+        if not s_["pendencias_artefatos"].get("itens"):
+            print(f"  {s_['pendencias_artefatos'].get('estado')}")
+        print("\nPRÓXIMO PASSO (proposta, não decisão):")
+
+    with _trocada(C, "_imprime_pendencias_e_passo", pendencias_antiga):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            C._imprime_pendencias_e_passo(sem_pendencias)
+    g.testa("a versão antiga imprimiria `presente` no lugar da lista (prova da regra)",
+            "presente" in buf.getvalue(), f"{buf.getvalue()!r}")
+
     # A apuração do estado é declarada no componente, não pelo id.
     c = {"id": "QUALQUER", "nome": "x", "fonte": "artefato",
          "chave": "gestao.avaliacao", "estado": "metricas"}
@@ -1143,8 +1174,158 @@ def panorama(ctx, g):
                 "falharia)", [x["id"] for x in todas["itens"]] == ["EXVELHA", "EXNOVA"],
                 f"{[x['id'] for x in todas['itens']]}")
 
+    # Identificados do panorama iguais aos de `corpus contar` (spec `panorama-do-projeto`,
+    # "Autoteste da contagem"): lotes da executada com retorno repetido; a conta é a soma dos
+    # `registros_lidos`, não a do retorno declarado de cada lote.
+    from ..auditoria_corpus import contagem as CT                    # noqa: PLC0415
+    from ..busca import Busca                                         # noqa: PLC0415
+    with tempfile.TemporaryDirectory() as pasta:
+        base = ctx.protocolo()["bases"][0]
+        sigla = base["sigla"]
+        expr = ctx.protocolo()["executada"]
+        retorno, lidos = 4798, [600, 700, 800, 900, 1798]
+        reg = pathlib.Path(pasta) / sigla / "execucoes.toml"
+        reg.parent.mkdir(parents=True, exist_ok=True)
+        reg.write_text(texto_do_registro([
+            {"id": f"LOTE{i}", "identificador": f"identL{i}", "expressao": expr,
+             "texto": "T", "filtros": {}, "data_hora": "2026-01-01T10:00",
+             "retorno": retorno, "registros_lidos": n, "colecao_zotero": "COL",
+             "duplicatas_removidas": 0, "duplicatas": [], "status": "valida",
+             "estado": "ativa"}
+            for i, n in enumerate(lidos)]), encoding="utf-8")
+        ctx6 = ctx.com_config(Configuracao(
+            ctx.config.com("execucao.buscas", str(pathlib.Path(pasta) / "{sigla}")),
+            ctx.config.arquivo))
+        b6 = Busca(ctx6, com_zotero=False)
+        ident = CT._identificacao(b6)
+        por_base = S.execucoes(ctx6, ctx6.protocolo())["por_base"]
+        lote = next(x for x in ident["por_base"] if x["base"] == sigla)
+        g.testa("identificados do panorama iguais aos de `corpus contar`: soma dos "
+                "registros_lidos dos lotes ativos da executada",
+                por_base[sigla]["identificados"] == ident["total_registros_lidos"] == 4798
+                and lote["execucoes"] == len(lidos) == 5,
+                f"{por_base} {ident}")
+
+        m_cont = R._medida_contagens(ctx6)
+        g.testa("métrica contagens_busca: identificados iguais aos do panorama e de "
+                "`corpus contar` (lote a lote, soma dos registros_lidos)",
+                m_cont.valor[sigla]["identificados"] == 4798
+                and m_cont.valor[sigla]["identificados"] == por_base[sigla]["identificados"]
+                and m_cont.valor[sigla]["unicos"] == 4798,
+                f"{m_cont.valor} {m_cont.detalhe}")
+
+        def ident_pelo_retorno(b):
+            """A conta antiga: o retorno declarado de cada lote, em vez dos lidos."""
+            from ..busca.registro import versao_ativa                # noqa: PLC0415
+            ativas, _, _, _ = versao_ativa(b.registro.consultas())
+            por_base = {}
+            for c in ativas:
+                if c.get("expressao") != b.executada:
+                    continue
+                k = por_base.setdefault(c["base"], {"base": c["base"], "execucoes": 0,
+                                                    "registros_lidos": 0,
+                                                    "duplicatas_removidas": 0})
+                k["execucoes"] += 1
+                k["registros_lidos"] += int(c.get("retorno_declarado") or 0)
+                k["duplicatas_removidas"] += int(c.get("duplicatas_removidas") or 0)
+            total = sum(x["registros_lidos"] for x in por_base.values())
+            return {"por_base": list(por_base.values()),
+                    "total_registros_lidos": total,
+                    "duplicatas_removidas": 0,
+                    "identificacao_depurada": total}
+        antes_ident = CT._identificacao
+        try:
+            CT._identificacao = ident_pelo_retorno
+            com_retorno = S.execucoes(ctx6, ctx6.protocolo())["por_base"]
+            m_com_retorno = R._medida_contagens(ctx6)
+        finally:
+            CT._identificacao = antes_ident
+        g.testa("com a soma do retorno de cada lote (5×4798), o panorama e a métrica "
+                "divergiriam e o caso falharia",
+                com_retorno[sigla]["identificados"] == 5 * retorno
+                and com_retorno[sigla]["identificados"] != 4798
+                and m_com_retorno.valor[sigla]["identificados"] == 5 * retorno
+                and m_com_retorno.valor[sigla]["identificados"] != 4798,
+                f"{com_retorno} {m_com_retorno.valor}")
+
     g.testa("as degradações recalculam só a parte afetada, sem nova coleta completa",
             not coletas_degradacao, f"{len(coletas_degradacao)} coletas completas")
+
+    # Fidelidade sem execução direta: o critério sai `sem dado`, e o motivo declara a causa
+    # (a spec exige o motivo do indicador, não um "sem dado" mudo).
+    from .busca import _cenario_sintetico, _texto_vigente, entrada_do_registro  # noqa: PLC0415
+    from ..busca import Busca, indicadores as INDC                       # noqa: PLC0415
+    from ..busca.indicadores import _expr_calibracao, calcula            # noqa: PLC0415
+    from . import sinteticos                                             # noqa: PLC0415
+    from .fontes import com_registro                                     # noqa: PLC0415
+    with tempfile.TemporaryDirectory() as pasta_fid:
+        fid_cx, fid_bx = _cenario_sintetico(ctx, pathlib.Path(pasta_fid) / "bases",
+                                            com_cache=True)
+        try:
+            R._medida_fidelidade(fid_cx)
+            motivo_sem_direta = "medido"
+        except R.SemDado as e:
+            motivo_sem_direta = str(e)
+        g.testa("fidelidade sem execução direta sai sem dado, com o motivo declarado",
+                motivo_sem_direta
+                == "nenhuma execução direta de expressão de conferência registrada",
+                repr(motivo_sem_direta))
+
+        # Diretas da WoS com a exportação fora do cache: o critério nomeia as exportações
+        # ausentes — nunca "nenhuma execução direta registrada", que é a outra causa.
+        fid_calibracao = _expr_calibracao(fid_bx)
+        fid_exprs = sorted(fid_bx.derivaveis
+                           - ({fid_calibracao} if fid_calibracao else set()))
+        fid_prim = fid_cx.protocolo()["bases"][0]
+        fid_bd, fid_sigla = fid_prim["id"], fid_prim["sigla"]
+        fid_bases, _ = sinteticos.registro(fid_cx)
+        fid_colecao = fid_cx.config.valor("zotero.search_collection")
+        fid_registro = {"bases": copy.deepcopy(fid_bases)}
+        for expr in fid_exprs:
+            fid_registro["bases"][fid_bd]["execucoes"].append(entrada_do_registro(
+                f"DIR-{expr}", sinteticos.QUANDO_ATIVA, estado="ativa", lidos=1,
+                expressao=expr, colecao=fid_colecao,
+                texto=_texto_vigente(fid_cx, fid_sigla, expr),
+                identificador=f"dir-{fid_sigla}-{expr}"))
+        fid_mod = com_registro(fid_cx, fid_registro)
+        fid_regs = calcula(Busca(fid_mod), apenas=["fidelidade"])
+        fid_diretas = [r for r in fid_regs
+                       if r["indicador"] == "fidelidade" and r["base"] == fid_sigla]
+        fid_motivos = "; ".join(r["motivo"] for r in fid_diretas)
+        g.testa("exportação fora do cache: fidelidade sai não medido nomeando as exportações",
+                len(fid_diretas) == len(fid_exprs)
+                and all(r["estado"] == "nao_medido" and r["valor"] is None
+                        for r in fid_diretas)
+                and "ausente no cache" in fid_motivos
+                and all(f"DIR-{e}" in fid_motivos for e in fid_exprs),
+                fid_motivos[-200:])
+        try:
+            R._medida_fidelidade(fid_mod)
+            motivo_criterio = "medido"
+        except R.SemDado as e:
+            motivo_criterio = str(e)
+        g.testa("o critério de fidelidade sai sem dado nomeando as exportações ausentes",
+                "ausente no cache" in motivo_criterio
+                and all(f"DIR-{e}" in motivo_criterio for e in fid_exprs)
+                and "reobter com" in motivo_criterio
+                and "nenhuma execução direta" not in motivo_criterio,
+                repr(motivo_criterio))
+
+        # Prova da regra: com a guarda do cache desligada, o motivo volta ao defeito antigo
+        # ("Nenhum registro lido da execução direta."), sem nomear as exportações.
+        fid_guarda = INDC._sem_exportacao
+        INDC._sem_exportacao = lambda *a, **k: None
+        try:
+            fid_sem_guarda = calcula(Busca(fid_mod), apenas=["fidelidade"])
+        finally:
+            INDC._sem_exportacao = fid_guarda
+        fid_motivo_sem_guarda = "; ".join(
+            r["motivo"] for r in fid_sem_guarda
+            if r["indicador"] == "fidelidade" and r["base"] == fid_sigla)
+        g.testa("sem a guarda do cache, o motivo não nomeia as exportações (prova da regra)",
+                "ausente no cache" not in fid_motivo_sem_guarda
+                and "Nenhum registro lido" in fid_motivo_sem_guarda,
+                fid_motivo_sem_guarda[-160:])
 
     # Etapa não representada por artefato: remete ao IO 2, sem inventar contagem.
     pp = S.proximo_passo("M3/E3", [], None, {"itens": []}, [])
