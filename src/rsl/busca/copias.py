@@ -69,14 +69,6 @@ def _status(ctx):
     return guardados
 
 
-def _conferidas(ctx):
-    feitas = getattr(ctx, "_copias_conferidas", None)
-    if feitas is None:
-        feitas = set()
-        setattr(ctx, "_copias_conferidas", feitas)
-    return feitas
-
-
 def _rotulo_execucao(c):
     ident = c.get("identificador") or "?"
     return f"execução {c.get('execucao') or c.get('id') or '?'} ({ident})"
@@ -277,7 +269,7 @@ def confere_copia(arquivo, doc, cliente, biblioteca, colecao, movidas=(), motivo
 
 def _sem_resposta(ctx):
     """A primeira falta de resposta do Zotero nesta execução do comando: `{rotulo, motivo}`,
-    ou None enquanto nenhuma falta houve. Guardada no contexto, ao lado de `_copias_conferidas`."""
+    ou None enquanto nenhuma falta houve. Guardada no contexto."""
     return getattr(ctx, "_copias_sem_resposta", None)
 
 
@@ -365,7 +357,6 @@ def _usa_presente_sem_resposta(b, c, motivo):
     doc, _ = ZP.le_marcador(arquivo)
     _usa_nao_verificada(b, c, doc, b.config.biblioteca("zotero.search_library"),
                         str(c.get("colecao_zotero") or ""), motivo)
-    _conferidas(b.ctx).add(arquivo)
     return True, None
 
 
