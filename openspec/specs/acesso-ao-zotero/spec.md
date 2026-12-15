@@ -230,18 +230,25 @@ cópia das sementes. Com `--copia`, o subcomando SHALL ler o instantâneo de
 DADOS, nomeando `sementes sincronizar --gravar`, e o instantâneo de outra biblioteca ou
 coleção MUST sair com DADOS, nomeando as duas. A leitura viva que falhar MUST sair com
 FONTE_EXTERNA antes de qualquer cálculo, nomeando a via e a coleção, sem nova tentativa e sem
-cair no instantâneo. Todo subcomando que lê exportações de execução SHALL, antes de calcular,
-conferir com o Zotero cada cópia de execução de que precisa, pelo marcador gravado com a
-cópia. A cópia de execução SHALL ser baixada de novo quando não existir, não tiver marcador,
-tiver sido lida por outra via ou o Zotero indicar mudança desde a versão do marcador. Com
-`--rebaixar`, as cópias de execução SHALL ser baixadas de novo, sem conferência;
-`--rebaixar` MUST NOT baixar nem regravar o instantâneo das sementes. A execução de retorno zero, que não tem
-coleção no Zotero nem exportação, MUST NOT ser conferida: vale como zero registros.
-`projeto mostrar` e `projeto avaliar` MUST NOT conferir as cópias de execução nem acessar o
-Zotero para conferi-las: leem as cópias existentes, e as sementes seguem a regra acima. A
-saída SHALL dizer a origem das sementes — Zotero vivo, com via, coleção, versão e data e hora
-da leitura, ou instantâneo, com via e data e hora — e, por cópia de execução, se foi
-reaproveitada ou baixada e por quê. Com `[temporarios] usar_cache` verdadeira, as cópias de execução SHALL ser lidas, conferidas e renovadas pelas exigências "Cópia local conferida e renovada" e "Cópia local sem Zotero" de `cache-local`, sem FONTE_EXTERNA por falha do Zotero.
+cair no instantâneo.
+
+Toda leitura de exportação de execução, em qualquer subcomando, SHALL passar por um só ponto,
+cujo primeiro passo é perguntar ao Zotero, pelo marcador da cópia, se a coleção da execução
+tem versão mais atual. A cópia SHALL ser baixada, com o marcador, quando não existir, não tiver
+marcador, tiver sido lida por outra via ou o Zotero indicar mudança desde a versão do
+marcador; igual, SHALL ser usada sem download. Sem resposta do Zotero, com qualquer valor de
+`[temporarios] usar_cache`, a cópia presente SHALL ser usada e relatada não verificada, com a
+data da última verificação, e a ausente é defasagem ("Exportação ausente é defasagem, nunca
+DADOS", de `vigencia-das-execucoes`); o subcomando MUST NOT sair com FONTE_EXTERNA por isso nem
+fazer novo pedido ao Zotero por outra cópia. Com `--copia`, nenhuma cópia de execução é
+conferida nem baixada: a presente é lida como está, relatada não verificada, e a ausente é
+defasagem. Subcomando que não lê exportação de execução MUST NOT acessar o Zotero por ela. Com
+`--rebaixar`, as cópias de execução que o comando lê SHALL ser baixadas de novo, sem
+conferência; `--rebaixar` MUST NOT baixar nem regravar o instantâneo das sementes. A execução
+de retorno zero, que não tem coleção no Zotero nem exportação, MUST NOT ser conferida: vale
+como zero registros. A saída SHALL dizer a origem das sementes — Zotero vivo, com via, coleção,
+versão e data e hora da leitura, ou instantâneo, com via e data e hora — e, por cópia de
+execução, se foi reaproveitada, baixada ou usada não verificada, e por quê.
 
 #### Scenario: Leitura viva padrão
 - **WHEN** se executa `protocolo validar --sementes` sem `--copia` e o Zotero responde
@@ -281,8 +288,8 @@ reaproveitada ou baixada e por quê. Com `[temporarios] usar_cache` verdadeira, 
 #### Scenario: Dossiê sem rede
 - **WHEN** se executa `projeto mostrar` ou `projeto avaliar` com a cópia das execuções presente
   e sem acesso ao Zotero
-- **THEN** o cálculo usa a cópia existente, sem conferir, e nada é baixado; as sementes exigem
-  `--copia` ou o Zotero vivo, conforme a regra
+- **THEN** o cálculo usa a cópia existente, relatada não verificada, e nada é baixado; as
+  sementes exigem `--copia` ou o Zotero vivo, conforme a regra
 
 #### Scenario: Nada mudou no Zotero
 - **WHEN** todas as cópias têm marcador e o Zotero não mudou desde a versão marcada
@@ -303,6 +310,28 @@ reaproveitada ou baixada e por quê. Com `[temporarios] usar_cache` verdadeira, 
 - **WHEN** `[zotero] acesso = "local"`, o Zotero não está aberto e se executa
   `indicadores gerar` sem `--copia`
 - **THEN** a saída termina com FONTE_EXTERNA, nomeia a via, e nenhum indicador é calculado
+
+#### Scenario: Primeiro passo é o Zotero
+- **WHEN** a cópia de uma execução está presente, com marcador, fora do modo cache, e o Zotero
+  tem versão mais atual da coleção
+- **THEN** qualquer subcomando que lê essa exportação a baixa de novo antes de ler, e nenhum lê
+  a cópia anterior
+
+#### Scenario: Cópia presente sem resposta do Zotero
+- **WHEN** o Zotero não responde à conferência da primeira cópia de execução, fora do modo
+  cache, e o subcomando lê outras cópias presentes
+- **THEN** o subcomando não faz outro pedido ao Zotero, usa as cópias presentes relatadas não
+  verificadas e termina com o seu código normal, sem FONTE_EXTERNA por isso
+
+#### Scenario: Cópias de execução com --copia
+- **WHEN** se executa `indicadores medir --recuperacao --copia` com parte das cópias de
+  execução presente e parte ausente
+- **THEN** o comando não acessa a rede, lê as presentes relatadas não verificadas e registra as
+  ausentes como defasagem
+
+#### Scenario: Comando que não lê exportação
+- **WHEN** se executa `corpus contar` com cópias de execução ausentes do cache
+- **THEN** o comando não acessa o Zotero por elas e não as relata como exportação ausente
 
 ### Requirement: Marcador de atualização da cópia
 Cada cópia baixada do Zotero SHALL ter um marcador gravado junto, com estes dados:

@@ -54,11 +54,14 @@ e o marcador anteriores intactos.
 - **THEN** o subcomando sai sem calcular, e a cópia e o marcador anteriores ficam intactos
 
 ### Requirement: Cópia local sem Zotero
-No modo cache, sem resposta do Zotero, o subcomando SHALL calcular sobre as cópias presentes e
-relatá-las não verificadas, com a data da última verificação; MUST NOT tentar de novo e MUST
-NOT sair com FONTE_EXTERNA por isso. Cópia ausente sem resposta do Zotero MUST sair com DADOS,
-nomeando o arquivo e o comando que o grava (`sementes sincronizar --gravar` ou `buscas
-obter`). `--copia` fora do modo cache continua sem acesso à rede e sem conferência.
+No modo cache, sem resposta do Zotero, o subcomando SHALL calcular sobre o instantâneo das
+sementes presente e relatá-lo não verificado, com a data da última verificação; MUST NOT tentar
+de novo e MUST NOT sair com FONTE_EXTERNA por isso. O instantâneo ausente sem resposta do
+Zotero MUST sair com DADOS, nomeando o arquivo e `sementes sincronizar --gravar`. As cópias de
+execução, presentes ou ausentes, seguem em qualquer modo a exigência "Análises leem a cópia
+conferida com o Zotero" de `acesso-ao-zotero`: a presente é usada não verificada e a ausente é
+defasagem, nunca DADOS. `--copia` fora do modo cache continua sem acesso à rede e sem
+conferência.
 
 #### Scenario: Zotero indisponível
 - **WHEN** o Zotero não responde e se executa uma análise no modo cache com as cópias presentes
@@ -66,8 +69,14 @@ obter`). `--copia` fora do modo cache continua sem acesso à rede e sem conferê
   com a data da última verificação
 
 #### Scenario: Zotero indisponível sem cópia
-- **WHEN** o Zotero não responde e a cópia de que o subcomando precisa não existe
+- **WHEN** o Zotero não responde e o instantâneo das sementes de que o subcomando precisa não
+  existe
 - **THEN** o subcomando sai com DADOS, nomeando o arquivo e o comando que o grava
+
+#### Scenario: Zotero indisponível sem cópia de execução
+- **WHEN** o Zotero não responde e a cópia de uma execução lida não existe, no modo cache
+- **THEN** o subcomando prossegue com as cópias presentes e registra a cópia ausente como
+  defasagem, nomeando a execução e `buscas obter`, sem sair com DADOS
 
 ### Requirement: Data da consulta nos metadados
 Cada resposta da OpenAlex e do Crossref gravada em `[temporarios] metadados` SHALL guardar a
@@ -89,9 +98,9 @@ renová-la é apagar a resposta e consultar de novo pelo comando que a grava.
 - **THEN** a leitura usa a resposta gravada, sem requisição, e não a relata obsoleta
 
 ### Requirement: Estado do cache no panorama
-`projeto mostrar` SHALL listar, sem acessar o Zotero, as cópias usadas sem verificação no modo
-cache, com a data da última verificação e o comando que as renova; `--falhas` SHALL
-incluí-las.
+`projeto mostrar` SHALL listar, sem acessar o Zotero, as cópias usadas sem verificação — o
+instantâneo das sementes no modo cache e as cópias de execução em qualquer modo —, com a data
+da última verificação e o comando que as renova; `--falhas` SHALL incluí-las.
 
 #### Scenario: Não verificada no panorama
 - **WHEN** a última leitura do instantâneo no modo cache foi feita sem resposta do Zotero
