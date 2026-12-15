@@ -1031,9 +1031,11 @@ def _inclusoes(d, coletados):
 
 
 def cmd_validar(ctx, a, emite=print):
-    """`termos validar [--gravar] [--listar]`: a etapa 1, a listagem e a sugestão de versão
-    nas células pendentes de idioma. Consulta os instrumentos só para a célula pendente, com
-    ou sem `--gravar`; sem `--gravar`, nada é gravado. Com `--gravar`, a sincronização sem
+    """`termos validar [--gravar] [--listar] [--sem-consulta]`: a etapa 1, a listagem e a
+    sugestão de versão nas células pendentes de idioma. Consulta os instrumentos só para a
+    célula pendente, com ou sem `--gravar`; sem `--gravar`, nada é gravado. Com
+    `--sem-consulta`, não consulta os instrumentos: cada célula pendente continua listada,
+    sem candidatos, com a remissão a `termos sugerir`. Com `--gravar`, a sincronização sem
     busca (`sincroniza_sem_busca`), que inclui o candidato mais próximo que não recrie
     duplicata e retira as duplicatas."""
     if getattr(a, "json", False):
@@ -1046,14 +1048,27 @@ def cmd_validar(ctx, a, emite=print):
 
 def _validar(ctx, a, emite=print):
     gravar = getattr(a, "gravar", False)
+    sem_consulta = getattr(a, "sem_consulta", False)
     if gravar and getattr(a, "listar", False):
         raise Uso("`--gravar` não se combina com `--listar`")
+    if sem_consulta and gravar:
+        raise Uso("`--sem-consulta` não se combina com `--gravar`")
+    if sem_consulta and getattr(a, "versao", False):
+        raise Uso("`--sem-consulta` não se combina com `--versao`")
     d = ctx.protocolo()
     lidas = _le_registro(ctx)
     tabelas = R.sincroniza(d, lidas, excecoes=_excecoes(ctx))
     _, celulas = etapa1(ctx, d)
-    coletados = coleta_das_celulas(d, celulas, _rede(ctx)) if celulas else []
-    fase3 = [(x["fid"], x["no"], x["idioma"], x["texto"]) for x in coletados]
+    if sem_consulta:
+        nativa = lingua_nativa(d["idiomas"])
+        coletados = []
+        fase3 = [(f["id"], no_da_linha(f, c, nativa), i,
+                  "instrumentos não consultados (`--sem-consulta`): candidatos por "
+                  f"`{CMD_SUGERE}`")
+                 for f, c, i in celulas]
+    else:
+        coletados = coleta_das_celulas(d, celulas, _rede(ctx)) if celulas else []
+        fase3 = [(x["fid"], x["no"], x["idioma"], x["texto"]) for x in coletados]
     if not gravar:
         return listagem(ctx, d, tabelas, emite, fase3=fase3)
     return sincroniza_sem_busca(ctx, d, tabelas, emite, fase3=fase3,

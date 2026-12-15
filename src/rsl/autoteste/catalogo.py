@@ -202,6 +202,55 @@ def _casos_forma(g, e, g0, t):
           f"item de script com linha de continuação — {com.onde}: `{folha}`")
 
 
+def _casos_agregada(g, e):
+    """Classificação das linhas da tabela de conferências transversais: cada regra reprova o
+    defeito que lhe cabe e, desligada, deixa o caso passar."""
+    tc = e.textos["conferencias"]
+
+    def linha_de(comando):
+        prefixo = f"| `{comando}` |"
+        n = _primeira(tc, prefixo)
+        if n is None:
+            raise AssertionError(f"a tabela corrente não tem linha começando por {prefixo!r}")
+        return n, tc.split("\n")[n - 1]
+
+    def com_classe(comando, classe):
+        n, linha = linha_de(comando)
+        celulas = C._celulas(linha)
+        while len(celulas) < 4:
+            celulas.append("")
+        celulas[3] = classe
+        return _texto(e, "conferencias",
+                      _troca_linha(tc, n, "| " + " | ".join(celulas) + " |"))
+
+    m = com_classe("corpus validar", "")
+    _caso(g, "linha `corpus validar` sem classificação na validação agregada", m, e,
+          "agregada_classe", "corpus validar")
+
+    m = com_classe("termos buscar", "não —")
+    _caso(g, "classificação `não —` sem razão na linha `termos buscar`", m, e,
+          "agregada_classe", "termos buscar")
+
+    n, linha = linha_de("projeto atualizar")
+    celulas = C._celulas(linha)
+    while len(celulas) < 4:
+        celulas.append("")
+    celulas[0] = "`projeto atualizar --gravar`"
+    celulas[3] = "conferência"
+    m = _texto(e, "conferencias",
+               _troca_linha(tc, n, "| " + " | ".join(celulas) + " |"))
+    _caso(g, "linha executada que cita `--gravar` (`projeto atualizar --gravar`)", m, e,
+          "agregada_gravar", ("projeto atualizar --gravar", "--gravar"))
+
+    linhas = tc.split("\n")
+    n_ultima = max(i for i, texto in enumerate(linhas, 1) if texto.startswith("|"))
+    nova = ("| `projeto validar --tudo` | ao revisar o projeto inteiro | validação agregada | "
+            "conferência |")
+    m = _texto(e, "conferencias", _apos_linha(tc, n_ultima, nova))
+    _caso(g, "linha `projeto validar --tudo` marcada para execução", m, e,
+          "agregada_autoinclusao", "projeto validar --tudo")
+
+
 def _casos_lock(ctx, g, e):
     """`carrega` sobre uma raiz temporária: o lock separa as skills, e o lock ilegível é
     DADOS."""
@@ -329,6 +378,7 @@ def casos(ctx, g):
           f"skill `{pasta}`: `name` do frontmatter")
 
     _casos_forma(g, e, g0, t)
+    _casos_agregada(g, e)
 
     # comandos
     n_script = _primeira(t, "  - Script:")

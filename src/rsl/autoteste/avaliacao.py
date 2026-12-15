@@ -1452,3 +1452,254 @@ def panorama(ctx, g):
     g.testa("panorama e cascata usam o mesmo registro de verificações",
             all(R.resolve(a.verificacao) is not None
                 for a in _rubrica(_dado(ctx)).arestas if a.tipo != "manual"))
+
+
+def validacao_agregada(ctx, g):
+    """Validação agregada e relato orientado ao conserto, sobre guia em memória e com
+    executores de código fixo — sem subprocesso, sem rede e sem gravar arquivo."""
+    import json
+    import types
+
+    from .. import catalogo as CAT
+    from .. import tabela_de_comandos as T
+    from ..avaliacao import agregada as AG
+
+    texto = """## Conferências transversais
+
+| Comando | Quando executar | O que relata | Na validação agregada |
+| --- | --- | --- | --- |
+| `protocolo validar` | após alterar o protocolo | problemas de coerência | conferência |
+| `termos validar --sem-consulta` | ao revisar o controle terminológico, antes de corrigir o que aponta | consistência do quadro | conferência |
+| `termos padronizar` | quando `termos validar` aponta, no Bloco 1, repetição a corrigir | trocas que aplicaria | não — conserto apontado por `termos validar` |
+| `termos validar --versao` | quando `termos validar --versao` aponta parecer a dar sobre candidato | instrumento e termo encontrado | não — conserto apontado por `termos validar --versao` |
+| `termos buscar` | quando `termos validar` aponta termo aguardando consulta | busca nos instrumentos | não — consulta fonte externa |
+| `projeto validar --autoteste` | após alterar o código, a configuração ou a gramática | se cada conferência reprova os defeitos | conferência |
+| `projeto mostrar --falhas` | ao retomar a revisão, para ver só o que exige ação | o que exige ação | leitura |
+| `sementes sincronizar` | ao sincronizar as sementes com o Zotero | plano por semente e por item | leitura |
+| `projeto validar --tudo` | ao revisar o projeto inteiro | validação agregada | não — é a própria validação agregada |
+"""
+    ap, _ = T.parser()
+    grupos, comandos = CAT.arvore(ap)
+    entradas = CAT.Entradas(textos={}, skills={}, grupos=grupos, comandos=comandos)
+    guia = CAT.le_guia(texto, grupos, comandos, "[guia] conferencias")
+    linhas = guia.linhas
+
+    def opcoes(**kw):
+        base = dict(tudo=True, copia=False, json=False, sem_autoteste=False)
+        base.update(kw)
+        return types.SimpleNamespace(**base)
+
+    def executor(retornos, chamadas):
+        def roda(argv):
+            chamadas.append(tuple(argv))
+            chave = tuple(x for x in argv if x not in ("--copia", "--json"))
+            codigo, saida, segundos = retornos.get(
+                chave, (Saida.OK, f"saída de {' '.join(chave)}", 0.5))
+            return codigo, saida, segundos
+        return roda
+
+    # Ordem de execução, recusa das linhas `não`, e repasse de --copia/--json pelo parser.
+    chamadas = []
+    r = AG.executa(linhas, opcoes(copia=True, json=True), entradas,
+                   executor=executor({}, chamadas))
+    ordem = [e.citacao for e in r.executadas]
+    g.testa("validação agregada executa na ordem da tabela só as linhas executáveis",
+            ordem == ["protocolo validar", "termos validar --sem-consulta",
+                      "projeto validar --autoteste", "projeto mostrar --falhas",
+                      "sementes sincronizar"],
+            f"{ordem}")
+    recusadas = {x.citacao: x.razao for x in r.recusadas}
+    g.testa("linha `não` não roda e é listada com a razão",
+            not any(cit.startswith(("termos padronizar", "termos buscar",
+                                    "termos validar --versao", "projeto validar --tudo"))
+                    for cit in ordem)
+            and recusadas.get("termos buscar") == "consulta fonte externa"
+            and recusadas.get("termos padronizar") == "conserto apontado por `termos validar`"
+            and recusadas.get("projeto validar --tudo") == "é a própria validação agregada",
+            f"{recusadas}")
+    por_argv = {e.citacao: e.argv for e in r.executadas}
+    g.testa("--copia e --json seguem só para a citação que os aceita",
+            "--copia" in por_argv["protocolo validar"]
+            and "--json" in por_argv["protocolo validar"]
+            and "--copia" in por_argv["termos validar --sem-consulta"]
+            and "--json" in por_argv["projeto mostrar --falhas"]
+            and "--copia" not in por_argv["sementes sincronizar"]
+            and "--json" not in por_argv["sementes sincronizar"], f"{por_argv}")
+    g.testa("sem pulo, todas as executadas aprovadas terminam OK",
+            r.codigo == Saida.OK and len(r.aprovadas) == 5 and not r.puladas,
+            r.codigo.name)
+
+    # Reprovação e fonte externa: nada interrompe as demais; vale o código mais grave.
+    chamadas = []
+    retornos = {
+        ("protocolo", "validar"): (Saida.FONTE_EXTERNA, "Zotero fechado", 1.0),
+        ("termos", "validar", "--sem-consulta"): (Saida.REPROVADO, "linha 1", 2.0),
+    }
+    r2 = AG.executa(linhas, opcoes(copia=True), entradas,
+                    executor=executor(retornos, chamadas))
+    g.testa("reprovação não interrompe as demais citações e o código é o mais grave",
+            [e.citacao for e in r2.executadas] == ordem
+            and r2.executadas[-1].citacao == "sementes sincronizar"
+            and r2.codigo == Saida.FONTE_EXTERNA, f"{r2.codigo.name}")
+
+    # Pulo do autoteste: PARCIAL se nada reprova.
+    chamadas = []
+    r3 = AG.executa(linhas, opcoes(sem_autoteste=True), entradas,
+                    executor=executor({}, chamadas))
+    g.testa("--sem-autoteste pula a linha do autoteste e termina PARCIAL",
+            [e.citacao for e in r3.executadas] == [
+                "protocolo validar", "termos validar --sem-consulta",
+                "projeto mostrar --falhas", "sementes sincronizar"]
+            and [p.citacao for p in r3.puladas] == ["projeto validar --autoteste"]
+            and "--sem-autoteste" in r3.puladas[0].razao
+            and r3.codigo == Saida.PARCIAL,
+            f"{[e.citacao for e in r3.executadas]} {r3.codigo.name}")
+    original = AG._codigo_agregado
+    AG._codigo_agregado = lambda ex, pu: Saida.OK if all(
+        e.codigo == Saida.OK for e in ex) else AG.mais_grave(*(e.codigo for e in ex))
+    try:
+        quebrado = AG.executa(linhas, opcoes(sem_autoteste=True), entradas,
+                              executor=executor({}, []))
+    finally:
+        AG._codigo_agregado = original
+    g.testa("se `--sem-autoteste` terminasse OK, o caso falharia",
+            quebrado.codigo == Saida.OK and quebrado.codigo != Saida.PARCIAL,
+            quebrado.codigo.name)
+
+    # Relato orientado ao conserto, nas cinco partes e com o conserto casado por caminho e
+    # atributo.
+    saida_reprov = "primeira linha da reprovação\n  → ação do comando\núltima linha"
+    retornos = {
+        ("protocolo", "validar"): (Saida.OK, "saida de protocolo aprovada", 0.5),
+        ("termos", "validar", "--sem-consulta"): (Saida.REPROVADO, saida_reprov, 1.5),
+        ("projeto", "mostrar", "--falhas"): (Saida.OK, "saida da leitura falhas", 0.2),
+        ("sementes", "sincronizar"): (Saida.OK, "saida da leitura sincronizar", 0.3),
+    }
+    r4 = AG.executa(linhas, opcoes(sem_autoteste=True), entradas,
+                    executor=executor(retornos, []))
+    txt = AG.relato(r4)
+    partes = ("Validação agregada:", "CITAÇÕES", "REPROVAÇÕES", "SAÍDAS DE LEITURA",
+              "NÃO EXECUTADAS")
+    g.testa("relato traz as cinco partes na ordem",
+            all(p in txt for p in partes)
+            and [txt.index(p) for p in partes] == sorted(txt.index(p) for p in partes),
+            f"{[p for p in partes if p not in txt]}")
+    g.testa("resultado conta rodadas, aprovadas, reprovadas e puladas",
+            "4 rodada(s), 3 aprovada(s), 1 reprovada(s), 1 pulada(s)" in txt,
+            txt.splitlines()[0])
+    g.testa("tabela traz código e tempo das executadas e a linha pulada",
+            "| `termos validar --sem-consulta` | conferência | 1 REPROVADO | 1.50 s |" in txt
+            and "| `projeto validar --autoteste` | conferência | pulada | — |" in txt,
+            txt[:400])
+    g.testa("saída da reprovação sai integral e com recuo",
+            "    primeira linha da reprovação" in txt
+            and "      → ação do comando" in txt
+            and "    última linha" in txt,
+            txt[:600])
+    g.testa("reprovação traz a orientação do código e o comando para repetir",
+            "Orientação: seguir a orientação da própria saída" in txt
+            and "Repetir: `python3 -m rsl termos validar --sem-consulta`" in txt, "")
+    g.testa("conserto vem da coluna 'Quando executar', casando por caminho e atributo",
+            "`termos padronizar` — quando `termos validar` aponta, no Bloco 1" in txt
+            and "quando `termos validar --versao` aponta parecer a dar" not in txt,
+            txt[-800:])
+    g.testa("saída de linha `leitura` aparece; saída de conferência aprovada não",
+            "saida da leitura falhas" in txt
+            and "saida da leitura sincronizar" in txt
+            and "saida de protocolo aprovada" not in txt, "")
+    g.testa("linhas `não` e puladas aparecem com a razão",
+            "`termos buscar` — não — consulta fonte externa" in txt
+            and "`projeto validar --autoteste` — pulada por `--sem-autoteste`" in txt, "")
+
+    # Reprovações ordenadas da mais grave para a menos grave, com orientação de FONTE_EXTERNA.
+    retornos = {
+        ("protocolo", "validar"): (Saida.FONTE_EXTERNA, "Zotero fechado", 1.0),
+        ("termos", "validar", "--sem-consulta"): (Saida.REPROVADO, "problema de termo", 2.0),
+    }
+    r5 = AG.executa(linhas, opcoes(sem_autoteste=True), entradas,
+                    executor=executor(retornos, []))
+    t5 = AG.relato(r5)
+    g.testa("reprovações saem da mais grave para a menos grave",
+            "### 7 FONTE_EXTERNA — `protocolo validar`" in t5
+            and "### 1 REPROVADO — `termos validar --sem-consulta`" in t5
+            and t5.index("### 7 FONTE_EXTERNA") < t5.index("### 1 REPROVADO"), "")
+    g.testa("orientação de FONTE_EXTERNA manda abrir o Zotero ou repetir com --copia",
+            "abrir o Zotero" in t5 and "com `--copia`" in t5
+            and "nunca repetir automaticamente" in t5, "")
+
+    # Documento JSON: saída como documento quando a citação aceita --json; senão texto.
+    ret_json = {
+        ("protocolo", "validar"): (Saida.OK, '{"problemas": []}', 0.4),
+        ("termos", "validar", "--sem-consulta"): (
+            Saida.REPROVADO, '{"saida": ["x"], "codigo": 1}', 1.2),
+        ("projeto", "mostrar", "--falhas"): (Saida.OK, '{"falhas": []}', 0.1),
+        ("sementes", "sincronizar"): (Saida.OK, "texto puro das sementes", 0.2),
+    }
+    rj = AG.executa(linhas, opcoes(copia=True, json=True, sem_autoteste=True),
+                    entradas, executor=executor(ret_json, []))
+    doc = AG.documento(rj)
+    por_cit = {x["citacao"]: x for x in doc["executadas"]}
+    try:
+        ida_e_volta = json.loads(json.dumps(doc)) == doc
+    except (TypeError, ValueError):
+        ida_e_volta = False
+    g.testa("documento JSON traz citação, código, tempo e saída (documento quando há --json)",
+            set(doc) >= {"executadas", "puladas", "recusadas", "codigo"}
+            and doc["codigo"] == int(rj.codigo) == int(Saida.REPROVADO)
+            and all({"citacao", "codigo", "segundos", "saida"} <= set(x)
+                    for x in doc["executadas"])
+            and por_cit["protocolo validar"]["saida"] == {"problemas": []}
+            and por_cit["termos validar --sem-consulta"]["saida"] == {
+                "saida": ["x"], "codigo": 1}
+            and por_cit["sementes sincronizar"]["saida"] == "texto puro das sementes"
+            and [p["citacao"] for p in doc["puladas"]] == ["projeto validar --autoteste"]
+            and "termos buscar" in {x["citacao"] for x in doc["recusadas"]}
+            and ida_e_volta, f"{doc}")
+
+    # Tabela fechada Saida -> orientação: todo código diferente de OK tem entrada, e a falta
+    # de entrada reprova na montagem, nomeando o código.
+    g.testa("todo código diferente de OK tem orientação; OK não tem",
+            all(AG.orientacao(c) for c in Saida if c != Saida.OK)
+            and AG.orientacao(Saida.OK) == "")
+    incompleta = {k: v for k, v in AG.ORIENTACAO.items() if k != Saida.DADOS}
+    try:
+        AG.confere_orientacao(incompleta)
+        erro = ""
+    except ValueError as exc:
+        erro = str(exc)
+    g.testa("tabela de orientação sem entrada para um código reprova na montagem",
+            "5 DADOS" in erro, erro)
+    try:
+        AG.orientacao(Saida.DADOS, incompleta)
+        erro2 = ""
+    except ValueError as exc:
+        erro2 = str(exc)
+    g.testa("orientação de código sem entrada na tabela entregue reprova, nomeando-o",
+            "5 DADOS" in erro2, erro2)
+
+    # Erro de leitura do guia: termina com o código da leitura, sem executar citação.
+    import contextlib
+    import io
+    executou = []
+    original_carrega = CAT.carrega
+    original_executa = AG.executa
+
+    nome_guia = ctx.config.valor("guia.conferencias")
+
+    def falha_carrega(cfg):
+        raise DadosInvalidos(f"{nome_guia}: ilegível")
+
+    CAT.carrega = falha_carrega
+    AG.executa = lambda *args, **kw: executou.append(True)
+    try:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            cod_erro = AG.cmd_validar(types.SimpleNamespace(config=ctx.config), opcoes())
+        saida_erro = buf.getvalue()
+    finally:
+        CAT.carrega = original_carrega
+        AG.executa = original_executa
+    g.testa("erro de leitura do guia termina com o código da leitura, sem executar citação",
+            cod_erro == Saida.DADOS and not executou
+            and f"{nome_guia}: ilegível" in saida_erro,
+            f"{cod_erro.name} {saida_erro!r}")

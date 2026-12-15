@@ -1019,7 +1019,10 @@ def cmd_mostrar(ctx, a=None):
 def cmd_validar(ctx, a=None):
     """`projeto validar`: com --configuracao, a correspondência entre o `config.toml` e os
     arquivos; com --dependencias, a semântica da rubrica e o estado das arestas; com
-    --autoteste, a prova por defeito injetado."""
+    --autoteste, a prova por defeito injetado; com --tudo, a validação agregada."""
+    if getattr(a, "tudo", False):
+        from . import agregada                                            # noqa: PLC0415
+        return agregada.cmd_validar(ctx, a)
     if getattr(a, "autoteste", False):
         from ..autoteste import cmd_autoteste                          # noqa: PLC0415
         return cmd_autoteste(ctx, a)

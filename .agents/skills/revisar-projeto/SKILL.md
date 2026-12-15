@@ -65,8 +65,11 @@ como respondida.
 ## 2. Conferências automáticas
 
 Executar, **só em leitura**, as conferências e os autotestes que `[guia] conferencias`
-declara. A skill não fixa comandos: eles estão no guia e
-mudam com o projeto. Para o estado das arestas e o impacto de uma emenda que se esteja
+declara. A execução começa por `python3 -m rsl projeto validar --tudo`, que roda na ordem da
+tabela as linhas marcadas `conferência` ou `leitura`; a lista do que roda está na coluna `Na
+validação agregada` do guia, e a skill não fixa comandos, porque eles estão no guia e mudam
+com o projeto. `--sem-autoteste` serve só para revisão rápida: pula o autoteste e, sem
+reprovação, termina PARCIAL. Para o estado das arestas e o impacto de uma emenda que se esteja
 julgando, usar `python3 -m rsl projeto validar --dependencias` e
 `python3 -m rsl projeto mostrar --dependencias <componente>`; o mesmo grafo de
 `[gestao] avaliacao` alimenta a view `projeto mostrar --mapa`. Na cascata e no mapa, a reprovação

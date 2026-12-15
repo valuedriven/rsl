@@ -1,9 +1,11 @@
+# validacao-agregada Specification
+
 ## Purpose
 
 Executar numa só chamada, em leitura, as conferências que o guia declara, e relatar o
 resultado de modo que cada reprovação traga o caminho do seu conserto.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Classificação das linhas do guia
 A tabela da seção "Conferências transversais" de `[guia] conferencias` SHALL ter a coluna
