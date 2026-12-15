@@ -1,5 +1,5 @@
 # Configuração do pacote src/rsl (python3 -m rsl <subcomando>), lida sob demanda com tomllib
-# (Python 3.11+). A variável de ambiente RSL_CONFIG aponta outro arquivo, para ensaio.
+# (Python 3.12+). A variável de ambiente RSL_CONFIG aponta outro arquivo, para ensaio.
 #
 # Regra de precedência: o PROTOCOLO é a fonte. Todo parâmetro NÃO ESTRUTURAL tem aqui um
 # valor padrão; quando o protocolo declara o parâmetro, vale o valor do protocolo. Trecho

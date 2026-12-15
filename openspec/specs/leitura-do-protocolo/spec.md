@@ -191,7 +191,7 @@ detectado com outro código, MUST fazer o autoteste falhar.
 - **THEN** `projeto validar --autoteste` falha, nomeando o defeito e os dois códigos
 
 ### Requirement: Somente biblioteca padrão
-Os scripts SHALL executar só com a biblioteca padrão do Python 3.11 ou superior; a
+Os scripts SHALL executar só com a biblioteca padrão do Python 3.12 ou superior; a
 configuração MUST ser lida sem pacote externo.
 
 #### Scenario: Ambiente sem pacotes extras

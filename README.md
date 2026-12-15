@@ -15,7 +15,7 @@ documentos que indexam.
 ## Como executar
 
 Toda operação passa por um ponto de entrada único, a partir da raiz do projeto, com
-**Python 3.11+** e só a biblioteca padrão:
+**Python 3.12+** e só a biblioteca padrão:
 
 ```bash
 PYTHONPATH=src python3 -m rsl <subcomando>     # ou, de dentro de src/: python3 -m rsl …

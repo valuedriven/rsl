@@ -18,10 +18,10 @@
 - Objetivo geral (OG): Caracterizar como os modelos conceituais, as ontologias e os demais sistemas de organização do conhecimento propostos, especificados, aplicados ou avaliados no domínio educacional representam formalmente as práticas do processo de ensino-aprendizagem e/ou os fatores situacionais associados à sua aplicação, aferindo a cobertura conceitual, granularidade e grau de formalização dessas representações e enunciando as lacunas de representação do domínio.
 
 Objetivos específicos (um por questão secundária, na ordem do protocolo):
-- OE1: Identificar e tipificar os artefatos propostos, especificados, aplicados ou avaliados para representar práticas educacionais e/ou fatores situacionais, caracterizando o escopo, a granularidade e o grau de formalização de cada um.
-- OE2: Analisar como esses artefatos representam as práticas do processo de ensino-aprendizagem, como distinguem e relacionam entre si prática, estratégia, método, técnica, atividade, intervenção e abordagem pedagógica, e que definições adotam para cada uma. A não identificação de métodos pelo artefato é registrada como achado ou lacuna.
-- OE3: Identificar que fatores situacionais do domínio educacional são formalizados, tomando as cinco categorias de Fink como REFERÊNCIA DE PARTIDA, não como enquadramento obrigatório (fator não previsto é registrado como achado), e apurar de que modo se vinculam às práticas, inclusive sob a forma de regras, dependências e restrições.
-- OE4: Examinar limitações, lacunas, incompatibilidades e insuficiências de integração entre práticas educacionais e fatores situacionais identificadas nos artefatos.
+- OER1: Identificar e tipificar os artefatos propostos, especificados, aplicados ou avaliados para representar práticas educacionais e/ou fatores situacionais, caracterizando o escopo, a granularidade e o grau de formalização de cada um.
+- OER2: Analisar como esses artefatos representam as práticas do processo de ensino-aprendizagem, como distinguem e relacionam entre si prática, estratégia, método, técnica, atividade, intervenção e abordagem pedagógica, e que definições adotam para cada uma. A não identificação de métodos pelo artefato é registrada como achado ou lacuna.
+- OER3: Identificar que fatores situacionais do domínio educacional são formalizados, tomando as cinco categorias de Fink como REFERÊNCIA DE PARTIDA, não como enquadramento obrigatório (fator não previsto é registrado como achado), e apurar de que modo se vinculam às práticas, inclusive sob a forma de regras, dependências e restrições.
+- OER4: Examinar limitações, lacunas, incompatibilidades e insuficiências de integração entre práticas educacionais e fatores situacionais identificadas nos artefatos.
 
 
 ## 1.4 Base metodológica
