@@ -23,6 +23,7 @@ import re
 from .. import arquivos as A
 from .. import cache
 from .. import adaptadores as AD
+from ..dominio.comum import normaliza as normaliza_doi
 from ..dominio.expressoes import PAPEL_CONTROLE
 from ..achados import Problema
 from ..config import relativo
@@ -832,7 +833,7 @@ def _coleta(b, consultas, saida=print, retirados=None, memo=None):
 
 
 def chave_dedup(reg):
-    d = (reg.get("doi") or "").strip().lower()
+    d = normaliza_doi(reg.get("doi"))
     return "doi:" + d if d else "ti:" + normaliza(reg.get("titulo"))[:120]
 
 

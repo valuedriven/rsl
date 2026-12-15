@@ -36,11 +36,6 @@ CAUSA_PRESENTE = "presente na executada"
 CAUSAS = (CAUSA_NAO_INDEXADA, CAUSA_FILTRO, CAUSA_ANCORAS, CAUSA_PROXIMIDADE, CAUSA_FACETA)
 
 
-def normaliza_doi(valor):
-    """DOI para comparação: caixa baixa, sem o prefixo de URL."""
-    return normaliza(valor)
-
-
 def selecao(b, sigla, sementes=None, leitura=None):
     """Sementes perdidas na base: as esperadas que a executada DESTA base não recupera por
     título exato, separadas entre as que têm DOI (diagnosticáveis) e as que não têm.
@@ -58,8 +53,8 @@ def selecao(b, sigla, sementes=None, leitura=None):
     regs = leitura.registros()
     recuperadas = {e["id"] for e, exatas, _ in casa_sementes(esperadas, regs) if exatas}
     perdidas = [s for s in esperadas if s["id"] not in recuperadas]
-    com_doi = [s for s in perdidas if normaliza_doi(s.get("doi"))]
-    sem_doi = [s for s in perdidas if not normaliza_doi(s.get("doi"))]
+    com_doi = [s for s in perdidas if normaliza(s.get("doi"))]
+    sem_doi = [s for s in perdidas if not normaliza(s.get("doi"))]
     return {"esperadas": esperadas, "recuperadas": sorted(recuperadas),
             "diagnosticaveis": com_doi, "sem_doi": sem_doi}
 
@@ -131,7 +126,7 @@ def leitura_registrada(b, sigla, nivel, leitura):
 
 def dois_dos_registros(regs):
     """Conjunto de DOIs normalizados dos registros."""
-    return {normaliza_doi(r.get("doi")) for r in regs if normaliza_doi(r.get("doi"))}
+    return {normaliza(r.get("doi")) for r in regs if normaliza(r.get("doi"))}
 
 
 def _milhar(n):
@@ -140,7 +135,7 @@ def _milhar(n):
 
 def roteiro(b, sigla, fonte, niveis, lidos, teto, sementes, sem_doi, motivos=None):
     """Imprime o roteiro sem gravar: sementes, texto de cada nível, origem e chamada."""
-    dois = {normaliza_doi(s.get("doi")) for s in sementes}
+    dois = {normaliza(s.get("doi")) for s in sementes}
     print(f"\nANATOMIA DA PERDA — {sigla} ({b.bd_de.get(sigla, '?')})")
     print(f"  Sementes diagnosticadas: {', '.join(s['id'] for s in sementes)}")
     for s in sementes:
@@ -219,7 +214,7 @@ def _resultados(cfg, sigla, niveis, lidos, retornos, exportacoes, data_hora, sem
     registros, dois}}. Falta, sobra ou divergência sai com DADOS; incoerência, REPROVADO."""
     quando = _data(data_hora)
     numeros = [n["nivel"] for n in niveis]
-    diagnosticados = {normaliza_doi(s.get("doi")) for s in sementes}
+    diagnosticados = {normaliza(s.get("doi")) for s in sementes}
     retornos = _pares(retornos, "retorno", numeros)
     exportacoes = _pares(exportacoes, "exportacao", numeros)
     for n in numeros:
@@ -274,7 +269,7 @@ def _resultados(cfg, sigla, niveis, lidos, retornos, exportacoes, data_hora, sem
 def confere_coerencia(resultados, sementes):
     """Cada nível só com DOIs diagnosticados e contido no anterior; a violação reprova,
     porque a consulta submetida não foi a montada."""
-    diagnosticados = {normaliza_doi(s.get("doi")) for s in sementes}
+    diagnosticados = {normaliza(s.get("doi")) for s in sementes}
     anterior = None
     for numero in sorted(resultados):
         dois = resultados[numero]["dois"]
@@ -294,7 +289,7 @@ def confere_coerencia(resultados, sementes):
 def _registro_do_doi(resultados, doi):
     """O registro do nível 1 com o DOI, para ler ano, idioma e tipo documental."""
     for r in resultados[min(resultados)]["registros"]:
-        if normaliza_doi(r.get("doi")) == doi:
+        if normaliza(r.get("doi")) == doi:
             return r
     return {}
 
@@ -308,7 +303,7 @@ def atribui(resultados, sementes, quando, datas_lidas):
     numeros = sorted(resultados)
     linhas = []
     for s in sementes:
-        doi = normaliza_doi(s.get("doi"))
+        doi = normaliza(s.get("doi"))
         presenca = {n: doi in resultados[n]["dois"] for n in numeros}
         if all(presenca.values()):
             causa = CAUSA_PRESENTE
