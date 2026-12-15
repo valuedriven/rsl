@@ -27,6 +27,42 @@
       "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github"
+    },
+    "openspec-apply-change": {
+      "skillPath": ".agents/skills/openspec-apply-change/SKILL.md",
+      "source": "@fission-ai/openspec",
+      "sourceType": "npm",
+      "version": "1.15.0"
+    },
+    "openspec-archive-change": {
+      "skillPath": ".agents/skills/openspec-archive-change/SKILL.md",
+      "source": "@fission-ai/openspec",
+      "sourceType": "npm",
+      "version": "1.15.0"
+    },
+    "openspec-explore": {
+      "skillPath": ".agents/skills/openspec-explore/SKILL.md",
+      "source": "@fission-ai/openspec",
+      "sourceType": "npm",
+      "version": "1.15.0"
+    },
+    "openspec-propose": {
+      "skillPath": ".agents/skills/openspec-propose/SKILL.md",
+      "source": "@fission-ai/openspec",
+      "sourceType": "npm",
+      "version": "1.15.0"
+    },
+    "openspec-sync-specs": {
+      "skillPath": ".agents/skills/openspec-sync-specs/SKILL.md",
+      "source": "@fission-ai/openspec",
+      "sourceType": "npm",
+      "version": "1.15.0"
+    },
+    "openspec-update-change": {
+      "skillPath": ".agents/skills/openspec-update-change/SKILL.md",
+      "source": "@fission-ai/openspec",
+      "sourceType": "npm",
+      "version": "1.15.0"
     }
   },
   "version": 2
