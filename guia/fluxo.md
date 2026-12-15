@@ -203,7 +203,7 @@ Tratar um achado e registrar emenda continuam sendo decisão do pesquisador
   - Skill: `executar-busca`
 - Avaliar resultados da fonte
   - Avaliar pertinência - relação entre perguntas de revisão e estudos
-  - Avaliar relevância - capacidadade do sistema em retornar estudos relevantes em relação a pergunta
+  - Avaliar relevância - capacidade do sistema de retornar estudos relevantes em relação à pergunta
   - Documento: `[protocolo] expressoes` §Notas operacionais
   - Scripts:
     - `indicadores medir --recuperacao` — recuperação das sementes na executada, contra o limiar, e na expressão de controle, informativa
