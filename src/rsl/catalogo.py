@@ -112,6 +112,11 @@ def forma_guia():
          "linha sem rótulo no nível do subitem; é rótulo o texto antes do primeiro `:` com "
          "até duas palavras e sem crase, e rótulo fora da lista termina com DADOS; o subpasso "
          "não conta como passo e cobre o passo"),
+        ("coluna da tabela de conferências transversais", "Na validação agregada",
+         "quarta coluna da tabela de `[guia] conferencias`; cada linha traz `conferência`, "
+         "`leitura` ou `não — <razão>`, com razão não vazia; `projeto gerar --catalogo` "
+         "reprova valor ausente ou fora dos três, `não` sem razão, linha executada que cita "
+         "`--gravar` e a linha de `projeto validar --tudo` diferente de `não`"),
     ]
     return linhas
 
@@ -143,12 +148,16 @@ def forma_guia():
 
 TIPOS_APOIO = ("manual", "lacuna")
 SECAO_TRANSVERSAIS = "Conferências transversais"
+COLUNA_AGREGADA = "Na validação agregada"
+CLASSES_EXECUTADAS = ("conferência", "leitura")
+RAZAO_NAO = re.compile(r"^não\s+—\s+(\S.*)$")
 
 # Regras, na ordem do relato. Cada problema leva a regra que o produziu; o autoteste
 # desliga uma por vez.
 REGRAS = ("contagem", "cobertura", "skill_existe", "skill_terceiros", "skill_nome",
           "skill_orfa", "script_linha", "comando_existe", "comando_opcao", "comando_citacao",
-          "comando_orfao", "defasado")
+          "comando_orfao", "agregada_classe", "agregada_gravar", "agregada_autoinclusao",
+          "defasado")
 
 
 # ------------------------------------------------------------------------ entradas
@@ -298,11 +307,24 @@ class Passo:
 
 
 @dataclasses.dataclass
+class LinhaTransversal:
+    citacoes: list               # Citacao, da 1ª coluna da tabela
+    conserto: list               # Citacao, dos trechos em crase de "Quando executar"
+    quando: str                  # texto da coluna "Quando executar"
+    classe: str                  # valor da coluna "Na validação agregada"
+
+    @property
+    def nome(self):
+        return self.citacoes[0].texto if self.citacoes else "(linha sem citação)"
+
+
+@dataclasses.dataclass
 class Guia:
     passos: list
     transversais: list           # Citacao, da tabela de conferências transversais
     modulos: list                # títulos, na ordem
     etapas: list                 # (módulo, etapa), na ordem
+    linhas: list = dataclasses.field(default_factory=list)  # LinhaTransversal, uma por linha
 
 
 _CRASE = re.compile(r"`([^`]+)`")
@@ -480,12 +502,24 @@ def le_guia(texto, grupos, comandos, arquivo="[guia] fluxo"):
             elif rotulo == "Apoio":
                 passo.apoio.append(valor.strip())
 
-    transversais = []
+    transversais, linhas = [], []
     for linha in _secoes(texto).get(SECAO_TRANSVERSAIS, []):
-        if linha.startswith("|"):
-            for trecho in _CRASE.findall(_celulas(linha)[0]):
-                transversais.append(citacao(trecho, grupos, comandos))
-    return Guia(passos, transversais, modulos, etapas)
+        if not linha.startswith("|"):
+            continue
+        celulas = _celulas(linha)
+        if not celulas or celulas[0].strip().lower() == "comando":
+            continue
+        if all(re.fullmatch(r":?-{3,}:?", c.replace(" ", "")) for c in celulas):
+            continue
+        citacoes = [citacao(trecho, grupos, comandos)
+                    for trecho in _CRASE.findall(celulas[0])]
+        transversais.extend(citacoes)
+        quando = celulas[1] if len(celulas) > 1 else ""
+        conserto = [citacao(trecho, grupos, comandos)
+                    for trecho in _CRASE.findall(quando)]
+        classe = celulas[3] if len(celulas) > 3 else ""
+        linhas.append(LinhaTransversal(citacoes, conserto, quando, classe))
+    return Guia(passos, transversais, modulos, etapas, linhas)
 
 
 def le_autorais(e):
@@ -493,7 +527,7 @@ def le_autorais(e):
     da tabela de conferências transversais vêm de todos os arquivos autorais. O arquivo gerado
     `[guia] catalogo` não é lido."""
     fluxo = le_guia(e.textos["fluxo"], e.grupos, e.comandos, e.nome("fluxo"))
-    transversais = []
+    transversais, linhas = [], []
     for chave in CHAVES_AUTORAIS:
         texto = e.textos.get(chave)
         if texto is None:
@@ -501,7 +535,8 @@ def le_autorais(e):
         lido = fluxo if chave == "fluxo" else le_guia(
             texto, e.grupos, e.comandos, e.nome(chave))
         transversais.extend(lido.transversais)
-    return Guia(fluxo.passos, transversais, fluxo.modulos, fluxo.etapas)
+        linhas.extend(lido.linhas)
+    return Guia(fluxo.passos, transversais, fluxo.modulos, fluxo.etapas, linhas)
 
 
 def _frontmatter_nome(texto):
@@ -599,6 +634,35 @@ def confere(e, g=None, desligadas=frozenset()):
         if caminho not in citados:
             acusa("comando_orfao", f"comando não citado em passo nem declarado transversal: "
                                    f"`{' '.join(caminho)}`")
+
+    # classificação das linhas da tabela de conferências transversais
+    for linha in g.linhas:
+        valor = linha.classe
+        if valor in CLASSES_EXECUTADAS:
+            pass
+        elif RAZAO_NAO.fullmatch(valor):
+            pass
+        elif valor.startswith("não"):
+            acusa("agregada_classe",
+                  f"linha `{linha.nome}`: `não` sem razão na coluna `{COLUNA_AGREGADA}` "
+                  f"(use `não — <razão>`)")
+        else:
+            acusa("agregada_classe",
+                  f"linha `{linha.nome}`: valor `{valor or '(ausente)'}` na coluna "
+                  f"`{COLUNA_AGREGADA}` fora de `conferência`, `leitura` e `não — <razão>`")
+        if valor in CLASSES_EXECUTADAS:
+            for c in linha.citacoes:
+                if "--gravar" in c.opcoes:
+                    acusa("agregada_gravar",
+                          f"linha `{linha.nome}`: `--gravar` em linha executada "
+                          f"(`{valor}`) na validação agregada")
+                    break
+        if (any(c.caminho == ("projeto", "validar") and "--tudo" in c.opcoes
+                for c in linha.citacoes)
+                and not valor.startswith("não")):
+            acusa("agregada_autoinclusao",
+                  f"linha `{linha.nome}`: `projeto validar --tudo` deve ser classificado "
+                  f"`não` (é a própria validação agregada)")
 
     # arquivo do catálogo: inteiro saída de geração; ausente ou diferente do gerado é defasado
     if "defasado" not in desligadas:

@@ -2,12 +2,12 @@
 
 ## 1. Classificação das linhas do guia
 
-- [ ] 1.1 `guia/conferencias_transversais.md`: acrescentar a coluna `Na validação agregada` e preencher cada linha com a classificação do design (decisão 7); acrescentar as linhas `termos validar`, `projeto mostrar --falhas` e `projeto validar --tudo` (esta última só depois que o bloco 3 criar a opção: até lá, deixá-la para a 3.6); a linha de `termos validar` cita `termos validar --sem-consulta` só depois do bloco 2 (até lá, `termos validar`, marcada `não — aguarda --sem-consulta`). Pronto quando a tabela tem quatro colunas em todas as linhas.
-- [ ] 1.2 `src/rsl/catalogo.py`: em `le_guia`, ler da tabela de `SECAO_TRANSVERSAIS` uma estrutura por linha (citações da 1ª coluna, citações em crase da coluna "Quando executar", texto dessa coluna, valor da coluna nova). Manter `Guia.transversais` como está para as regras existentes, e expor as linhas num campo novo de `Guia`. Pronto quando `projeto gerar --catalogo --copia` termina como antes.
-- [ ] 1.3 `src/rsl/catalogo.py`, `REGRAS` e `confere`: regras `agregada_classe` (valor ausente, fora de `conferência`/`leitura`/`não — razão`, ou `não` sem razão), `agregada_gravar` (linha executada que cita `--gravar`) e `agregada_autoinclusao` (linha de `projeto validar --tudo` diferente de `não`), cada uma nomeando a linha. Pronto quando o guia da 1.1 passa sem problema.
-- [ ] 1.4 `src/rsl/catalogo.py`, `forma_guia`: acrescentar à gramática exibida a coluna nova e os três valores. Pronto quando `projeto mostrar --gramatica` a mostra.
-- [ ] 1.5 `src/rsl/autoteste/catalogo.py`, `casos` (`--grupo catalogo`): os quatro cenários de "Classificação das linhas do guia", cada um com a prova de que, desligada a regra (`_executa(desligadas=…)`), o caso falha.
-- [ ] 1.6 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 1.1 `guia/conferencias_transversais.md`: acrescentar a coluna `Na validação agregada` e preencher cada linha com a classificação do design (decisão 7); acrescentar as linhas `termos validar`, `projeto mostrar --falhas` e `projeto validar --tudo` (esta última só depois que o bloco 3 criar a opção: até lá, deixá-la para a 3.6); a linha de `termos validar` cita `termos validar --sem-consulta` só depois do bloco 2 (até lá, `termos validar`, marcada `não — aguarda --sem-consulta`). Pronto quando a tabela tem quatro colunas em todas as linhas.
+- [x] 1.2 `src/rsl/catalogo.py`: em `le_guia`, ler da tabela de `SECAO_TRANSVERSAIS` uma estrutura por linha (citações da 1ª coluna, citações em crase da coluna "Quando executar", texto dessa coluna, valor da coluna nova). Manter `Guia.transversais` como está para as regras existentes, e expor as linhas num campo novo de `Guia`. Pronto quando `projeto gerar --catalogo --copia` termina como antes.
+- [x] 1.3 `src/rsl/catalogo.py`, `REGRAS` e `confere`: regras `agregada_classe` (valor ausente, fora de `conferência`/`leitura`/`não — razão`, ou `não` sem razão), `agregada_gravar` (linha executada que cita `--gravar`) e `agregada_autoinclusao` (linha de `projeto validar --tudo` diferente de `não`), cada uma nomeando a linha. Pronto quando o guia da 1.1 passa sem problema.
+- [x] 1.4 `src/rsl/catalogo.py`, `forma_guia`: acrescentar à gramática exibida a coluna nova e os três valores. Pronto quando `projeto mostrar --gramatica` a mostra.
+- [x] 1.5 `src/rsl/autoteste/catalogo.py`, `casos` (`--grupo catalogo`): os quatro cenários de "Classificação das linhas do guia", cada um com a prova de que, desligada a regra (`_executa(desligadas=…)`), o caso falha.
+- [x] 1.6 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 2. `termos validar --sem-consulta`
 
