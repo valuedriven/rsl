@@ -384,8 +384,12 @@ def proximo_passo(et, evid, conflito, pendencias, mets):
 
 def coletar(ctx, ligada=True):
     """O estado inteiro, numa leitura; nenhuma escrita. As sementes seguem a regra de
-    `[zotero]` — coleção viva por padrão, instantâneo com `copia` —; as cópias de execução
-    não são conferidas.
+    `[zotero]` — coleção viva por padrão, instantâneo com `copia` —; na listagem, as cópias
+    de execução não são conferidas nem baixadas: a marca de não verificada vem do marcador
+    já gravado na exportação, sem pedido ao Zotero (`com_zotero=False`, `ZP.le_marcador`).
+    As métricas do mesmo comando leem as cópias pelo ponto único: o primeiro passo pergunta
+    ao Zotero e, sem resposta, a presente é lida não verificada e a ausente fica
+    indisponível, sem novo pedido — o autoteste `panorama` prova o comportamento.
 
     `ligada=False` desliga a degradação graciosa e interrompe na primeira ausência: é o que
     o autoteste usa para provar que o caso falha sem a regra.

@@ -52,14 +52,14 @@ class Busca:
     """O que a busca usa do protocolo e da configuração, lido uma vez por subcomando.
 
     As sementes vêm de `ctx.zotero` — a coleção viva por padrão, ou o instantâneo com
-    `--copia`. Com `conferir`, as cópias das execuções são conferidas com o Zotero em
-    `coleta`; `force` baixa de novo todas as cópias de execução usadas. Nenhum dos dois toca o
-    instantâneo das sementes. Com `com_zotero=False`, o protocolo é lido sem a coleção de
-    sementes: é a leitura de `corpus contar`, que não acessa o Zotero.
+    `--copia`. As cópias das execuções são conferidas com o Zotero no ponto único
+    (`disponibiliza_execucao`), em `coleta`; `force` (`--rebaixar`) baixa de novo todas as
+    cópias de execução usadas. Nada disso toca o instantâneo das sementes. Com
+    `com_zotero=False`, o protocolo é lido sem a coleção de sementes: é a leitura de
+    `corpus contar`, que não acessa o Zotero.
     """
 
-    def __init__(self, ctx, conferir=False, force=False, com_zotero=True):
-        self.conferir = bool(conferir or force)
+    def __init__(self, ctx, force=False, com_zotero=True):
         self.force = bool(force)
         if com_zotero:
             d = ctx.protocolo()

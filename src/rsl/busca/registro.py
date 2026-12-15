@@ -40,8 +40,21 @@ ATIVA, VENCIDO, EXPURGADA = "ativa", "vencido", "expurgada"
 ESTADOS = (ATIVA, VENCIDO, EXPURGADA)
 
 
-# Indicação de quem obtém a exportação do cache.
-OBTER_DO_ZOTERO = "reobter com  python3 -m rsl buscas obter --base <base> --expressao <expressao>"
+def falta_exportacao(c, caminho=None):
+    """A mensagem da exportação ausente no cache, nomeando a execução e o comando que a
+    reobtém, montado da própria consulta (`obter` escolhe a execução por `--execucao`)."""
+    caminho = c.get("exportacao") if caminho is None else caminho
+    ausencia = (f"exportação {relativo(caminho)} ausente no cache"
+                if caminho else "exportação ausente no cache")
+    return (f"execução {c.get('execucao')}: {ausencia} — {comando_obter(c)}")
+
+
+def exige_exportacao(c):
+    """O caminho resolvido da consulta, ou DADOS quando ausente no disco."""
+    caminho = c["exportacao"]
+    if not caminho.exists():
+        raise DadosInvalidos(f"consulta {c.get('id')}: " + falta_exportacao(c))
+    return caminho
 
 
 def exportacao(cfg, c):
@@ -62,21 +75,6 @@ def caminho_do_cache(cfg, sigla, identificador):
     O caminho é resolvido no ponto único dos caches (`cache.py`); este nome é o da
     exportação para os consumidores do registro."""
     return cache.caminho_da_execucao(cfg, sigla, identificador)
-
-
-def falta_exportacao(caminho, execucao):
-    """A mensagem da exportação ausente no cache, nomeando a execução e o que a obtém."""
-    return (f"execução {execucao}: exportação {relativo(caminho)} ausente no cache — "
-            f"{OBTER_DO_ZOTERO}")
-
-
-def exige_exportacao(c):
-    """O caminho resolvido da consulta, ou DADOS quando ausente no disco."""
-    caminho = c["exportacao"]
-    if not caminho.exists():
-        raise DadosInvalidos(f"consulta {c.get('id')}: "
-                             + falta_exportacao(caminho, c.get("execucao")))
-    return caminho
 
 
 def vazia(c):
@@ -469,8 +467,9 @@ class Registro:
 
         Os elos: a STR do protocolo contra o quadro (toda base), o procedimento gravado de
         `siglas` contra a geração e o texto de cada execução selecionada contra o vigente na
-        fonte da base. A exportação ausente no cache também é defasagem registrada, com o que
-        houver; a baixa é passo explícito do pesquisador."""
+        fonte da base. A exportação que a leitura não obtém é defasagem do momento da
+        leitura: `registros()` a acrescenta quando o ponto único das cópias não a obtém
+        (Zotero sem resposta, ou `--copia`)."""
         defasagens_elo = _elos_da_geracao(b.ctx, b.d, siglas)
         defasagens_elo += elos_das_execucoes(b, execucoes)
         return Leitura(b, execucoes, fora, defasagens_elo)
@@ -495,6 +494,24 @@ def _elo(elo, base, motivo, correcao="", expressao=None, execucao=None):
             "expressao": expressao, "execucao": execucao}
 
 
+def comando_obter(c):
+    """O comando que reobtém a exportação da consulta, com a base, a expressão e a execução
+    (design, decisão 5). `obter` escolhe a execução por `execucao_id`."""
+    return (f"python3 -m rsl buscas obter --base {c.get('base')} --expressao "
+            f"{c.get('expressao')} --execucao {c.get('execucao_id') or c.get('execucao')}")
+
+
+def elo_de_obtencao(c, motivo):
+    """O elo da exportação que a leitura precisava e não obteve: o motivo da falha (Zotero
+    sem resposta, ou `--copia`) e o comando corretor. Nasce no ponto único das cópias, no
+    momento da leitura: quem não lê não acusa."""
+    caminho = c.get("exportacao")
+    ausencia = (f"exportação {relativo(caminho)} ausente no cache"
+                if caminho else "exportação ausente no cache")
+    return _elo(ELO_EXECUCAO, c.get("base"), f"{ausencia} — {motivo}", comando_obter(c),
+                expressao=c.get("expressao"), execucao=c.get("execucao"))
+
+
 def _elos_da_geracao(ctx, d, siglas):
     """Os elos da STR (toda base) e do procedimento (as `siglas`), sem levantar.
 
@@ -515,12 +532,15 @@ def _elos_da_geracao(ctx, d, siglas):
 
 
 def elos_das_execucoes(b, consultas):
-    """Os elos de execução das consultas dadas: texto fora do vigente e exportação ausente.
+    """Os elos de execução das consultas dadas: texto fora do vigente e o identificador
+    ausente (sem cache a conferir).
 
     É a conferência do elo de execução, compartilhada pela `Leitura` e pela marca `defasado`
     do relatório; não levanta por defasagem. Resolve o caminho da exportação no cache e o
     deixa em cada consulta. A consulta sem `identificador` nem `exportacao` (o ensaio
-    sintético do autoteste) não tem cache a conferir."""
+    sintético do autoteste) não tem cache a conferir. A exportação ausente no disco não é
+    elo deste ponto: nasce no momento da leitura, no ponto único das cópias
+    (`disponibiliza_execucao`/`elo_de_obtencao`), que é quem a precisava obter."""
     elos = []
     for sigla, expr, execucao, motivo in defasagens(b, consultas):
         elos.append(_elo(ELO_EXECUCAO, sigla, motivo,
@@ -543,19 +563,17 @@ def elos_das_execucoes(b, consultas):
                                  execucao=c.get("execucao")))
             else:
                 c["exportacao"] = caminho
-        if caminho is not None and not vazia(c) and not pathlib.Path(caminho).exists():
-            elos.append(_elo(ELO_EXECUCAO, c.get("base"),
-                             f"exportação {relativo(caminho)} ausente no cache",
-                             OBTER_DO_ZOTERO, expressao=c.get("expressao"),
-                             execucao=c.get("execucao")))
     return elos
 
 
 def defasagens_da_leitura(leitura):
-    """[(base, expressão, motivo)] dos elos de execução da `Leitura`, para a marca `defasado`.
+    """[(base, expressão, motivo)] dos elos de execução da `Leitura`, para a marca do
+    indicador.
 
-    Só a execução marca o indicador (texto diferente do vigente, sem texto ou exportação
-    ausente no cache). O motivo indeterminável continua fora, como antes."""
+    Inclui o elo de obtenção (exportação ausente no cache), que `registros()` acrescenta no
+    momento da leitura; quem a consome decide o estado: elo de obtenção sai sem valor
+    (`nao_medido`) e elo de texto (texto diferente do vigente, sem texto) sai `defasado`. O
+    motivo indeterminável continua fora, como antes."""
     achados, vistos = [], set()
     for d in leitura.defasagens:
         if d["elo"] != ELO_EXECUCAO or d["motivo"] == "texto vigente indeterminável":
@@ -573,8 +591,9 @@ class Leitura:
 
     `execucoes` são as consultas selecionadas; `fora`, as deixadas de fora com o motivo;
     `defasagens`, os elos defasados (`elo`, `base`, `motivo` e `correcao`). `registros()` lê
-    as exportações disponíveis no cache local; `identificados(saida)` lê, identifica e relata
-    as defasagens; `relata(saida)` só relata."""
+    as exportações que o ponto único das cópias obtém e acrescenta às defasagens a que a
+    leitura precisava e não obteve (Zotero sem resposta, ou `--copia`);
+    `identificados(saida)` lê, identifica e relata as defasagens; `relata(saida)` só relata."""
 
     def __init__(self, b, execucoes, fora, defasagens):
         self.b = b
@@ -582,17 +601,19 @@ class Leitura:
         self.fora = list(fora)
         self.defasagens = list(defasagens)
 
-    def _disponivel(self, c):
-        return vazia(c) or (c.get("exportacao") is not None
-                            and c["exportacao"].exists())
-
     def registros(self, memo=None, retirados=None, saida=print):
-        """Os registros das exportações disponíveis no cache local; a ausência de uma
-        exportação é defasagem registrada, não DADOS."""
-        lidas = [c for c in self.execucoes if self._disponivel(c)]
-        if not lidas:
-            return []
-        return _coleta(self.b, lidas, saida=saida, retirados=retirados, memo=memo)
+        """Os registros das exportações que o ponto único das cópias obtém; a que a leitura
+        precisava e não obteve vira elo de defasagem, relatado no momento da leitura (quem não
+        lê não acusa)."""
+        todo, obtive = _coleta(self.b, self.execucoes, saida=saida, retirados=retirados,
+                               memo=memo)
+        if obtive:
+            vistos = {_chave_do_elo(d) for d in self.defasagens}
+            novos = [d for d in obtive if _chave_do_elo(d) not in vistos]
+            if novos:
+                self.defasagens += novos
+                relata_defasagens(novos, saida)
+        return todo
 
     def identificados(self, saida=print, retirados=None, relatar=True):
         """Os registros identificados, com o relato das defasagens por onde a saída vai.
@@ -627,13 +648,19 @@ def relata_defasagens(defasagens, saida=print):
         saida(linha)
 
 
+def _chave_do_elo(d):
+    """A chave de unicidade de um elo de defasagem: o que o relato repete e os consumidores
+    deduplicam (mesma base, expressão, execução, motivo e correção é o mesmo elo)."""
+    return (d["elo"], d.get("base"), d.get("expressao"), d.get("execucao"),
+            d["motivo"], d.get("correcao"))
+
+
 def une_defasagens(leituras):
     """As defasagens de várias `Leitura`, sem repetição e na ordem em que aparecem."""
     vistos, uniao = set(), []
     for leitura in leituras:
         for d in leitura.defasagens:
-            chave = (d["elo"], d.get("base"), d.get("expressao"), d.get("execucao"),
-                     d["motivo"], d.get("correcao"))
+            chave = _chave_do_elo(d)
             if chave not in vistos:
                 vistos.add(chave)
                 uniao.append(d)
@@ -766,19 +793,26 @@ def instante(c):
 
 
 def _coleta(b, consultas, saida=print, retirados=None, memo=None):
-    """Lê as exportações registradas e reconfere a contagem de cada uma.
+    """Lê as exportações registradas e reconfere a contagem de cada uma. Devolve
+    (registros, elos): os registros lidos e os elos das exportações que a leitura precisava
+    e não obteve.
 
     Na base que declara o recorte local, o registro fora da janela do protocolo sai da
     leitura depois de conferida a contagem do arquivo inteiro. `retirados`, quando dado,
-    recebe esses registros (marcados com `recorte = "local"`). Com `b.conferir`, a cópia de
-    cada consulta é conferida com o Zotero antes da leitura (ponto único). A leitura usa o
-    memo do cálculo (caminho, tamanho e mtime do arquivo)."""
-    memo = b.memo if memo is None else memo
-    if getattr(b, "conferir", False):
-        from .copias import confere_execucoes                       # noqa: PLC0415
-        confere_execucoes(b, consultas, force=getattr(b, "force", False))
-    tudo = []
+    recebe esses registros (marcados com `recorte = "local"`). Antes de cada leitura, o ponto
+    único das cópias (`disponibiliza_execucao`) confere a cópia com o Zotero e baixa a que
+    faltar ou tiver mudado; a que a leitura não obtém (Zotero sem resposta, ou `--copia`)
+    sai da leitura e devolve o elo, para o relato do momento da leitura — quem não lê não
+    acusa. A leitura usa o memo do cálculo (caminho, tamanho e mtime do arquivo)."""
+    memo = getattr(b, "memo", None) if memo is None else memo
+    from .copias import disponibiliza_execucao                       # noqa: PLC0415
+    tudo, elos = [], []
     for c in consultas:
+        disponivel, motivo = disponibiliza_execucao(b, c)
+        if not disponivel:
+            if motivo is not None:
+                elos.append(elo_de_obtencao(c, motivo))
+            continue
         caminho = c["exportacao"]
         regs = registros_da_consulta(c, memo=memo)
         if len(regs) != int(c.get("registros_lidos", -1)):
@@ -795,7 +829,7 @@ def _coleta(b, consultas, saida=print, retirados=None, memo=None):
             retirados.extend(fora)
         saida(f"  {c.get('id')}: {len(regs)} registros")
         tudo += mantidos
-    return tudo
+    return tudo, elos
 
 
 def chave_dedup(reg):

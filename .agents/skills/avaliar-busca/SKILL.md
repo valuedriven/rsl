@@ -236,9 +236,11 @@ filtragem, anatomia) são regeneráveis: ficam em `[saidas] pasta`, dentro de
 `indicadores simular` **não interrompem** pela defasagem da cadeia: prosseguem com as últimas
 informações disponíveis e registram no relato cada elo defasado, com a base e o comando que o
 corrige — a STR fora do quadro (`termos validar --gravar`), o procedimento fora da geração
-(`buscas gerar --base B --gravar`) e a execução com texto diferente do vigente, sem texto ou
-com a exportação ausente no cache (reexecutar e importar com `buscas importar`, ou
-`buscas obter`). A leitura é do cache local e vem antes de gravar; o comando sai OK.
+(`buscas gerar --base B --gravar`) e a execução com texto diferente do vigente ou sem texto
+(reexecutar e importar com `buscas importar`), além da exportação que a leitura precisava e
+não obteve — o Zotero não respondeu, ou o comando roda com `--copia` — (`buscas obter`, com a
+base, a expressão e a execução). A leitura é do cache local e vem antes de gravar; o comando
+sai OK.
 
 **Limiar: a divergência simétrica máxima `divergencia_fidelidade`** — o valor que o
 protocolo declara, ou, na falta dele, o padrão do `config.toml`; o valor em uso e a sua

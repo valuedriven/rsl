@@ -734,7 +734,7 @@ def panorama(ctx, g):
     import subprocess
     import tempfile
 
-    from ..integracoes.memoria import sem_rede
+    from .busca import _SemResposta                    # noqa: PLC0415
     from . import temporarios_em
     from .atualizacao import _trocada
 
@@ -776,7 +776,7 @@ def panorama(ctx, g):
     for nome in antes_os:
         setattr(os, nome, guarda_os)
     try:
-        s = S.coletar(ctx.com_integracoes(**sem_rede(conta_rede)))
+        s = S.coletar(ctx.com_integracoes(zotero=_SemResposta(conta_rede)))
     finally:
         subprocess.run = antes_run
         subprocess.Popen = antes_popen
@@ -789,8 +789,9 @@ def panorama(ctx, g):
     g.testa("panorama não grava nas pastas das entidades", antes == depois,
             f"{sorted(set(depois) - set(antes))}")
     g.testa("panorama não grava arquivo", not escritas, f"{escritas[:3]}")
-    g.testa("panorama não chama rede nem subprocesso",
-            not chamadas["rede"] and not chamadas["subprocesso"], f"{chamadas}")
+    g.testa("panorama consulta o Zotero uma única vez — a falta é guardada e nenhum pedido "
+            "segue por outra cópia — e não chama subprocesso",
+            chamadas["rede"] <= 1 and not chamadas["subprocesso"], f"{chamadas}")
     g.testa("panorama tem etapa, artefatos, execuções, métricas e pendências",
             all(k in s for k in ("etapa", "artefatos", "execucoes", "metricas",
                                  "pendencias_artefatos",
@@ -800,7 +801,8 @@ def panorama(ctx, g):
 
     # 4.2: não verificada no panorama. O marcador do instantâneo e o de uma cópia de execução
     # registram a última leitura sem resposta do Zotero; o panorama lista os dois, com a data
-    # da última verificação e o comando que os renova, e não acessa o Zotero.
+    # da última verificação e o comando que os renova. A conferência pergunta ao Zotero uma
+    # única vez; a falta guardada impede novo pedido.
     from ..integracoes.zotero import copia as ZP                 # noqa: PLC0415
     from .sinteticos import grava_instantaneo                    # noqa: PLC0415
     data_nv = "2026-01-02T03:04:05-03:00"
@@ -822,7 +824,7 @@ def panorama(ctx, g):
                 "versao_biblioteca": 1, "lida_em": data_nv, "itens": {},
                 "colecao_chaves": [], "verificada_em": data_nv, "nao_verificada": True})
         chamadas_nv = []
-        s_nv = S.coletar(cx_nv.com_integracoes(**sem_rede(chamadas_nv.append)))
+        s_nv = S.coletar(cx_nv.com_integracoes(zotero=_SemResposta(chamadas_nv.append)))
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             C._imprime_falhas(s_nv)
@@ -848,8 +850,8 @@ def panorama(ctx, g):
         else:
             g.nao_executa("sem execução ativa: a cópia de execução não verificada não se "
                           "lista")
-        g.testa("Não verificada no panorama: a listagem não acessa o Zotero",
-                not chamadas_nv, f"{chamadas_nv[:3]}")
+        g.testa("Não verificada no panorama: a listagem não repete o pedido do Zotero",
+                len(chamadas_nv) <= 1, f"{chamadas_nv[:3]}")
 
     # Sem `--copia`, o panorama lê a coleção viva. O cliente simulado substitui a rede; a
     # origem é relatada e o instantâneo não é criado.
@@ -1288,37 +1290,51 @@ def panorama(ctx, g):
                 texto=_texto_vigente(fid_cx, fid_sigla, expr),
                 identificador=f"dir-{fid_sigla}-{expr}"))
         fid_mod = com_registro(fid_cx, fid_registro)
-        fid_regs = calcula(Busca(fid_mod), apenas=["fidelidade"])
-        fid_diretas = [r for r in fid_regs
-                       if r["indicador"] == "fidelidade" and r["base"] == fid_sigla]
-        fid_motivos = "; ".join(r["motivo"] for r in fid_diretas)
-        g.testa("exportação fora do cache: fidelidade sai não medido nomeando as exportações",
-                len(fid_diretas) == len(fid_exprs)
-                and all(r["estado"] == "nao_medido" and r["valor"] is None
-                        for r in fid_diretas)
-                and "ausente no cache" in fid_motivos
-                and all(f"DIR-{e}" in fid_motivos for e in fid_exprs),
-                fid_motivos[-200:])
+        # O Zotero não responde (FonteExterna simulada no download da coleção): a baixa das
+        # diretas sem cópia falha no ponto único, a falta fica guardada no contexto e a
+        # ausente fica indisponível — a defasagem "ausente no cache" nasce e o indicador sai
+        # sem valor, nomeando as execuções diretas e o comando que reobtém a exportação.
+        cliente_fid = fid_mod.integracoes.zotero()
+        risco_anterior = cliente_fid.falhar_ris
+        cliente_fid.falhar_ris = True
         try:
-            R._medida_fidelidade(fid_mod)
-            motivo_criterio = "medido"
-        except R.SemDado as e:
-            motivo_criterio = str(e)
-        g.testa("o critério de fidelidade sai sem dado nomeando as exportações ausentes",
-                "ausente no cache" in motivo_criterio
-                and all(f"DIR-{e}" in motivo_criterio for e in fid_exprs)
-                and "reobter com" in motivo_criterio
-                and "nenhuma execução direta" not in motivo_criterio,
-                repr(motivo_criterio))
+            fid_regs = calcula(Busca(fid_mod), apenas=["fidelidade"])
+            fid_diretas = [r for r in fid_regs
+                           if r["indicador"] == "fidelidade" and r["base"] == fid_sigla]
+            fid_motivos = "; ".join(r["motivo"] for r in fid_diretas)
+            g.testa("exportação fora do cache: fidelidade sai não medido nomeando as exportações",
+                    len(fid_diretas) == len(fid_exprs)
+                    and all(r["estado"] == "nao_medido" and r["valor"] is None
+                            for r in fid_diretas)
+                    and "ausente no cache" in fid_motivos
+                    and all(f"DIR-{e}" in fid_motivos for e in fid_exprs),
+                    fid_motivos[-200:])
+            try:
+                R._medida_fidelidade(fid_mod)
+                motivo_criterio = "medido"
+            except R.SemDado as e:
+                motivo_criterio = str(e)
+            g.testa("o critério de fidelidade sai sem dado nomeando as exportações ausentes",
+                    "ausente no cache" in motivo_criterio
+                    and all(f"DIR-{e}" in motivo_criterio for e in fid_exprs)
+                    and "buscas obter" in motivo_criterio
+                    and "nenhuma execução direta" not in motivo_criterio,
+                    repr(motivo_criterio))
+        finally:
+            cliente_fid.falhar_ris = risco_anterior
 
         # Prova da regra: com a guarda do cache desligada, o motivo volta ao defeito antigo
-        # ("Nenhum registro lido da execução direta."), sem nomear as exportações.
+        # ("Nenhum registro lido da execução direta."), sem nomear as exportações. Sem a guarda
+        # a leitura segue pelo ponto único: a consulta sem cópia pede a exportação ao Zotero, e
+        # a falha de download simulada (FonteExterna) deixa a cópia indisponível.
         fid_guarda = INDC._sem_exportacao
         INDC._sem_exportacao = lambda *a, **k: None
+        cliente_fid.falhar_ris = True
         try:
             fid_sem_guarda = calcula(Busca(fid_mod), apenas=["fidelidade"])
         finally:
             INDC._sem_exportacao = fid_guarda
+            cliente_fid.falhar_ris = risco_anterior
         fid_motivo_sem_guarda = "; ".join(
             r["motivo"] for r in fid_sem_guarda
             if r["indicador"] == "fidelidade" and r["base"] == fid_sigla)

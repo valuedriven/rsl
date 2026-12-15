@@ -314,7 +314,7 @@ def derivar(b, saidas=None):
 
 
 def _cmd(ctx, a, saidas):
-    b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False) if a else False)
+    b = Busca(ctx, force=getattr(a, "rebaixar", False) if a else False)
     codigo = derivar(b, saidas)
     relata_status(ctx)
     return codigo

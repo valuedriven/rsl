@@ -24,7 +24,6 @@ from ..integracoes.zotero import cliente as ZC
 from ..busca import Busca
 from ..busca import indicadores as I
 from ..busca import registro as RG
-from ..busca.registro import OBTER_DO_ZOTERO
 from ..busca import sensibilidade as S
 from ..dominio.expressoes import satisfaz_em
 from ..busca.derivacao import carrega_facetas, facetas_atingidas
@@ -34,7 +33,9 @@ from ..arquivos import le_toml
 from ..memo import Memo
 from ..adaptadores import da_base
 from ..saida import Saida
-from .busca import _cenario_sintetico, _em_cache, _ris, _ris_sim, _roda_analise
+from ..integracoes.zotero import copia as ZP
+from .busca import (_SemResposta, _cenario_sintetico, _em_cache, _ris, _ris_sim,
+                    _roda_analise)
 from .fontes import com_registro
 from . import dado_protocolo as DP, resultado
 
@@ -180,6 +181,23 @@ def _sintetico(ctx, g):
              "status": "valida", "arquivo": str(pasta / "eb2.ris")},
         ]}}}
         cfg = _em_cache(ctx, registro, pasta)
+        # A leitura viva confere cada cópia pelo ponto único: o primeiro passo é o pedido
+        # condicional da biblioteca. O marcador traz a versão do instantâneo (a que o cliente
+        # em memória do contexto hermético responde), para o pedido devolver 304 e a cópia
+        # ser conferida como atual, sem download.
+        doc_inst = json.loads(ctx.config.caminho("temporarios.zotero").read_text(
+            encoding="utf-8"))
+        versao = int(doc_inst["versao"])
+        for e in registro["bases"][bd]["execucoes"]:
+            copia = cfg.caminho("temporarios.execucoes") / sigla \
+                / f"{e['identificador']}.ris"
+            ZP.grava_marcador(copia, {"biblioteca": cfg.biblioteca("zotero.search_library"),
+                                      "colecao": e["colecao_zotero"], "via": "web",
+                                      "versao_biblioteca": versao,
+                                      "lida_em": "2026-01-01T00:00:00-03:00",
+                                      "itens": {}, "colecao_chaves": [],
+                                      "versao_verificada": versao,
+                                      "verificada_em": "2026-01-01T00:00:00-03:00"})
         rel = cfg.execucao("sensibilidade", base=sigla)
         rel.parent.mkdir(parents=True, exist_ok=True)
         rel.write_text(S.texto_sensibilidade(sigla, amostra, link=f"leitura_sensibilidade_{sigla.lower()}.md"), encoding="utf-8")
@@ -187,17 +205,13 @@ def _sintetico(ctx, g):
         base = Busca(cx)
         regs = I.calcula(base)
 
-        # `--copia`: as sementes vêm do instantâneo e as cópias de execução já conferidas
-        # não consultam o Zotero. Sem `--copia`, a leitura viva falha antes do cálculo.
-        from ..busca.registro import exportacao, versao_ativa           # noqa: PLC0415
-        ativas, _, _, _ = versao_ativa(base.registro.consultas())
-        caminhos = [str(exportacao(base.config, c)) for c in ativas]
+        # `--copia`: as sementes vêm do instantâneo e as cópias de execução são lidas como
+        # estão, sem consultar o Zotero. Sem `--copia`, a leitura viva falha antes do cálculo.
         chamadas_copia = []
         cx_copia = com_registro(
             Contexto(cfg, copia=True).com_integracoes(**sem_rede(chamadas_copia.append)),
             registro)
-        cx_copia._copias_conferidas = set(caminhos)
-        regs_copia = I.calcula(Busca(cx_copia, conferir=True))
+        regs_copia = I.calcula(Busca(cx_copia))
 
         def chaves(rs):
             return sorted((str(r["indicador"]), str(r["base"]), repr(r["numerador"]),
@@ -212,7 +226,7 @@ def _sintetico(ctx, g):
         zotero_fechado = ZC.Cliente("web", CHAVE_SINTETICA, fechado)
         cod, msgs = resultado(
             lambda: I.calcula(Busca(Contexto(cfg, copia=False).com_integracoes(
-                zotero=zotero_fechado), conferir=True)))
+                zotero=zotero_fechado))))
         g.testa("`indicadores gerar` sem --copia com o Zotero desligado: FONTE_EXTERNA",
                 cod == Saida.FONTE_EXTERNA, f"{cod.name} {msgs[:1]}")
 
@@ -226,7 +240,6 @@ def _sintetico(ctx, g):
         cx_def = com_registro(
             Contexto(cfg, copia=True).com_integracoes(**sem_rede(chamadas_copia.append)),
             registro_def)
-        cx_def._copias_conferidas = set(caminhos)
         ns = types.SimpleNamespace(base=None, json=False, rebaixar=False, recuperacao=True)
 
         def comando(funcao):
@@ -543,22 +556,31 @@ def _sintetico(ctx, g):
 
         # Controle: sem o cache, os dois comandos prosseguem com o que há e relatam a
         # obtenção — a fonte é o cache, e não o arquivo exportado pela base (já apagado); a
-        # exportação ausente é defasagem registrada, não DADOS.
+        # exportação ausente é defasagem registrada, não DADOS. O Zotero sem resposta (o
+        # cliente de rede substituído por `_SemResposta`) deixa a ausente indisponível sem
+        # novo pedido: a conferência falha na primeira cópia, a falta fica guardada no
+        # contexto e as demais cópias não geram pedido (spec, "Cópia presente sem resposta").
+        chamadas_sem = []
+        cx_sem = cx.com_integracoes(zotero=_SemResposta(chamadas_sem.append))
         caches = [cfg.caminho("temporarios.execucoes") / sigla / f"{c['identificador']}.ris"
                   for c in base.registro.consultas() if c["base"] == sigla]
         guardados = [(c, c.read_bytes()) for c in caches]
         for c in caches:
             c.unlink()
-        regs_i, erro_i, cod_i = indicadores_de(Busca(cx))
-        texto_s, erro_s, cod_s = sensibilidade_de(Busca(cx), sigla)
+        regs_i, erro_i, cod_i = indicadores_de(Busca(cx_sem))
+        texto_s, erro_s, cod_s = sensibilidade_de(Busca(cx_sem), sigla)
         for c, conteudo in guardados:
             c.write_bytes(conteudo)
+        comando_ex1 = (f"python3 -m rsl buscas obter --base {sigla} --expressao "
+                       f"{b0.executada} --execucao EX1")
         g.testa("exportação da base apagada: sem o cache, os dois comandos prosseguem com o "
-                "que há e relatam a obtenção — a fonte é o cache, não o arquivo exportado "
-                "pela base",
+                "que há e relatam a obtenção com o comando montado — a fonte é o cache, não "
+                "o arquivo exportado pela base",
                 cod_i == Saida.OK and cod_s == Saida.OK and regs_i is not None
-                and "ausente no cache" in texto_s and OBTER_DO_ZOTERO in texto_s,
-                f"{cod_i.name}/{cod_s.name} {texto_s[-120:]} {erro_s[:80]}")
+                and "ausente no cache" in texto_s and comando_ex1 in texto_s
+                and len(chamadas_sem) == 1,
+                f"{cod_i.name}/{cod_s.name} {texto_s[-120:]} {erro_s[:80]} "
+                f"pedidos={len(chamadas_sem)}")
 
         # Exportação vazia não vira 0,0%: o indicador sai não medido, com motivo.
         def vazia(indice, nome_arquivo, indicadores, rotulo):
@@ -606,8 +628,12 @@ def _sintetico(ctx, g):
                 for c, conteudo in guarda:
                     c.write_bytes(conteudo)
 
+        # O Zotero sem resposta (cliente substituído por `_SemResposta`) deixa a ausente
+        # indisponível sem novo pedido: a conferência falha na primeira cópia, a falta fica
+        # guardada no contexto e as demais cópias não geram pedido.
+        cx_off = cx.com_integracoes(zotero=_SemResposta(lambda nome: None))
         ausente = sem_cache(
-            lambda: I.calcula(Busca(cx), apenas=["recuperacao_sementes"]))
+            lambda: I.calcula(Busca(cx_off), apenas=["recuperacao_sementes"]))
         base_ausente = next((r for r in ausente if r["base"] == sigla), None)
         uniao_ausente = next((r for r in ausente if r["base"] is None), None)
         g.testa("sintético: cache ausente da executada sai não medido, sem valor, "
@@ -617,18 +643,18 @@ def _sintetico(ctx, g):
                 and base_ausente["valor"] is None and base_ausente["numerador"] is None
                 and base_ausente["leitura"] == ""
                 and f"{bd}/EX1" in base_ausente["motivo"]
-                and OBTER_DO_ZOTERO in base_ausente["motivo"]
+                and comando_ex1 in base_ausente["motivo"]
                 and uniao_ausente["estado"] == "nao_medido"
                 and uniao_ausente["valor"] is None
                 and f"{bd}/EX1" in uniao_ausente["motivo"]
-                and OBTER_DO_ZOTERO in uniao_ausente["motivo"],
+                and comando_ex1 in uniao_ausente["motivo"],
                 repr(base_ausente) + repr(uniao_ausente))
 
         # Cache ausente e texto defasado: a marca `defasado` se mantém, o valor não sai, e
         # o motivo nomeia a defasagem do texto e a exportação ausente.
         defasado_ausente = copy.deepcopy(registro)
         defasado_ausente["bases"][bd]["execucoes"][0]["texto"] = "texto que não é o vigente"
-        cx_da = com_registro(cx, defasado_ausente)
+        cx_da = com_registro(cx_off, defasado_ausente)
         defasados = sem_cache(
             lambda: I.calcula(Busca(cx_da), apenas=["recuperacao_sementes"]))
         base_defasado = next((r for r in defasados if r["base"] == sigla), None)
@@ -644,13 +670,13 @@ def _sintetico(ctx, g):
         # A guarda do cache é o que impede a falta de exportação de virar 0,0%: com ela, a
         # recuperação sai sem valor; desligada, sai com valor zero e o caso falharia.
         com_guarda = sem_cache(
-            lambda: I.calcula(Busca(cx), apenas=["recuperacao_sementes"]))
+            lambda: I.calcula(Busca(cx_off), apenas=["recuperacao_sementes"]))
         base_guarda = next((r for r in com_guarda if r["base"] == sigla), None)
         original_guarda = I._sem_exportacao
         I._sem_exportacao = lambda *a, **k: None
         try:
             sem_guarda = sem_cache(
-                lambda: I.calcula(Busca(cx), apenas=["recuperacao_sementes"]))
+                lambda: I.calcula(Busca(cx_off), apenas=["recuperacao_sementes"]))
         finally:
             I._sem_exportacao = original_guarda
         base_sem_guarda = next((r for r in sem_guarda if r["base"] == sigla), None)
@@ -770,10 +796,17 @@ def casos(ctx, g):
     _sintetico(ctx, g)
     chamadas_rede = []
     # Os casos seguintes usam os dados sintéticos: registro e cache das execuções na pasta do
-    # caso, com as sementes sintéticas.
+    # caso, com as sementes sintéticas. O Zotero é o cliente em memória do contexto hermético:
+    # a conferência das cópias sintéticas responde "atual" (o marcador e o instantâneo têm a
+    # mesma versão), e a leitura pelo ponto único faz o pedido condicional e reaproveita a
+    # cópia, sem baixar. Metadados e TemaTres ficam espionados: o cálculo não os consulta.
     dados_reais = tempfile.TemporaryDirectory()
     ctx, _ = _cenario_sintetico(ctx, pathlib.Path(dados_reais.name))
-    b = Busca(ctx.com_integracoes(**sem_rede(chamadas_rede.append)))
+    espiao = sem_rede(chamadas_rede.append)
+    b = Busca(ctx.com_integracoes(metadados=espiao["metadados"], tematres=espiao["tematres"]))
+    cliente_da_busca = b.ctx.integracoes.zotero()
+    antes_pedidos = len(cliente_da_busca.pedidos)
+    antes_ris = cliente_da_busca.ris_baixados
 
     # A base inteira é calculada uma vez; a prova da marca desligada recalcula só o
     # indicador afetado, sobre a mesma base. O contador prova que a execução completa não
@@ -795,8 +828,15 @@ def casos(ctx, g):
         return
     finally:
         I.calcula = original_calcula
-    g.testa("o cálculo do relatório não acessa rede nem o Zotero", not chamadas_rede,
-            repr(chamadas_rede[:1]))
+    pedidos = cliente_da_busca.pedidos[antes_pedidos:]
+    g.testa("o cálculo do relatório consulta o Zotero só pelo ponto único — o pedido "
+            "condicional de cada cópia, com a atual reaproveitada e nada baixado — e não "
+            "toca metadados nem TemaTres",
+            not chamadas_rede and bool(pedidos)
+            and not any("format=ris" in c for _, c, _ in pedidos)
+            and cliente_da_busca.ris_baixados == antes_ris,
+            f"{chamadas_rede[:1]} {len(pedidos)} pedido(s) "
+            f"{cliente_da_busca.ris_baixados - antes_ris} baixa(s)")
     g.testa("o cálculo dos indicadores, volume e regra da escada incluídos, não grava "
             "arquivo: só o relatório o faz", not guarda.tentativas, repr(guarda.tentativas))
 
@@ -981,7 +1021,6 @@ def casos(ctx, g):
     # cobre o arquivo; reescrever a exportação com outro conteúdo muda o resultado. Sem a
     # chave, o segundo caso receberia a leitura velha.
     class _Base:
-        conferir = False
         _bases_recorte_local = frozenset()
         bases_recorte_local = frozenset()
         ano_min, ano_max = 1900, 2100
