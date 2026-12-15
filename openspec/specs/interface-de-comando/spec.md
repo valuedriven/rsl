@@ -78,7 +78,7 @@ Todo subcomando SHALL terminar com um destes códigos, e com nenhum outro:
 | 3 | CONFIGURACAO | `config.toml` ausente, inválido ou incompleto, ou chave de arquivo do protocolo de busca que aponta arquivo inexistente |
 | 4 | PROTOCOLO_ILEGIVEL | protocolo ou procedimento de busca fora da gramática que o leitor exige |
 | 5 | DADOS | arquivo alimentado, exportação ou arquivo de entrada ausente ou ilegível |
-| 6 | PARCIAL | autoteste sem falha, com casos não executados |
+| 6 | PARCIAL | autoteste sem falha, com casos não executados; validação agregada sem reprovação, com conferência pulada |
 | 7 | FONTE_EXTERNA | fonte externa com erro, bloqueio, captcha ou limite excedido |
 
 Quando mais de uma condição ocorre, vale a de maior gravidade, nesta ordem: CONFIGURACAO,
@@ -104,6 +104,10 @@ PROTOCOLO_ILEGIVEL, DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
 
 #### Scenario: Autoteste parcial
 - **WHEN** o autoteste não tem falha e tem casos não executados
+- **THEN** a saída tem o código PARCIAL, e não OK
+
+#### Scenario: Validação agregada parcial
+- **WHEN** `projeto validar --tudo --sem-autoteste` não tem reprovação
 - **THEN** a saída tem o código PARCIAL, e não OK
 
 ### Requirement: Códigos documentados e exibidos
