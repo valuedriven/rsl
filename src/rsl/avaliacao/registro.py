@@ -199,20 +199,28 @@ def _medida_fidelidade(ctx):
     from ..busca import Busca                                      # noqa: PLC0415
     from ..busca.indicadores import calcula                        # noqa: PLC0415
     b = Busca(ctx)
-    registros = [r for r in calcula(b, apenas=["fidelidade"])
-                 if r["valor"] is not None]
-    if not registros:
+    registros = calcula(b, apenas=["fidelidade"])
+    nao = [r for r in registros if r["valor"] is None]
+    sem_exportacao = [r for r in nao if "ausente no cache" in (r["motivo"] or "")]
+    if sem_exportacao:
+        motivos = []
+        for r in sem_exportacao:
+            if r["motivo"] not in motivos:
+                motivos.append(r["motivo"])
+        raise SemDado("; ".join(motivos))
+    medidos = [r for r in registros if r["valor"] is not None]
+    if not medidos:
         raise SemDado("nenhuma execução direta de expressão de conferência registrada")
-    pior = max(registros, key=lambda r: r["valor"])
+    pior = max(medidos, key=lambda r: r["valor"])
     detalhe = "; ".join(f"{r['base']} {r['conjunto']}: {r['valor']:.1%}"
-                        for r in registros)
-    if any(r["estado"] == "defasado" for r in registros):
+                        for r in medidos)
+    if any(r["estado"] == "defasado" for r in medidos):
         detalhe += "; execução defasada: " + "; ".join(
-            f"{s} {e} ({m})" for r in registros if r["estado"] == "defasado"
+            f"{s} {e} ({m})" for r in medidos if r["estado"] == "defasado"
             for s, e, m in r["defasagens"])
     return Medida(valor=pior["valor"], limiar=pior["limiar"], origem=pior["origem"],
-                  data=_datas_de(registros), direcao="menor_melhor",
-                  estado=("defasado" if any(r["estado"] == "defasado" for r in registros)
+                  data=_datas_de(medidos), direcao="menor_melhor",
+                  estado=("defasado" if any(r["estado"] == "defasado" for r in medidos)
                           else "medido"), detalhe=detalhe)
 
 

@@ -850,7 +850,8 @@ def _imprime_pendencias_e_passo(s):
     for x in s["pendencias_artefatos"].get("itens", []):
         print(f"  - {x}")
     if not s["pendencias_artefatos"].get("itens"):
-        print(f"  {s['pendencias_artefatos'].get('estado')}")
+        detalhe = s["pendencias_artefatos"].get("detalhe")
+        print(f"  {detalhe}" if detalhe else "  Nenhuma pendência encontrada")
     pp = s["proximo_passo"]
     print("\nPRÓXIMO PASSO (proposta, não decisão):")
     if pp.get("sugestao"):
