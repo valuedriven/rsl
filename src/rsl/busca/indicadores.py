@@ -27,9 +27,9 @@ from .recuperacao import avalia_recuperacao, recupera_sementes
 from ..dominio.expressoes import satisfaz_em
 from .derivacao import carrega_facetas, facetas_atingidas
 from .fidelidade import mede_divergencia
-from .registro import (Leitura, chave_dedup, defasagens_da_leitura, elos_das_execucoes,
-                       exige_ativa, exportacao, falta_exportacao, relata_defasagens,
-                       une_defasagens, vazia, versao_ativa)
+from .registro import (ELO_EXECUCAO, Leitura, chave_dedup, defasagens_da_leitura,
+                       elos_das_execucoes, exige_ativa, relata_defasagens, une_defasagens,
+                       versao_ativa)
 from .sensibilidade import (conta_lacuna, elegivel_de, le_arquivo_sensibilidade)
 
 # Nome com que o registro de integridade descreve cada relação.
@@ -66,50 +66,45 @@ def _execucoes(consultas):
 
 
 def defasadas(b, consultas):
-    """[(base, expressao, motivo)] da marca de defasagem do relatório e do dossiê.
+    """[(base, expressao, motivo)] da marca `defasado` do relatório e do dossiê.
 
-    Vem da `Leitura` das consultas dadas: texto diferente do vigente, sem texto e exportação
-    ausente no cache. O motivo indeterminável continua fora, como antes."""
+    Vem das defasagens da `Leitura` das consultas dadas: só os elos de texto (texto diferente
+    do vigente, sem texto) marcam `defasado`. A exportação ausente no cache é elo do momento
+    da leitura — `registros()` o acrescenta — e não marca aqui: sai `nao_medido` em
+    `_sem_exportacao`. O motivo indeterminável continua fora, como antes."""
     leitura = Leitura(b, list(consultas or []), [], elos_das_execucoes(b, list(consultas or [])))
-    return defasagens_da_leitura(leitura)
+    return [x for x in defasagens_da_leitura(leitura) if "ausente no cache" not in x[2]]
 
 
 def _sem_exportacao(b, consultas):
-    """None, ou {"estado", "motivo"} quando alguma das consultas lidas tem exportação ausente
-    no cache.
+    """None, ou {"estado", "motivo"} quando a leitura das consultas registra defasagem.
 
-    Execução vazia não conta (não tem exportação a ler), e arquivo vazio existente conta
-    disponível: falta é o arquivo inexistente. O caminho da exportação é resolvido aqui, pelo
-    mesmo ponto único de `elos_das_execucoes`, para a falta valer do mesmo jeito em qualquer
-    indicador — sozinho (`apenas=[...]`, como o dossiê pede) ou no cálculo inteiro. O motivo
-    nomeia as execuções sem exportação e o comando que a reobtém, e a causa de texto da
-    defasagem (texto diferente do vigente), que também decide o estado: `defasado` quando ela
-    couber, senão `nao_medido`. A causa "ausente no cache" não decide estado nem volta ao
-    motivo — essa é a falta, já nomeada."""
-    faltando = []
-    for c in consultas or []:
-        if vazia(c) or c.get("exportacao") is not None:
-            caminho = c.get("exportacao")
-        elif not c.get("identificador"):
-            continue
-        else:
-            try:
-                caminho = c["exportacao"] = exportacao(b.config, c)
-            except DadosInvalidos:
-                continue
-        if caminho is not None and not caminho.exists():
-            faltando.append((c, caminho))
-    if not faltando:
+    Consulta as defasagens da `Leitura` depois da leitura (com `_quieto`: o cálculo não
+    imprime; o relatório imprime). A exportação que a leitura precisava e não obteve — o elo
+    de obtenção do ponto único das cópias, motivo "ausente no cache" — dispara o portão:
+    sai sem valor (`nao_medido`), e o motivo nomeia a execução e o comando que a reobtém,
+    com a base, a expressão e a execução. Com causa de texto também (texto diferente do
+    vigente, sem texto), o motivo nomeia ambas e sai `defasado`. Só texto defasado não
+    dispara: o indicador calcula e a marca `defasado` vem de `defasadas`. Sem defasagem de
+    obtenção, None."""
+    consultas = list(consultas or [])
+    if not consultas:
         return None
-    motivo = "; ".join(falta_exportacao(caminho, c.get("execucao"))
-                       for c, caminho in faltando)
-    causas = [f"{s} {e} ({m})" for s, e, m in defasadas(b, consultas)
-              if "ausente no cache" not in m]
-    if causas:
-        motivo = "; ".join(x for x in (motivo, "; ".join(causas)) if x)
-    if not motivo:
+    leitura = _leitura_de(b, consultas)
+    leitura.registros(saida=_quieto)
+    ausentes = [d for d in leitura.defasagens
+                if d["elo"] == ELO_EXECUCAO and "ausente no cache" in d["motivo"]]
+    if not ausentes:
         return None
-    return {"estado": "defasado" if causas else "nao_medido", "motivo": motivo}
+    texto = [d for d in leitura.defasagens
+             if d["elo"] == ELO_EXECUCAO and d["motivo"] != "texto vigente indeterminável"
+             and "ausente no cache" not in d["motivo"]]
+    achados = ausentes + texto
+    motivo = "; ".join(
+        f"execução {d['execucao'] or '?'}: {d['motivo']}"
+        + (f"; {d['correcao']}" if d.get("correcao") else "")
+        for d in achados)
+    return {"estado": "defasado" if texto else "nao_medido", "motivo": motivo}
 
 
 def _origem(b, chave):

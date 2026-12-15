@@ -24,7 +24,6 @@ from ..integracoes.zotero import cliente as ZC
 from ..busca import Busca
 from ..busca import indicadores as I
 from ..busca import registro as RG
-from ..busca.registro import OBTER_DO_ZOTERO
 from ..busca import sensibilidade as S
 from ..dominio.expressoes import satisfaz_em
 from ..busca.derivacao import carrega_facetas, facetas_atingidas
@@ -577,11 +576,13 @@ def _sintetico(ctx, g):
         texto_s, erro_s, cod_s = sensibilidade_de(Busca(cx_sem), sigla)
         for c, conteudo in guardados:
             c.write_bytes(conteudo)
+        comando_ex1 = (f"python3 -m rsl buscas obter --base {sigla} --expressao "
+                       f"{b0.executada} --execucao EX1")
         g.testa("exportação da base apagada: sem o cache, os dois comandos prosseguem com o "
-                "que há e relatam a obtenção — a fonte é o cache, não o arquivo exportado "
-                "pela base",
+                "que há e relatam a obtenção com o comando montado — a fonte é o cache, não "
+                "o arquivo exportado pela base",
                 cod_i == Saida.OK and cod_s == Saida.OK and regs_i is not None
-                and "ausente no cache" in texto_s and OBTER_DO_ZOTERO in texto_s
+                and "ausente no cache" in texto_s and comando_ex1 in texto_s
                 and len(chamadas_sem) == 1,
                 f"{cod_i.name}/{cod_s.name} {texto_s[-120:]} {erro_s[:80]} "
                 f"pedidos={len(chamadas_sem)}")
@@ -647,11 +648,11 @@ def _sintetico(ctx, g):
                 and base_ausente["valor"] is None and base_ausente["numerador"] is None
                 and base_ausente["leitura"] == ""
                 and f"{bd}/EX1" in base_ausente["motivo"]
-                and OBTER_DO_ZOTERO in base_ausente["motivo"]
+                and comando_ex1 in base_ausente["motivo"]
                 and uniao_ausente["estado"] == "nao_medido"
                 and uniao_ausente["valor"] is None
                 and f"{bd}/EX1" in uniao_ausente["motivo"]
-                and OBTER_DO_ZOTERO in uniao_ausente["motivo"],
+                and comando_ex1 in uniao_ausente["motivo"],
                 repr(base_ausente) + repr(uniao_ausente))
 
         # Cache ausente e texto defasado: a marca `defasado` se mantém, o valor não sai, e

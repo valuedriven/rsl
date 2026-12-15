@@ -33,7 +33,7 @@ from ..busca.derivacao import (carrega_facetas, derivar, facetas_atingidas, padr
 from ..busca.fidelidade import fidelidade
 from ..adaptadores.leitores import (SEPARADOR_VALORES, TIPOS_RIS, le_arquivo, le_ris,
                               le_wos_txt, ris_de)
-from ..busca.registro import (OBTER_DO_ZOTERO, caminho_do_cache, caminho_do_registro,
+from ..busca.registro import (caminho_do_cache, caminho_do_registro,
                               chave_dedup, identificador_execucao, le_texto,
                               problemas_registro, texto_do_registro)
 from ..busca.sensibilidade import sensibilidade
@@ -2322,18 +2322,20 @@ def exportacao_do_cache(ctx, g):
                     for x in b.d["bases"]}
         problemas = problemas_registro(cx, arquivos, b.d["bases"])
         esperado = cfg.caminho("temporarios.execucoes") / sigla / f"{ids['EX1']}.ris"
+        comando_ex1 = (f"python3 -m rsl buscas obter --base {sigla} --expressao "
+                       f"{b.executada} --execucao EX1")
         g.testa("cache vazio: `expressoes derivar` prossegue sem DADOS, registra a execução "
-                "com a baixa explícita e indica a obtenção do Zotero",
+                "com a baixa explícita e indica a reobtenção com o comando montado",
                 cod_d == Saida.OK and f"{bd}/EX1" in texto_d
-                and OBTER_DO_ZOTERO in texto_d and esperado.name in texto_d,
+                and comando_ex1 in texto_d and esperado.name in texto_d,
                 f"{cod_d.name} {texto_d[-200:]}")
         g.testa("cache vazio: `sensibilidade medir` prossegue com o que há e indica a "
-                "obtenção do Zotero",
+                "reobtenção com o comando montado",
                 cod_s == Saida.OK and "ausente no cache" in texto_s
-                and OBTER_DO_ZOTERO in texto_s, f"{cod_s.name} {texto_s[-160:]}")
+                and comando_ex1 in texto_s, f"{cod_s.name} {texto_s[-160:]}")
         g.testa("cache vazio: `dados validar` não reprova por cache ausente (a conferência não "
                 "exige o cache; a leitura recupera)",
-                not any(f"{bd}/EX1" in x and OBTER_DO_ZOTERO in x for x in problemas),
+                not any(f"{bd}/EX1" in x and "buscas obter" in x for x in problemas),
                 f"{problemas[:1]}")
         g.testa("cache vazio: um único pedido ao Zotero (a primeira falta sem resposta fica "
                 "guardada e a leitura não repete o pedido)",
@@ -2917,18 +2919,19 @@ def modo_cache_das_execucoes(ctx, g):
                 f"{cod.name} {erro} {saida[-160:]!r} {motivo} {marca}")
 
         # "Zotero indisponível sem cópia": a execução fica indisponível, sem DADOS nem
-        # FONTE_EXTERNA; a defasagem registrada nomeia o arquivo e `buscas obter`.
+        # FONTE_EXTERNA; a defasagem registrada na leitura nomeia o arquivo e `buscas obter`.
         from ..busca import registro as R                       # noqa: PLC0415
         cache.unlink(missing_ok=True)
         ZP.caminho_do_marcador(cache).unlink(missing_ok=True)
         cod, saida, erro = confere(cx_off)
-        elos = R.elos_das_execucoes(b, [c])
+        leitura = R.Leitura(b, [c], [], R.elos_das_execucoes(b, [c]))
+        lidos = leitura.registros(saida=lambda *_a, **_k: None)
         g.testa("Zotero indisponível sem cópia: a leitura não sai DADOS nem FONTE_EXTERNA, e "
                 "a defasagem registrada nomeia o arquivo e `buscas obter`",
-                cod == Saida.OK
+                cod == Saida.OK and lidos == []
                 and any("buscas obter" in e.get("correcao", "")
-                        and "COPIA1.ris" in e.get("motivo", "") for e in elos),
-                f"{cod.name} {erro} {elos}")
+                        and "COPIA1.ris" in e.get("motivo", "") for e in leitura.defasagens),
+                f"{cod.name} {erro} {leitura.defasagens}")
 
 
 def instantaneo_renovado_em_cache(ctx, g):
@@ -4379,14 +4382,15 @@ def leitura_da_cadeia(ctx, g):
     bx.ctx = bx.ctx.com_integracoes(zotero=_SemResposta(chamadas.append))
     cod, texto = relato(bx)
     leitura = bx.registro.leitura(sigla, expressao)
+    lidos = leitura.registros()
     g.testa("ausência de exportação no cache: a leitura prossegue sem DADOS e registra a "
             "execução com a baixa explícita",
-            cod == Saida.OK and leitura.execucoes
+            cod == Saida.OK and leitura.execucoes and lidos == []
             and any(x["elo"] == R.ELO_EXECUCAO
                     and "exportação" in x["motivo"] and "ausente no cache" in x["motivo"]
                     and "buscas obter" in x["correcao"]
                     for x in leitura.defasagens)
-            and leitura.registros() == [] and len(chamadas) == 1,
+            and len(chamadas) == 1,
             f"{cod.name} {texto[-200:]}")
     _, sem_relato = desligado(lambda: relato(bx))
     g.testa("ausência de exportação no cache: sem o relato da Leitura, o caso falharia "

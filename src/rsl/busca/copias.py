@@ -33,6 +33,10 @@ from .registro import vazia
 # Zotero, divergem (com o motivo) ou não puderam ser conferidos (o Zotero não respondeu).
 ATUAL, OBSOLETA, NAO_VERIFICADA = "atual", "obsoleta", "não verificada"
 
+# O motivo da cópia ausente que a leitura não obtém porque o comando roda com `--copia`,
+# sem acesso à rede para reobter. Vira elo de defasagem da `Leitura` que lê.
+MOTIVO_COPIA = "o comando roda com --copia (sem acesso à rede)"
+
 
 class Conferencia:
     """O que a conferência apurou sobre uma cópia, sem baixar nem repetir pedido.
@@ -287,33 +291,41 @@ def _registra_sem_resposta(ctx, rotulo, motivo):
 
 
 def disponibiliza_execucao(b, c):
-    """O ponto único da leitura das cópias de execução: devolve se a cópia da consulta `c`
-    está disponível para a leitura da exportação.
+    """O ponto único da leitura das cópias de execução: devolve `(disponível, motivo)`.
+
+    `disponível` diz se a cópia da consulta `c` está disponível para a leitura da
+    exportação; quando a leitura precisava dela e não a obteve, `motivo` diz por quê (Zotero
+    sem resposta, ou `--copia`) e vira o elo de defasagem da `Leitura` que lê.
 
     O primeiro passo é perguntar ao Zotero, pelo marcador da cópia, se a coleção tem versão
     mais atual. Execução vazia ou sem coleção no Zotero não é conferida: vale como zero
-    registros. Com `ctx.copia`, nenhuma cópia é conferida nem baixada: a presente é lida como
-    está, relatada não verificada, e a ausente fica indisponível. Com `b.force`
-    (`--rebaixar`), a cópia é baixada de novo, sem conferência. Nos demais casos,
-    `confere_copia` decide: a atual é reaproveitada; a obsoleta ou ausente é baixada. Sem
-    resposta do Zotero (`FonteExterna`), a falta fica guardada no contexto e, dali em diante,
-    nenhum pedido é feito, com qualquer valor de `[temporarios] usar_cache`: a cópia presente
-    é usada não verificada e a ausente fica indisponível. `DadosInvalidos` sobe."""
+    registros; a não vazia sem coleção e sem arquivo fica indisponível sem motivo (não há
+    via de recuperação). Com `ctx.copia`, nenhuma cópia é conferida nem baixada: a presente é
+    lida como está, relatada não verificada, e a ausente fica indisponível com
+    `MOTIVO_COPIA`. Com `b.force` (`--rebaixar`), a cópia é baixada de novo, sem conferência.
+    Nos demais casos, `confere_copia` decide: a atual é reaproveitada; a obsoleta ou ausente
+    é baixada. Sem resposta do Zotero (`FonteExterna`), a falta fica guardada no contexto e,
+    dali em diante, nenhum pedido é feito, com qualquer valor de `[temporarios] usar_cache`:
+    a cópia presente é usada não verificada e a ausente fica indisponível com o motivo.
+    `DadosInvalidos` sobe."""
     if vazia(c):
-        return True
+        return True, None
     if not c.get("colecao_zotero"):
         # Sem coleção no Zotero a cópia não é conferida nem baixada: a presente é lida como
-        # está; a ausente é defasagem registrada, nunca DADOS.
+        # está; a ausente fica fora da leitura, sem motivo de obtenção (a coleção é a via de
+        # recuperação e o registro não a traz) — nunca DADOS.
         caminho = c.get("exportacao")
-        return caminho is not None and pathlib.Path(str(caminho)).exists()
+        if caminho is None or not pathlib.Path(str(caminho)).exists():
+            return False, None
+        return True, None
     arquivo = str(c["exportacao"])
     biblioteca = b.config.biblioteca("zotero.search_library")
     if getattr(b.ctx, "copia", False):
         if not pathlib.Path(arquivo).exists():
-            return False
+            return False, MOTIVO_COPIA
         _anota(b.ctx, _rotulo_execucao(c), NAO_VERIFICADA, "lida como está (--copia)", None,
                "execucao", biblioteca, str(c.get("colecao_zotero")))
-        return True
+        return True, None
     falta = _sem_resposta(b.ctx)
     if falta is not None:
         return _usa_presente_sem_resposta(b, c, falta["motivo"])
@@ -321,16 +333,16 @@ def disponibiliza_execucao(b, c):
         cliente = b.ctx.integracoes.zotero()
         if b.force:
             _baixa(b, c, cliente, "forçada (--force)")
-            return True
+            return True, None
         doc, motivo = ZP.le_marcador(arquivo)
         conf = confere_copia(arquivo, doc, cliente, biblioteca, str(c["colecao_zotero"]),
                              movidas=_movidas(c), motivo=motivo)
         if conf.estado == ATUAL:
             _reaproveita(b, c, doc, biblioteca, str(c["colecao_zotero"]), conf, _agora())
-            return True
+            return True, None
         if conf.estado == OBSOLETA:
             _baixa(b, c, cliente, conf.motivo)
-            return True
+            return True, None
         return _falta_sem_resposta(b, c, conf.motivo)
     except FonteExterna as e:
         return _falta_sem_resposta(b, c, str(e))
@@ -338,22 +350,23 @@ def disponibiliza_execucao(b, c):
 
 def _falta_sem_resposta(b, c, motivo):
     """Sem resposta do Zotero ao conferir ou baixar: guarda a primeira falta no contexto e
-    usa o que houver, sem novo pedido. Devolve se a cópia ficou disponível para a leitura."""
+    usa o que houver, sem novo pedido. Devolve se a cópia ficou disponível para a leitura e
+    o motivo quando não ficou."""
     _registra_sem_resposta(b.ctx, _rotulo_execucao(c), motivo)
     return _usa_presente_sem_resposta(b, c, motivo)
 
 
 def _usa_presente_sem_resposta(b, c, motivo):
     """A cópia presente é usada não verificada, com a data da última verificação do marcador;
-    a ausente fica indisponível. Nenhum pedido é feito e nada é baixado."""
+    a ausente fica indisponível, com o motivo. Nenhum pedido é feito e nada é baixado."""
     arquivo = str(c["exportacao"])
     if not pathlib.Path(arquivo).exists():
-        return False
+        return False, motivo
     doc, _ = ZP.le_marcador(arquivo)
     _usa_nao_verificada(b, c, doc, b.config.biblioteca("zotero.search_library"),
                         str(c.get("colecao_zotero") or ""), motivo)
     _conferidas(b.ctx).add(arquivo)
-    return True
+    return True, None
 
 
 def _reaproveita(b, c, doc, biblioteca, colecao, conf, agora):
