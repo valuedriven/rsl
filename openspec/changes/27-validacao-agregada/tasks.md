@@ -30,9 +30,9 @@
 
 ## 4. Documentação
 
-- [ ] 4.1 `.agents/skills/revisar-projeto/SKILL.md`, §2: a execução das conferências começa por `python3 -m rsl projeto validar --tudo` (com `--sem-autoteste` só para revisão rápida, que termina PARCIAL), e a lista do que roda está na coluna do guia. Manter a regra de relatar o que não rodou.
-- [ ] 4.2 `README.md`: citar `projeto validar --tudo` onde se descrevem as conferências, se houver o trecho; senão, nada.
-- [ ] 4.3 Rodar `python3 -m rsl projeto validar --tudo --copia` no worktree e anexar à mensagem do commit a linha de resultado (rodou, aprovou, reprovou, pulou). Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 4.1 `.agents/skills/revisar-projeto/SKILL.md`, §2: a execução das conferências começa por `python3 -m rsl projeto validar --tudo` (com `--sem-autoteste` só para revisão rápida, que termina PARCIAL), e a lista do que roda está na coluna do guia. Manter a regra de relatar o que não rodou.
+- [x] 4.2 `README.md`: citar `projeto validar --tudo` onde se descrevem as conferências, se houver o trecho; senão, nada.
+- [x] 4.3 Rodar `python3 -m rsl projeto validar --tudo --copia` no worktree e anexar à mensagem do commit a linha de resultado (rodou, aprovou, reprovou, pulou). Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## Workflow follow-up
 
