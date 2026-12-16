@@ -11,11 +11,11 @@ quebrar a leitura e o que não pode.
 ### Requirement: Fonte única da gramática
 Todo literal de forma que o leitor exige SHALL ser declarado num único lugar do código:
 
-- o esquema de cada arquivo do protocolo de busca: tabelas, campos, tipo, exigência, domínio
+- o esquema de cada arquivo do protocolo: tabelas, campos, tipo, exigência, domínio
   e os campos de prosa;
 - o nome de exibição de cada tabela (por exemplo, "Expressões de busca"), usado nas mensagens
   e no protocolo legível;
-- forma de identificador (`QERn`, `FCTn`, `STRn`, `EBn`, `CEn`, `BDn`, `SEn`, `Pn`, `In`, `Fn`);
+- forma de identificador (`QERn`, `FCTn`, `STRn`, `EBn`, `CEn`, `BDn`, `SEn`, `Pn`, `In`, `FERn`, `FORn`);
 - os nomes dos parâmetros de qualidade que a prosa cita;
 - nome dos papéis das expressões (`executada` e `controle`) e a sua forma por extenso;
 - os títulos e a ordem das seções do protocolo legível.
@@ -40,10 +40,15 @@ repetir o literal.
   `finalidade`, `modo_execucao` e `uso_resultados`, as notas operacionais como prosa opcional e
   os parâmetros de qualidade
 
+#### Scenario: Ferramenta na forma antiga
+- **WHEN** um procedimento de `[protocolo] procedimentos` cita a ferramenta `F1`
+- **THEN** a leitura reprova, nomeando o procedimento e a forma `FERn`
+
 ### Requirement: Contrato exibido a partir do leitor
 `python3 -m rsl projeto mostrar --gramatica` SHALL exibir o contrato completo a partir dessas
 declarações. O contrato vem agrupado por documento:
-- um grupo por arquivo do protocolo de busca, nomeado pela chave de `[protocolo]`;
+- um grupo por arquivo do protocolo, nomeado pela chave de `[protocolo]`, inclusive
+  `geral` e `analise`;
 - pasta da base, com um grupo por arquivo editável — `adaptador.toml`, `sondagens.toml`
   (roteiro e bloco de resultados) e `estrategia.toml` — e o `execucoes.toml`, escrito só
   pelo fluxo de execução;
@@ -67,7 +72,7 @@ ao subcomando.
 
 #### Scenario: Conteúdo do contrato
 - **WHEN** se executa `rsl projeto mostrar --gramatica`
-- **THEN** a saída traz um grupo para cada uma das oito chaves do protocolo de busca, com a
+- **THEN** a saída traz um grupo para cada uma das dez chaves do protocolo, com a
   tabela de bases e os seus campos exigidos e as formas de identificador, cada um com o seu
   nível de exigência
 
@@ -100,6 +105,11 @@ ao subcomando.
 - **THEN** o grupo do `sondagens.toml` traz os marcadores do bloco de resultados e
   `[[resultados]]`, com `leitura` do tipo inteiro, a forma do `id` (`sd<n>-<data>`) e
   `selo`, e não traz os campos `resultado` e `estado`, que vêm do roteiro
+
+#### Scenario: Informações gerais e análise no contrato
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
+- **THEN** a saída traz os grupos de `[protocolo] geral` e `[protocolo] analise`, com as
+  tabelas, os campos de prosa marcados como tais e a forma dos níveis de formalização
 
 ### Requirement: Contrato do guia de procedimentos na gramática
 `projeto mostrar --gramatica` SHALL exibir, num grupo próprio, o contrato de forma do guia de
