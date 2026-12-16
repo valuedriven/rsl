@@ -1,0 +1,23 @@
+# Tasks
+
+## 1. Seções declaradas e corpos de geral e análise
+
+- [ ] 1.1 `src/rsl/dominio/__init__.py`, `SECOES_LEGIVEIS`: cada entrada ganha `id` (identificador Python, sem ponto) e o arquivo de origem; entram as seções de `[protocolo] geral` (Etapa 1 e Etapa 2, títulos do RS Banyan como estão) e de `[protocolo] analise`, na ordem dos arquivos; sai `(1, "Protocolo de busca", None, None)`; as seções do protocolo de busca descem um nível (design, decisão 4). Marcar as opcionais na própria declaração, no lugar do conjunto `OPCIONAIS` de `protocolo_legivel.py`.
+- [ ] 1.2 `src/rsl/protocolo_legivel.py`: corpos das seções novas em `CORPO` (tabela da identificação, listas de obras, bibliotecas e estudos, recortes, níveis de formalização, ausências, registros e versões), no estilo de `_tabela`/`_lista`; `dados_do_protocolo` lê as dez chaves de `CHAVES_PROTOCOLO`. Pronto quando `monta` produz as seções novas e `--grupo protocolo-legivel` passa com a ordem ajustada.
+- [ ] 1.3 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+
+## 2. Modelo do protocolo
+
+- [ ] 2.1 `src/rsl/config.py` (`ESQUEMA["gestao"]`) e `config.toml`: chave `[gestao] modelo_protocolo = "docs/gestao/modelo_protocolo.md"`, com comentário (fonte do pesquisador; forma em `projeto mostrar --gramatica`); `[relato] protocolo = "docs/relato/protocolo.md"`, com o comentário atualizado (consolidado, dos dez arquivos e do modelo). `src/rsl/contexto.py`: texto do modelo lido como `texto_relato` (propriedade `texto_modelo_protocolo`, com cópia em memória `com_modelo_protocolo` para o autoteste).
+- [ ] 2.2 `src/rsl/modelo.py` (novo, ponto único reutilizado pela change 33): conferência dos marcadores de um modelo contra as seções declaradas e substituição. `src/rsl/protocolo_legivel.py`, `monta(textos, modelo)`, por ele: confere os marcadores do modelo contra os `id` declarados (falta, repetição, desconhecido → `ProtocoloInvalido`/PROTOCOLO_ILEGIVEL nomeando `[gestao] modelo_protocolo` e o marcador ou a seção) e substitui cada linha `${id}` pelo título e corpo; opcional vazia remove a linha; `$$` vira `$`. `gera`, `problema_do_gerado` e `releitura` passam o modelo; a releitura antes de gravar relê também o modelo. `coerencia.py:132` (`protocolo validar`) reprova o modelo inválido pela mesma função.
+- [ ] 2.3 `docs/gestao/modelo_protocolo.md` (novo): cabeçalho do modelo RS Banyan (`git show e369be7^:docs/informacoes_gerais.md`, linhas 3–4), `# Protocolo`, `## Informações gerais`, `## Protocolo de busca`, `## Análise` e os marcadores na ordem do design, decisão 6.
+- [ ] 2.4 `src/rsl/contrato.py`: grupo do modelo do protocolo, derivado de `SECOES_LEGIVEIS` (marcador, arquivo de origem, opcional), sem lista própria; na lista de formas de identificador, conferir `FERn` e `FORn` (vindos da change 31).
+- [ ] 2.5 `src/rsl/autoteste/protocolo_legivel.py` (`--grupo protocolo-legivel`): cenários "Informações gerais e análise no consolidado", "Seção sem marcador", "Marcador desconhecido", "Marcador repetido", "Texto fixo do modelo" e "Completude desligada" (com a conferência de falta desligada, o caso falha). Modelo em memória, nunca o arquivo do projeto. `src/rsl/autoteste/gramatica.py` (`--grupo gramatica`): "Grupo do modelo" e "Seção nova declarada".
+- [ ] 2.6 Remissões (design, decisão 7): títulos de remissão por chave de `[protocolo]` declarados uma vez em `src/rsl/dominio/__init__.py`, ao lado de `SECOES_LEGIVEIS`; em `src/rsl/modelo.py`, a substituição de `` `[<seção>] <chave>` `` pelo título, sobre o documento montado, para as chaves do mapa, e a conferência de que cada título é título de seção do documento (PROTOCOLO_ILEGIVEL nomeando a chave e o título). A chave fora do mapa fica intacta. `src/rsl/autoteste/protocolo_legivel.py`: cenários "Remissão a seção do documento", "Remissão a conteúdo fora do documento", "Título de remissão ausente" e "Resolução desligada". O caso "caminho literal" (`--grupo configuracao`) continua aprovando o gerado.
+- [ ] 2.7 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+
+## 3. Saída e documentação
+
+- [ ] 3.1 Remover `docs/relato/protocolo_busca.md`; `python3 -m rsl protocolo gerar` (ensaio) e, conferida a diferença, `python3 -m rsl protocolo gerar --gravar`, que grava `docs/relato/protocolo.md` (arquivo do projeto, sem consulta externa nem Zotero). `python3 -m rsl protocolo validar` aprova.
+- [ ] 3.2 `README.md` (linhas 282–283 e 379), `guia/fluxo.md:173` e `guia/catalogo.md` (regenerar por `python3 -m rsl projeto gerar --catalogo --gravar`, nunca à mão): protocolo consolidado e modelo em `[gestao] modelo_protocolo`. Partir da versão corrente.
+- [ ] 3.3 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
