@@ -2,8 +2,8 @@
 
 ## 1. Ponto único do ensaio e da gravação
 
-- [ ] 1.1 Extrair de `src/rsl/protocolo_legivel.py` (`gera`, `_diferenca`, `releitura` e a mensagem do defasado de `problema_do_gerado`) uma função comum de saída gerada — ensaio com diferença, recusa por releitura divergente, gravação atômica por `arquivos.grava` — parametrizada pela chave de saída, pelo montador e pelo comando que atualiza (design, decisão 4). `protocolo_legivel.gera` passa a usá-la, sem mudar mensagem nem código de saída. Pronto quando `--grupo protocolo-legivel` passa sem alteração de caso.
-- [ ] 1.2 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 1.1 Extrair de `src/rsl/protocolo_legivel.py` (`gera`, `_diferenca`, `releitura` e a mensagem do defasado de `problema_do_gerado`) uma função comum de saída gerada — ensaio com diferença, recusa por releitura divergente, gravação atômica por `arquivos.grava` — parametrizada pela chave de saída, pelo montador e pelo comando que atualiza (design, decisão 4). `protocolo_legivel.gera` passa a usá-la, sem mudar mensagem nem código de saída. Pronto quando `--grupo protocolo-legivel` passa sem alteração de caso.
+- [x] 1.2 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 2. Plano legível com modelo
 
