@@ -7,10 +7,15 @@ consumidores leem, e `sementes_do_arquivo(ctx)` a leitura de sementes sem o casa
 cópia do Zotero.
 """
 
+from typing import NamedTuple
+
 from ..arquivos import TOMLDecodeError, le_toml
 from . import comum as C
 from . import esquema as DE
-from .analise import T_A_NIVEIS, T_A_PARAMETROS, T_A_RAIZ  # noqa: F401
+from .analise import (F_A_AVALIACAO, F_A_BUSCA_RETROSPECTIVA, F_A_COBERTURA,  # noqa: F401
+                      F_A_FORMALIZACAO, F_A_GRANULARIDADE, F_A_LIMITACOES,
+                      F_A_RASTREABILIDADE, F_A_SINTESE, T_A_AUSENCIAS, T_A_NIVEIS,
+                      T_A_PARAMETROS, T_A_RAIZ, T_A_REGISTROS, T_A_VERSAO)
 from .controle_terminologico import (MARCADORES_SEM_EQUIVALENTE,  # noqa: F401
                                      SEM_EQUIVALENTE, T_CT_INSTRUMENTOS, T_CT_QUADROS,
                                      T_CT_RAIZ, LINHAS_CT, LINHAS, S_INSTRUMENTOS,
@@ -22,7 +27,10 @@ from .expressoes import (T_E_EXPRESSOES, T_E_NOTAS,  # noqa: F401
 from .fontes import (S_ACERVOS, S_FONTES, S_SEMENTES,  # noqa: F401
                      TITULO_ACERVOS, TITULO_ACERVOS_PESSOAIS, TITULO_SEMENTES,
                      T_F_BASES, T_F_RAIZ, TRECHO_REGRA)
-from .geral import T_G_BIBLIOTECAS, T_G_ESTUDOS, T_G_OBRAS, T_G_RAIZ, T_G_RECORTES  # noqa: F401
+from .geral import (F_G_ABORDAGEM, F_G_AGENCIAS, F_G_CODIGO,  # noqa: F401
+                    F_G_EQUIPE, F_G_OBJETO_ESTUDO, F_G_PROJETO, F_G_TEMATICA,
+                    F_G_TITULO, F_G_VINCULO, TITULO_ETAPA_1, TITULO_ETAPA_2,
+                    T_G_BIBLIOTECAS, T_G_ESTUDOS, T_G_OBRAS, T_G_RAIZ, T_G_RECORTES)
 from .instrumentos import T_I_FERRAMENTAS, T_I_INSTRUMENTOS, T_I_RAIZ
 from .procedimentos import T_P_PROCEDIMENTOS, T_P_RAIZ
 from .questoes import T_Q_ESPECIFICAS, T_Q_FACETAS, T_Q_RAIZ
@@ -50,34 +58,102 @@ LOCAL_DOS_TRECHOS = {
 # os demais são o campo inteiro.
 TRECHOS_POR_LINHA = {TRECHO_REGRA.nome}
 
-# Ordem e títulos do protocolo legível, gerado por `protocolo gerar`: (nível do título, título,
-# arquivo do protocolo, tabela ou campo). A ordem é a do protocolo de busca antes da
-# decomposição; o gerador e as mensagens usam estas declarações, sem repetir o título.
+class SecaoLegivel(NamedTuple):
+    """Uma seção do protocolo legível: `id` é o marcador do modelo; `chave` é o arquivo de
+    `[protocolo]` de onde a seção vem (None nos agrupamentos sem corpo); `titulo` vazio numa
+    seção sem título, cujo corpo sai logo após o marcador."""
+    id: str
+    nivel: int
+    titulo: str
+    chave: str | None
+    elemento: object | None = None
+    opcional: bool = False
+
+
+# Ordem, títulos e níveis do protocolo legível, gerado por `protocolo gerar`. O gerador e as
+# mensagens usam estas declarações, sem repetir o título; os níveis valem no documento
+# consolidado (os títulos de agrupamento são texto do modelo).
 SECOES_LEGIVEIS = (
-    (1, "Protocolo de busca", None, None),
-    (2, "Questão de revisão", "questoes", None),
-    (3, "Questão geral de revisão", "questoes", T_Q_RAIZ),
-    (3, T_Q_ESPECIFICAS.exibicao, "questoes", T_Q_ESPECIFICAS),
-    (2, T_Q_FACETAS.exibicao, "questoes", T_Q_FACETAS),
-    (2, T_CT_QUADROS.exibicao, "controle_terminologico", T_CT_QUADROS),
-    (2, T_CT_INSTRUMENTOS.exibicao, "controle_terminologico", T_CT_INSTRUMENTOS),
-    (2, T_E_STRINGS.exibicao, "expressoes", T_E_STRINGS),
-    (2, T_E_EXPRESSOES.exibicao, "expressoes", T_E_EXPRESSOES),
-    (3, T_E_NOTAS.exibicao, "expressoes", T_E_NOTAS),
-    (3, T_E_PARAMETROS.exibicao, "expressoes", T_E_PARAMETROS),
-    (3, T_C_CRITERIOS.exibicao, "criterios", T_C_CRITERIOS),
-    (3, S_FONTES.titulo, None, None),
-    (4, T_R_DIMENSOES.exibicao, "revocacao", T_R_DIMENSOES),
-    (5, T_R_ESCADA.exibicao, "revocacao", T_R_ESCADA),
-    (4, T_F_BASES.exibicao, "fontes", T_F_BASES),
-    (4, S_ACERVOS.titulo, "fontes", T_F_RAIZ),
-    (4, TITULO_ACERVOS_PESSOAIS, "fontes", T_F_RAIZ),
-    (4, S_SEMENTES.titulo, "fontes", T_F_RAIZ),
-    (2, T_P_PROCEDIMENTOS.exibicao, "procedimentos", T_P_PROCEDIMENTOS),
-    (2, T_I_INSTRUMENTOS.exibicao, "instrumentos", T_I_INSTRUMENTOS),
-    (2, T_I_FERRAMENTAS.exibicao, "instrumentos", T_I_FERRAMENTAS),
-    (2, "Extração dos dados", "instrumentos", T_I_RAIZ),
+    SecaoLegivel("identificacao", 3, "", "geral", T_G_RAIZ),
+    SecaoLegivel("etapa_1", 3, TITULO_ETAPA_1, "geral"),
+    SecaoLegivel("obras_referencia", 4, T_G_OBRAS.exibicao, "geral", T_G_OBRAS),
+    SecaoLegivel("bibliotecas", 4, T_G_BIBLIOTECAS.exibicao, "geral", T_G_BIBLIOTECAS),
+    SecaoLegivel("estudos_iniciais", 4, T_G_ESTUDOS.exibicao, "geral", T_G_ESTUDOS),
+    SecaoLegivel("etapa_2", 3, TITULO_ETAPA_2, "geral"),
+    SecaoLegivel("tematica", 4, F_G_TEMATICA.exibicao, "geral", F_G_TEMATICA),
+    SecaoLegivel("abordagem", 4, F_G_ABORDAGEM.exibicao, "geral", F_G_ABORDAGEM),
+    SecaoLegivel("objeto_estudo", 4, F_G_OBJETO_ESTUDO.exibicao, "geral",
+                 F_G_OBJETO_ESTUDO),
+    SecaoLegivel("recortes", 4, T_G_RECORTES.exibicao, "geral", T_G_RECORTES),
+    SecaoLegivel("questao_revisao", 3, "Questão de revisão", "questoes"),
+    SecaoLegivel("questao_geral", 4, "Questão geral de revisão", "questoes", T_Q_RAIZ),
+    SecaoLegivel("questoes_especificas", 4, T_Q_ESPECIFICAS.exibicao, "questoes",
+                 T_Q_ESPECIFICAS),
+    SecaoLegivel("facetas", 3, T_Q_FACETAS.exibicao, "questoes", T_Q_FACETAS),
+    SecaoLegivel("quadros_terminologicos", 3, T_CT_QUADROS.exibicao,
+                 "controle_terminologico", T_CT_QUADROS),
+    SecaoLegivel("instrumentos_ct", 3, T_CT_INSTRUMENTOS.exibicao,
+                 "controle_terminologico", T_CT_INSTRUMENTOS),
+    SecaoLegivel("strings", 3, T_E_STRINGS.exibicao, "expressoes", T_E_STRINGS),
+    SecaoLegivel("expressoes", 3, T_E_EXPRESSOES.exibicao, "expressoes", T_E_EXPRESSOES),
+    SecaoLegivel("notas_operacionais", 4, T_E_NOTAS.exibicao, "expressoes", T_E_NOTAS,
+                 opcional=True),
+    SecaoLegivel("parametros_qualidade", 4, T_E_PARAMETROS.exibicao, "expressoes",
+                 T_E_PARAMETROS, opcional=True),
+    SecaoLegivel("criterios", 4, T_C_CRITERIOS.exibicao, "criterios", T_C_CRITERIOS),
+    SecaoLegivel("fontes_informacao", 4, S_FONTES.titulo, None),
+    SecaoLegivel("dimensoes", 5, T_R_DIMENSOES.exibicao, "revocacao", T_R_DIMENSOES),
+    SecaoLegivel("escada", 6, T_R_ESCADA.exibicao, "revocacao", T_R_ESCADA, opcional=True),
+    SecaoLegivel("bases", 5, T_F_BASES.exibicao, "fontes", T_F_BASES),
+    SecaoLegivel("acervos", 5, S_ACERVOS.titulo, "fontes", T_F_RAIZ),
+    SecaoLegivel("acervos_pessoais", 5, TITULO_ACERVOS_PESSOAIS, "fontes", T_F_RAIZ,
+                 opcional=True),
+    SecaoLegivel("sementes", 5, S_SEMENTES.titulo, "fontes", T_F_RAIZ),
+    SecaoLegivel("procedimentos", 3, T_P_PROCEDIMENTOS.exibicao, "procedimentos",
+                 T_P_PROCEDIMENTOS),
+    SecaoLegivel("instrumentos", 3, T_I_INSTRUMENTOS.exibicao, "instrumentos",
+                 T_I_INSTRUMENTOS),
+    SecaoLegivel("ferramentas", 3, T_I_FERRAMENTAS.exibicao, "instrumentos",
+                 T_I_FERRAMENTAS),
+    SecaoLegivel("extracao", 3, "Extração dos dados", "instrumentos", T_I_RAIZ),
+    SecaoLegivel("avaliacao_validacao", 3, F_A_AVALIACAO.exibicao, "analise",
+                 F_A_AVALIACAO),
+    SecaoLegivel("limitacoes", 3, F_A_LIMITACOES.exibicao, "analise", F_A_LIMITACOES),
+    SecaoLegivel("sintese", 3, F_A_SINTESE.exibicao, "analise", F_A_SINTESE),
+    SecaoLegivel("busca_retrospectiva", 3, F_A_BUSCA_RETROSPECTIVA.exibicao, "analise",
+                 F_A_BUSCA_RETROSPECTIVA),
+    SecaoLegivel("rastreabilidade", 3, F_A_RASTREABILIDADE.exibicao, "analise",
+                 F_A_RASTREABILIDADE),
+    SecaoLegivel("parametros_analise", 3, "Parâmetros de análise", "analise",
+                 T_A_PARAMETROS),
+    SecaoLegivel("cobertura_conceitual", 4, F_A_COBERTURA.exibicao, "analise",
+                 F_A_COBERTURA),
+    SecaoLegivel("granularidade", 4, F_A_GRANULARIDADE.exibicao, "analise",
+                 F_A_GRANULARIDADE),
+    SecaoLegivel("formalizacao", 4, F_A_FORMALIZACAO.exibicao, "analise",
+                 F_A_FORMALIZACAO),
+    SecaoLegivel("niveis_formalizacao", 3, T_A_NIVEIS.exibicao, "analise", T_A_NIVEIS),
+    SecaoLegivel("ausencias", 3, T_A_AUSENCIAS.exibicao, "analise", T_A_AUSENCIAS),
+    SecaoLegivel("registros", 3, T_A_REGISTROS.exibicao, "analise", T_A_REGISTROS),
+    SecaoLegivel("versoes", 3, T_A_VERSAO.exibicao, "analise", T_A_VERSAO),
 )
+
+# Título de remissão de cada chave de `[protocolo]` cujo conteúdo está no protocolo
+# consolidado: no documento gerado, a citação `` `[protocolo] <chave>` `` vira esse título
+# sem crase, mantendo o que a segue. O gerador confere que cada título é título de seção do
+# documento (design da change 32, decisão 7).
+TITULOS_DE_REMISSAO = {
+    "geral": "Informações gerais",
+    "questoes": "Questão de revisão",
+    "controle_terminologico": "Controle terminológico",
+    "expressoes": "Expressões de busca",
+    "criterios": "Critérios de elegibilidade",
+    "revocacao": "Objetivos da pesquisa e nível de revocação",
+    "fontes": "Fontes de informação",
+    "procedimentos": "Procedimentos",
+    "instrumentos": "Instrumentos",
+    "analise": "Análise",
+}
 
 
 def tabelas_do_protocolo(chave):

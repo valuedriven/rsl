@@ -18,7 +18,8 @@ Todo literal de forma que o leitor exige SHALL ser declarado num único lugar do
 - forma de identificador (`QERn`, `FCTn`, `STRn`, `EBn`, `CEn`, `BDn`, `SEn`, `Pn`, `In`, `FERn`, `FORn`);
 - os nomes dos parâmetros de qualidade que a prosa cita;
 - nome dos papéis das expressões (`executada` e `controle`) e a sua forma por extenso;
-- os títulos e a ordem das seções do protocolo legível.
+- os títulos e o marcador de cada seção do protocolo legível; a ordem das seções é a do
+  modelo de `[gestao] modelo_protocolo`.
 
 Os leitores, o gerador do protocolo legível e as saídas MUST usar essas declarações e MUST NOT
 repetir o literal.
@@ -299,3 +300,17 @@ registros). `projeto mostrar --gramatica` SHALL exibi-la no grupo do protocolo, 
 - **WHEN** a tabela do protocolo traz a linha `parametro_inexistente`
 - **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL como parâmetro desconhecido, e a lista
   dos admitidos nomeia `limiar_recuperacao_sementes`
+
+### Requirement: Marcadores do modelo do protocolo no contrato
+`projeto mostrar --gramatica` SHALL trazer o grupo do modelo de `[gestao] modelo_protocolo`,
+com cada marcador admitido, o arquivo de `[protocolo]` de onde a seção vem e se ela é
+opcional, a partir das mesmas declarações que o gerador usa.
+
+#### Scenario: Grupo do modelo
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
+- **THEN** a saída traz o grupo do modelo do protocolo, com um marcador por seção declarada,
+  inclusive as de `[protocolo] geral` e `[protocolo] analise`
+
+#### Scenario: Seção nova declarada
+- **WHEN** uma change declara uma seção nova do protocolo legível
+- **THEN** o marcador dela aparece no grupo do modelo, sem edição de outro arquivo

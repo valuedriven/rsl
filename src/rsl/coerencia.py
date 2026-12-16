@@ -126,9 +126,10 @@ def problemas_quadro_defasado(ctx, d, ligada=True):
 
 def problemas_protocolo_legivel(ctx, ligada=True):
     """O protocolo legível (`[relato] protocolo`) é saída de `protocolo gerar`: o ausente ou o
-    que difere da geração a partir dos arquivos de `[protocolo]` reprova, nomeando a chave e o
-    comando que o atualiza. `ligada=False` desliga a regra (para o autoteste provar que o caso
-    falha sem ela)."""
+    que difere da geração a partir dos arquivos de `[protocolo]` e do modelo de `[gestao]
+    modelo_protocolo` reprova, nomeando a chave e o comando que o atualiza. O modelo inválido
+    levanta `ProtocoloInvalido` (PROTOCOLO_ILEGIVEL). `ligada=False` desliga a regra (para o
+    autoteste provar que o caso falha sem ela)."""
     from .protocolo_legivel import problema_do_gerado               # noqa: PLC0415
     motivo = problema_do_gerado(ctx, ligada)
     return [Problema(motivo, tipo=A.PROTOCOLO_LEGIVEL_DEFASADO)] if motivo else []

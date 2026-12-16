@@ -34,8 +34,8 @@ class Contexto:
     def __init__(self, cfg, procedimentos=None, sementes=None, fontes=None,
                  termos=None, zotero=None,
                  avaliacao=_NAO_LIDA, caminho_sementes=None, memo=None, arquivos=None,
-                 relato=_NAO_LIDA, copia=None, saida=None, adapters=None, composicao=None,
-                 lidos=None, destino=None):
+                 relato=_NAO_LIDA, modelo=_NAO_LIDA, copia=None, saida=None, adapters=None,
+                 composicao=None, lidos=None, destino=None, modelo_em_memoria=False):
         self.config = cfg
         # `copia`: lê o instantâneo de `[temporarios] zotero` em vez da coleção viva.
         # `saida`: destino do relato de origem (o stderr quando o comando emite --json).
@@ -56,6 +56,8 @@ class Contexto:
         self._avaliacao = avaliacao
         self._protocolo = None
         self._relato = relato
+        self._modelo = modelo
+        self._modelo_em_memoria = modelo_em_memoria
         self._adapters = dict(adapters or {})
         # Classe compositora da base; `None` deixa o padrão de `adaptadores.da_base`.
         self.composicao = composicao
@@ -113,6 +115,22 @@ class Contexto:
                 raise DadosInvalidos(f"{self.config.relativo(caminho)}: arquivo de `[relato] "
                                      f"protocolo` ilegível ({e})") from None
         return self._relato
+
+    @property
+    def texto_modelo_protocolo(self):
+        """Texto do modelo do protocolo (`[gestao] modelo_protocolo`): o da cópia em memória
+        (`com_modelo_protocolo`) ou o do arquivo; None se o arquivo não existe."""
+        if self._modelo is _NAO_LIDA:
+            caminho = self.config.caminho("gestao.modelo_protocolo")
+            try:
+                self._modelo = caminho.read_text(encoding="utf-8")
+            except FileNotFoundError:
+                self._modelo = None
+            except (OSError, UnicodeDecodeError) as e:
+                from .erros import DadosInvalidos                     # noqa: PLC0415
+                raise DadosInvalidos(f"{self.config.relativo(caminho)}: arquivo de "
+                                     f"`[gestao] modelo_protocolo` ilegível ({e})") from None
+        return self._modelo
 
     @property
     def caminhos_do_protocolo(self):
@@ -445,7 +463,8 @@ class Contexto:
                  "termos": self._termos,
                  "zotero": self._zotero,
                  "avaliacao": self._avaliacao, "caminho_sementes": self._caminho_sementes,
-                 "memo": self.memo, "relato": self._relato,
+                 "memo": self.memo, "relato": self._relato, "modelo": self._modelo,
+                 "modelo_em_memoria": self._modelo_em_memoria,
                  "copia": self.copia, "saida": self._saida, "adapters": self._adapters,
                  "composicao": self.composicao, "lidos": self._lidos,
                  "destino": self._destino}
@@ -460,6 +479,16 @@ class Contexto:
     def com_relato(self, texto):
         """Cópia com o protocolo legível em memória; None: arquivo ausente."""
         return self._copia(relato=texto)
+
+    def com_modelo_protocolo(self, texto):
+        """Cópia com o modelo do protocolo em memória; None: arquivo ausente."""
+        return self._copia(modelo=texto, modelo_em_memoria=True)
+
+    @property
+    def modelo_em_memoria(self):
+        """O modelo do protocolo foi injetado em memória (`com_modelo_protocolo`), e não é o
+        arquivo configurado."""
+        return self._modelo_em_memoria
 
     def com_procedimentos(self, procedimentos):
         return self._copia(procedimentos={**self._procedimentos, **procedimentos})

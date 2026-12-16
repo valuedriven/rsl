@@ -13,8 +13,10 @@ import copy
 
 from .. import adaptadores as A
 from .. import contrato as CT
+from .. import dominio as DOM
 from ..dominio import LOCAL_DOS_TRECHOS, carrega, esquema as DE, exigidos, trechos
 from ..dominio.analise import I_FOR
+from ..dominio.instrumentos import I_FERR
 from ..dominio.esquema import (AVALIACAO, CHAVES_PROTOCOLO, DOC, DOCUMENTOS, INSTANTANEO,
                                PROTOCOLO, valida_esquema)
 from ..dominio.expressoes import PARAMETROS_QUALIDADE, T_E_PARAMETROS
@@ -500,6 +502,45 @@ def casos_contrato(ctx, g):
             f"{msgs[:1]}")
     g.testa("gramatica mostrar diz que o protocolo legível é gerado por `protocolo gerar`",
             "protocolo gerar" in contrato, "falta a remissão")
+    # Grupo do modelo do protocolo, derivado de SECOES_LEGIVEIS: cada marcador admitido, a
+    # origem `[protocolo]` e se é opcional; e uma seção nova declarada aparece sem edição de
+    # outro arquivo.
+    grupo_modelo = _grupo(contrato, "[gestao] modelo_protocolo")
+    texto_modelo = "\n".join(grupo_modelo)
+    faltam_marcadores = [s.id for s in DOM.SECOES_LEGIVEIS
+                         if f"${{{s.id}}}" not in texto_modelo]
+    faltam_origens = [s.chave for s in DOM.SECOES_LEGIVEIS
+                      if s.chave and f"arquivo `{DOC[s.chave]}`" not in texto_modelo]
+    linha_modelo = {s.id: next((x for x in grupo_modelo if f"${{{s.id}}}" in x), "")
+                    for s in DOM.SECOES_LEGIVEIS}
+    errados_opc = [s.id for s in DOM.SECOES_LEGIVEIS
+                   if f"opcional: {'sim' if s.opcional else 'não'}"
+                   not in linha_modelo[s.id]]
+    g.testa("gramatica mostrar traz o grupo do modelo do protocolo com um marcador por seção "
+            "declarada, a origem e a marca de opcional",
+            bool(grupo_modelo) and not faltam_marcadores and not faltam_origens
+            and not errados_opc,
+            f"marcadores {faltam_marcadores[:3]}; origens {faltam_origens[:3]}; "
+            f"opcionais {errados_opc[:3]}")
+    g.testa("gramatica mostrar traz no grupo do modelo as seções de geral e analise",
+            any(s.chave == "geral" and f"${{{s.id}}}" in texto_modelo
+                for s in DOM.SECOES_LEGIVEIS)
+            and any(s.chave == "analise" and f"${{{s.id}}}" in texto_modelo
+                    for s in DOM.SECOES_LEGIVEIS),
+            "falta marcador de geral ou de analise")
+    original_secoes = DOM.SECOES_LEGIVEIS
+    nova = DOM.SecaoLegivel("secao_do_ensaio", 3, "Seção do ensaio", "geral")
+    try:
+        DOM.SECOES_LEGIVEIS = (*original_secoes, nova)
+        modelo_novo = "\n".join(_grupo(CT.contrato(), "[gestao] modelo_protocolo"))
+    finally:
+        DOM.SECOES_LEGIVEIS = original_secoes
+    g.testa("seção nova declarada: o marcador dela aparece no grupo do modelo, sem edição de "
+            "outro arquivo",
+            "${secao_do_ensaio}" in modelo_novo, "marcador ausente")
+    g.testa("gramatica mostrar traz as formas de identificador FERn e FORn",
+            all(x.forma() in contrato for x in (I_FERR, I_FOR)),
+            "falta a forma FERn ou FORn")
     # A pasta da base: os nomes fixos, um a um, e a natureza de cada arquivo. O cabeçalho
     # deriva a contagem de `ARQUIVOS_DA_PASTA`; um arquivo novo sem natureza declarada, ou um
     # cabeçalho com contagem fixa, reprovam.
