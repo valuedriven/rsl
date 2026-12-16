@@ -187,18 +187,18 @@ O conjunto-semente será utilizado para verificar se a EB4 recupera referências
 
 | ID | Etapa | Ação operacional | Registro | Ferramenta |
 | --- | --- | --- | --- | --- |
-| P1 | Gestão de referências | Criar biblioteca de grupo e coleções por base e expressão de busca. Preservar exportações originais, metadados, data da busca e identificação da fonte. | I5 | F1, F2 |
-| P2 | Deduplicação | Identificar duplicatas por DOI, outros identificadores e metadados, com conferência humana. Registrar pares examinados, decisões e justificativas. IA pode sugerir pares, mas a decisão de fusão é humana. Distinguir duplicatas bibliográficas de publicações diferentes sobre o mesmo artefato. | I4 | F1, F4, F5 |
+| P1 | Gestão de referências | Criar biblioteca de grupo e coleções por base e expressão de busca. Preservar exportações originais, metadados, data da busca e identificação da fonte. | I5 | FER1, FER2 |
+| P2 | Deduplicação | Identificar duplicatas por DOI, outros identificadores e metadados, com conferência humana. Registrar pares examinados, decisões e justificativas. IA pode sugerir pares, mas a decisão de fusão é humana. Distinguir duplicatas bibliográficas de publicações diferentes sobre o mesmo artefato. | I4 | FER1, FER4, FER5 |
 | P3 | Calibração e triagem inicial | Realizar rodada inicial de triagem por título. Dois revisores avaliam independentemente. Manter casos duvidosos para a etapa seguinte | A definir | A definir |
 | P4 | Triagem por título e resumo | Aplicar os critérios decidíveis nessa etapa. Dois revisores avaliam independentemente. Registrar documentos não recuperados separadamente das exclusões temáticas | A definir | A definir |
 | P5 | Avaliação do texto completo | Aplicar os critérios de elegibilidade e registrar um motivo principal para cada exclusão. Encaminhar divergências ao terceiro revisor | A definir | A definir |
 | P6 | Concordância entre revisores | Calcular Kappa de Cohen e concordância percentual a partir das decisões independentes, antes da conciliação. Apresentar tabelas de contingência, etapa, fórmula e software utilizado | A definir | A definir |
 | P7 | Terceiro revisor | Examinar o documento, os critérios e as justificativas dos revisores. Registrar a decisão final e sua justificativa | A definir | A definir |
-| P8 | Assistência de IA | Usar para expansão terminológica, sugestão de duplicatas, pré-preenchimento do formulário, agrupamento preliminar de glossário e revisão de clareza. Registrar ferramenta, modelo, data, finalidade e conferência humana no commit que incorpora o resultado (plano §8.3). | I5 | F4, F5 |
-| P9 | Extração | Testar o formulário em conjunto inicial de estudos elegíveis; ajustar por emenda antes da extração definitiva. Distinguir informação declarada, inferência do revisor e não identificada. Registrar a localização da evidência. Extração por IA é preliminar e será conferida. | I2 | F7 |
-| P10 | Análise e síntese | Realizar caracterização individual, comparação e identificação de capacidades e lacunas. Separar achados relatados, comparação dos revisores e lacunas inferidas. Apresentar frequência como descrição do corpus, não como qualidade. | I7 | F7 |
-| P11 | Busca complementar | Executar backward citation searching limitado a uma geração, apenas sobre os estudos incluídos, sem forward search. Registrar fonte, data, documento de origem, geração, elegibilidade e relação com registro existente. Ampliação de geração é emenda. Não misturar documentos suplementares ao corpus principal. | I5 | F1, F7 |
-| P12 | Registro e relato | Preservar estratégias, datas, filtros, arquivos brutos, registros deduplicados, decisões, não recuperados, protocolo e emendas, formulário e planilhas. Relatar o fluxo conforme o PRISMA 2020, distinguindo registros, relatórios e estudos. | I1, I5, I8 | F7 |
+| P8 | Assistência de IA | Usar para expansão terminológica, sugestão de duplicatas, pré-preenchimento do formulário, agrupamento preliminar de glossário e revisão de clareza. Registrar ferramenta, modelo, data, finalidade e conferência humana no commit que incorpora o resultado (plano §8.3). | I5 | FER4, FER5 |
+| P9 | Extração | Testar o formulário em conjunto inicial de estudos elegíveis; ajustar por emenda antes da extração definitiva. Distinguir informação declarada, inferência do revisor e não identificada. Registrar a localização da evidência. Extração por IA é preliminar e será conferida. | I2 | FER7 |
+| P10 | Análise e síntese | Realizar caracterização individual, comparação e identificação de capacidades e lacunas. Separar achados relatados, comparação dos revisores e lacunas inferidas. Apresentar frequência como descrição do corpus, não como qualidade. | I7 | FER7 |
+| P11 | Busca complementar | Executar backward citation searching limitado a uma geração, apenas sobre os estudos incluídos, sem forward search. Registrar fonte, data, documento de origem, geração, elegibilidade e relação com registro existente. Ampliação de geração é emenda. Não misturar documentos suplementares ao corpus principal. | I5 | FER1, FER7 |
+| P12 | Registro e relato | Preservar estratégias, datas, filtros, arquivos brutos, registros deduplicados, decisões, não recuperados, protocolo e emendas, formulário e planilhas. Relatar o fluxo conforme o PRISMA 2020, distinguindo registros, relatórios e estudos. | I1, I5, I8 | FER7 |
 
 ## Instrumentos
 
@@ -217,13 +217,13 @@ O conjunto-semente será utilizado para verificar se a EB4 recupera referências
 
 | ID | Ferramenta | Uso previsto | Controle |
 | --- | --- | --- | --- |
-| F1 | Zotero | Gestão de referências, coleções e deduplicação inicial. | Preservar exportações brutas e registrar decisões de deduplicação. |
-| F2 | Better BibTeX | Estabilidade de chaves e exportação. | Registrar versão e preservar identificadores. |
-| F3 | Rayyan | Triagem cega por pares. | Preservar decisões e justificativas. |
-| F4 | Claude.ai | Sugestão auxiliar de possíveis duplicatas, quando utilizada. | Registrar no commit que incorpora o resultado (plano §8.3); não decide fusões. |
-| F5 | Agente de IA com instruções, skills e MCPs versionados | Sugestão auxiliar de possíveis duplicatas, quando utilizado. | Registrar versão, instruções, saída e conferência humana. |
-| F6 | Software de cálculo do Cohen’s Kappa | Cálculo de Kappa, percentual e tabelas. | Registrar fórmula, software e versão. |
-| F7 | Editor de texto e planilhas | Organização de registros, planilhas e matrizes. | Preservar versões dos arquivos. |
+| FER1 | Zotero | Gestão de referências, coleções e deduplicação inicial. | Preservar exportações brutas e registrar decisões de deduplicação. |
+| FER2 | Better BibTeX | Estabilidade de chaves e exportação. | Registrar versão e preservar identificadores. |
+| FER3 | Rayyan | Triagem cega por pares. | Preservar decisões e justificativas. |
+| FER4 | Claude.ai | Sugestão auxiliar de possíveis duplicatas, quando utilizada. | Registrar no commit que incorpora o resultado (plano §8.3); não decide fusões. |
+| FER5 | Agente de IA com instruções, skills e MCPs versionados | Sugestão auxiliar de possíveis duplicatas, quando utilizado. | Registrar versão, instruções, saída e conferência humana. |
+| FER6 | Software de cálculo do Cohen’s Kappa | Cálculo de Kappa, percentual e tabelas. | Registrar fórmula, software e versão. |
+| FER7 | Editor de texto e planilhas | Organização de registros, planilhas e matrizes. | Preservar versões dos arquivos. |
 
 ## Extração dos dados
 

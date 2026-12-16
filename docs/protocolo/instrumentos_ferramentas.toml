@@ -47,43 +47,43 @@ instrumento = "Checklist e fluxo PRISMA 2020"
 conteudo_minimo = "Registros, relatórios, estudos e não recuperados."
 
 [[ferramentas]]
-id = "F1"
+id = "FER1"
 ferramenta = "Zotero"
 uso_previsto = "Gestão de referências, coleções e deduplicação inicial."
 controle = "Preservar exportações brutas e registrar decisões de deduplicação."
 
 [[ferramentas]]
-id = "F2"
+id = "FER2"
 ferramenta = "Better BibTeX"
 uso_previsto = "Estabilidade de chaves e exportação."
 controle = "Registrar versão e preservar identificadores."
 
 [[ferramentas]]
-id = "F3"
+id = "FER3"
 ferramenta = "Rayyan"
 uso_previsto = "Triagem cega por pares."
 controle = "Preservar decisões e justificativas."
 
 [[ferramentas]]
-id = "F4"
+id = "FER4"
 ferramenta = "Claude.ai"
 uso_previsto = "Sugestão auxiliar de possíveis duplicatas, quando utilizada."
 controle = "Registrar no commit que incorpora o resultado (plano §8.3); não decide fusões."
 
 [[ferramentas]]
-id = "F5"
+id = "FER5"
 ferramenta = "Agente de IA com instruções, skills e MCPs versionados"
 uso_previsto = "Sugestão auxiliar de possíveis duplicatas, quando utilizado."
 controle = "Registrar versão, instruções, saída e conferência humana."
 
 [[ferramentas]]
-id = "F6"
+id = "FER6"
 ferramenta = "Software de cálculo do Cohen’s Kappa"
 uso_previsto = "Cálculo de Kappa, percentual e tabelas."
 controle = "Registrar fórmula, software e versão."
 
 [[ferramentas]]
-id = "F7"
+id = "FER7"
 ferramenta = "Editor de texto e planilhas"
 uso_previsto = "Organização de registros, planilhas e matrizes."
 controle = "Preservar versões dos arquivos."

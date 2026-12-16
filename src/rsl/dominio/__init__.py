@@ -10,6 +10,7 @@ cópia do Zotero.
 from ..arquivos import TOMLDecodeError, le_toml
 from . import comum as C
 from . import esquema as DE
+from .analise import T_A_NIVEIS, T_A_PARAMETROS, T_A_RAIZ  # noqa: F401
 from .controle_terminologico import (MARCADORES_SEM_EQUIVALENTE,  # noqa: F401
                                      SEM_EQUIVALENTE, T_CT_INSTRUMENTOS, T_CT_QUADROS,
                                      T_CT_RAIZ, LINHAS_CT, LINHAS, S_INSTRUMENTOS,
@@ -21,16 +22,18 @@ from .expressoes import (T_E_EXPRESSOES, T_E_NOTAS,  # noqa: F401
 from .fontes import (S_ACERVOS, S_FONTES, S_SEMENTES,  # noqa: F401
                      TITULO_ACERVOS, TITULO_ACERVOS_PESSOAIS, TITULO_SEMENTES,
                      T_F_BASES, T_F_RAIZ, TRECHO_REGRA)
+from .geral import T_G_BIBLIOTECAS, T_G_ESTUDOS, T_G_OBRAS, T_G_RAIZ, T_G_RECORTES  # noqa: F401
 from .instrumentos import T_I_FERRAMENTAS, T_I_INSTRUMENTOS, T_I_RAIZ
 from .procedimentos import T_P_PROCEDIMENTOS, T_P_RAIZ
 from .questoes import T_Q_ESPECIFICAS, T_Q_FACETAS, T_Q_RAIZ
 from .revocacao import T_R_DIMENSOES, T_R_ESCADA, T_R_RAIZ, TRECHO_ESCADA
 
 # A raiz de cada arquivo, onde a chave fora do esquema reprova.
-RAIZ_DO_PROTOCOLO = {"questoes": T_Q_RAIZ, "controle_terminologico": T_CT_RAIZ,
+RAIZ_DO_PROTOCOLO = {"geral": T_G_RAIZ, "questoes": T_Q_RAIZ,
+                     "controle_terminologico": T_CT_RAIZ,
                      "expressoes": T_E_RAIZ, "criterios": T_C_RAIZ, "revocacao": T_R_RAIZ,
                      "fontes": T_F_RAIZ, "procedimentos": T_P_RAIZ,
-                     "instrumentos": T_I_RAIZ}
+                     "instrumentos": T_I_RAIZ, "analise": T_A_RAIZ}
 
 # Onde cada trecho que aplica um parâmetro de qualidade mora nos arquivos: (tabela, campo e,
 # para as tabelas de lista, o `id` ou `item` do registro). O trecho se confere no campo de
@@ -150,7 +153,7 @@ def sementes_do_arquivo(ctx):
 
 
 def carrega(ctx, com_zotero=True):
-    """O protocolo lido dos oito arquivos TOML, no `dict` de entidades que os consumidores
+    """O protocolo lido dos dez arquivos TOML, no `dict` de entidades que os consumidores
     usam; ProtocoloInvalido na primeira violação do esquema ou da gramática.
 
     Com `com_zotero=False`, o arquivo de sementes ainda é validado, mas a coleção do Zotero
@@ -159,7 +162,9 @@ def carrega(ctx, com_zotero=True):
     from . import criterios as CR                                   # noqa: PLC0415
     from . import expressoes as EX                                  # noqa: PLC0415
     from . import fontes as FO                                      # noqa: PLC0415
+    from . import geral as GE                                       # noqa: PLC0415
     from . import instrumentos as IN                                # noqa: PLC0415
+    from . import analise as AN                                     # noqa: PLC0415
     from . import procedimentos as PR                               # noqa: PLC0415
     from . import revocacao as RV                                   # noqa: PLC0415
     from . import sementes as SE                                    # noqa: PLC0415
@@ -199,6 +204,8 @@ def carrega(ctx, com_zotero=True):
                                     for b in fts["bases"]])
     instrumentos_, ferramentas_ = IN.instrumentos_e_ferramentas(dados["instrumentos"])
     PR.procedimentos(dados["procedimentos"], instrumentos_, ferramentas_)
+    GE.informacoes_gerais(dados["geral"])
+    AN.analise(dados["analise"])
     locais = {}
     est = SE.sementes(ctx.texto_sementes, siglas, ids_facetas, locais)
     # `com_zotero=False` é a leitura de `corpus contar`: o arquivo de sementes é validado,
@@ -239,6 +246,8 @@ def carrega(ctx, com_zotero=True):
         "sementes": est,
         "zotero": zotero,
         "distribuicao": SE.distribuicao(est, siglas),
+        "geral": dados["geral"],
+        "analise": dados["analise"],
     }
     d["divergencia"] = par["divergencia_fidelidade"]["valor"]
     d["capacidade_filtragem"] = par["capacidade_filtragem"]

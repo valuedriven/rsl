@@ -5,7 +5,7 @@ from . import esquema as DE
 from .esquema import DOC, PROSA, CampoFonte, Identificador, TabelaFonte
 
 I_INSTR = Identificador("instrumento", DOC["instrumentos"], None, "I")
-I_FERR = Identificador("ferramenta", DOC["instrumentos"], None, "F")
+I_FERR = Identificador("ferramenta", DOC["instrumentos"], None, "FER")
 
 # ---- [protocolo] instrumentos
 T_I_RAIZ = TabelaFonte("instrumentos.raiz", DOC["instrumentos"], "",
@@ -20,7 +20,7 @@ CampoFonte(T_I_INSTRUMENTOS, "instrumento", "texto")
 CampoFonte(T_I_INSTRUMENTOS, "conteudo_minimo", "texto", descricao=PROSA)
 T_I_FERRAMENTAS = TabelaFonte("instrumentos.ferramentas", DOC["instrumentos"], "ferramentas",
                               multipla=True, exibicao="Ferramentas",
-                              descricao="identificador fora de Fn ou da sequência reprova")
+                              descricao="identificador fora de FERn ou da sequência reprova")
 CampoFonte(T_I_FERRAMENTAS, "id", "texto", descricao=I_FERR.forma())
 CampoFonte(T_I_FERRAMENTAS, "ferramenta", "texto")
 CampoFonte(T_I_FERRAMENTAS, "uso_previsto", "texto", descricao=PROSA)
@@ -29,7 +29,7 @@ CampoFonte(T_I_FERRAMENTAS, "controle", "texto", descricao=PROSA)
 
 # ------------------------------------------------------------------------ leitura
 def instrumentos_e_ferramentas(dado):
-    """Instrumentos (In) e ferramentas (Fn) do arquivo `[protocolo] instrumentos`: formas e
+    """Instrumentos (In) e ferramentas (FERn) do arquivo `[protocolo] instrumentos`: formas e
     sequências. Devolve (instrumentos, ferramentas), cada um {id: item}."""
     c = "instrumentos"
     saida = []

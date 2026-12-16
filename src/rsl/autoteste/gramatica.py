@@ -13,7 +13,8 @@ import copy
 
 from .. import adaptadores as A
 from .. import contrato as CT
-from ..dominio import LOCAL_DOS_TRECHOS, esquema as DE, exigidos, trechos
+from ..dominio import LOCAL_DOS_TRECHOS, carrega, esquema as DE, exigidos, trechos
+from ..dominio.analise import I_FOR
 from ..dominio.esquema import (AVALIACAO, CHAVES_PROTOCOLO, DOC, DOCUMENTOS, INSTANTANEO,
                                PROTOCOLO, valida_esquema)
 from ..dominio.expressoes import PARAMETROS_QUALIDADE, T_E_PARAMETROS
@@ -33,7 +34,7 @@ from .textos import FORA_DA_FORMA, itens_toml, linhas_do_trecho, sub_na_linha, t
 # --------------------------------------------------------------- geradores por tipo
 # Os elementos do documento Markdown do protocolo de busca (seção, tabela, rótulo de linha,
 # marcador, frase-padrão) não se provam aqui: a forma Markdown deixou de ser contrato do
-# leitor (requisitos REMOVED de `leitura-do-protocolo`), e o protocolo configurado são os oito
+# leitor (requisitos REMOVED de `leitura-do-protocolo`), e o protocolo configurado são os dez
 # arquivos TOML, cujos elementos `arquivos_protocolo.elementos` prova um a um. Decisão do
 # pesquisador (2026-12-09).
 
@@ -291,7 +292,7 @@ def _por_ramo(ctx, g, ramo):
     n_estrategia = -1
     for e in exigidos():
         if e.documento == PROTOCOLO or e.documento in DOC.values():
-            continue                    # Markdown sem caso; os oito arquivos, em `arquivos_protocolo`
+            continue                    # Markdown sem caso; os dez arquivos, em `arquivos_protocolo`
         if e.documento == A.F:
             r = "toml-estrategia"
         elif e.documento == TE.X:
@@ -413,10 +414,10 @@ def casos_genericos(ctx, g):
 
 def casos_contrato(ctx, g):
     elementos = exigidos()
-    g.testa("o protocolo configurado são os oito arquivos TOML (equivalente: "
+    g.testa("o protocolo configurado são os dez arquivos TOML (equivalente: "
             "`arquivos-do-protocolo`)",
             all(ctx.arquivos_do_protocolo.get(c) for c in CHAVES_PROTOCOLO),
-            "falta um dos oito arquivos")
+            "falta um dos dez arquivos")
     # O contrato exibe o que o leitor exige, nos grupos dos arquivos TOML: a tabela de
     # parâmetros, opcional, com as cinco chaves e a forma do valor de cada uma; a orientação e a
     # escada, com os domínios; e o campo de cada trecho que remete aos parâmetros pelo nome. A
@@ -451,12 +452,52 @@ def casos_contrato(ctx, g):
             "falta o grupo de uma chave, ou sobra o da chave antiga")
     faltam = [e.rotulo for c in CHAVES_PROTOCOLO for e in DE.ELEMENTOS
               if e.documento == DOC[c] and e.exigido and e.rotulo not in contrato]
-    g.testa("gramatica mostrar traz cada elemento exigido dos oito arquivos do protocolo",
+    g.testa("gramatica mostrar traz cada elemento exigido dos dez arquivos do protocolo",
             not faltam, f"faltam {faltam[:3]}")
     g.testa("gramatica mostrar traz o nome de exibição de cada tabela e a prosa como prosa",
             all(f"«{e.exibicao}»" in contrato for e in DE.ELEMENTOS
                 if isinstance(e, DE.TabelaFonte) and e.exibicao)
             and "prosa: texto humano" in contrato, "falta o nome de exibição ou a marca")
+    # Informações gerais e análise no contrato: cada grupo traz as suas tabelas, com o nome
+    # de exibição, e os campos de prosa marcados como tais.
+    for chave in ("geral", "analise"):
+        grupo = "\n".join(_grupo(contrato, DOC[chave]))
+        tabelas = [e.rotulo for e in DE.ELEMENTOS
+                   if isinstance(e, DE.TabelaFonte) and e.documento == DOC[chave] and e.chave]
+        faltam = [x for x in tabelas if x not in grupo]
+        g.testa(f"gramatica mostrar traz o grupo de {DOC[chave]} com as tabelas e a prosa "
+                f"marcada",
+                not faltam and "prosa: texto humano" in grupo,
+                f"faltam {faltam[:3]}" + ("" if "prosa: texto humano" in grupo
+                                          else "; sem a marca de prosa"))
+    niveis = "\n".join(_grupo(contrato, DOC["analise"]))
+    g.testa("gramatica mostrar traz a forma dos níveis de formalização no grupo de analise",
+            I_FOR.rotulo in niveis and I_FOR.forma() in niveis,
+            "falta o identificador FORn ou a sua forma")
+    # Campo desconhecido em `[protocolo] geral` reprova nomeando a tabela e o campo; com a
+    # conferência do esquema desligada para `geral`, o caso falha.
+    import tomllib                                                   # noqa: PLC0415
+    from .. import arquivos as ARQ                                    # noqa: PLC0415
+    geral = tomllib.loads(ctx.arquivos_do_protocolo["geral"])
+    mutante = copy.deepcopy(geral)
+    mutante["campo_nao_declarado"] = "x"
+
+    def executa(m):
+        return carrega(ctx.com_arquivo("geral", ARQ.documento(m)))
+    g.espera("campo desconhecido em `[protocolo] geral`", mutante, geral, executa,
+             Saida.PROTOCOLO_ILEGIVEL,
+             ("[protocolo] geral", "raiz do arquivo", "campo_nao_declarado"))
+    original = DE.valida_esquema
+    DE.valida_esquema = lambda *a, **k: None
+    try:
+        cod, msgs = resultado(lambda: executa(mutante))
+    finally:
+        DE.valida_esquema = original
+    g.testa("com a conferência do esquema desligada, o caso do campo desconhecido em geral "
+            "falha",
+            not (cod == Saida.PROTOCOLO_ILEGIVEL
+                 and any("campo_nao_declarado" in m for m in msgs)),
+            f"{msgs[:1]}")
     g.testa("gramatica mostrar diz que o protocolo legível é gerado por `protocolo gerar`",
             "protocolo gerar" in contrato, "falta a remissão")
     # A pasta da base: os nomes fixos, um a um, e a natureza de cada arquivo. O cabeçalho

@@ -3,14 +3,14 @@ id = "P1"
 etapa = "Gestão de referências"
 acao = "Criar biblioteca de grupo e coleções por base e expressão de busca. Preservar exportações originais, metadados, data da busca e identificação da fonte."
 registro = ["I5"]
-ferramenta = ["F1", "F2"]
+ferramenta = ["FER1", "FER2"]
 
 [[procedimentos]]
 id = "P2"
 etapa = "Deduplicação"
 acao = "Identificar duplicatas por DOI, outros identificadores e metadados, com conferência humana. Registrar pares examinados, decisões e justificativas. IA pode sugerir pares, mas a decisão de fusão é humana. Distinguir duplicatas bibliográficas de publicações diferentes sobre o mesmo artefato."
 registro = ["I4"]
-ferramenta = ["F1", "F4", "F5"]
+ferramenta = ["FER1", "FER4", "FER5"]
 
 [[procedimentos]]
 id = "P3"
@@ -52,32 +52,32 @@ id = "P8"
 etapa = "Assistência de IA"
 acao = "Usar para expansão terminológica, sugestão de duplicatas, pré-preenchimento do formulário, agrupamento preliminar de glossário e revisão de clareza. Registrar ferramenta, modelo, data, finalidade e conferência humana no commit que incorpora o resultado (plano §8.3)."
 registro = ["I5"]
-ferramenta = ["F4", "F5"]
+ferramenta = ["FER4", "FER5"]
 
 [[procedimentos]]
 id = "P9"
 etapa = "Extração"
 acao = "Testar o formulário em conjunto inicial de estudos elegíveis; ajustar por emenda antes da extração definitiva. Distinguir informação declarada, inferência do revisor e não identificada. Registrar a localização da evidência. Extração por IA é preliminar e será conferida."
 registro = ["I2"]
-ferramenta = ["F7"]
+ferramenta = ["FER7"]
 
 [[procedimentos]]
 id = "P10"
 etapa = "Análise e síntese"
 acao = "Realizar caracterização individual, comparação e identificação de capacidades e lacunas. Separar achados relatados, comparação dos revisores e lacunas inferidas. Apresentar frequência como descrição do corpus, não como qualidade."
 registro = ["I7"]
-ferramenta = ["F7"]
+ferramenta = ["FER7"]
 
 [[procedimentos]]
 id = "P11"
 etapa = "Busca complementar"
 acao = "Executar backward citation searching limitado a uma geração, apenas sobre os estudos incluídos, sem forward search. Registrar fonte, data, documento de origem, geração, elegibilidade e relação com registro existente. Ampliação de geração é emenda. Não misturar documentos suplementares ao corpus principal."
 registro = ["I5"]
-ferramenta = ["F1", "F7"]
+ferramenta = ["FER1", "FER7"]
 
 [[procedimentos]]
 id = "P12"
 etapa = "Registro e relato"
 acao = "Preservar estratégias, datas, filtros, arquivos brutos, registros deduplicados, decisões, não recuperados, protocolo e emendas, formulário e planilhas. Relatar o fluxo conforme o PRISMA 2020, distinguindo registros, relatórios e estudos."
 registro = ["I1", "I5", "I8"]
-ferramenta = ["F7"]
+ferramenta = ["FER7"]

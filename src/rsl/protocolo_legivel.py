@@ -1,4 +1,4 @@
-"""Protocolo de busca legível: o Markdown montado dos oito arquivos TOML de `[protocolo]`.
+"""Protocolo de busca legível: o Markdown montado dos dez arquivos TOML de `[protocolo]`.
 
 `protocolo gerar` é a única via de escrita de `[relato] protocolo`. O documento é saída:
 nenhum subcomando lê valor dele, e `protocolo validar` reprova o que difere da geração a
@@ -206,7 +206,7 @@ def dados_do_protocolo(textos):
 
 
 def monta(textos):
-    """O protocolo legível, a partir dos textos dos oito arquivos (`{chave: texto}`)."""
+    """O protocolo legível, a partir dos textos dos dez arquivos (`{chave: texto}`)."""
     dados = dados_do_protocolo(textos)
     blocos = []
     for nivel, titulo, chave, _ in SECOES_LEGIVEIS:
@@ -277,7 +277,7 @@ def gera(ctx, gravar=False, saida=print):
 
 
 def releitura(ctx):
-    """Contexto que relê do disco os oito arquivos (o autoteste injeta a mudança entre a
+    """Contexto que relê do disco os dez arquivos (o autoteste injeta a mudança entre a
     leitura e a gravação por aqui)."""
     from .contexto import Contexto                                  # noqa: PLC0415
     return Contexto(ctx.config)

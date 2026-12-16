@@ -1,0 +1,90 @@
+# Análise dos artefatos (TOML): parâmetros de análise, avaliação e validação, limitações
+# e lacunas, síntese, busca retrospectiva, rastreabilidade e tratamento de versões.
+# Esquema em `python3 -m rsl projeto mostrar --gramatica`.
+
+avaliacao_validacao = """Registrar se o artefato foi avaliado e qual procedimento foi utilizado: avaliação por especialistas; análise de consistência; verificação de requisitos ou questões de competência; aplicação educacional; avaliação com usuários; ou avaliação empírica de resultados.
+
+Para cada avaliação, registrar método, avaliadores, contexto, critérios, resultados e limitações. A ausência de avaliação documentada não será considerada, isoladamente, evidência de inadequação."""
+
+limitacoes = "Registrar, quando identificadas, lacunas relativas a conceitos, relações, fatores situacionais, granularidade, formalização, compatibilidade entre modelos e avaliação."
+
+sintese = """Caracterizar os estudos e artefatos conforme G1–G7 e os parâmetros complementares. Distinguir resultados declarados, comparações realizadas e inferências da revisão.
+
+Agrupar publicações referentes ao mesmo artefato, mantendo a identificação individual dos documentos. Não contabilizar publicações distintas sobre o mesmo artefato como soluções independentes."""
+
+busca_retrospectiva = """Examinar as referências dos estudos incluídos, limitando a busca a uma geração.
+
+Registrar origem, data, elegibilidade e relação de cada documento localizado com os registros do corpus. A ampliação para outras gerações exige atualização do protocolo.
+
+Aplicar aos documentos identificados os critérios de elegibilidade e os procedimentos de triagem previstos."""
+
+rastreabilidade = "Relatar o fluxo da revisão conforme PRISMA 2020, distinguindo registros, relatórios e estudos."
+
+[parametros]
+cobertura_conceitual = "Examinar a representação de práticas, técnicas, intervenções, fatores situacionais e relações entre esses elementos. Registrar conceitos, categorias, propriedades e relações identificados. As dimensões não constituem uma taxonomia obrigatória. A não identificação de métodos pelo artefato — sem distinguir método de prática, estratégia, técnica, atividade, intervenção e abordagem — é registrada como achado ou lacuna (QER2)."
+granularidade = "Registrar o nível de detalhamento: categorias gerais, classes específicas, práticas individualizadas, propriedades, condições e relações. Não considerar maior granularidade, isoladamente, como indicador de maior qualidade."
+formalizacao = """Classificar o nível mais alto demonstrado pelo artefato:
+
+Registrar separadamente formalização, implementação e avaliação."""
+
+[[parametros.niveis_formalizacao]]
+id = "FOR1"
+nome = "Textual"
+descricao = "descrição em texto livre."
+
+[[parametros.niveis_formalizacao]]
+id = "FOR2"
+nome = "Conceitual"
+descricao = "categorias e relações explicitadas."
+
+[[parametros.niveis_formalizacao]]
+id = "FOR3"
+nome = "Estruturada"
+descricao = "estrutura formal com semântica definida."
+
+[[parametros.niveis_formalizacao]]
+id = "FOR4"
+nome = "Computacional"
+descricao = "representação implementada com restrições, axiomas ou regras verificáveis."
+
+[[ausencias]]
+distincao = "ausência demonstrada"
+
+[[ausencias]]
+distincao = "ausência de informação no documento"
+
+[[ausencias]]
+distincao = "impossibilidade de identificação"
+
+[[registros]]
+item = "estratégias, datas e filtros de busca"
+
+[[registros]]
+item = "exportações originais e resultados da deduplicação"
+
+[[registros]]
+item = "decisões de triagem e elegibilidade"
+
+[[registros]]
+item = "documentos não recuperados e motivos de exclusão"
+
+[[registros]]
+item = "formulários e dados de extração"
+
+[[registros]]
+item = "registros de uso de IA"
+
+[[registros]]
+item = "decisões de síntese e emendas ao protocolo"
+
+[[versoes]]
+regra = "Quando houver versões preliminares substituídas por uma versão mais completa, utilizar a versão mais completa e registrar a relação entre elas."
+
+[[versoes]]
+regra = "Manter publicações distintas sobre o mesmo artefato como documentos separados."
+
+[[versoes]]
+regra = "Associar esses documentos a um identificador comum do artefato para evitar contá-los como soluções independentes."
+
+[[versoes]]
+regra = "Registrar se cada publicação descreve, avalia ou atualiza o artefato."

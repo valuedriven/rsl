@@ -77,21 +77,35 @@ quadro. A sincronia entre os dois arquivos SHALL ser a de `termos validar --grav
 - **THEN** `termos validar --gravar` cria a tabela vazia do termo em `[protocolo] termos`, sem
   alterar `[protocolo] controle_terminologico`
 
-### Requirement: Protocolo de busca lido dos arquivos por entidade
-O protocolo de busca SHALL ser lido dos arquivos das chaves `[protocolo] questoes`,
-`controle_terminologico`, `expressoes`, `criterios`, `revocacao`, `fontes`, `procedimentos` e
-`instrumentos`, todos TOML. Arquivo ausente MUST terminar com CONFIGURACAO, nomeando a chave e
-o caminho.
+### Requirement: Protocolo lido dos arquivos por entidade
+O protocolo SHALL ser lido dos arquivos das chaves `[protocolo] geral`, `questoes`,
+`controle_terminologico`, `expressoes`, `criterios`, `revocacao`, `fontes`, `procedimentos`,
+`instrumentos` e `analise`, todos TOML. Arquivo ausente MUST terminar com CONFIGURACAO,
+nomeando a chave e o caminho. Todo subcomando que lê o protocolo SHALL conferir os dez
+arquivos pelo esquema, inclusive os que ele não usa.
 
-#### Scenario: Protocolo do projeto
-- **WHEN** a configuração aponta os oito arquivos e eles estão na forma da gramática
-- **THEN** `projeto mostrar --configuracao` exibe os parâmetros do protocolo, lidos dos oito arquivos
+#### Scenario: Protocolo do projeto lido dos dez arquivos
+- **WHEN** a configuração aponta os dez arquivos e eles estão na forma da gramática
+- **THEN** `projeto mostrar --configuracao` exibe os parâmetros do protocolo, sem reprovação
 
-#### Scenario: Chave fora do esquema de [protocolo]
-- **WHEN** a configuração traz, em `[protocolo]`, chave que não está entre as oito do esquema
+#### Scenario: Chave desconhecida em [protocolo]
+- **WHEN** a configuração traz, em `[protocolo]`, chave que não está no esquema
 - **THEN** qualquer subcomando sai com CONFIGURACAO, nomeando a chave como desconhecida e as
-  oito chaves do esquema
+  chaves do esquema
 
-#### Scenario: Arquivo ausente
-- **WHEN** o arquivo de `[protocolo] criterios` não existe
+#### Scenario: Arquivo do protocolo ausente
+- **WHEN** o arquivo de `[protocolo] analise` não existe
 - **THEN** o subcomando sai com CONFIGURACAO, nomeando a chave e o caminho
+
+#### Scenario: Informações gerais fora do esquema
+- **WHEN** `[protocolo] geral` traz um campo desconhecido
+- **THEN** `protocolo validar` sai com PROTOCOLO_ILEGIVEL, nomeando `[protocolo] geral`, a
+  tabela e o campo
+
+#### Scenario: Análise em Markdown
+- **WHEN** `[protocolo] analise` aponta um arquivo que não é TOML
+- **THEN** a leitura do protocolo sai com PROTOCOLO_ILEGIVEL, nomeando `[protocolo] analise`
+
+#### Scenario: Conferência do esquema desligada
+- **WHEN** a conferência de `[protocolo] geral` pelo esquema é desligada no autoteste
+- **THEN** o caso do campo desconhecido falha

@@ -11,7 +11,7 @@ from ..erros import ProtocoloInvalido
 EXIGIDO = "exigido"
 OPCIONAL = "opcional"
 
-# Os documentos do contrato: os oito arquivos TOML do protocolo de busca, a fonte do
+# Os documentos do contrato: os dez arquivos TOML do protocolo, a fonte do
 # procedimento de busca por arquivo da pasta da base, o arquivo de sementes, o de termos, o
 # bloco de resultados do sondagens.toml e o arquivo de avaliação.
 PROTOCOLO = "protocolo"
@@ -26,8 +26,9 @@ DOCUMENTOS = (PROTOCOLO, FONTE, SEMENTES, TERMOS, SONDAGEM, AVALIACAO, MAPEAMENT
               INSTANTANEO)
 # O procedimento de busca de cada base é saída de geração: não tem grupo no contrato.
 PROCEDIMENTO = "procedimento de busca"
-CHAVES_PROTOCOLO = ("questoes", "controle_terminologico", "expressoes", "criterios",
-                    "revocacao", "fontes", "procedimentos", "instrumentos")
+CHAVES_PROTOCOLO = ("geral", "questoes", "controle_terminologico", "expressoes",
+                    "criterios", "revocacao", "fontes", "procedimentos", "instrumentos",
+                    "analise")
 DOC = {c: f"[protocolo] {c}" for c in CHAVES_PROTOCOLO}
 
 ELEMENTOS = []
@@ -362,7 +363,8 @@ class TabelaFonte(Elemento):
 
 
 class CampoFonte(Elemento):
-    """Campo de uma tabela de esquema fechado: tipo, exigência e, quando há, domínio."""
+    """Campo de uma tabela de esquema fechado: tipo, exigência e, quando há, domínio e nome
+    de exibição."""
 
     tipo = "campo"
     TIPOS = ("texto", "lista de textos", "inteiro", "numero", "booleano", "booleano ou vazio",
@@ -370,18 +372,23 @@ class CampoFonte(Elemento):
              "inteiro ou texto", "texto ou tabela", "tabela", "lista de tabelas")
 
     def __init__(self, tabela, chave, tipo_valor, exigencia=EXIGIDO, dominio=None,
-                 descricao=""):
+                 descricao="", exibicao=""):
         assert tipo_valor in self.TIPOS, tipo_valor
         self.tabela = tabela
         self.chave = chave
         self.tipo_valor = tipo_valor
         self.dominio = tuple(dominio) if dominio else None
+        # Nome de exibição do campo nas mensagens e na gramática ("Especificação da temática
+        # da revisão"); vazio nos campos que não o têm. Segue o padrão de `TabelaFonte`.
+        self.exibicao = exibicao
         tabela.campos.append(self)
         nome = f"{tabela.chave or 'raiz'}.{chave}"
         super().__init__(nome, tabela.documento, exigencia, descricao)
 
     @property
     def rotulo(self):
+        if self.exibicao:
+            return f"campo '{self.chave}' «{self.exibicao}» da {self.tabela.rotulo}"
         return f"campo '{self.chave}' da {self.tabela.rotulo}"
 
     def forma(self):
