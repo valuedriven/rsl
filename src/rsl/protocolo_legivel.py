@@ -10,6 +10,10 @@ nomeia chaves, nunca caminhos configurados.
 import difflib
 
 from .dominio import SECOES_LEGIVEIS, le_arquivo
+from .dominio.analise import (F_A_AVALIACAO, F_A_BUSCA_RETROSPECTIVA, F_A_COBERTURA,
+                              F_A_FORMALIZACAO, F_A_GRANULARIDADE, F_A_LIMITACOES,
+                              F_A_RASTREABILIDADE, F_A_SINTESE, T_A_AUSENCIAS, T_A_NIVEIS,
+                              T_A_REGISTROS, T_A_VERSAO)
 from .dominio.controle_terminologico import (CAB_QUADRO, I_CT, LINHAS_CT, NIVEL_CT,
                                              T_CT_INSTRUMENTOS, T_CT_QUADROS)
 from .dominio.criterios import T_C_CRITERIOS
@@ -17,6 +21,10 @@ from .dominio.esquema import CHAVES_PROTOCOLO
 from .dominio.expressoes import T_E_EXPRESSOES, T_E_NOTAS, T_E_PARAMETROS, T_E_STRINGS
 from .dominio.fontes import (MARCA_ORDEM, SUFIXO_ORDEM, TITULO_ACERVOS,
                              TITULO_ACERVOS_PESSOAIS, TITULO_SEMENTES, T_F_BASES)
+from .dominio.geral import (F_G_ABORDAGEM, F_G_AGENCIAS, F_G_CODIGO, F_G_EQUIPE,
+                            F_G_OBJETO_ESTUDO, F_G_PROJETO, F_G_TEMATICA, F_G_TITULO,
+                            F_G_VINCULO, T_G_BIBLIOTECAS, T_G_ESTUDOS, T_G_OBRAS,
+                            T_G_RECORTES)
 from .dominio.instrumentos import T_I_FERRAMENTAS, T_I_INSTRUMENTOS
 from .dominio.procedimentos import T_P_PROCEDIMENTOS
 from .dominio.questoes import I_FCT, T_Q_ESPECIFICAS, T_Q_FACETAS
@@ -154,6 +162,56 @@ def _campo(nome):
     return blocos
 
 
+def _campo_parametro(nome):
+    """Seção de um campo de prosa de `[parametros]` em `[protocolo] analise`."""
+    def blocos(d):
+        texto = d.get("parametros", {}).get(nome, "").strip()
+        return [texto] if texto else []
+    return blocos
+
+
+def _identificacao(d):
+    return [_tabela(("Campo", "Valor"), [
+        (F_G_TITULO.exibicao, d["titulo"]),
+        (F_G_VINCULO.exibicao, d["vinculo_institucional"]),
+        (F_G_AGENCIAS.exibicao, d["agencias_fomento"]),
+        (F_G_PROJETO.exibicao, d["projeto_pesquisa"]),
+        (F_G_CODIGO.exibicao, d["codigo_interno"]),
+        (F_G_EQUIPE.exibicao, d["equipe_executiva"]),
+    ])]
+
+
+def _lista_de_campo(chave, campo):
+    """Lista de itens, um por linha, de um campo de cada registro da tabela."""
+    def blocos(d):
+        itens = [x[campo] for x in d.get(chave, [])]
+        return ["\n".join(f"- {x}" for x in itens)] if itens else []
+    return blocos
+
+
+def _recortes(d):
+    itens = [f"- {r['nome']}: {r['descricao']}" for r in d.get("recortes", [])]
+    return ["\n".join(itens)] if itens else []
+
+
+def _niveis_formalizacao(d):
+    return [_tabela(("ID", "Nível", "Descrição"),
+                    [(n["id"], n["nome"], n["descricao"])
+                     for n in d["parametros"]["niveis_formalizacao"]])]
+
+
+def _ausencias(d):
+    return ["\n".join(f"- {a['distincao']}" for a in d["ausencias"])]
+
+
+def _registros(d):
+    return ["\n".join(f"- {r['item']}" for r in d["registros"])]
+
+
+def _versoes(d):
+    return ["\n".join(f"- {v['regra']}" for v in d["versoes"])]
+
+
 def _procedimentos(d):
     return [_tabela(("ID", "Etapa", "Ação operacional", "Registro", "Ferramenta"),
                     [(p["id"], p["etapa"], p["acao"], _lista(p["registro"]),
@@ -173,7 +231,16 @@ def _ferramentas(d):
 
 
 # Título da seção (de `SECOES_LEGIVEIS`) → o que ela traz. Seção sem entrada é só título.
+# A seção sem título (título vazio) traz a tabela da identificação logo após o marcador.
 CORPO = {
+    "": _identificacao,
+    F_G_TEMATICA.exibicao: _campo("tematica"),
+    F_G_ABORDAGEM.exibicao: _campo("abordagem"),
+    F_G_OBJETO_ESTUDO.exibicao: _campo("objeto_estudo"),
+    T_G_OBRAS.exibicao: _lista_de_campo("obras_referencia", "referencia"),
+    T_G_BIBLIOTECAS.exibicao: _lista_de_campo("bibliotecas", "descricao"),
+    T_G_ESTUDOS.exibicao: _lista_de_campo("estudos_iniciais", "referencia"),
+    T_G_RECORTES.exibicao: _recortes,
     "Questão geral de revisão": _questao_geral,
     T_Q_ESPECIFICAS.exibicao: _especificas,
     T_Q_FACETAS.exibicao: _facetas,
@@ -194,10 +261,19 @@ CORPO = {
     T_I_INSTRUMENTOS.exibicao: _instrumentos,
     T_I_FERRAMENTAS.exibicao: _ferramentas,
     "Extração dos dados": _campo("extracao"),
+    F_A_AVALIACAO.exibicao: _campo("avaliacao_validacao"),
+    F_A_LIMITACOES.exibicao: _campo("limitacoes"),
+    F_A_SINTESE.exibicao: _campo("sintese"),
+    F_A_BUSCA_RETROSPECTIVA.exibicao: _campo("busca_retrospectiva"),
+    F_A_RASTREABILIDADE.exibicao: _campo("rastreabilidade"),
+    F_A_COBERTURA.exibicao: _campo_parametro("cobertura_conceitual"),
+    F_A_GRANULARIDADE.exibicao: _campo_parametro("granularidade"),
+    F_A_FORMALIZACAO.exibicao: _campo_parametro("formalizacao"),
+    T_A_NIVEIS.exibicao: _niveis_formalizacao,
+    T_A_AUSENCIAS.exibicao: _ausencias,
+    T_A_REGISTROS.exibicao: _registros,
+    T_A_VERSAO.exibicao: _versoes,
 }
-# Seção opcional: some quando não traz bloco. As demais, mesmo vazias, aparecem.
-OPCIONAIS = {T_E_NOTAS.exibicao, T_E_PARAMETROS.exibicao, T_R_ESCADA.exibicao,
-             TITULO_ACERVOS_PESSOAIS}
 
 
 def dados_do_protocolo(textos):
@@ -209,12 +285,13 @@ def monta(textos):
     """O protocolo legível, a partir dos textos dos dez arquivos (`{chave: texto}`)."""
     dados = dados_do_protocolo(textos)
     blocos = []
-    for nivel, titulo, chave, _ in SECOES_LEGIVEIS:
-        corpo = CORPO.get(titulo)
-        partes = corpo(dados[chave]) if corpo else []
-        if titulo in OPCIONAIS and not partes:
+    for secao in SECOES_LEGIVEIS:
+        corpo = CORPO.get(secao.titulo)
+        partes = corpo(dados[secao.chave]) if corpo else []
+        if secao.opcional and not partes:
             continue
-        blocos.append(_titulo(nivel, titulo))
+        if secao.titulo:
+            blocos.append(_titulo(secao.nivel, secao.titulo))
         blocos += partes
     return "\n\n".join(blocos) + "\n"
 

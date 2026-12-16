@@ -87,11 +87,13 @@ def conteudo(ctx, g):
 
     dados = PL.dados_do_protocolo(textos)
     posicoes, achado = [], True
-    for nivel, titulo, chave, _ in SECOES_LEGIVEIS:
-        cabecalho = f"{'#' * nivel} {titulo}"
+    for secao in SECOES_LEGIVEIS:
+        if not secao.titulo:
+            continue
+        cabecalho = f"{'#' * secao.nivel} {secao.titulo}"
         i = next((k for k, x in enumerate(linhas) if x == cabecalho), None)
         if i is None:
-            if titulo in PL.OPCIONAIS and not PL.CORPO[titulo](dados[chave]):
+            if secao.opcional and not PL.CORPO[secao.titulo](dados[secao.chave]):
                 continue
             achado = False
             g.falha(f"seção ausente do protocolo legível: {cabecalho!r}")
@@ -102,10 +104,9 @@ def conteudo(ctx, g):
 
     # Cada texto dos arquivos que o documento monta está no documento (a tabela escapa a
     # barra e junta as quebras). As chaves vêm de `SECOES_LEGIVEIS`, a mesma declaração que
-    # dirige `monta`: `geral` e `analise` não têm seção no legível (entram na change 32), e
-    # o caso passa a cobri-las quando ganharem seção, sem mudar aqui.
+    # dirige `monta`.
     corpo = " ".join(gerado.split())
-    rendidas = {chave for _, _, chave, _ in SECOES_LEGIVEIS if chave}
+    rendidas = {secao.chave for secao in SECOES_LEGIVEIS if secao.chave}
     faltam = [v for c in rendidas for v in _valores(dados[c])
               if " ".join(v.split()).replace("|", "\\|") not in corpo]
     g.testa("todo texto dos arquivos que o protocolo legível monta está no documento",

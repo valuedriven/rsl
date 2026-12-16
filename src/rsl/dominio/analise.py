@@ -11,16 +11,25 @@ I_FOR = Identificador("nível de formalização", DOC["analise"], None, "FOR",
 # ---- [protocolo] analise
 T_A_RAIZ = TabelaFonte("analise.raiz", DOC["analise"], "",
                        descricao="campos do nível do arquivo")
-CampoFonte(T_A_RAIZ, "avaliacao_validacao", "texto", descricao=PROSA)
-CampoFonte(T_A_RAIZ, "limitacoes", "texto", descricao=PROSA)
-CampoFonte(T_A_RAIZ, "sintese", "texto", descricao=PROSA)
-CampoFonte(T_A_RAIZ, "busca_retrospectiva", "texto", descricao=PROSA)
-CampoFonte(T_A_RAIZ, "rastreabilidade", "texto", descricao=PROSA)
+F_A_AVALIACAO = CampoFonte(T_A_RAIZ, "avaliacao_validacao", "texto", descricao=PROSA,
+                           exibicao="Avaliação e validação")
+F_A_LIMITACOES = CampoFonte(T_A_RAIZ, "limitacoes", "texto", descricao=PROSA,
+                            exibicao="Limitações e lacunas")
+F_A_SINTESE = CampoFonte(T_A_RAIZ, "sintese", "texto", descricao=PROSA,
+                         exibicao="Síntese")
+F_A_BUSCA_RETROSPECTIVA = CampoFonte(T_A_RAIZ, "busca_retrospectiva", "texto",
+                                     descricao=PROSA,
+                                     exibicao="Busca retrospectiva")
+F_A_RASTREABILIDADE = CampoFonte(T_A_RAIZ, "rastreabilidade", "texto", descricao=PROSA,
+                                 exibicao="Rastreabilidade e relato")
 T_A_PARAMETROS = TabelaFonte("analise.parametros", DOC["analise"], "parametros",
                              descricao="parâmetros de análise dos artefatos")
-CampoFonte(T_A_PARAMETROS, "cobertura_conceitual", "texto", descricao=PROSA)
-CampoFonte(T_A_PARAMETROS, "granularidade", "texto", descricao=PROSA)
-CampoFonte(T_A_PARAMETROS, "formalizacao", "texto", descricao=PROSA)
+F_A_COBERTURA = CampoFonte(T_A_PARAMETROS, "cobertura_conceitual", "texto",
+                           descricao=PROSA, exibicao="Cobertura conceitual")
+F_A_GRANULARIDADE = CampoFonte(T_A_PARAMETROS, "granularidade", "texto",
+                               descricao=PROSA, exibicao="Granularidade")
+F_A_FORMALIZACAO = CampoFonte(T_A_PARAMETROS, "formalizacao", "texto",
+                              descricao=PROSA, exibicao="Formalização")
 T_A_NIVEIS = TabelaFonte("analise.parametros.niveis_formalizacao", DOC["analise"],
                          "parametros.niveis_formalizacao", multipla=True,
                          pai=T_A_PARAMETROS, exibicao="Níveis de formalização",

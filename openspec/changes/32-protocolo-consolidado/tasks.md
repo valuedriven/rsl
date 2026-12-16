@@ -2,9 +2,9 @@
 
 ## 1. Seções declaradas e corpos de geral e análise
 
-- [ ] 1.1 `src/rsl/dominio/__init__.py`, `SECOES_LEGIVEIS`: cada entrada ganha `id` (identificador Python, sem ponto) e o arquivo de origem; entram as seções de `[protocolo] geral` (Etapa 1 e Etapa 2, títulos do RS Banyan como estão) e de `[protocolo] analise`, na ordem dos arquivos; sai `(1, "Protocolo de busca", None, None)`; as seções do protocolo de busca descem um nível (design, decisão 4). Marcar as opcionais na própria declaração, no lugar do conjunto `OPCIONAIS` de `protocolo_legivel.py`.
-- [ ] 1.2 `src/rsl/protocolo_legivel.py`: corpos das seções novas em `CORPO` (tabela da identificação, listas de obras, bibliotecas e estudos, recortes, níveis de formalização, ausências, registros e versões), no estilo de `_tabela`/`_lista`; `dados_do_protocolo` lê as dez chaves de `CHAVES_PROTOCOLO`. Pronto quando `monta` produz as seções novas e `--grupo protocolo-legivel` passa com a ordem ajustada.
-- [ ] 1.3 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 1.1 `src/rsl/dominio/__init__.py`, `SECOES_LEGIVEIS`: cada entrada ganha `id` (identificador Python, sem ponto) e o arquivo de origem; entram as seções de `[protocolo] geral` (Etapa 1 e Etapa 2, títulos do RS Banyan como estão) e de `[protocolo] analise`, na ordem dos arquivos; sai `(1, "Protocolo de busca", None, None)`; as seções do protocolo de busca descem um nível (design, decisão 4). Marcar as opcionais na própria declaração, no lugar do conjunto `OPCIONAIS` de `protocolo_legivel.py`.
+- [x] 1.2 `src/rsl/protocolo_legivel.py`: corpos das seções novas em `CORPO` (tabela da identificação, listas de obras, bibliotecas e estudos, recortes, níveis de formalização, ausências, registros e versões), no estilo de `_tabela`/`_lista`; `dados_do_protocolo` lê as dez chaves de `CHAVES_PROTOCOLO`. Pronto quando `monta` produz as seções novas e `--grupo protocolo-legivel` passa com a ordem ajustada.
+- [x] 1.3 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 2. Modelo do protocolo
 
