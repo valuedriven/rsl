@@ -56,10 +56,11 @@ ESQUEMA = {
 # finais da revisão, geradas a partir das demais (o protocolo de busca legível); `guia` guarda
 # o guia de procedimentos, na pasta própria da raiz.
 ENTIDADES = ("protocolo", "gestao", "execucao", "relato", "guia")
-# Chaves do protocolo de busca: um arquivo TOML por entidade da revisão, na ordem do protocolo
-# legível.
-CHAVES_DO_PROTOCOLO = ("questoes", "controle_terminologico", "expressoes", "criterios",
-                       "revocacao", "fontes", "procedimentos", "instrumentos")
+# Chaves do protocolo: um arquivo TOML por entidade da revisão (informações gerais, protocolo
+# de busca e análise), na ordem do protocolo legível.
+CHAVES_DO_PROTOCOLO = ("geral", "questoes", "controle_terminologico", "expressoes",
+                       "criterios", "revocacao", "fontes", "procedimentos", "instrumentos",
+                       "analise")
 # Campos que o complemento preenche, de fonte externa, quando estão vazios no item.
 CAMPOS_METADADOS = ("resumo", "palavras_chave", "idioma")
 CAMPOS_METADADOS_PADRAO = ("resumo", "palavras_chave")
@@ -475,7 +476,7 @@ class Configuracao:
         return valor[:-len(marca) - 1]
 
     def arquivos_do_protocolo(self):
-        """Os oito arquivos do protocolo de busca, `{chave: caminho}` na ordem de
+        """Os dez arquivos do protocolo, `{chave: caminho}` na ordem de
         `CHAVES_DO_PROTOCOLO`, resolvidos contra a raiz."""
         return {c: self.caminho(f"protocolo.{c}") for c in CHAVES_DO_PROTOCOLO}
 

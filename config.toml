@@ -90,11 +90,17 @@ espera_nova_tentativa = 5.0
 # subcomando grava nela arquivo de apoio, transcrição, leitura ou saída. Caminhos relativos à
 # raiz do projeto; toda chave fica dentro de `pasta`.
 pasta = "docs/protocolo"
-# Protocolo de busca: um arquivo TOML por entidade da revisão, que todo subcomando lê. O
-# protocolo não sobrescreve estes parâmetros: são eles que localizam o protocolo. Arquivo
-# ausente reprova já na leitura da configuração, e não só em `projeto validar --configuracao`. A forma de
+# Protocolo: um arquivo TOML por entidade da revisão — informações gerais, protocolo de
+# busca e análise —, que todo subcomando lê. O protocolo não sobrescreve estes parâmetros:
+# são eles que localizam o protocolo. Arquivo ausente reprova já na leitura da configuração,
+# e não só em `projeto validar --configuracao`. A forma de
 # cada arquivo é a gramática, em `python3 -m rsl projeto mostrar --gramatica`. A versão legível do
 # conjunto é a saída `[relato] protocolo`, gerada por `protocolo gerar --gravar`.
+# Informações gerais do protocolo (TOML): identificação da revisão (título, vínculo
+# institucional, fomento, projeto, código interno, equipe), obras de referência, bibliotecas,
+# estudos iniciais e a delimitação da temática. Esquema em
+# `python3 -m rsl projeto mostrar --gramatica`.
+geral = "docs/protocolo/geral.toml"
 # Questão geral e específicas (com o parágrafo PCC) e facetas.
 questoes = "docs/protocolo/questoes.toml"
 # Quadro terminológico por faceta e idioma e instrumentos de controle terminológico. As
@@ -112,12 +118,11 @@ fontes = "docs/protocolo/fontes_informacao.toml"
 procedimentos = "docs/protocolo/procedimentos.toml"
 # Instrumentos, ferramentas e extração dos dados.
 instrumentos = "docs/protocolo/instrumentos_ferramentas.toml"
-# Protocolo de análise (M4/E1): parâmetros de análise dos artefatos, síntese dos resultados,
-# busca retrospectiva e rastreabilidade. É o documento que a skill
-# `analisar-conteudo-dos-estudos` aplica; o panorama o lista entre os artefatos.
-analise = "docs/protocolo/analise.md"
-# Informações gerais do protocolo; a estratégia de pesquisa é o protocolo de busca.
-geral = "docs/protocolo/geral.md"
+# Protocolo de análise (M4/E1) (TOML): parâmetros de análise dos artefatos, síntese dos
+# resultados, busca retrospectiva e rastreabilidade. É o documento que a skill
+# `analisar-conteudo-dos-estudos` aplica; o panorama o lista entre os artefatos. Esquema em
+# `python3 -m rsl projeto mostrar --gramatica`.
+analise = "docs/protocolo/analise.toml"
 # Arquivo do conjunto-semente (TOML, uma tabela [[sementes]] por estudo, com o controle e o
 # juízo do pesquisador: DOI, referência curta, bases, alinhamento das facetas, verificação e
 # nota), editado pelo pesquisador. Os dados bibliográficos, o resumo e as palavras-chave

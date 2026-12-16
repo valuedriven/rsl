@@ -13,9 +13,12 @@ por `toml_texto`.
 """
 
 import copy
+import pathlib
 import tomllib
 
+from ..config import Configuracao, confere_carga, rotulo as rotulo_de_chave
 from ..dominio import comum as DC, esquema as DE, expressoes as EX, tabelas_do_protocolo
+from ..dominio.analise import I_FOR, T_A_NIVEIS
 from ..dominio.controle_terminologico import (M_SEM_EQUIVALENTE, SEM_EQUIVALENTE,
                                               T_CT_INSTRUMENTOS, T_CT_QUADROS)
 from ..dominio.criterios import T_C_CRITERIOS
@@ -76,26 +79,42 @@ def _roda(ctx, chave, dado, desligadas=()):
             setattr(m, n, original)
 
 
+def _item_da_tabela(dado, tabela):
+    """O item da tabela `tabela` no `dado`: desce as partes do caminho pontilhado e toma o
+    primeiro item quando a tabela é múltipla; None quando alguma parte do caminho falta."""
+    alvo = dado
+    for parte in tabela.chave.split("."):
+        if not isinstance(alvo, dict) or parte not in alvo:
+            return None
+        alvo = alvo[parte]
+    return alvo[0] if tabela.multipla else alvo
+
+
 # --------------------------------------------------------------------- por elemento
 _IDENTIFICADORES = {I_PROC: ("procedimentos", T_P_PROCEDIMENTOS),
                     I_INSTR: ("instrumentos", T_I_INSTRUMENTOS),
-                    I_FERR: ("instrumentos", T_I_FERRAMENTAS)}
+                    I_FERR: ("instrumentos", T_I_FERRAMENTAS),
+                    I_FOR: ("analise", T_A_NIVEIS)}
 
 
 def elementos(ctx, g):
-    """Cada elemento exigido dos oito arquivos, retirado ou deformado; cada tabela, com um
+    """Cada elemento exigido dos dez arquivos, retirado ou deformado; cada tabela, com um
     campo fora do esquema."""
     textos = ctx.arquivos_do_protocolo
     dados = {c: tomllib.loads(textos[c]) for c in CHAVES_PROTOCOLO}
     base = _le(ctx, "questoes", dados["questoes"])
-    g.testa("os oito arquivos do protocolo, como estão, são lidos sem reprovação", bool(base))
+    g.testa("os dez arquivos do protocolo, como estão, são lidos sem reprovação", bool(base))
     n = 0
     for c in CHAVES_PROTOCOLO:
         for e in (x for x in DE.ELEMENTOS if x.documento == DOC[c] and x.exigido):
             if isinstance(e, DE.Identificador):
                 tabela = _IDENTIFICADORES[e][1]
                 mutante = copy.deepcopy(dados[c])
-                mutante[tabela.chave][0]["id"] = f"{e.prefixo}99"
+                item = _item_da_tabela(mutante, tabela)
+                if item is None:
+                    g.falha(f"identificador sem tabela no arquivo: {e.rotulo} ({e.documento})")
+                    continue
+                item["id"] = f"{e.prefixo}99"
             elif isinstance(e, (DE.TabelaFonte, DE.CampoFonte)):
                 mutante = defeito_toml(e, dados[c])
             else:
@@ -106,9 +125,10 @@ def elementos(ctx, g):
                      lambda m, c=c: _le(ctx, c, m), CODIGO, (e.rotulo,))
         for t in (x for x in tabelas_do_protocolo(c) if x.chave):
             mutante = copy.deepcopy(dados[c])
-            if t.chave not in mutante:
+            item = _item_da_tabela(mutante, t)
+            if item is None:
                 continue
-            mutante[t.chave][0]["campo_fora_do_esquema"] = "x"
+            item["campo_fora_do_esquema"] = "x"
             g.espera(f"campo fora do esquema em {t.rotulo} de {DOC[c]}", mutante, dados[c],
                      lambda m, c=c: _le(ctx, c, m), CODIGO,
                      (t.rotulo, "campo_fora_do_esquema"))
@@ -137,7 +157,7 @@ def _outro_idioma(dados):
 
 
 def _casos(dados):
-    Q, CT, E, C, R, F, PR, I = (dados[c] for c in CHAVES_PROTOCOLO)
+    G, Q, CT, E, C, R, F, PR, I, A = (dados[c] for c in CHAVES_PROTOCOLO)
     ult = _ultima_faceta(dados)
     nat, outro = _nativo(dados), _outro_idioma(dados)
     pesos = PARAMETROS_QUALIDADE
@@ -301,7 +321,7 @@ def _casos(dados):
         d["procedimentos"][0]["registro"] = ["I99"]
 
     def p_definir_com_id(d):
-        d["procedimentos"][0]["ferramenta"] = [DE.A_DEFINIR, "F1"]
+        d["procedimentos"][0]["ferramenta"] = [DE.A_DEFINIR, f"{I_FERR.prefixo}1"]
 
     def p_lista_vazia(d):
         d["procedimentos"][0]["registro"] = []
@@ -315,10 +335,13 @@ def _casos(dados):
     def i_fora_da_forma(d):
         d["instrumentos"][0]["id"] = "X1"
 
+    def i_fer_fora_da_forma(d):
+        d["ferramentas"][0]["id"] = "F1"
+
     def i_lacuna(d):
         d["ferramentas"].pop(0)
 
-    q, ct, e, c, r, f, p, i = CHAVES_PROTOCOLO
+    g, q, ct, e, c, r, f, p, i, a = CHAVES_PROTOCOLO
     nada = _sem_a_funcao
     return [
         _caso("questão geral vazia", q, q_geral_vazia, ("questão geral",),
@@ -425,13 +448,15 @@ def _casos(dados):
               nada(DC, "numeracao")),
         _caso("instrumento fora da forma In", i, i_fora_da_forma, (I_INSTR.rotulo,),
               [_sem_o_elemento(I_INSTR), nada(DC, "numeracao")]),
+        _caso("ferramenta F1 fora da forma FERn", i, i_fer_fora_da_forma, (I_FERR.rotulo,),
+              [_sem_o_elemento(I_FERR), nada(DC, "numeracao")]),
         _caso("ferramentas com lacuna na numeração", i, i_lacuna, ("numeração",),
               nada(DC, "numeracao")),
     ]
 
 
 def conferencias(ctx, g):
-    """Cada conferência de leitura dos oito arquivos: o defeito reprova nomeando o elemento, e
+    """Cada conferência de leitura dos dez arquivos: o defeito reprova nomeando o elemento, e
     com a conferência desligada o mesmo defeito deixa de reprovar como devia."""
     dados = {c: tomllib.loads(t) for c, t in ctx.arquivos_do_protocolo.items()}
     for nome, chave, mutar, trechos, desligada in _casos(dados):
@@ -453,6 +478,24 @@ def conferencias(ctx, g):
     cod, msgs = resultado(lambda: D.carrega(ctx.com_arquivo("criterios", "criterios = [")))
     g.testa("TOML ilegível reprova com PROTOCOLO_ILEGIVEL, nomeando a chave",
             cod == CODIGO and any("[protocolo] criterios" in m for m in msgs), f"{msgs[:1]}")
+    # `[protocolo] analise` apontando um arquivo que não é TOML (Markdown) reprova como
+    # PROTOCOLO_ILEGIVEL, nomeando a chave.
+    cod, msgs = resultado(
+        lambda: D.carrega(ctx.com_arquivo("analise", "# Análise\n\nMarkdown")))
+    g.testa("arquivo de [protocolo] analise em Markdown reprova com PROTOCOLO_ILEGIVEL, "
+            "nomeando a chave",
+            cod == CODIGO and any("[protocolo] analise" in m for m in msgs), f"{msgs[:1]}")
+    # `[protocolo] analise` ausente: CONFIGURACAO na carga, com a chave e o caminho.
+    chave = "protocolo.analise"
+    atual = pathlib.PurePosixPath(ctx.config.valor(chave))
+    ausente = str(atual.with_name(f"ausente_autoteste_{atual.name}"))
+    cfg = Configuracao(ctx.config.com(chave, ausente), ctx.config.arquivo)
+    trechos = (f"`{rotulo_de_chave(chave)}`", ausente)
+    cod, msgs = resultado(lambda: confere_carga(cfg))
+    g.testa("arquivo de [protocolo] analise ausente: CONFIGURACAO na carga, com a chave e o "
+            "caminho",
+            cod == Saida.CONFIGURACAO
+            and any(all(t in m for t in trechos) for m in msgs), f"{cod.name} {msgs[:1]}")
 
 
 def casos(ctx, g):

@@ -1,7 +1,7 @@
 """O contrato legível da gramática, montado a partir dos donos.
 
 Importa os donos numa lista fixa, para que todo elemento esteja registrado antes de o texto
-ser montado, e agrupa os elementos por documento: os oito arquivos do protocolo de busca, a
+ser montado, e agrupa os elementos por documento: os dez arquivos do protocolo, a
 fonte do procedimento de busca por arquivo da pasta da base, o arquivo de sementes, o de
 termos, o arquivo de avaliação e o guia de procedimentos.
 """

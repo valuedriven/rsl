@@ -35,7 +35,7 @@ def casos(ctx, g):
           valida(cfg.com("documentos", {"guia": "x.md"})), ("chave ou seção desconhecida",
                                                            "documentos"))
     testa("seção fora do esquema (`protocolo` como texto na raiz)",
-          valida(cfg.com("protocolo", cfg.valor("protocolo.analise"))), "protocolo")
+          valida(cfg.com("protocolo", cfg.valor("gestao.plano.escopo"))), "protocolo")
     testa("chave fora do esquema de `[padroes]`",
           valida(cfg.com("padroes.limiar_aderencia", 0.8)),
           ("chave desconhecida", "`[padroes]`", "limiar_aderencia"))
@@ -47,7 +47,7 @@ def casos(ctx, g):
               f"protocolo.{chave}")
     testa("seção `[relato]` ausente", valida(cfg.sem("relato")), "[relato]")
     testa("`[relato] protocolo` fora da pasta do relato",
-          valida(cfg.com("relato.protocolo", cfg.valor("protocolo.geral"))),
+          valida(cfg.com("relato.protocolo", cfg.valor("gestao.plano.escopo"))),
           ("[relato] protocolo", "[relato] pasta"))
     testa("chave antiga `[execucao] consultas` (o registro de consultas saiu)",
           valida(cfg.com("execucao.consultas", "execucao/consultas.toml")),

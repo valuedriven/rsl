@@ -1,4 +1,4 @@
-"""Cópias do protocolo de busca em memória, sobre o dado TOML dos oito arquivos.
+"""Cópias do protocolo em memória, sobre o dado TOML dos dez arquivos.
 
 O dado é `{chave: dado lido}` (`tomllib`) dos arquivos de `[protocolo]`. O caso copia o dado
 (`copia`), altera a estrutura localizada pelo dado lido (a faceta "última", o critério
@@ -18,7 +18,7 @@ from ..protocolo_legivel import monta
 
 
 def dados(ctx):
-    """Cópia editável do dado dos oito arquivos do protocolo, `{chave: dado}`."""
+    """Cópia editável do dado dos dez arquivos do protocolo, `{chave: dado}`."""
     return {c: tomllib.loads(t) for c, t in ctx.arquivos_do_protocolo.items()}
 
 
@@ -59,7 +59,7 @@ def _com_o_legivel_em_dia(original, ctx):
 
 
 def textos(ctx):
-    """Cópia dos textos dos oito arquivos, `{chave: texto}`: a base do caso que prova a
+    """Cópia dos textos dos dez arquivos, `{chave: texto}`: a base do caso que prova a
     gravação byte a byte."""
     return dict(ctx.arquivos_do_protocolo)
 
@@ -173,17 +173,17 @@ def edita_celula(D, fid, linha_interna, idioma, funcao):
 
 # ------------------------------------------------------------- cópia em disco
 def caminhos(cfg):
-    """`{chave: caminho absoluto}` dos oito arquivos da configuração `cfg`."""
+    """`{chave: caminho absoluto}` dos dez arquivos da configuração `cfg`."""
     return cfg.arquivos_do_protocolo()
 
 
 def em_disco(cfg):
-    """O dado dos oito arquivos como estão no disco da configuração `cfg`."""
+    """O dado dos dez arquivos como estão no disco da configuração `cfg`."""
     return {c: tomllib.loads(p.read_text(encoding="utf-8")) for c, p in caminhos(cfg).items()}
 
 
 def bytes_em_disco(cfg):
-    """Os bytes dos oito arquivos, na ordem das chaves: provar que nada foi regravado."""
+    """Os bytes dos dez arquivos, na ordem das chaves: provar que nada foi regravado."""
     return tuple(p.read_bytes() for p in caminhos(cfg).values())
 
 
@@ -202,7 +202,7 @@ def grava(cfg, D):
 
 
 def texto_em_disco(cfg):
-    """Os textos dos oito arquivos no disco de `cfg`, juntos: procurar o que se gravou."""
+    """Os textos dos dez arquivos no disco de `cfg`, juntos: procurar o que se gravou."""
     return "\n".join(p.read_text(encoding="utf-8") for p in caminhos(cfg).values())
 
 
@@ -219,7 +219,7 @@ def regrava_strings(ctx, D):
 
 
 def prosa(ctx):
-    """Todo valor de texto dos oito arquivos, como lido (sem o escape do TOML), um por linha:
+    """Todo valor de texto dos dez arquivos, como lido (sem o escape do TOML), um por linha:
     o que um relatório pode transcrever do protocolo."""
     saida = []
 

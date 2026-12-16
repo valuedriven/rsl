@@ -11,7 +11,7 @@ from ..erros import ProtocoloInvalido
 EXIGIDO = "exigido"
 OPCIONAL = "opcional"
 
-# Os documentos do contrato: os oito arquivos TOML do protocolo de busca, a fonte do
+# Os documentos do contrato: os dez arquivos TOML do protocolo, a fonte do
 # procedimento de busca por arquivo da pasta da base, o arquivo de sementes, o de termos, o
 # bloco de resultados do sondagens.toml e o arquivo de avaliação.
 PROTOCOLO = "protocolo"
@@ -26,8 +26,9 @@ DOCUMENTOS = (PROTOCOLO, FONTE, SEMENTES, TERMOS, SONDAGEM, AVALIACAO, MAPEAMENT
               INSTANTANEO)
 # O procedimento de busca de cada base é saída de geração: não tem grupo no contrato.
 PROCEDIMENTO = "procedimento de busca"
-CHAVES_PROTOCOLO = ("questoes", "controle_terminologico", "expressoes", "criterios",
-                    "revocacao", "fontes", "procedimentos", "instrumentos")
+CHAVES_PROTOCOLO = ("geral", "questoes", "controle_terminologico", "expressoes",
+                    "criterios", "revocacao", "fontes", "procedimentos", "instrumentos",
+                    "analise")
 DOC = {c: f"[protocolo] {c}" for c in CHAVES_PROTOCOLO}
 
 ELEMENTOS = []

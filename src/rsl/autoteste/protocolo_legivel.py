@@ -82,7 +82,7 @@ def conteudo(ctx, g):
     textos = ctx.arquivos_do_protocolo
     gerado = PL.monta(textos)
     linhas = gerado.splitlines()
-    g.testa("o protocolo legível sai dos oito arquivos e termina em quebra de linha",
+    g.testa("o protocolo legível sai dos dez arquivos e termina em quebra de linha",
             bool(gerado) and gerado.endswith("\n") and not gerado.endswith("\n\n"))
 
     dados = PL.dados_do_protocolo(textos)
@@ -100,12 +100,16 @@ def conteudo(ctx, g):
     g.testa("as seções aparecem na ordem de `SECOES_LEGIVEIS`, com o nível declarado",
             achado and posicoes == sorted(posicoes) and len(set(posicoes)) == len(posicoes))
 
-    # Cada texto dos arquivos está no documento (a tabela escapa a barra e junta as quebras).
+    # Cada texto dos arquivos que o documento monta está no documento (a tabela escapa a
+    # barra e junta as quebras). As chaves vêm de `SECOES_LEGIVEIS`, a mesma declaração que
+    # dirige `monta`: `geral` e `analise` não têm seção no legível (entram na change 32), e
+    # o caso passa a cobri-las quando ganharem seção, sem mudar aqui.
     corpo = " ".join(gerado.split())
-    faltam = [v for c in CHAVES_PROTOCOLO for v in _valores(dados[c])
+    rendidas = {chave for _, _, chave, _ in SECOES_LEGIVEIS if chave}
+    faltam = [v for c in rendidas for v in _valores(dados[c])
               if " ".join(v.split()).replace("|", "\\|") not in corpo]
-    g.testa("todo texto dos oito arquivos está no protocolo legível", not faltam,
-            f"ausentes: {[x[:40] for x in faltam[:5]]}")
+    g.testa("todo texto dos arquivos que o protocolo legível monta está no documento",
+            not faltam, f"ausentes: {[x[:40] for x in faltam[:5]]}")
 
     # Uma linha de tabela por item de cada tabela do protocolo.
     contagens = {

@@ -78,7 +78,7 @@ class Contexto:
     # ------------------------------------------------------------------- documentos
     @property
     def arquivos_do_protocolo(self):
-        """Os textos dos oito arquivos do protocolo de busca, `{chave: texto}`: o da cópia em
+        """Os textos dos dez arquivos do protocolo, `{chave: texto}`: o da cópia em
         memória (`com_arquivo`), ou o do arquivo configurado."""
         if self._arquivos is None:
             self._arquivos = {}
@@ -116,7 +116,7 @@ class Contexto:
 
     @property
     def caminhos_do_protocolo(self):
-        """Os caminhos dos oito arquivos, como estão no `config.toml`, `{chave: caminho}`."""
+        """Os caminhos dos dez arquivos, como estão no `config.toml`, `{chave: caminho}`."""
         return {c: self.config.valor(f"protocolo.{c}") for c in _config.CHAVES_DO_PROTOCOLO}
 
     @property
