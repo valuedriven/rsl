@@ -92,7 +92,7 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 
 ### Controle terminológico
 
-### QT1 (FCT1)
+#### QT1 (FCT1)
 
 | Termo | pt | en | es |
 | --- | --- | --- | --- |
@@ -100,7 +100,7 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 | *Descritores correspondentes* | representação do conhecimento, organização do conhecimento, tesauro, ontologia, taxonomia | ontology, classification system | ontología |
 | *Termos sinônimos ou relacionados* | sistema de organização do conhecimento, modelo conceitual, modelo semântico, framework conceitual, meta-modelo | knowledge representation, knowledge organization, conceptual model, knowledge organization system, meta-model | representación del conocimiento, organización del conocimiento, modelo conceptual, sistema de organización del conocimiento, sistema de clasificación, metamodelo |
 
-### QT2 (FCT2)
+#### QT2 (FCT2)
 
 | Termo | pt | en | es |
 | --- | --- | --- | --- |
@@ -108,7 +108,7 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 | *Descritores correspondentes* | ensino, educação, escola, pedagogia, aprendizagem escolar, educação escolar, educação formal, educação básica, educação superior, ensino superior, ensino fundamental, ensino médio, educação infantil, educação profissional, educação especial, educação inclusiva, educação a distância, educação matemática, educação científica, educação de adultos, formação de professores, formação docente | teaching, education, school, formal education, basic education, higher education, primary education, secondary education, early childhood education, vocational education, technical education, special education, inclusive education, distance education, mathematics education, science education, adult education, teacher education | enseñanza, educación, escuela, educación formal, educación básica, enseñanza superior, educación especial, educación inclusiva, educación a distancia, educación de adultos |
 | *Termos sinônimos ou relacionados* | domínio educacional, domínio da educação, ensino escolar, educação técnica, educação online, educação digital, educação linguística, educacional, pedagógico, trilha de aprendizagem | educational domain, education domain, educational science, school teaching, school learning, after school education, tertiary education, online education, digital education, language instruction, teacher training, pedagogical content knowledge, learning path, educational, learning track | dominio educativo, ciencia de la educación, enseñanza escolar, aprendizaje escolar, educación escolar, educación superior, educación primaria, educación secundaria, educación infantil, enseñanza profesional, enseñanza técnica, educación en línea, educación digital, educación matemática, educación científica, educación lingüística, formación de docentes, formación docente, centro pedagógico, ruta de aprendizaje, educativo, itinerario de aprendizaje |
 
-### QT3 (FCT3)
+#### QT3 (FCT3)
 
 | Termo | pt | en | es |
 | --- | --- | --- | --- |
@@ -116,7 +116,7 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 | *Descritores correspondentes* | prática pedagógica, prática de ensino, prática docente, processo de ensino-aprendizagem, aprendizagem baseada em problemas | educational practice, teaching method, teaching practice, instructional design, educational method, learning method, active learning, flipped classroom, gamification | práctica pedagógica, método de enseñanza, método de aprendizaje, aprendizaje activo |
 | *Termos sinônimos ou relacionados* | prática educacional, prática instrucional, design instrucional, técnica de ensino, método de ensino, técnica docente, atividade de ensino, atividade educacional, atividade instrucional, atividade docente, intervenção de ensino, intervenção educacional, intervenção instrucional, intervenção docente, método educacional, método instrucional, método de aprendizagem, estratégia educacional, estratégia instrucional, estratégia de ensino, estratégia de aprendizagem, metodologia ativa, sala de aula invertida, aprendizagem baseada em projetos, gamificação | instructional practice, teaching technique, teacher technique, teaching activity, educational activity, instructional activity, teacher activity, teaching intervention, educational intervention, instructional intervention, teacher intervention, instructional method, educational strategy, instructional strategy, teaching strategy, learning strategy, problem-based learning, project-based learning | crianza del niño, práctica instruccional, diseño instruccional, técnica de enseñanza, actividad de enseñanza, actividad educativa, actividad instruccional, actividad docente, intervención de enseñanza, intervención educativa, intervención instruccional, intervención docente, método educativo, método instruccional, estrategia educativa, estrategia instruccional, estrategia de enseñanza, estrategia de aprendizaje, aula invertida, aprendizaje basado en problemas, aprendizaje basado en proyectos |
 
-### QT4 (FCT4)
+#### QT4 (FCT4)
 
 | Termo | pt | en | es |
 | --- | --- | --- | --- |

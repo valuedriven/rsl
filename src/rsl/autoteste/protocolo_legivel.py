@@ -20,11 +20,12 @@ import tomllib
 
 from .. import coerencia as CO
 from ..dominio import SECOES_LEGIVEIS
+from ..dominio.controle_terminologico import I_CT, NIVEL_CT
 from ..dominio.criterios import T_C_CRITERIOS
 from ..dominio.esquema import CHAVES_PROTOCOLO
 from ..dominio.fontes import T_F_BASES
 from ..dominio.procedimentos import T_P_PROCEDIMENTOS
-from ..dominio.questoes import T_Q_FACETAS
+from ..dominio.questoes import I_FCT, T_Q_FACETAS
 from .. import protocolo_legivel as PL
 from .. import arquivos as A
 from ..config import Configuracao
@@ -139,7 +140,7 @@ def conteudo(ctx, g):
         cabecalho = f"{'#' * secao.nivel} {secao.titulo}"
         i = next((k for k, x in enumerate(linhas) if x == cabecalho), None)
         if i is None:
-            if secao.opcional and not PL.CORPO[secao.titulo](dados[secao.chave]):
+            if secao.opcional and not PL.CORPO[secao.id](dados[secao.chave]):
                 continue
             achado = False
             g.falha(f"seção ausente do protocolo legível: {cabecalho!r}")
@@ -147,6 +148,31 @@ def conteudo(ctx, g):
         posicoes.append(i)
     g.testa("as seções aparecem na ordem de `SECOES_LEGIVEIS`, com o nível declarado",
             achado and posicoes == sorted(posicoes) and len(set(posicoes)) == len(posicoes))
+
+    # O título de cada quadro terminológico fica um nível abaixo da seção que o contém; sem
+    # esta conferência um QTn no mesmo nível da seção passaria pela ordem das seções.
+    secao_ct = next(s for s in SECOES_LEGIVEIS if s.id == "quadros_terminologicos")
+    cabecalho_ct = f"{'#' * secao_ct.nivel} {secao_ct.titulo}"
+    inicio_ct = next((k for k, x in enumerate(linhas) if x == cabecalho_ct), None)
+    fim_ct = len(linhas)
+    if inicio_ct is not None:
+        for k in range(inicio_ct + 1, len(linhas)):
+            marca = len(linhas[k]) - len(linhas[k].lstrip("#"))
+            if linhas[k].startswith("#") and marca <= secao_ct.nivel:
+                fim_ct = k
+                break
+    dentro_ct = linhas[inicio_ct:fim_ct] if inicio_ct is not None else []
+    titulos_qt = [
+        f"{'#' * NIVEL_CT} {I_CT.prefixo}{q['faceta'].removeprefix(I_FCT.prefixo)} "
+        f"({q['faceta']})"
+        for q in dados["controle_terminologico"]["quadros"]]
+    g.testa(f"cada QTn fica um nível abaixo da seção {secao_ct.titulo!r}",
+            inicio_ct is not None and NIVEL_CT > secao_ct.nivel and bool(titulos_qt)
+            and all(t in dentro_ct for t in titulos_qt),
+            f"títulos QT fora da seção: {[t for t in titulos_qt if t not in dentro_ct][:3]}")
+    declarados = {s.id for s in SECOES_LEGIVEIS}
+    g.testa("todo id de `CORPO` é uma seção declarada em `SECOES_LEGIVEIS`",
+            set(PL.CORPO) <= declarados, f"{sorted(set(PL.CORPO) - declarados)}")
 
     # Cada texto dos arquivos que o documento monta está no documento (a tabela escapa a
     # barra e junta as quebras); a remissão é conferida à parte, e aqui o texto é o anterior a

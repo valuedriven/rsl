@@ -26,10 +26,10 @@ D_MODO = Dominio("modo", P, S_INSTRUMENTOS, "Modo",
 MODO_MANUAL, MODO_AUTOMATICO = D_MODO.valores
 
 S_CONTROLE = Secao("controle", P, "Controle terminológico", 2)
-# Cada tabela do controle terminológico (QT) fica sob um título de nível 3 que a liga a uma
-# única faceta, com o mesmo número: `### QT2 (FCT2)`. O padrão casa todo título de nível 3
-# da seção; a forma do texto do título é FORMA_TITULO_CT.
-NIVEL_CT = 3
+# Cada tabela do controle terminológico (QT) fica sob um título de nível 4, filho da seção
+# "Controle terminológico" (nível 3 no consolidado), que a liga a uma única faceta, com o
+# mesmo número: `#### QT2 (FCT2)`.
+NIVEL_CT = 4
 I_CT = Identificador("qt", P, S_CONTROLE, "QT", sequencia=False,
                      descricao="QTn tem o número da faceta FCTn do título; QT repetido "
                                "reprova")
