@@ -280,9 +280,10 @@ a decisão se grava vazio (`""`), à vista do pesquisador. A reconsulta de um te
 | `[guia] catalogo` | o catálogo do guia, gerado: contagem de passos e índices por skill e por comando | `projeto gerar --catalogo --gravar`; não se edita à mão |
 
 **Relato** (`[relato] pasta`): as saídas finais da revisão, geradas, versionadas e não editadas à mão.
-`[relato] protocolo` é o protocolo de busca legível, montado por `protocolo gerar --gravar` só a partir
-dos arquivos TOML de `[protocolo]`; `protocolo validar` reprova o gerado defasado. Corrige-se o TOML
-e regenera-se, nunca o gerado.
+`[relato] protocolo` é o protocolo consolidado legível — informações gerais, protocolo de busca e
+análise —, montado por `protocolo gerar --gravar` a partir dos arquivos de `[protocolo]` e do modelo
+de `[gestao] modelo_protocolo`; `protocolo validar` reprova o gerado defasado. Corrigem-se o TOML e
+o modelo e regenera-se, nunca o gerado.
 
 **Gestão** (`[gestao] pasta`): o plano e o acompanhamento da revisão.
 
@@ -290,6 +291,7 @@ e regenera-se, nunca o gerado.
 | --- | --- | --- |
 | `[gestao.plano]` (`introducao`, `escopo`, `cronograma`, `recursos`, `custos`, `qualidade`, `riscos`, `uso_ia`) | plano, um arquivo por seção de primeiro nível: contexto, objetivos e base metodológica na introdução, e as demais seções com os títulos e a numeração do modelo | pesquisador |
 | `[gestao] avaliacao` | rubrica e grafo do projeto; o componente de artefato cita a `chave`; esquema em `projeto mostrar --gramatica` | pesquisador; nenhum subcomando grava |
+| `[gestao] modelo_protocolo` | modelo do protocolo consolidado legível: texto fixo e um marcador por seção, na ordem do documento gerado; forma em `projeto mostrar --gramatica` | pesquisador |
 
 **Execução** (`[execucao] pasta`): o que se registra ao executar e o juízo sobre os resultados.
 
@@ -375,8 +377,9 @@ registros os transcreve.
   os componentes e as ações, sem transcrever contagem. O risco de divergência entre a prosa
   e o grafo permanece, e fica declarado: a conferência cobre as arestas de construção, não
   a prosa.
-- O **protocolo** — `[protocolo] geral` e o protocolo de busca
-  (os arquivos TOML de `[protocolo]`, legíveis em `[relato] protocolo`) — prevalece sobre qualquer formulação feita em
+- O **protocolo** — `[protocolo] geral`, o protocolo de busca e `[protocolo] analise`
+  (os arquivos TOML de `[protocolo]`, legíveis no consolidado `[relato] protocolo`, montado pelo
+  modelo de `[gestao] modelo_protocolo`) — prevalece sobre qualquer formulação feita em
   outro documento; o plano remete a ele.
 - Sobre o `config.toml`, o protocolo prevalece em todo parâmetro que declara; o padrão vale
   só quando o protocolo não o declara, e trecho presente e ilegível reprova, sem cair no

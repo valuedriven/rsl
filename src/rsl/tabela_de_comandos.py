@@ -230,8 +230,8 @@ COMPONENTES = {
         "configuração, gramática, grafo de dependências, pendências, catálogo e autoteste",
         entidade="projeto"),
     "protocolo": Componente(
-        "protocolo", "protocolo de busca legível, gerado dos arquivos de `[protocolo]`, e a "
-        "sua conferência", entidade="protocolo"),
+        "protocolo", "protocolo consolidado legível, gerado dos arquivos de `[protocolo]` e "
+        "do modelo de `[gestao] modelo_protocolo`, e a sua conferência", entidade="protocolo"),
     "termos": Componente(
         "termos", "controle terminológico: consistência do quadro, padronização, busca "
         "nos instrumentos, registro por termo, versão de termo e cobertura lexical", entidade="protocolo"),
@@ -423,10 +423,11 @@ COMANDOS = (
             exclusivos=(("termos_atributo", "expressoes_atributo", "criterios", "fontes",
                          "questoes", "sementes_atributo"),)),
     Comando("protocolo", "gerar",
-            "monta o protocolo de busca legível (`[relato] protocolo`) "
-            "só dos arquivos TOML de `[protocolo]`, na ordem da gramática, e exibe a "
+            "monta o protocolo consolidado legível (`[relato] protocolo`) "
+            "dos arquivos de `[protocolo]` e do modelo de `[gestao] modelo_protocolo`, "
+            "na ordem dos marcadores do modelo, e exibe a "
             "diferença para o gravado; sem --gravar, nada é gravado. O gerado é saída: "
-            "edita-se o arquivo de `[protocolo]`, nunca o gerado", "protocolo_legivel",
+            "editam-se os arquivos de `[protocolo]` e o modelo, nunca o gerado", "protocolo_legivel",
             "cmd_gerar",
             opcoes=(op("gravar", "substitui o protocolo legível inteiro, de forma atômica, "
                        "depois de reler os arquivos; recusado se um arquivo mudou durante a "

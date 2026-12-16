@@ -170,7 +170,7 @@ Tratar um achado e registrar emenda continuam sendo decisão do pesquisador
     - `buscas iniciar` — cria a pasta da base nova, sem sobrescrever
     - `buscas sondar` — roteiro completo da sondagem, sem gravar; com `--retorno`, registra o resultado no bloco do `sondagens.toml`; com `--folha`, grava a folha de sessão antes da sessão; com `--lote`, registra as sondagens preenchidas da folha ao fim da sessão
     - `buscas gerar` — ensaio da diferença para o procedimento gravado, sem gravar; com `--gravar`, substitui o procedimento inteiro, de forma atômica
-    - `protocolo gerar` — ensaio da diferença para o protocolo de busca legível (`[relato] protocolo`), sem gravar; com `--gravar`, substitui-o inteiro, de forma atômica, só a partir dos arquivos de `[protocolo]`
+    - `protocolo gerar` — ensaio da diferença para o protocolo consolidado legível (`[relato] protocolo`), sem gravar; com `--gravar`, substitui-o inteiro, de forma atômica, a partir dos arquivos de `[protocolo]` e do modelo de `[gestao] modelo_protocolo`
     - `protocolo validar` e `buscas validar` — conferem o protocolo e o procedimento gravado contra a geração
   - Skills: 
     - `revisar-projeto`, `definir-conjunto-semente`; `adaptar-base`; `sondar-base`; `executar-busca`; `avaliar-busca`

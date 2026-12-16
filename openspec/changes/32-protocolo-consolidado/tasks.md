@@ -18,6 +18,6 @@
 
 ## 3. Saída e documentação
 
-- [ ] 3.1 Remover `docs/relato/protocolo_busca.md`; `python3 -m rsl protocolo gerar` (ensaio) e, conferida a diferença, `python3 -m rsl protocolo gerar --gravar`, que grava `docs/relato/protocolo.md` (arquivo do projeto, sem consulta externa nem Zotero). `python3 -m rsl protocolo validar` aprova.
-- [ ] 3.2 `README.md` (linhas 282–283 e 379), `guia/fluxo.md:173` e `guia/catalogo.md` (regenerar por `python3 -m rsl projeto gerar --catalogo --gravar`, nunca à mão): protocolo consolidado e modelo em `[gestao] modelo_protocolo`. Partir da versão corrente.
-- [ ] 3.3 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 3.1 Remover `docs/relato/protocolo_busca.md`; `python3 -m rsl protocolo gerar` (ensaio) e, conferida a diferença, `python3 -m rsl protocolo gerar --gravar`, que grava `docs/relato/protocolo.md` (arquivo do projeto, sem consulta externa nem Zotero). `python3 -m rsl protocolo validar` aprova.
+- [x] 3.2 `README.md` (linhas 282–283 e 379), `guia/fluxo.md:173` e `guia/catalogo.md` (regenerar por `python3 -m rsl projeto gerar --catalogo --gravar`, nunca à mão): protocolo consolidado e modelo em `[gestao] modelo_protocolo`. Partir da versão corrente.
+- [x] 3.3 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
