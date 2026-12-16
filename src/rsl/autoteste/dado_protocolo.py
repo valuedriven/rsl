@@ -50,10 +50,13 @@ def _com_o_legivel_em_dia(original, ctx):
     """O protocolo legível acompanha a cópia: o caso muda o dado e confere o que ele quer
     conferir, e o gerado defasado (que é o que `protocolo-legivel` prova) não se soma ao
     resultado. A cópia que a leitura reprova fica como está."""
-    if ctx is original or original.texto_relato != monta(original.arquivos_do_protocolo):
+    modelo = original.texto_modelo_protocolo
+    if ctx is original or original.texto_relato != monta(original.arquivos_do_protocolo,
+                                                        modelo):
         return ctx
     try:
-        return ctx.com_relato(monta(ctx.arquivos_do_protocolo))
+        return ctx.com_relato(monta(ctx.arquivos_do_protocolo,
+                                    ctx.texto_modelo_protocolo))
     except ProtocoloInvalido:
         return ctx
 

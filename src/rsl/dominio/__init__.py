@@ -138,6 +138,23 @@ SECOES_LEGIVEIS = (
     SecaoLegivel("versoes", 3, T_A_VERSAO.exibicao, "analise", T_A_VERSAO),
 )
 
+# Título de remissão de cada chave de `[protocolo]` cujo conteúdo está no protocolo
+# consolidado: no documento gerado, a citação `` `[protocolo] <chave>` `` vira esse título
+# sem crase, mantendo o que a segue. O gerador confere que cada título é título de seção do
+# documento (design da change 32, decisão 7).
+TITULOS_DE_REMISSAO = {
+    "geral": "Informações gerais",
+    "questoes": "Questão de revisão",
+    "controle_terminologico": "Controle terminológico",
+    "expressoes": "Expressões de busca",
+    "criterios": "Critérios de elegibilidade",
+    "revocacao": "Objetivos da pesquisa e nível de revocação",
+    "fontes": "Fontes de informação",
+    "procedimentos": "Procedimentos",
+    "instrumentos": "Instrumentos",
+    "analise": "Análise",
+}
+
 
 def tabelas_do_protocolo(chave):
     """As tabelas do arquivo `[protocolo] <chave>`, na ordem da declaração."""

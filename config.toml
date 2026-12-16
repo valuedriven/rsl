@@ -166,6 +166,10 @@ catalogo = "guia/catalogo.md"
 # Como a revisão se conduz: o plano e a avaliação.
 # Pasta versionada e fechada, como a do protocolo.
 pasta = "docs/gestao"
+# Modelo do protocolo consolidado (Markdown, editado pelo pesquisador): texto fixo e
+# marcadores `${<seção>}` em linha própria, na ordem do documento gerado. Forma em
+# `python3 -m rsl projeto mostrar --gramatica`.
+modelo_protocolo = "docs/gestao/modelo_protocolo.md"
 # Rubrica e grafo do projeto (TOML: versão, faixas, componentes, arestas e seções com
 # critérios), editado pelo pesquisador. Nenhum subcomando o grava. Alimenta
 # `projeto avaliar`, `projeto mostrar --dependencias`, `projeto validar --dependencias` e a view `--mapa` do panorama.
@@ -226,10 +230,10 @@ instantaneo_prisma = "docs/execucao/auditoria_corpus/instantaneo_prisma.toml"
 # fechada, como as demais; nenhum subcomando grava nela arquivo que não seja o de uma chave
 # desta seção.
 pasta = "docs/relato"
-# Protocolo de busca legível (Markdown): SAÍDA de `python3 -m rsl protocolo gerar --gravar`,
-# montada só dos arquivos de `[protocolo]`. Não se edita; `protocolo validar` reprova o
-# defasado.
-protocolo = "docs/relato/protocolo_busca.md"
+# Protocolo consolidado legível (Markdown): SAÍDA de `python3 -m rsl protocolo gerar --gravar`,
+# montado dos dez arquivos de `[protocolo]` e do modelo de `[gestao] modelo_protocolo`. Não se
+# edita; `protocolo validar` reprova o defasado.
+protocolo = "docs/relato/protocolo.md"
 
 [temporarios]
 # Pasta dos temporários: o que se obtém do Zotero para leitura local e as saídas

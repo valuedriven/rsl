@@ -9,7 +9,9 @@ nomeia chaves, nunca caminhos configurados.
 
 import difflib
 
-from .dominio import SECOES_LEGIVEIS, le_arquivo
+from . import modelo as M
+from .config import rotulo as rotulo_de_chave
+from .dominio import SECOES_LEGIVEIS, TITULOS_DE_REMISSAO, le_arquivo
 from .dominio.analise import (F_A_AVALIACAO, F_A_BUSCA_RETROSPECTIVA, F_A_COBERTURA,
                               F_A_FORMALIZACAO, F_A_GRANULARIDADE, F_A_LIMITACOES,
                               F_A_RASTREABILIDADE, F_A_SINTESE, T_A_AUSENCIAS, T_A_NIVEIS,
@@ -33,6 +35,8 @@ from .arquivos import grava
 from .saida import Saida
 
 CHAVE = "relato.protocolo"
+CHAVE_MODELO = "gestao.modelo_protocolo"
+ROTULO_MODELO = rotulo_de_chave(CHAVE_MODELO)
 CMD_GERAR = "python3 -m rsl protocolo gerar --gravar"
 SIM, NAO = "Sim", "Não"
 
@@ -281,19 +285,34 @@ def dados_do_protocolo(textos):
     return {c: le_arquivo(c, textos[c]) for c in CHAVES_PROTOCOLO}
 
 
-def monta(textos):
-    """O protocolo legível, a partir dos textos dos dez arquivos (`{chave: texto}`)."""
-    dados = dados_do_protocolo(textos)
+def _bloco_da_secao(secao, dados):
+    """O bloco Markdown de uma seção: o título (se há) e o corpo; "" para opcional vazia."""
+    corpo = CORPO.get(secao.titulo)
+    partes = corpo(dados[secao.chave]) if corpo else []
+    if secao.opcional and not partes:
+        return ""
     blocos = []
-    for secao in SECOES_LEGIVEIS:
-        corpo = CORPO.get(secao.titulo)
-        partes = corpo(dados[secao.chave]) if corpo else []
-        if secao.opcional and not partes:
-            continue
-        if secao.titulo:
-            blocos.append(_titulo(secao.nivel, secao.titulo))
-        blocos += partes
-    return "\n\n".join(blocos) + "\n"
+    if secao.titulo:
+        blocos.append(_titulo(secao.nivel, secao.titulo))
+    blocos += partes
+    return "\n\n".join(blocos)
+
+
+def monta(textos, modelo, *, conferir_falta=True, resolver=True):
+    """O protocolo consolidado legível, a partir dos textos dos dez arquivos (`{chave:
+    texto}`) e do texto do modelo (`[gestao] modelo_protocolo`)."""
+    if modelo is None:
+        raise M.ProtocoloInvalido(
+            ROTULO_MODELO, "modelo ausente; o protocolo legível precisa do arquivo de "
+            "`[gestao] modelo_protocolo`")
+    dados = dados_do_protocolo(textos)
+
+    def render(secao):
+        return _bloco_da_secao(secao, dados)
+
+    return M.monta(modelo, SECOES_LEGIVEIS, ROTULO_MODELO, render,
+                   remissoes=TITULOS_DE_REMISSAO, secao_remissao="protocolo",
+                   conferir_falta=conferir_falta, resolver=resolver)
 
 
 # ------------------------------------------------------------ conferência e geração
@@ -303,7 +322,12 @@ def problema_do_gerado(ctx, ligada=True):
     da edição à mão falha sem ela."""
     if not ligada:
         return None
-    novo = monta(ctx.arquivos_do_protocolo)
+    modelo = ctx.texto_modelo_protocolo
+    if modelo is None:
+        return ("`[gestao] modelo_protocolo` não existe; o modelo do protocolo legível é "
+                "fonte — criá-lo e gerar com "
+                f"`{CMD_GERAR}`")
+    novo = monta(ctx.arquivos_do_protocolo, modelo)
     atual = ctx.texto_relato
     if atual is None:
         return ("`[relato] protocolo` não existe; o protocolo legível é saída — gerar com "
@@ -328,7 +352,7 @@ def _diferenca(atual, novo, limite=40):
 
 def gera(ctx, gravar=False, saida=print):
     """Ensaio (diferença) ou gravação do protocolo legível. Devolve o código de saída."""
-    novo = monta(ctx.arquivos_do_protocolo)
+    novo = monta(ctx.arquivos_do_protocolo, ctx.texto_modelo_protocolo)
     atual = ctx.texto_relato
     rotulo = "[relato] protocolo"
     if atual == novo:
@@ -340,11 +364,13 @@ def gera(ctx, gravar=False, saida=print):
     if not gravar:
         saida("Ensaio: nada foi gravado.")
         return Saida.REPROVADO
-    # Relê os arquivos do disco imediatamente antes de gravar: o que mudou depois da leitura
-    # recusa a gravação, e a edição do pesquisador não se perde.
-    if monta(releitura(ctx).arquivos_do_protocolo) != novo:
-        saida("Gravação recusada: um arquivo de `[protocolo]` mudou durante a execução. "
-              "Nada foi gravado.")
+    # Relê os arquivos e o modelo do disco imediatamente antes de gravar: o que mudou depois
+    # da leitura recusa a gravação, e a edição do pesquisador não se perde.
+    r = releitura(ctx)
+    modelo_r = r.texto_modelo_protocolo
+    if modelo_r is None or monta(r.arquivos_do_protocolo, modelo_r) != novo:
+        saida("Gravação recusada: um arquivo de `[protocolo]` ou o modelo mudou durante a "
+              "execução. Nada foi gravado.")
         return Saida.REPROVADO
     caminho = ctx.config.caminho(CHAVE)
     caminho.parent.mkdir(parents=True, exist_ok=True)
@@ -354,10 +380,14 @@ def gera(ctx, gravar=False, saida=print):
 
 
 def releitura(ctx):
-    """Contexto que relê do disco os dez arquivos (o autoteste injeta a mudança entre a
-    leitura e a gravação por aqui)."""
+    """Contexto que relê do disco os dez arquivos e o modelo (o autoteste injeta a mudança
+    entre a leitura e a gravação por aqui). O modelo injetado em memória no contexto não é
+    trocado pelo arquivo configurado: é a fonte da cópia do autoteste."""
     from .contexto import Contexto                                  # noqa: PLC0415
-    return Contexto(ctx.config)
+    novo = Contexto(ctx.config)
+    if ctx.modelo_em_memoria:
+        novo = novo.com_modelo_protocolo(ctx.texto_modelo_protocolo)
+    return novo
 
 
 def cmd_gerar(ctx, a):

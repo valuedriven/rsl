@@ -6,6 +6,7 @@ fonte do procedimento de busca por arquivo da pasta da base, o arquivo de sement
 termos, o arquivo de avaliação e o guia de procedimentos.
 """
 
+from . import dominio as _D
 from .dominio.esquema import (CALCULADO, CHAVES_PROTOCOLO, DOC, DOCUMENTOS, ELEMENTOS,
                               FONTE, PROCEDIMENTO, PROSA, PROTOCOLO, SONDAGEM)
 from . import adaptadores as E
@@ -34,6 +35,22 @@ def _grupo_do_protocolo(chave):
     linhas = [f"{'=' * 8} {DOC[chave]} (arquivo TOML do protocolo de busca)"]
     for e in (x for x in ELEMENTOS if x.documento == DOC[chave]):
         linhas += _linhas_do_elemento(e)
+    linhas.append("")
+    return linhas
+
+
+def _grupo_do_modelo():
+    """Grupo de `[gestao] modelo_protocolo` no contrato, derivado de `SECOES_LEGIVEIS`: cada
+    marcador admitido, a origem `[protocolo]` da seção e se ela é opcional. Lido a cada
+    chamada, uma seção nova declarada aparece sem edição de outro arquivo."""
+    linhas = [f"{'=' * 8} [gestao] modelo_protocolo (Markdown do protocolo legível: texto "
+              f"fixo e um marcador por seção)"]
+    for s in _D.SECOES_LEGIVEIS:
+        origem = (f"arquivo `{DOC[s.chave]}`" if s.chave
+                  else "agrupamento sem arquivo de origem")
+        linhas.append(f"  [{'opcional' if s.opcional else 'exigido':<8}] ${{{s.id}}}  "
+                      f"origem: {origem}; título: {s.titulo or '(sem título)'}; "
+                      f"nível: {s.nivel}; opcional: {'sim' if s.opcional else 'não'}")
     linhas.append("")
     return linhas
 
@@ -76,14 +93,16 @@ def contrato():
             for e in (x for x in ELEMENTOS if E.arquivo_do_elemento(x) == papel):
                 linhas += _linhas_do_elemento(e)
             linhas.append("")
+    linhas += _grupo_do_modelo()
     linhas.append(f"{'=' * 8} {GUIA}")
     for tipo, forma, descricao in forma_guia():
         linhas.append(f"  [{'exigido':<8}] {tipo}: {forma}")
         linhas.append(f"      reprova: {descricao}")
     linhas.append("")
-    linhas.append("O protocolo de busca legível (`[relato] protocolo`) não tem grupo: é saída "
-                  "de `python3 -m rsl protocolo gerar`, montada só dos arquivos de "
-                  "`[protocolo]` na ordem de `SECOES_LEGIVEIS`.")
+    linhas.append("O protocolo de busca legível (`[relato] protocolo`) é saída de "
+                  "`python3 -m rsl protocolo gerar`, montado dos dez arquivos de `[protocolo]` "
+                  "e do modelo de `[gestao] modelo_protocolo`, na ordem dos marcadores do "
+                  "modelo; o grupo do modelo traz cada marcador admitido.")
     linhas.append(f"O {PROCEDIMENTO} de cada base ({E.arquivo('procedimento')}, na pasta da "
                   f"base) não tem grupo: é saída de `python3 -m rsl buscas gerar`, "
                   f"gerado da fonte, do protocolo e do arquivo de sementes; edita-se a fonte. "
