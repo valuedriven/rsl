@@ -12,6 +12,6 @@
 
 ## 2. Consumidores e documentação
 
-- [ ] 2.1 `src/rsl/avaliacao/etapa.py:61`: conferir que `protocolo.geral` continua mapeado a M1 com o caminho novo; nada mais a mudar se o caminho vier da chave.
-- [ ] 2.2 `README.md` (linhas 259–260, tabela de arquivos): TOML, com esquema em `projeto mostrar --gramatica`. Skills `analisar-conteudo-dos-estudos`, `conferir-referencia` e `definir-conjunto-semente` e `guia/fluxo.md`: citam a chave e o título da seção, que se mantêm; conferir que cada título citado existe como `exibicao` e só ajustar o que divergir. Partir da versão corrente dos arquivos.
-- [ ] 2.3 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 2.1 `src/rsl/avaliacao/etapa.py:61`: conferir que `protocolo.geral` continua mapeado a M1 com o caminho novo; nada mais a mudar se o caminho vier da chave.
+- [x] 2.2 `README.md` (linhas 259–260, tabela de arquivos): TOML, com esquema em `projeto mostrar --gramatica`. Skills `analisar-conteudo-dos-estudos`, `conferir-referencia` e `definir-conjunto-semente` e `guia/fluxo.md`: citam a chave e o título da seção, que se mantêm; conferir que cada título citado existe como `exibicao` e só ajustar o que divergir. Partir da versão corrente dos arquivos.
+- [x] 2.3 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.

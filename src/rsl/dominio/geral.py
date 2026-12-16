@@ -13,10 +13,15 @@ CampoFonte(T_G_RAIZ, "projeto_pesquisa", "texto", descricao=PROSA)
 CampoFonte(T_G_RAIZ, "codigo_interno", "texto", descricao=PROSA)
 CampoFonte(T_G_RAIZ, "equipe_executiva", "texto", descricao=PROSA)
 # Etapa 2 — Delimitação do assunto (design 31, decisão 2): prosa da temática, da abordagem
-# e do objeto de estudo no nível do arquivo, antes das tabelas.
-CampoFonte(T_G_RAIZ, "tematica", "texto", descricao=PROSA)
-CampoFonte(T_G_RAIZ, "abordagem", "texto", descricao=PROSA)
-CampoFonte(T_G_RAIZ, "objeto_estudo", "texto", descricao=PROSA)
+# e do objeto de estudo no nível do arquivo, antes das tabelas. Os títulos das seções são os
+# do RS Banyan, declarados como `exibicao` sem renomear (as citações `§` da etapa E2 do guia
+# resolvem por eles).
+CampoFonte(T_G_RAIZ, "tematica", "texto", descricao=PROSA,
+           exibicao="Especificação da temática da revisão")
+CampoFonte(T_G_RAIZ, "abordagem", "texto", descricao=PROSA,
+           exibicao="Delimitação da abordagem sobre a temática")
+CampoFonte(T_G_RAIZ, "objeto_estudo", "texto", descricao=PROSA,
+           exibicao="Objeto de estudo da revisão")
 T_G_OBRAS = TabelaFonte("geral.obras_referencia", DOC["geral"], "obras_referencia",
                         multipla=True, exibicao="Obras de referência a consultar",
                         descricao="item por obra, na ordem do documento")
@@ -31,7 +36,7 @@ T_G_ESTUDOS = TabelaFonte("geral.estudos_iniciais", DOC["geral"], "estudos_inici
                           descricao="item por estudo, na ordem do documento")
 CampoFonte(T_G_ESTUDOS, "referencia", "texto", descricao=PROSA)
 T_G_RECORTES = TabelaFonte("geral.recortes", DOC["geral"], "recortes",
-                           multipla=True, exibicao="Recortes",
+                           multipla=True, exibicao="Objeto da revisão",
                            descricao="recorte por `nome` (temporal, espacial ou domínio)")
 CampoFonte(T_G_RECORTES, "nome", "texto", dominio=("temporal", "espacial", "domínio"))
 CampoFonte(T_G_RECORTES, "descricao", "texto", descricao=PROSA)

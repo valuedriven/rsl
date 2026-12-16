@@ -363,7 +363,8 @@ class TabelaFonte(Elemento):
 
 
 class CampoFonte(Elemento):
-    """Campo de uma tabela de esquema fechado: tipo, exigência e, quando há, domínio."""
+    """Campo de uma tabela de esquema fechado: tipo, exigência e, quando há, domínio e nome
+    de exibição."""
 
     tipo = "campo"
     TIPOS = ("texto", "lista de textos", "inteiro", "numero", "booleano", "booleano ou vazio",
@@ -371,18 +372,23 @@ class CampoFonte(Elemento):
              "inteiro ou texto", "texto ou tabela", "tabela", "lista de tabelas")
 
     def __init__(self, tabela, chave, tipo_valor, exigencia=EXIGIDO, dominio=None,
-                 descricao=""):
+                 descricao="", exibicao=""):
         assert tipo_valor in self.TIPOS, tipo_valor
         self.tabela = tabela
         self.chave = chave
         self.tipo_valor = tipo_valor
         self.dominio = tuple(dominio) if dominio else None
+        # Nome de exibição do campo nas mensagens e na gramática ("Especificação da temática
+        # da revisão"); vazio nos campos que não o têm. Segue o padrão de `TabelaFonte`.
+        self.exibicao = exibicao
         tabela.campos.append(self)
         nome = f"{tabela.chave or 'raiz'}.{chave}"
         super().__init__(nome, tabela.documento, exigencia, descricao)
 
     @property
     def rotulo(self):
+        if self.exibicao:
+            return f"campo '{self.chave}' «{self.exibicao}» da {self.tabela.rotulo}"
         return f"campo '{self.chave}' da {self.tabela.rotulo}"
 
     def forma(self):
