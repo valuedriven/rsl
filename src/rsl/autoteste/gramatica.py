@@ -12,6 +12,7 @@ exigência que o autoteste não prove.
 import copy
 
 from .. import adaptadores as A
+from .. import config as CFG
 from .. import contrato as CT
 from .. import dominio as DOM
 from ..dominio import LOCAL_DOS_TRECHOS, carrega, esquema as DE, exigidos, trechos
@@ -538,6 +539,28 @@ def casos_contrato(ctx, g):
     g.testa("seção nova declarada: o marcador dela aparece no grupo do modelo, sem edição de "
             "outro arquivo",
             "${secao_do_ensaio}" in modelo_novo, "marcador ausente")
+    # Grupo do modelo do plano, derivado das chaves de `[gestao.plano]`: cada marcador
+    # admitido; uma chave nova no esquema aparece sem edição de outro arquivo.
+    grupo_plano = "\n".join(_grupo(contrato, "[gestao] modelo_plano"))
+    chaves_plano = [x.rsplit(".", 1)[1] for x in CFG.folhas("gestao.plano")]
+    faltam_plano = [x for x in chaves_plano if f"${{{x}}}" not in grupo_plano]
+    g.testa("gramatica mostrar traz o grupo do modelo do plano com um marcador por chave de "
+            "`[gestao.plano]`",
+            bool(grupo_plano) and not faltam_plano,
+            f"marcadores {faltam_plano[:3]}")
+    g.testa("gramatica mostrar diz que o plano legível é gerado por `projeto gerar --plano`",
+            "projeto gerar --plano" in contrato, "falta a remissão")
+    original_esquema = CFG.ESQUEMA
+    gestao = tuple({"plano": (*e["plano"], "secao_do_ensaio")} if isinstance(e, dict) else e
+                   for e in original_esquema["gestao"])
+    try:
+        CFG.ESQUEMA = {**original_esquema, "gestao": gestao}
+        modelo_plano_novo = "\n".join(_grupo(CT.contrato(), "[gestao] modelo_plano"))
+    finally:
+        CFG.ESQUEMA = original_esquema
+    g.testa("chave nova em `[gestao.plano]`: o marcador dela aparece no grupo do modelo do "
+            "plano, sem edição de outro arquivo",
+            "${secao_do_ensaio}" in modelo_plano_novo, "marcador ausente")
     g.testa("gramatica mostrar traz as formas de identificador FERn e FORn",
             all(x.forma() in contrato for x in (I_FERR, I_FOR)),
             "falta a forma FERn ou FORn")

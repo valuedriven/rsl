@@ -35,7 +35,9 @@ class Contexto:
                  termos=None, zotero=None,
                  avaliacao=_NAO_LIDA, caminho_sementes=None, memo=None, arquivos=None,
                  relato=_NAO_LIDA, modelo=_NAO_LIDA, copia=None, saida=None, adapters=None,
-                 composicao=None, lidos=None, destino=None, modelo_em_memoria=False):
+                 composicao=None, lidos=None, destino=None, modelo_em_memoria=False,
+                 relato_plano=_NAO_LIDA, modelo_plano=_NAO_LIDA, arquivos_do_plano=None,
+                 modelo_plano_em_memoria=False, fontes_do_plano_em_memoria=False):
         self.config = cfg
         # `copia`: lê o instantâneo de `[temporarios] zotero` em vez da coleção viva.
         # `saida`: destino do relato de origem (o stderr quando o comando emite --json).
@@ -58,6 +60,12 @@ class Contexto:
         self._relato = relato
         self._modelo = modelo
         self._modelo_em_memoria = modelo_em_memoria
+        self._arquivos_do_plano = (dict(arquivos_do_plano)
+                                    if arquivos_do_plano is not None else None)
+        self._relato_plano = relato_plano
+        self._modelo_plano = modelo_plano
+        self._modelo_plano_em_memoria = modelo_plano_em_memoria
+        self._fontes_do_plano_em_memoria = fontes_do_plano_em_memoria
         self._adapters = dict(adapters or {})
         # Classe compositora da base; `None` deixa o padrão de `adaptadores.da_base`.
         self.composicao = composicao
@@ -131,6 +139,62 @@ class Contexto:
                 raise DadosInvalidos(f"{self.config.relativo(caminho)}: arquivo de "
                                      f"`[gestao] modelo_protocolo` ilegível ({e})") from None
         return self._modelo
+
+    @property
+    def arquivos_do_plano(self):
+        """Os textos dos arquivos de `[gestao.plano]`, `{chave: texto}`: o da cópia em
+        memória (`com_arquivo_do_plano`), ou o do arquivo configurado."""
+        if self._arquivos_do_plano is None:
+            self._arquivos_do_plano = {}
+        for completa in _config.folhas("gestao.plano"):
+            chave = completa.rsplit(".", 1)[1]
+            if chave in self._arquivos_do_plano:
+                continue
+            caminho = self.config.caminho(completa)
+            try:
+                self._arquivos_do_plano[chave] = caminho.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError) as e:
+                from .erros import DadosInvalidos                     # noqa: PLC0415
+                raise DadosInvalidos(
+                    f"{self.config.relativo(caminho)}: arquivo de `{_config.rotulo(completa)}` "
+                    f"ilegível ({e})") from None
+        for completa in _config.folhas("gestao.plano"):
+            chave = completa.rsplit(".", 1)[1]
+            self._lidos.setdefault(("gestao.plano", chave), self._arquivos_do_plano[chave])
+        return self._arquivos_do_plano
+
+    @property
+    def texto_relato_plano(self):
+        """Texto do plano legível (`[relato] plano`): o da cópia em memória
+        (`com_relato_plano`) ou o do arquivo; None se o arquivo não existe. É saída: nenhum
+        valor se lê dele, só se confere se ainda é o que a geração produz."""
+        if self._relato_plano is _NAO_LIDA:
+            caminho = self.config.caminho("relato.plano")
+            try:
+                self._relato_plano = caminho.read_text(encoding="utf-8")
+            except FileNotFoundError:
+                self._relato_plano = None
+            except (OSError, UnicodeDecodeError) as e:
+                from .erros import DadosInvalidos                     # noqa: PLC0415
+                raise DadosInvalidos(f"{self.config.relativo(caminho)}: arquivo de `[relato] "
+                                     f"plano` ilegível ({e})") from None
+        return self._relato_plano
+
+    @property
+    def texto_modelo_plano(self):
+        """Texto do modelo do plano (`[gestao] modelo_plano`): o da cópia em memória
+        (`com_modelo_plano`) ou o do arquivo; None se o arquivo não existe."""
+        if self._modelo_plano is _NAO_LIDA:
+            caminho = self.config.caminho("gestao.modelo_plano")
+            try:
+                self._modelo_plano = caminho.read_text(encoding="utf-8")
+            except FileNotFoundError:
+                self._modelo_plano = None
+            except (OSError, UnicodeDecodeError) as e:
+                from .erros import DadosInvalidos                     # noqa: PLC0415
+                raise DadosInvalidos(f"{self.config.relativo(caminho)}: arquivo de "
+                                     f"`[gestao] modelo_plano` ilegível ({e})") from None
+        return self._modelo_plano
 
     @property
     def caminhos_do_protocolo(self):
@@ -465,6 +529,10 @@ class Contexto:
                  "avaliacao": self._avaliacao, "caminho_sementes": self._caminho_sementes,
                  "memo": self.memo, "relato": self._relato, "modelo": self._modelo,
                  "modelo_em_memoria": self._modelo_em_memoria,
+                 "relato_plano": self._relato_plano, "modelo_plano": self._modelo_plano,
+                 "arquivos_do_plano": self._arquivos_do_plano,
+                 "modelo_plano_em_memoria": self._modelo_plano_em_memoria,
+                 "fontes_do_plano_em_memoria": self._fontes_do_plano_em_memoria,
                  "copia": self.copia, "saida": self._saida, "adapters": self._adapters,
                  "composicao": self.composicao, "lidos": self._lidos,
                  "destino": self._destino}
@@ -489,6 +557,34 @@ class Contexto:
         """O modelo do protocolo foi injetado em memória (`com_modelo_protocolo`), e não é o
         arquivo configurado."""
         return self._modelo_em_memoria
+
+    def com_arquivos_do_plano(self, textos):
+        """Cópia com todos os textos de `[gestao.plano]` em memória (`{chave: texto}`)."""
+        return self._copia(arquivos_do_plano=dict(textos), fontes_do_plano_em_memoria=True)
+
+    def com_arquivo_do_plano(self, chave, texto):
+        """Cópia com o texto do arquivo de `[gestao.plano] <chave>` em memória."""
+        return self.com_arquivos_do_plano({**self.arquivos_do_plano, chave: texto})
+
+    def com_relato_plano(self, texto):
+        """Cópia com o plano legível em memória; None: arquivo ausente."""
+        return self._copia(relato_plano=texto)
+
+    def com_modelo_plano(self, texto):
+        """Cópia com o modelo do plano em memória; None: arquivo ausente."""
+        return self._copia(modelo_plano=texto, modelo_plano_em_memoria=True)
+
+    @property
+    def modelo_plano_em_memoria(self):
+        """O modelo do plano foi injetado em memória (`com_modelo_plano`), e não é o arquivo
+        configurado."""
+        return self._modelo_plano_em_memoria
+
+    @property
+    def fontes_do_plano_em_memoria(self):
+        """Algum texto de `[gestao.plano]` foi injetado em memória
+        (`com_arquivo_do_plano`/`com_arquivos_do_plano`), e não é o arquivo configurado."""
+        return self._fontes_do_plano_em_memoria
 
     def com_procedimentos(self, procedimentos):
         return self._copia(procedimentos={**self._procedimentos, **procedimentos})

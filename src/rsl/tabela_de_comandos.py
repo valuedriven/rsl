@@ -118,6 +118,7 @@ DECLARACOES = {
     "pendencias": Declaracao("--pendencias", acao="store_true", ajuda=""),
     "dependencias": Declaracao("--dependencias", acao="store_true", ajuda=""),
     "catalogo": Declaracao("--catalogo", acao="store_true", ajuda=""),
+    "plano": Declaracao("--plano", acao="store_true", ajuda=""),
     "autoteste": Declaracao("--autoteste", acao="store_true", ajuda=""),
     "tudo": Declaracao("--tudo", acao="store_true", ajuda=""),
     "sem_autoteste": Declaracao(
@@ -210,6 +211,9 @@ class Comando:
     # atributos em que é aceita, com None para "sem atributo". Opção ausente daqui é comum a
     # todos os atributos do comando.
     restritas: tuple = ()
+    # Despacho por atributo escolhido: `(chave, modulo, funcao, contexto)`; vazio vale o
+    # `modulo`/`funcao`/`contexto` do comando. Só o atributo escolhido decide o destino.
+    despacho: tuple = ()
 
     @property
     def caminho(self):
@@ -376,18 +380,25 @@ COMANDOS = (
                        ("tempo", frozenset({"autoteste"})),
                        ("sem_autoteste", frozenset({"tudo"})))),
     Comando("projeto", "gerar",
-            "deriva do guia de procedimentos o catálogo de skills e "
-            "comandos por passo, imprime-o e confere as citações, a cobertura, a contagem "
-            "de passos e o arquivo gerado do catálogo; sem --gravar, nada é gravado",
+            "gera uma saída derivada do projeto: com --catalogo, deriva do guia de "
+            "procedimentos o catálogo de skills e comandos por passo, imprime-o e confere as "
+            "citações, a cobertura, a contagem de passos e o arquivo gerado do catálogo; com "
+            "--plano, monta o plano legível dos arquivos de `[gestao.plano]` e do modelo de "
+            "`[gestao] modelo_plano`; sem --gravar, mostra a diferença e nada é gravado",
             "catalogo", "cmd_gerar", contexto=False,
             opcoes=(
                 op("catalogo", atributo=True, ajuda="gera o catálogo de skills e comandos por "
                    "passo do guia de procedimentos"),
-                op("gravar", "regrava o arquivo do catálogo, de forma atômica, sem tocar os "
-                   "arquivos autorais do guia; recusado se alguma conferência reprovar"),
+                op("plano", atributo=True, ajuda="gera o plano legível dos arquivos de "
+                   "`[gestao.plano]` e do modelo de `[gestao] modelo_plano`"),
+                op("gravar", "grava o arquivo gerado, de forma atômica (o do catálogo ou o "
+                   "de `[relato] plano`); recusado se alguma conferência reprovar"),
                 op("json", "emite o catálogo e os problemas em JSON"),
             ),
-            requer_atributo=True, grava=True, regenera=True),
+            exclusivos=(("catalogo", "plano"),),
+            requer_atributo=True, grava=True, regenera=True,
+            restritas=(("json", frozenset({"catalogo"})),),
+            despacho=(("plano", "plano_legivel", "cmd_gerar", True),)),
     Comando("projeto", "atualizar",
             "lista, em ordem topológica, as arestas de "
             "construção com ação `regenerar` que `projeto validar --dependencias` relata "
@@ -913,12 +924,21 @@ def opcoes_de(caminho):
     return None if c is None else frozenset(o.nome for o in c.opcoes)
 
 
-def executa(modulo, funcao, contexto=True):
-    """Adia a importação do módulo do subcomando até ele ser executado."""
+def executa(modulo, funcao, contexto=True, despacho=()):
+    """Adia a importação do módulo do subcomando até ele ser executado. `despacho` escolhe,
+    pelo atributo informado, `(modulo, funcao, contexto)` em vez do destino padrão."""
+    def escolhe(a):
+        for chave, mod, fn, ctx in despacho:
+            if getattr(a, chave, False):
+                return mod, fn, ctx
+        return modulo, funcao, contexto
+
     def chama(ctx, a):
-        mod = importlib.import_module(f"rsl.{modulo}")
-        return getattr(mod, funcao)(ctx, a)
+        mod, fn, _ = escolhe(a)
+        alvo = importlib.import_module(f"rsl.{mod}")
+        return getattr(alvo, fn)(ctx, a)
     chama.contexto = contexto
+    chama.contexto_de = lambda a: escolhe(a)[2]
     return chama
 
 
@@ -1036,7 +1056,7 @@ def monta(parser_cls, descricao, epilog, epilog_comando, componentes=COMPONENTES
         p = grupo(c.componente).add_parser(
             c.verbo, help=ajuda, description=ajuda, epilog=epilog_comando,
             formatter_class=argparse.RawDescriptionHelpFormatter)
-        p.set_defaults(executa=executa(c.modulo, c.funcao, c.contexto), _comando=c)
+        p.set_defaults(executa=executa(c.modulo, c.funcao, c.contexto, c.despacho), _comando=c)
         if c.contexto and (c.componente, c.verbo) not in SEM_COPIA:
             p.add_argument("--copia", action="store_true", help=DECLARACOES["copia"].ajuda)
         for x in c.posicionais:

@@ -134,9 +134,10 @@ def casos(_ctx, g):
             not I.confere_comandos_de_arquivo(caminhos, AE.COMANDOS_DE_REGENERACAO,
                                               R.COMANDOS), "")
     g.testa("nomes de comando em arquivo: caminho da tabela seguido de opção declarada "
-            "(`projeto gerar --catalogo`) é aceito",
+            "(`projeto gerar --catalogo`, `projeto gerar --plano`) é aceito",
             not I.confere_comandos_de_arquivo(
-                caminhos, AE.COMANDOS_DE_REGENERACAO + ("projeto gerar --catalogo",),
+                caminhos, AE.COMANDOS_DE_REGENERACAO + ("projeto gerar --catalogo",
+                                                        "projeto gerar --plano"),
                 {**R.COMANDOS, "catalogo_atual": "projeto gerar --catalogo"}), "")
     achados = I.confere_comandos_de_arquivo(
         caminhos, AE.COMANDOS_DE_REGENERACAO + ("projeto gerar --nao-declarada",))

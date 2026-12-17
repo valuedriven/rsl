@@ -170,6 +170,10 @@ pasta = "docs/gestao"
 # marcadores `${<seção>}` em linha própria, na ordem do documento gerado. Forma em
 # `python3 -m rsl projeto mostrar --gramatica`.
 modelo_protocolo = "docs/gestao/modelo_protocolo.md"
+# Modelo do plano legível (Markdown, editado pelo pesquisador): texto fixo e marcadores
+# `${<chave>}` em linha própria, um por chave de `[gestao.plano]`. Forma em
+# `python3 -m rsl projeto mostrar --gramatica`.
+modelo_plano = "docs/gestao/modelo_plano.md"
 # Rubrica e grafo do projeto (TOML: versão, faixas, componentes, arestas e seções com
 # critérios), editado pelo pesquisador. Nenhum subcomando o grava. Alimenta
 # `projeto avaliar`, `projeto mostrar --dependencias`, `projeto validar --dependencias` e a view `--mapa` do panorama.
@@ -234,6 +238,10 @@ pasta = "docs/relato"
 # montado dos dez arquivos de `[protocolo]` e do modelo de `[gestao] modelo_protocolo`. Não se
 # edita; `protocolo validar` reprova o defasado.
 protocolo = "docs/relato/protocolo.md"
+# Plano legível (Markdown): SAÍDA de `python3 -m rsl projeto gerar --plano --gravar`, montado
+# dos arquivos de `[gestao.plano]` e do modelo de `[gestao] modelo_plano`. Não se edita;
+# `projeto gerar --plano` reprova o defasado.
+plano = "docs/relato/plano.md"
 
 [temporarios]
 # Pasta dos temporários: o que se obtém do Zotero para leitura local e as saídas

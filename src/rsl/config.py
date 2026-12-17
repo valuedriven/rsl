@@ -36,12 +36,12 @@ ESQUEMA = {
                   "revocacao", "fontes", "procedimentos", "instrumentos", "analise", "geral",
                   "sementes", "glossario", "termos"),
     "guia": ("pasta", "fluxo", "conferencias", "indices", "apoio", "catalogo"),
-    "gestao": ("pasta", "modelo_protocolo", "avaliacao",
+    "gestao": ("pasta", "modelo_protocolo", "modelo_plano", "avaliacao",
                {"plano": ("introducao", "escopo", "cronograma", "recursos", "custos",
                           "qualidade", "riscos", "uso_ia")}),
     "execucao": ("pasta", "buscas", "sensibilidade", "mapeamento_zotero",
                  "instantaneo_prisma"),
-    "relato": ("pasta", "protocolo"),
+    "relato": ("pasta", "protocolo", "plano"),
     "temporarios": ("pasta", "execucoes", "zotero", "metadados", "restauracao",
                    "usar_cache"),
     "saidas": ("pasta", "registros", "contagens", "ordem_filtragem", "fidelidade",
@@ -53,8 +53,8 @@ ESQUEMA = {
 }
 # As entidades versionadas, cada uma com a sua `pasta` fechada, e a seção dos temporários.
 # Toda chave de caminho de uma entidade fica dentro da sua pasta. `relato` guarda as saídas
-# finais da revisão, geradas a partir das demais (o protocolo de busca legível); `guia` guarda
-# o guia de procedimentos, na pasta própria da raiz.
+# finais da revisão, geradas a partir das demais (o protocolo de busca legível e o plano
+# legível); `guia` guarda o guia de procedimentos, na pasta própria da raiz.
 ENTIDADES = ("protocolo", "gestao", "execucao", "relato", "guia")
 # Chaves do protocolo: um arquivo TOML por entidade da revisão (informações gerais, protocolo
 # de busca e análise), na ordem do protocolo legível.
