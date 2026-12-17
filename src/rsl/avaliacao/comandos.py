@@ -1,12 +1,15 @@
 """Os quatro subcomandos da avaliação: panorama, avaliar, impacto e cascata.
 
-Todos são de leitura: imprimem, não gravam; nenhum chama outro subcomando por subprocesso.
-O dossiê agrega as verificações pelo registro; o panorama agrega o estado; a cascata percorre
-o mesmo grafo e o mesmo registro.
+São de leitura: imprimem, não gravam; a única gravação é o retrato datado do dossiê, com
+`projeto avaliar --gravar`. Nenhum chama outro subcomando por subprocesso. O dossiê agrega as
+verificações pelo registro; o panorama agrega o estado; a cascata percorre o mesmo grafo e o
+mesmo registro.
 """
 
 import contextlib
 import copy
+import datetime
+import re
 import sys
 
 from ..erros import Reprovado, Uso
@@ -345,8 +348,121 @@ def _imprime_dossie(d, detalhado=False, secao=None):
         print("  —")
 
 
-def _renderiza_avaliacao(a, dados):
-    """Recorte por `--secao` e renderização do dossiê já avaliado (`--json` ou texto)."""
+def _md_celula(valor):
+    """Texto de uma célula Markdown: tubo escapado e quebra de linha trocada por espaço."""
+    texto = str(valor) if valor is not None else "—"
+    if texto == "":
+        return "—"
+    return texto.replace("|", "\\|").replace("\n", " ")
+
+
+def _tabela_md(cabecalho, linhas):
+    """Tabela Markdown com cabeçalho e linhas de células já formatadas."""
+    saida = ["| " + " | ".join(cabecalho) + " |",
+             "| " + " | ".join("---" for _ in cabecalho) + " |"]
+    saida += ["| " + " | ".join(_md_celula(x) for x in linha) + " |" for linha in linhas]
+    return saida
+
+
+def _cita_chaves(ctx, texto):
+    """Troca no texto o caminho resolvido de uma chave de `config.toml` pela citação da
+    chave (`[relato] avaliacao`): o retrato é versionado, e o caminho se escreve só no
+    `config.toml`."""
+    from .. import coerencia as CO                                 # noqa: PLC0415
+    for padrao, rotulo, _ancora in CO._padroes_configurados(ctx.config, ctx.protocolo()):
+        texto = re.sub(padrao, lambda _m, r=rotulo: f"`{r}`", texto)
+    return texto
+
+
+def _retrato(d, ctx, quando=None):
+    """O dossiê detalhado em Markdown, com a data e a hora da avaliação."""
+    quando = quando or datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    linhas = ["# Dossiê de consistência do projeto", "",
+              f"Avaliação em {quando}.", "",
+              f"- **rubrica:** versão {d['rubrica']['versao']} ({d['rubrica']['caminho']})"]
+    et = d["etapa"]
+    ev = "; ".join(f"{x['artefato']} ({x['caminho']})" for x in et["evidencia"]
+                   if x.get("presente"))
+    linhas.append(f"- **etapa inferida:** {et['id']} — {et['nome']}"
+                  f"{' (não representada neste repositório)' if et.get('nao_representada') else ''}")
+    linhas.append(f"  - **evidência:** {ev or '—'}")
+    if et.get("conflito"):
+        linhas.append("  - **evidência conflitante:** " + "; ".join(
+            f"{x['etapa']} {x['artefato']}" for x in et["conflito"]))
+    linhas.append("- o índice mede consistência verificável e estado; não mede qualidade "
+                  "científica")
+    linhas += ["", "## Índice global", "",
+               f"**Índice global:** {_pct(d['indice_global'])} ({d['diagnostico']}) — "
+               f"cobertura {_pct(d['cobertura'])}", "",
+               "## Tabela por seção", ""]
+    linhas += _tabela_md(
+        ("seção", "peso", "índice", "cobertura", "diagnóstico"),
+        [(s["id"], f"{s['peso']:.0f}", _pct(s["indice"]), _pct(s["cobertura"]),
+          s["diagnostico"]) for s in d["secoes"]])
+    linhas += ["", "## Critérios por seção"]
+    for s in d["secoes"]:
+        linhas += ["", f"### {s['id']} — {s['nome']}", ""]
+        linhas += _tabela_md(
+            ("critério", "estado", "componente", "evidência", "métrica", "impacto"),
+            [(f"{c['id']} {c['nome']}", c["estado"], c["componente"], c["evidencia"],
+              (f"valor {_num(c['metrica'].get('valor'))}; limiar {c['metrica'].get('limiar')}; "
+               f"origem {c['metrica'].get('origem') or '—'}; "
+               f"data {c['metrica'].get('data') or '—'}") if c["metrica"] else "—",
+              ", ".join(c["impacto"]) or "—") for c in s["criterios"]])
+    usados = {c["verificacao"] for s in d["secoes"] for c in s["criterios"]
+              if c["tipo"] == "medida"}
+    metricas = ([m for m in d["metricas"] if m["id"] in usados]
+                if d.get("secao_exibida") else d["metricas"])
+    linhas += ["", "## Métricas de qualidade", ""]
+    if metricas:
+        linhas += _tabela_md(
+            ("id", "estado", "valor", "limiar", "origem", "data", "detalhe",
+             "faixa de decisão"),
+            [(m["id"], m["estado"], _num(m.get("valor")), m.get("limiar"),
+              m.get("origem") or "—", m.get("data") or "—", m.get("detalhe") or "—",
+              m.get("faixa") if m.get("faixa") is not None else "—") for m in metricas])
+    else:
+        linhas.append("—")
+    linhas += ["", "## Achados propostos", "",
+               "A prioridade é sugestão; o tratamento do achado é decisão do pesquisador.", ""]
+    if d["achados"]:
+        linhas += _tabela_md(
+            ("id", "componente", "evidência", "verificação", "comando", "classe",
+             "dependentes"),
+            [(a["id"], a["componente"], a["evidencia"], a["verificacao"], a["comando"],
+              a["classe"], ", ".join(a["dependentes"]) or "—") for a in d["achados"]])
+    else:
+        linhas.append("nenhum achado reprovado")
+    linhas += ["", "## Conferências de infraestrutura reprovadas", "",
+               "Sem peso; não entram no índice nem na cobertura.", ""]
+    if d["infraestrutura"]:
+        linhas += _tabela_md(
+            ("id", "problema", "comando que regenera"),
+            [(x["id"], x["problema"], x.get("comando") or "—")
+             for x in d["infraestrutura"]])
+    else:
+        linhas.append("—")
+    for titulo, chave, campo, com_componente in (
+            ("Não medido", "nao_medido", "sem dado; não conta como aprovado", True),
+            ("Não aplicável", "nao_aplicavel", "etapa ainda não alcançada", False),
+            ("Achados manuais / perguntas ao revisor", "manual",
+             "status manual; não entram no índice", True)):
+        linhas += ["", f"## {titulo}", "", campo.capitalize() + ":", ""]
+        if d[chave]:
+            for x in d[chave]:
+                prefixo = f"{x['secao']}/{x['criterio']}"
+                if com_componente:
+                    prefixo += f" {x.get('componente') or ''}".rstrip()
+                linhas.append(f"- {prefixo}: {x['evidencia']}")
+        else:
+            linhas.append("—")
+    texto = "\n".join(linhas).rstrip("\n") + "\n"
+    return _cita_chaves(ctx, texto)
+
+
+def _renderiza_avaliacao(ctx, a, dados):
+    """Recorte por `--secao` e renderização do dossiê já avaliado (`--json`, texto ou
+    retrato gravado)."""
     filtro = getattr(a, "secao", None)
     if filtro:
         if not any(s["id"] == filtro for s in dados["secoes"]):
@@ -360,6 +476,13 @@ def _renderiza_avaliacao(a, dados):
         dados["metricas"] = [m for m in dados["metricas"] if m["id"] in usados]
         dados["secao_exibida"] = filtro
     codigo = Saida.REPROVADO if dados["achados"] else Saida.OK
+    if getattr(a, "gravar", False):
+        from ..arquivos import grava                                 # noqa: PLC0415
+        caminho = ctx.config.caminho("relato.avaliacao")
+        caminho.parent.mkdir(parents=True, exist_ok=True)
+        grava(caminho, _retrato(dados, ctx))
+        print(f"Gravado: {ctx.config.valor('relato.avaliacao')}")
+        return codigo
     if getattr(a, "json", False):
         dados["codigo"] = int(codigo)
         _json(dados)
@@ -373,7 +496,7 @@ def cmd_avaliar(ctx, a=None, dados=None):
     # Com o dossiê já avaliado, as variantes de renderização e de `--secao` não repetem a
     # avaliação; a cópia protege o estado do chamador do recorte de `--secao`.
     if dados is not None:
-        return _renderiza_avaliacao(a, copy.deepcopy(dados))
+        return _renderiza_avaliacao(ctx, a, copy.deepcopy(dados))
     caminho = ctx.config.valor("gestao.avaliacao")
     try:
         rubrica = RUB.carrega(ctx)
@@ -409,7 +532,7 @@ def cmd_avaliar(ctx, a=None, dados=None):
             for p in problemas:
                 print("  -", p)
         return Saida.REPROVADO
-    return _renderiza_avaliacao(a, dados)
+    return _renderiza_avaliacao(ctx, a, dados)
 
 
 # ---------------------------------------------------------------------------- impacto

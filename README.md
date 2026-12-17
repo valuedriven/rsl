@@ -288,6 +288,9 @@ o modelo e regenera-se, nunca o gerado.
 do modelo —, montado por `projeto gerar --plano --gravar` a partir dos arquivos de `[gestao.plano]`
 e do modelo de `[gestao] modelo_plano`; `projeto gerar --plano` reprova o gerado defasado.
 Corrigem-se as fontes ou o modelo e regenera-se, nunca o gerado.
+`[relato] avaliacao` é o retrato datado do dossiê, em Markdown, gravado de forma atômica por
+`projeto avaliar --gravar` com o conteúdo de `--detalhado` e a data e a hora da avaliação; não se
+edita nem se confere contra o estado — descreve o projeto na data que declara.
 
 **Gestão** (`[gestao] pasta`): o plano e o acompanhamento da revisão.
 

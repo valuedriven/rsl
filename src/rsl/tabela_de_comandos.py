@@ -328,14 +328,20 @@ COMANDOS = (
             restritas=(("componente", frozenset({"dependencias"})),)),
     Comando("projeto", "avaliar",
             "imprime o dossiê de consistência pela rubrica, com "
-            "índice, cobertura, achados propostos e o que não foi medido; não grava arquivo",
+            "índice, cobertura, achados propostos e o que não foi medido; sem --gravar, não "
+            "grava arquivo. Com --gravar, grava em `[relato] avaliacao` o retrato datado do "
+            "dossiê detalhado, de forma atômica, e devolve o código do dossiê",
             "avaliacao.comandos", "cmd_avaliar",
             opcoes=(
                 op("detalhado", "acrescenta critério, estado, evidência, métricas e impacto por "
                    "seção"),
                 op("json", "emite o dossiê em JSON"),
                 op("secao", "restringe a exibição a uma seção; o índice global não muda"),
-            )),
+                op("gravar", "grava o retrato datado em `[relato] avaliacao`, de forma atômica; "
+                   "exclusivo com --json e --secao e recusado com a rubrica reprovada"),
+            ),
+            exclusivos=(("gravar", "json", "secao"),),
+            grava=True),
     Comando("projeto", "validar",
             "confere a infraestrutura do projeto: com --configuracao, a correspondência "
             "entre o `config.toml` e os arquivos; com --dependencias, a semântica da rubrica e "

@@ -242,6 +242,10 @@ protocolo = "docs/relato/protocolo.md"
 # dos arquivos de `[gestao.plano]` e do modelo de `[gestao] modelo_plano`. Não se edita;
 # `projeto gerar --plano` reprova o defasado.
 plano = "docs/relato/plano.md"
+# Retrato datado do dossiê (Markdown): SAÍDA de `python3 -m rsl projeto avaliar --gravar`,
+# com o conteúdo de `--detalhado` e a data e a hora da avaliação. Não se edita nem se confere
+# contra o estado: descreve o projeto na data que declara.
+avaliacao = "docs/relato/avaliacao.md"
 
 [temporarios]
 # Pasta dos temporários: o que se obtém do Zotero para leitura local e as saídas

@@ -722,6 +722,244 @@ def cli_json(ctx, g):
             and "PANORAMA" not in saida.getvalue(), f"codigo={codigo}")
 
 
+def retrato(ctx, g):
+    """Retrato datado do dossiê: gravação em pasta temporária, recusa de combinação,
+    rubrica reprovada, concordância com o terminal e independência do estado.
+
+    Toda gravação roda numa pasta de relato temporária; o projeto real nunca é tocado."""
+    import contextlib
+    import copy
+    import datetime
+    import io
+    import os
+    import pathlib
+    import re
+    import tempfile
+    from types import SimpleNamespace
+
+    from .. import coerencia as CO
+    from ..__main__ import main
+    from ..arquivos import documento
+    from ..config import Configuracao
+    from . import entidade_em, sinteticos
+    from .busca import _cenario_de_registro
+
+    def com_relato(base, pasta_relato):
+        dado = copy.deepcopy(base.config.dado)
+        entidade_em(dado, "relato", pathlib.Path(pasta_relato))
+        return base.com_config(Configuracao(dado, base.config.arquivo))
+
+    def roda(cx, **opcoes):
+        opts = dict(json=False, secao=None, detalhado=False, gravar=False)
+        opts.update(opcoes)
+        saida, erro = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+            codigo = C.cmd_avaliar(cx, SimpleNamespace(**opts))
+        return codigo, saida.getvalue(), erro.getvalue()
+
+    def linhas_tabela(bloco):
+        for linha in bloco.splitlines():
+            s = linha.strip()
+            if not (s.startswith("|") and s.endswith("|")):
+                continue
+            celulas = [x.strip() for x in re.split(r"(?<!\\)\|", s[1:-1])]
+            if not celulas or celulas[0] in ("seção", "critério", "id") \
+                    or (celulas and set(celulas[0]) <= {"-", ":", " "}):
+                continue
+            yield celulas
+
+    def bloco_retrato(texto, titulo):
+        return texto.split(f"\n## {titulo}\n", 1)[1].split("\n## ", 1)[0]
+
+    def partes_terminal(texto):
+        indice = re.search(r"^ÍNDICE GLOBAL: (.+?) — cobertura (.+)$", texto, re.M)
+        tabela = texto.split("Tabela por seção:\n", 1)[1].split(
+            "\nMÉTRICAS DE QUALIDADE", 1)[0]
+        secoes = {}
+        for linha in tabela.splitlines():
+            m = re.match(r"^  (\S+)\s+(\d+)\s+(\S+)\s+(\S+)\s+(\S.*)$", linha)
+            if m:
+                secoes[m.group(1)] = tuple(m.groups()[1:])
+        estados = {}
+        for m in re.finditer(r"^    (\w+)\s+\[([^\]]+?)\s*\]", tabela, re.M):
+            estados[m.group(1)] = m.group(2).strip()
+        bloco = texto.split("ACHADOS PROPOSTOS", 1)[1].split(
+            "CONFERÊNCIAS DE INFRAESTRUTURA", 1)[0]
+        achados = {}
+        for m in re.finditer(r"^  (A\d+)\s+\[([^\]]+)\]", bloco, re.M):
+            achados[m.group(1)] = m.group(2)
+        return (indice.groups() if indice else None), secoes, estados, achados
+
+    def partes_retrato(texto):
+        indice = re.search(r"^\*\*Índice global:\*\* (.+?) — cobertura (.+)$", texto, re.M)
+        secoes = {}
+        for c in linhas_tabela(bloco_retrato(texto, "Tabela por seção")):
+            secoes[c[0]] = tuple(c[1:5])
+        estados = {}
+        for c in linhas_tabela(bloco_retrato(texto, "Critérios por seção")):
+            if len(c) >= 2 and c[0]:
+                estados[c[0].split()[0]] = c[1]
+        achados = {}
+        for c in linhas_tabela(bloco_retrato(texto, "Achados propostos")):
+            if len(c) >= 2 and re.fullmatch(r"A\d+", c[0]):
+                achados[c[0]] = c[1]
+        return (indice.groups() if indice else None), secoes, estados, achados
+
+    with tempfile.TemporaryDirectory() as tmp:
+        p = pathlib.Path(tmp)
+        cx = com_relato(ctx, p / "relato")
+        alvo = cx.config.caminho("relato.avaliacao")
+        r = _rubrica(_dado(ctx))
+
+        cod_simples, out_simples, _ = roda(cx)
+        g.testa("Saída simples: imprime índice, tabela, achados e não medido sem gravar",
+                not alvo.exists()
+                and all(t in out_simples for t in (
+                    "ÍNDICE GLOBAL:", "Tabela por seção:", "ACHADOS PROPOSTOS",
+                    "NÃO MEDIDO")),
+                f"existe={alvo.exists()} out={out_simples[:120]!r}")
+
+        cod_det, out_det, _ = roda(cx, detalhado=True)
+        g.testa("Saída detalhada: não grava arquivo",
+                not alvo.exists(), f"existe={alvo.exists()}")
+
+        cod_grav, out_grav, _ = roda(cx, gravar=True)
+        texto = alvo.read_text(encoding="utf-8") if alvo.is_file() else ""
+        m_quando = re.search(r"^Avaliação em (\S+)\.$", texto, re.M)
+        try:
+            quando = (datetime.datetime.fromisoformat(m_quando.group(1))
+                      if m_quando else None)
+        except ValueError:
+            quando = None
+        g.testa("Gravação do retrato: arquivo em [relato] avaliacao, com data e hora e código "
+                "do dossiê",
+                alvo.is_file() and cod_grav == cod_det
+                and quando is not None and quando.tzinfo is not None
+                and "Gravado:" in out_grav
+                and all(t in texto for t in (
+                    "## Índice global", "## Tabela por seção", "## Critérios por seção",
+                    "## Métricas de qualidade", "## Achados propostos",
+                    "## Conferências de infraestrutura reprovadas", "## Não medido")),
+                f"cod={cod_grav}/{cod_det} quando={m_quando.group(1) if m_quando else None} "
+                f"out={out_grav[-80:]!r}")
+
+        term = partes_terminal(out_det)
+        retr = partes_retrato(texto)
+        g.testa("Retrato e terminal concordam no índice global e na tabela por seção",
+                term[0] is not None and term[0] == retr[0]
+                and term[1] == retr[1] and len(term[1]) == len(r.secoes),
+                f"terminal={term[:2]!r} retrato={retr[:2]!r}")
+        g.testa("Retrato e terminal concordam nos estados dos critérios",
+                term[2] == retr[2]
+                and len(term[2]) == sum(len(s.criterios) for s in r.secoes),
+                f"terminal={term[2]!r} retrato={retr[2]!r}")
+        g.testa("Retrato e terminal concordam nos achados propostos",
+                term[3] == retr[3],
+                f"terminal={term[3]!r} retrato={retr[3]!r}")
+
+        # Caminho resolvido de chave do config não pode sobrar no retrato versionado.
+        probs_lit = [str(x) for x in CO.problemas_caminho_literal(
+            cx.config, cx.protocolo(), arquivos=[str(alvo)])]
+        g.testa("Retrato não traz caminho literal configurado que a coerência reprove",
+                not probs_lit, f"{probs_lit[:2]}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        p = pathlib.Path(tmp)
+        cx = com_relato(ctx, p / "relato")
+        m = _dado(ctx)
+        m["secoes"][0]["criterios"][0]["verificacao"] = "nao_existe"
+        cx_bad = cx.com_avaliacao(documento(m))
+        alvo = cx_bad.config.caminho("relato.avaliacao")
+        cod, out, _ = roda(cx_bad, gravar=True)
+        g.testa("Rubrica reprovada: --gravar sai com REPROVADO, relata os problemas e nada "
+                "é gravado",
+                cod == Saida.REPROVADO and "RUBRICA REPROVADA" in out
+                and "nao_existe" in out and not alvo.exists(),
+                f"cod={cod} out={out[:120]!r} existe={alvo.exists()}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        p = pathlib.Path(tmp)
+        cx = com_relato(ctx, p / "relato")
+        dado_cfg = copy.deepcopy(cx.config.dado)
+        dado_cfg["temporarios"]["usar_cache"] = False
+        arquivo_cfg = p / "config.toml"
+        arquivo_cfg.write_text(documento(dado_cfg), encoding="utf-8")
+        alvo = cx.config.caminho("relato.avaliacao")
+        antes = os.environ.get("RSL_CONFIG")
+        os.environ["RSL_CONFIG"] = str(arquivo_cfg)
+        resultados = []
+        try:
+            for argv in (["projeto", "avaliar", "--gravar", "--json", "--copia"],
+                         ["projeto", "avaliar", "--gravar", "--secao", "questao", "--copia"]):
+                saida, erro = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+                    try:
+                        codigo = main(argv)
+                    except SystemExit as x:
+                        codigo = x.code
+                resultados.append((codigo, saida.getvalue() + erro.getvalue()))
+        finally:
+            if antes is None:
+                os.environ.pop("RSL_CONFIG", None)
+            else:
+                os.environ["RSL_CONFIG"] = antes
+        g.testa("Combinação recusada: --gravar com --json ou --secao sai com USO e nada é "
+                "gravado",
+                all(cod == int(Saida.USO) and "USO" in txt for cod, txt in resultados)
+                and not alvo.exists(),
+                f"{[(c, t[:80]) for c, t in resultados]} existe={alvo.exists()}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        p = pathlib.Path(tmp)
+        cx_rel = com_relato(ctx, p / "base" / "relato")
+        cx, _ = _cenario_de_registro(cx_rel, p / "estado")
+        alvo = cx.config.caminho("relato.avaliacao")
+        rode, _, _ = roda(cx, gravar=True)
+        antigo = alvo.read_text(encoding="utf-8") if alvo.is_file() else ""
+        # Importação de execuções depois do retrato: o estado muda na cópia temporária.
+        sinteticos.grava(cx, cx.config)
+        cx2 = cx.com_config(Configuracao(copy.deepcopy(cx.config.dado),
+                                         cx.config.arquivo))
+        cod_atual, out_atual, _ = roda(cx2, detalhado=True)
+        m_antigo = re.search(r"^\*\*Índice global:\*\* (.+)$", antigo, re.M)
+        m_atual = re.search(r"^ÍNDICE GLOBAL: (.+)$", out_atual, re.M)
+        g.testa("Estado mudou depois do retrato: o dossiê atual difere do retrato antigo",
+                rode in (int(Saida.OK), int(Saida.REPROVADO))
+                and cod_atual in (int(Saida.OK), int(Saida.REPROVADO))
+                and m_antigo is not None and m_atual is not None
+                and m_antigo.group(1) != m_atual.group(1)
+                and alvo.read_text(encoding="utf-8") == antigo,
+                f"{m_antigo.group(1) if m_antigo else None!r} x "
+                f"{m_atual.group(1) if m_atual else None!r} "
+                f"preservado={alvo.read_text(encoding='utf-8') == antigo}")
+
+        probs_lit = [str(x) for x in CO.problemas_caminho_literal(
+            cx2.config, cx2.protocolo(), arquivos=[str(alvo)])]
+        checagens1 = S._checagens(cx2)
+        problemas_checks = [str(p) for c in checagens1
+                            for p in (c.get("problemas") or [])]
+        tokens = (str(alvo), "[relato] avaliacao", "relato.avaliacao")
+        g.testa("Estado mudou depois do retrato: nenhuma conferência reprova por causa de "
+                "[relato] avaliacao",
+                not probs_lit
+                and not any(tok in p for p in problemas_checks for tok in tokens),
+                f"literal={probs_lit[:1]} "
+                f"checks={[p for p in problemas_checks if any(t in p for t in tokens)][:2]}")
+
+        def recorte(texto):
+            i = texto.find("DOSSIÊ DE CONSISTÊNCIA")
+            return texto[i:] if i >= 0 else texto
+
+        alvo.write_text("RETRATO ARBITRÁRIO — o estado atual não importa.\n", encoding="utf-8")
+        checagens2 = S._checagens(cx2)
+        _, out_tamper, _ = roda(cx2, detalhado=True)
+        g.testa("Nenhuma conferência ou comando lê o valor de [relato] avaliacao",
+                checagens1 == checagens2
+                and recorte(out_tamper) == recorte(out_atual),
+                f"checks_iguais={checagens1 == checagens2} "
+                f"out_igual={recorte(out_tamper) == recorte(out_atual)}")
+
+
 def panorama(ctx, g):
     """Panorama: estado mínimo, sem escrita, sem rede, sem subprocesso e JSON."""
     import builtins
