@@ -14,6 +14,7 @@ from . import adaptadores as A
 from . import sondagens as SD
 from . import config as _config
 from .config import relativo
+from . import achados as AC
 from .achados import Problema, Resultado
 from .coerencia import imprime_problemas, problemas_bases
 from .erros import ProtocoloInvalido
@@ -88,7 +89,8 @@ def _problemas_citacoes(ctx, d, caminho, ids, do_arquivo, nome_lista):
         try:
             fonte, textos = _textos_da_fonte(ctx, d, sigla)
         except ProtocoloInvalido as e:
-            problemas.append(Problema(f"{sigla}: {e}", e.codigo))
+            problemas.append(Problema(f"{sigla}: {e}", e.codigo, tipo=AC.FONTE_DA_BASE,
+                                     sigla=sigla, acao=getattr(e, "acao", None)))
             continue
         for onde, texto in textos:
             citacoes = [(cb, ident) for cb, ident in A.F_CITACAO.padrao.findall(texto)
@@ -97,18 +99,21 @@ def _problemas_citacoes(ctx, d, caminho, ids, do_arquivo, nome_lista):
                 continue
             where = f"{sigla}: fonte {fonte['arquivo']} ({onde})"
             if not citacoes:
-                problemas.append(f"{where}: menção a `{caminho}` sem identificador "
-                                 f"`BDn/<id>` de {nome_lista}")
+                problemas.append(Problema(
+                    f"{where}: menção a `{caminho}` sem identificador `BDn/<id>` de "
+                    f"{nome_lista}", tipo=AC.CITACAO_DE_BASE, sigla=sigla))
                 continue
             for cit_bd, ident in citacoes:
                 ref = f"{cit_bd}/{ident}"
                 if cit_bd != bd:
-                    problemas.append(f"{where}: cita {ref}, de outra base; a citação tem de "
-                                     f"ser de {bd}")
+                    problemas.append(Problema(
+                        f"{where}: cita {ref}, de outra base; a citação tem de ser de {bd}",
+                        tipo=AC.CITACAO_DE_BASE, sigla=sigla))
                 elif ident not in ids.get(bd, set()):
-                    problemas.append(f"{where}: cita {ref}, inexistente em {nome_lista} "
-                                     f"(`{caminho}`)")
-    return [p if isinstance(p, Problema) else Problema(p) for p in problemas]
+                    problemas.append(Problema(
+                        f"{where}: cita {ref}, inexistente em {nome_lista} (`{caminho}`)",
+                        tipo=AC.CITACAO_DE_BASE, sigla=sigla))
+    return problemas
 
 
 def problemas_citacoes_execucoes(ctx, d, registro):
@@ -186,10 +191,12 @@ def problemas_pasta_fechada(cfg, siglas=()):
     fora = fora_das_chaves(cfg, siglas)
     if not fora:
         return []
-    return [Problema(f"[{e}] fechada: {x} fora das chaves de `[{e}]`") for e, x in fora] + [
+    return [Problema(f"[{e}] fechada: {x} fora das chaves de `[{e}]`", tipo=AC.PASTA_FECHADA)
+            for e, x in fora] + [
         Problema(f"{len(fora)} caminho(s) fora das chaves das entidades — o artefato novo "
                  f"ganha chave no `{cfg.nome}`, a saída, o cache e a exportação vão para "
-                 f"`[temporarios] pasta`; o resto se remove")]
+                 f"`[temporarios] pasta`; o resto se remove",
+                 tipo=AC.PASTA_FECHADA)]
 
 
 def _pasta_das_buscas(ctx):
@@ -205,7 +212,34 @@ def _registro_das_buscas(ctx, d):
     arquivos da leitura ficam em `registro.arquivos`, para a conferência do esquema."""
     from .busca.registro import Registro                               # noqa: PLC0415
     registro, erros = Registro.le(ctx, d["bases"])
-    return registro, [Problema(x, Saida.DADOS) for x in erros.values()]
+    return registro, [Problema(x, Saida.DADOS,
+                               acao="corrigir o arquivo do registro das execuções indicado ou "
+                                    f"reimportar a execução com `{CMD_IMPORTAR}`")
+                      for x in erros.values()]
+
+
+def _problemas_registro(ctx, registro, d):
+    """Problemas do registro das execuções, com a ação de cada string."""
+    from .busca.registro import problemas_registro                   # noqa: PLC0415
+    saida = Resultado()
+    for x in problemas_registro(ctx, registro.arquivos, d["bases"]):
+        if isinstance(x, Problema):
+            saida.append(x)
+        else:
+            saida.append(Problema(x, Saida.REPROVADO, tipo=AC.REGISTRO_DE_EXECUCAO))
+    return saida
+
+
+def _problemas_das_sondagens(ctx, d):
+    """Problemas dos resultados registrados, com o tipo e a sigla da base."""
+    saida = Resultado()
+    for x in SD.problemas_sondagens_registradas(ctx, d):
+        if isinstance(x, Problema):
+            saida.append(x)
+        else:
+            sigla = str(x).split(":", 1)[0]
+            saida.append(Problema(x, tipo=AC.RESULTADO_DE_SONDAGEM, sigla=sigla))
+    return saida
 
 
 def problemas_do_corpus(ctx):
@@ -222,14 +256,21 @@ def problemas_do_corpus(ctx):
         caminho = ctx.config.caminho(f"execucao.{chave}")
         dado, erro = le_arquivo(caminho, ctx.config.relativo(caminho))
         if erro:
-            problemas.append(Problema(erro, Saida.DADOS))
+            problemas.append(Problema(
+                erro, Saida.DADOS,
+                acao=f"corrigir o arquivo do corpus (`{ctx.config.relativo(caminho)}`) no ponto "
+                     f"indicado; o instantâneo se refaz com `python3 -m rsl corpus contar "
+                     f"--gravar`, e a consulta ao Zotero é do pesquisador"))
             continue
         if dado is None:
             continue
         try:
             leitor(dado)
         except ProtocoloInvalido as e:
-            problemas.append(Problema(str(e), e.codigo))
+            problemas.append(Problema(
+                str(e), e.codigo,
+                acao=f"corrigir a forma do arquivo do corpus "
+                     f"(`{ctx.config.relativo(caminho)}`) no ponto indicado"))
     return problemas
 
 
@@ -237,12 +278,10 @@ def problemas_das_buscas(ctx, d):
     """Conferências da operação da busca para `buscas validar [--base B]`: registro das
     execuções, citações de execução e de sondagem sem lastro e resultados registrados das
     sondagens. Recebe o documento já restrito à base quando o comando traz `--base`."""
-    from .busca.registro import problemas_registro                   # noqa: PLC0415
     problemas = Resultado()
     registro, erros = _registro_das_buscas(ctx, d)
     problemas += erros
-    problemas += [Problema(x, getattr(x, "codigo", Saida.REPROVADO)) for x in
-                  problemas_registro(ctx, registro.arquivos, d["bases"])]
+    problemas += _problemas_registro(ctx, registro, d)
     # Cada arquivo confere as suas citações, sem ler o do outro; a fonte ilegível sairia nas
     # duas, e se relata uma vez.
     vistos = set(problemas)
@@ -251,20 +290,18 @@ def problemas_das_buscas(ctx, d):
         if p not in vistos:
             vistos.add(p)
             problemas.append(p)
-    problemas += [Problema(x) for x in SD.problemas_sondagens_registradas(ctx, d)]
+    problemas += _problemas_das_sondagens(ctx, d)
     return problemas
 
 
 def conferir_dados(ctx):
     """Confere os arquivos alimentados contra o documento. Devolve (Resultado, avisos)."""
-    from .busca.registro import problemas_registro                   # noqa: PLC0415
     d = ctx.protocolo()
     problemas, avisos = Resultado(), []
 
     registro, erros = _registro_das_buscas(ctx, d)
     problemas += erros
-    problemas += [Problema(x, getattr(x, "codigo", Saida.REPROVADO)) for x in
-                  problemas_registro(ctx, registro.arquivos, d["bases"])]
+    problemas += _problemas_registro(ctx, registro, d)
     problemas += problemas_do_corpus(ctx)
 
     problemas += problemas_bases(ctx, d, igualdade=False)
@@ -276,7 +313,7 @@ def conferir_dados(ctx):
         if p not in vistos:
             vistos.add(p)
             problemas.append(p)
-    problemas += [Problema(x) for x in SD.problemas_sondagens_registradas(ctx, d)]
+    problemas += _problemas_das_sondagens(ctx, d)
     problemas += problemas_pasta_fechada(ctx.config, [b["sigla"] for b in d["bases"]])
     return problemas, avisos
 
@@ -300,6 +337,7 @@ def cmd_validar_corpus(ctx, a=None):
     """`corpus validar`: o mapeamento das etapas e o instantâneo das chaves."""
     problemas = Resultado(problemas_do_corpus(ctx))
     if getattr(a, "json", False):
+        AC.registra_acoes(problemas, ctx.config)
         imprime_json({"problemas": [str(p) for p in problemas],
                       "relatos": [], "codigo": int(problemas.codigo)})
         return problemas.codigo

@@ -9,6 +9,7 @@ import itertools
 import re
 import string
 
+from .. import achados
 from ..dominio.controle_terminologico import LINHAS, MARCADOR_DOI
 from ..dominio.expressoes import I_EB, PAPEL_CONTROLE, PAPEL_EXECUTADA
 from . import esquema as A
@@ -94,6 +95,13 @@ def grupo_de_dois(modelo, sementes):
 
 
 # ------------------------------------------------------------------ composição
+def _acao_estrategia(cfg, sigla, ident, ponto):
+    """Ação corretiva de uma composição inválida da base: corrige a estratégia e regenera."""
+    return (f"corrigir a estratégia da base {sigla} em "
+            f"`{achados._estrategia(cfg, [sigla])}` no ponto de {ident} ({ponto}) e executar "
+            f"`{achados.CMD} buscas gerar --base {sigla} --gravar`")
+
+
 class Composicao:
     """Os blocos da base: strings da §3 e consultas de cada expressão, com a estrutura."""
 
@@ -102,6 +110,7 @@ class Composicao:
         sem ele, as faltas ficam em `sem_lastro`, para o roteiro e o registro das sondagens
         de uma base ainda bloqueada."""
         self.d, self.fonte = d, fonte
+        self.cfg = ctx.config
         self.sem_lastro = []
         self.usadas = {}           # capacidade → uso na estratégia
         self.excecoes = le_excecoes(ctx)
@@ -397,13 +406,22 @@ class Composicao:
             return [inteira]
         self._usa("particao", A.USO_DA_CAPACIDADE["particao"])
         if self.fonte["dado"]["execucao"]["forma"] == "unica":
-            raise Reprovado(f"{self.fonte['sigla']}: {ident} — consulta "
-                            f"{inteira['id'] or ident} com {len(inteira['texto'])} caracteres, "
-                            f"acima do teto ({teto}), e `[execucao] forma = \"unica\"`")
+            raise Reprovado(
+                f"{self.fonte['sigla']}: {ident} — consulta "
+                f"{inteira['id'] or ident} com {len(inteira['texto'])} caracteres, "
+                f"acima do teto ({teto}), e `[execucao] forma = \"unica\"`",
+                acao=_acao_estrategia(
+                    self.cfg, self.fonte['sigla'], ident,
+                    'consulta acima do teto com `[execucao] forma = "unica"`: reduzir a '
+                    'consulta ou declarar `forma = "particionada"`'))
         sem_outros = self._texto(ancoras, [])
         if len(sem_outros) > teto or not outros:
-            raise Reprovado(f"{self.fonte['sigla']}: {ident} — as âncoras sozinhas têm "
-                            f"{len(sem_outros)} caracteres, acima do teto ({teto})")
+            raise Reprovado(
+                f"{self.fonte['sigla']}: {ident} — as âncoras sozinhas têm "
+                f"{len(sem_outros)} caracteres, acima do teto ({teto})",
+                acao=_acao_estrategia(
+                    self.cfg, self.fonte['sigla'], ident,
+                    'as âncoras sozinhas passam do teto: encurtar as âncoras ou os termos'))
         # O grupo a partir: o de maior comprimento entre os não âncora.
         gi, xi = max(((i, j) for i, g in enumerate(outros) for j in range(len(g))),
                      key=lambda ij: len(interior(outros[ij[0]][ij[1]]["termos"], "",
@@ -418,14 +436,23 @@ class Composicao:
                 atual = tentativa
                 continue
             if not atual:
-                raise Reprovado(f"{self.fonte['sigla']}: {ident} — o termo {t!r} sozinho com "
-                                f"as demais facetas passa do teto ({teto})")
+                raise Reprovado(
+                    f"{self.fonte['sigla']}: {ident} — o termo {t!r} sozinho com "
+                    f"as demais facetas passa do teto ({teto})",
+                    acao=_acao_estrategia(
+                        self.cfg, self.fonte['sigla'], ident,
+                        'o termo sozinho com as demais facetas passa do teto: reduzir ou '
+                        'reorganizar os termos'))
             partes.append(atual)
             atual = [t]
         partes.append(atual)
         if [t for p in partes for t in p] != alvo["termos"]:
-            raise Reprovado(f"{self.fonte['sigla']}: {ident} — a união das partes difere do "
-                            f"grupo original")
+            raise Reprovado(
+                f"{self.fonte['sigla']}: {ident} — a união das partes difere do "
+                f"grupo original",
+                acao=_acao_estrategia(
+                    self.cfg, self.fonte['sigla'], ident,
+                    'a partição não preservou os termos do grupo: revisar a composição'))
         saida = []
         letra = letra or "a"
         for k, p in enumerate(partes, 1):
@@ -581,8 +608,13 @@ class Composicao:
         perda e a expressão de controle de sensibilidade leem uma consulta por nível."""
         e = self.expressoes[ident]
         if len(e["consultas"]) != 1:
-            raise Reprovado(f"{self.fonte['sigla']}: {ident} tem {len(e['consultas'])} "
-                            f"consultas; o diagnóstico da perda exige consulta única")
+            raise Reprovado(
+                f"{self.fonte['sigla']}: {ident} tem {len(e['consultas'])} "
+                f"consultas; o diagnóstico da perda exige consulta única",
+                acao=_acao_estrategia(
+                    self.cfg, self.fonte['sigla'], ident,
+                    'a expressão tem mais de uma consulta e o diagnóstico da perda exige '
+                    'consulta única: ajustar a composição para consulta única'))
         if not sem_proximidade:
             return e["consultas"][0]["texto"]
         return self._transformada(ident, ident, True, None)

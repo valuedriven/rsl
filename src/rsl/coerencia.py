@@ -65,7 +65,10 @@ def problemas_bases(ctx, d, igualdade=True):
     try:
         excecoes = le_excecoes(ctx)
     except ProtocoloInvalido as e:
-        return [Problema(str(e), e.codigo)]
+        acao = getattr(e, "acao", None) or (
+            f"corrigir o arquivo de termos (`{ctx.config.valor('protocolo.termos')}`) no ponto "
+            f"indicado e repetir o comando")
+        return [Problema(str(e), e.codigo, acao=acao)]
     problemas = []
     for b in d["bases"]:
         sigla = b["sigla"]
@@ -75,16 +78,22 @@ def problemas_bases(ctx, d, igualdade=True):
             if comp.indecidiveis:
                 problemas.append(Problema(
                     f"{sigla}: flexão indecidível, sem exceção declarada — " + "; ".join(
-                        f"{e.termo!r} ({e.idioma}): {e.motivo}" for e in comp.indecidiveis)))
-            problemas += [Problema(f"{sigla}: {p}", tipo=getattr(p, "tipo", None), sigla=sigla)
+                        f"{e.termo!r} ({e.idioma}): {e.motivo}" for e in comp.indecidiveis),
+                    tipo=A.FLEXAO_INDECIDIVEL, sigla=sigla))
+            problemas += [Problema(f"{sigla}: {p}",
+                                   tipo=getattr(p, "tipo", None) or A.FONTE_DA_BASE,
+                                   sigla=sigla, acao=getattr(p, "acao", None))
                           for p in cobertura_base(base, d, excecoes)]
         except ProtocoloInvalido as e:
-            problemas.append(Problema(f"{sigla}: {e}", e.codigo))
+            problemas.append(Problema(
+                f"{sigla}: {e}", e.codigo, tipo=A.FONTE_DA_BASE, sigla=sigla,
+                acao=getattr(e, "acao", None)))
         except Exception as e:                                      # noqa: BLE001
             from .erros import Reprovado                            # noqa: PLC0415
             if not isinstance(e, Reprovado):
                 raise
-            problemas.append(Problema(str(e)))
+            problemas.append(Problema(str(e), tipo=A.FONTE_DA_BASE, sigla=sigla,
+                                      acao=getattr(e, "acao", None)))
     if igualdade:
         problemas += [Problema(f"{s}: {x}", tipo=A.PROCEDIMENTO_DIFERENTE, sigla=s)
                       for s, x in problemas_igualdade(ctx, d)]
@@ -101,8 +110,16 @@ def problemas_documentos(cfg, ligada=True):
     autoteste provar que o caso falha sem ela)."""
     if not ligada:
         return []
-    return [Problema(motivo) for chave in _config.documentos()
-            if chave not in _config.NA_CARGA and (motivo := _config.ausente(cfg, chave))]
+    saida = []
+    for chave in _config.documentos():
+        if chave in _config.NA_CARGA:
+            continue
+        motivo = _config.ausente(cfg, chave)
+        if motivo:
+            saida.append(Problema(
+                motivo, acao=f"criar o arquivo ou a pasta apontado pela chave `{chave}` do "
+                             f"`{cfg.nome}`, ou corrigir o caminho dessa chave no `{cfg.nome}`"))
+    return saida
 
 
 def problemas_quadro_defasado(ctx, d, ligada=True):
@@ -121,7 +138,8 @@ def problemas_quadro_defasado(ctx, d, ligada=True):
         return []
     return [Problema(f"o quadro de termos mudou desde a geração das bases "
                      f"{', '.join(defasadas)}; executar, nesta ordem, `python3 -m rsl buscas "
-                     f"gerar --gravar` e `python3 -m rsl buscas validar`")]
+                     f"gerar --gravar` e `python3 -m rsl buscas validar`",
+                     tipo=A.QUADRO_DESATUALIZADO)]
 
 
 def problemas_protocolo_legivel(ctx, ligada=True):
@@ -302,7 +320,9 @@ def problemas_caminho_literal(cfg, d=None, ligada=True, arquivos=None):
                 _, _, texto_caminho, rotulo = achado
                 saida.append(Problema(
                     f"{rel}:{n}: caminho {texto_caminho!r} escrito fora do {cfg.nome}; "
-                    f"citar a chave `{rotulo}`"))
+                    f"citar a chave `{rotulo}`",
+                    acao=f"em `{rel}:{n}`, citar a chave `{rotulo}` em lugar do caminho "
+                         f"{texto_caminho!r}; o caminho se escreve só no `{cfg.nome}`"))
     return saida
 
 
@@ -330,7 +350,9 @@ def problemas_pasta_de_cada_base(ctx, d):
     """A pasta de cada base fechada, como problemas: o estranho reprova só a base."""
     nomes = ", ".join(AD.NOMES_DA_PASTA)
     return [Problema(f"{sigla}: {caminho} na pasta da base, que é fechada: "
-                     f"só {nomes}; retirar ou mover o arquivo", sigla=sigla)
+                     f"só {nomes}; retirar ou mover o arquivo", sigla=sigla,
+                     acao=f"retirar ou mover `{caminho}` da pasta da base {sigla} "
+                          f"({ctx.config.fonte(sigla)}/), que é fechada e tem só {nomes}")
             for sigla, caminho in fora_da_pasta(ctx, d) if sigla is not None]
 
 
@@ -338,7 +360,10 @@ def problemas_pasta_das_bases(ctx, d):
     """A pasta das bases só com pastas de base, como problemas: o estranho reprova o projeto."""
     return [Problema(f"{caminho} na pasta das bases "
                      f"({ctx.config.raiz_das_buscas()}/), que só tem uma pasta por sigla da "
-                     f"tabela de bases; não corresponde a base do protocolo")
+                     f"tabela de bases; não corresponde a base do protocolo",
+                     acao=f"retirar ou mover `{caminho}` da pasta das bases "
+                          f"({ctx.config.raiz_das_buscas()}/), que tem só uma pasta por sigla "
+                          f"da tabela de bases")
             for sigla, caminho in fora_da_pasta(ctx, d) if sigla is None]
 
 
@@ -357,66 +382,99 @@ def _problemas_expressoes(ctx, d):
     quadro = {f["id"]: {normaliza_termo(x) for x in candidatos(f, d["idiomas"])}
                        | {normaliza_termo(x) for x in esperada_str(d, f["id"], excecoes)[0]}
               for f in d["tabelas"]}
-    problemas = []
+    problemas = Resultado()
     for n, s in d["strings"].items():
         for termo in s["termos"]:
             if normaliza_termo(termo) not in quadro[n]:
-                problemas.append(f"faceta {n}: termo {termo!r} da string não consta das "
-                                 f"linhas {rotulos} do QT da faceta")
-    problemas += problemas_str(d, excecoes)
-    problemas += problemas_atribuicao(d)
-    problemas += coerencia_expressoes(d)
-    return [Problema(x) for x in problemas]
+                problemas.append(Problema(
+                    f"faceta {n}: termo {termo!r} da string não consta das "
+                    f"linhas {rotulos} do QT da faceta",
+                    acao=f"corrigir a STR da faceta {n} no arquivo de expressões do protocolo "
+                         f"(`{ctx.config.valor('protocolo.expressoes')}`) ou o quadro da faceta "
+                         f"no `{ctx.config.valor('protocolo.controle_terminologico')}`, e "
+                         f"regenerar as STRs com `python3 -m rsl expressoes gerar --gravar`"))
+    for x in problemas_str(d, excecoes):
+        if "indecidível" in x:
+            problemas.append(Problema(
+                x, acao="declarar a contagem do termo na tabela do termo em "
+                        f"`{ctx.config.valor('protocolo.termos')}` e regenerar as STRs com "
+                        f"`python3 -m rsl expressoes gerar --gravar`"))
+        else:
+            problemas.append(Problema(x, tipo=A.STR_DIVERGENTE))
+    problemas += [Problema(x, tipo=A.ATRIBUICAO_UNICA) for x in problemas_atribuicao(d)]
+    problemas += [Problema(x, tipo=A.EXPRESSOES) for x in coerencia_expressoes(d)]
+    return problemas
 
 
-def _problemas_criterios(d):
+def _problemas_criterios(d, cfg):
     """Justificativa vazia e dimensão de critério não declarada."""
     problemas = []
     coluna = COLUNA_JUSTIFICATIVA
+    arquivo = cfg.valor("protocolo.criterios")
     for c in d["criterios"]:
         if not c["justificativa"].strip(" \t-–—"):
-            problemas.append(f"critério {c['id']} sem justificativa (coluna "
-                             f"'{coluna}' vazia)")
+            problemas.append(Problema(
+                f"critério {c['id']} sem justificativa (coluna "
+                f"'{coluna}' vazia)",
+                acao=f"preencher a justificativa do critério {c['id']} em `{arquivo}`"))
     dimensoes = {c["dimensao"] for c in d["criterios"]}
     for esperada in d["parametros"]["dimensoes_criterio"]["valor"]:
         if esperada not in dimensoes:
-            problemas.append(f"critério de {esperada!r} não declarado (dimensões do "
-                             f"protocolo: {sorted(dimensoes)})")
-    return [Problema(x) for x in problemas]
+            problemas.append(Problema(
+                f"critério de {esperada!r} não declarado (dimensões do "
+                f"protocolo: {sorted(dimensoes)})",
+                acao=f"declarar ao menos um critério da dimensão {esperada!r} em `{arquivo}`"))
+    return problemas
 
 
-def _problemas_fontes(d):
+def _problemas_fontes(d, cfg):
     """Ordem de execução contra a numeração das bases."""
     if d["fontes"]["ordem_execucao"] != [b["nome"] for b in d["fontes"]["bases"]]:
-        return [Problema(f"ordem de execução {d['fontes']['ordem_execucao']} difere da "
-                         f"numeração das bases")]
+        return [Problema(
+            f"ordem de execução {d['fontes']['ordem_execucao']} difere da "
+            f"numeração das bases",
+            acao="ajustar a ordem de execução das bases em "
+                 f"`{cfg.valor('protocolo.fontes')}` para a numeração da tabela de bases")]
     return []
 
 
-def _problemas_questoes(d):
+def _problemas_questoes(d, cfg):
     """Questão geral vazia."""
-    return [] if d["questoes"]["questao_principal"] else [Problema("questão geral vazia")]
+    return [] if d["questoes"]["questao_principal"] else [Problema(
+        "questão geral vazia",
+        acao=f"preencher a questão geral em `{cfg.valor('protocolo.questoes')}`")]
 
 
-def _problemas_sementes(d):
+def _problemas_sementes(d, cfg):
     """Título de semente ilegível e referência curta contra o item do Zotero."""
+    arquivo = cfg.valor("protocolo.sementes")
     problemas = []
     for e in d["sementes"]:
         if not e["titulo"] or len(e["titulo"]) < 12:
-            problemas.append(f"semente {e['id']}: título não legível ({e['titulo']!r})")
+            problemas.append(Problema(
+                f"semente {e['id']}: título não legível ({e['titulo']!r})",
+                acao=f"corrigir o título da semente {e['id']} em `{arquivo}`"))
         motivo = confere_referencia_curta(e)
         if motivo:
-            problemas.append(f"semente {e['id']}: referencia_curta "
-                             f"{e['referencia_curta']!r} não confere com o item do Zotero — "
-                             f"{motivo}; forma sugerida: "
-                             f"{referencia_curta_sugerida(e['zotero'])!r}")
-    return [Problema(x) for x in problemas]
+            problemas.append(Problema(
+                f"semente {e['id']}: referencia_curta "
+                f"{e['referencia_curta']!r} não confere com o item do Zotero — "
+                f"{motivo}; forma sugerida: "
+                f"{referencia_curta_sugerida(e['zotero'])!r}",
+                acao=f"corrigir `referencia_curta` da semente {e['id']} em `{arquivo}` para "
+                     f"a forma sugerida; se for preciso reler o item no Zotero, a execução é "
+                     f"do pesquisador (skill `definir-conjunto-semente`)"))
+    return problemas
 
 
-def _problemas_limiar(d):
+def _problemas_limiar(d, cfg):
     """Limiar de recuperação das sementes fora de (0, 1]."""
     if not 0 < d["limiar"] <= 1:
-        return [Problema(f"limiar de recuperação das sementes incoerente: {d['limiar']:.0%}")]
+        return [Problema(
+            f"limiar de recuperação das sementes incoerente: {d['limiar']:.0%}",
+            acao="corrigir o valor do parâmetro `limiar_recuperacao_sementes` na tabela "
+                 f"\"Parâmetros de qualidade da busca\" de "
+                 f"`{cfg.valor('protocolo.expressoes')}` para um percentual em (0, 100%]")]
     return []
 
 
@@ -425,11 +483,11 @@ def conferir(ctx):
     d = ctx.protocolo()
     resultado = Resultado()
     resultado += _problemas_expressoes(ctx, d)
-    resultado += _problemas_criterios(d)
-    resultado += _problemas_fontes(d)
-    resultado += _problemas_questoes(d)
-    resultado += _problemas_sementes(d)
-    resultado += _problemas_limiar(d)
+    resultado += _problemas_criterios(d, ctx.config)
+    resultado += _problemas_fontes(d, ctx.config)
+    resultado += _problemas_questoes(d, ctx.config)
+    resultado += _problemas_sementes(d, ctx.config)
+    resultado += _problemas_limiar(d, ctx.config)
     resultado += problemas_documentos(ctx.config)
     resultado += problemas_protocolo_legivel(ctx)
     resultado += problemas_caminho_literal(ctx.config, d)
@@ -441,7 +499,7 @@ def conferir(ctx):
     # A rubrica e o grafo também são documento do projeto: fora da gramática sobe como
     # PROTOCOLO_ILEGIVEL; semanticamente inválidos reprovam aqui, nomeando o elemento.
     from .avaliacao.rubrica import problemas as problemas_rubrica   # noqa: PLC0415
-    resultado += [Problema(p) for p in problemas_rubrica(ctx, d)]
+    resultado += [Problema(p, tipo=A.RUBRICA) for p in problemas_rubrica(ctx, d)]
     return resultado
 
 
@@ -557,7 +615,8 @@ def imprime_relatos(ctx):
 
 
 def imprime_problemas(problemas, cfg):
-    for linha in A.formata_bloco("PROBLEMAS:", problemas, cfg):
+    A.registra_acoes(problemas, cfg)
+    for linha in A.formata_bloco("PROBLEMAS:", problemas, cfg, com_orientacao=False):
         print(linha)
 
 
@@ -583,9 +642,10 @@ def _atributo(a, nomes):
     return next((n for n in nomes if a is not None and getattr(a, n, False)), None)
 
 
-def _json_problemas(resultado, relatos_=(), codigo=None):
+def _json_problemas(resultado, relatos_=(), codigo=None, cfg=None):
     """Imprime problemas, relatos e código como um documento JSON."""
     codigo = resultado.codigo if codigo is None else codigo
+    A.registra_acoes(resultado, cfg)
     imprime_json({"problemas": [str(p) for p in resultado],
                   "relatos": [str(r) for r in relatos_],
                   "codigo": int(codigo)})
@@ -614,17 +674,17 @@ def cmd_validar_protocolo(ctx, a=None):
         resultado += problemas_quadro_defasado(ctx, d)
         relatos_ += relatos_protocolo(ctx, d)
     if atributo in (None, "criterios"):
-        resultado += _problemas_criterios(d)
+        resultado += _problemas_criterios(d, ctx.config)
     if atributo in (None, "fontes"):
-        resultado += _problemas_fontes(d)
+        resultado += _problemas_fontes(d, ctx.config)
     if atributo in (None, "questoes"):
-        resultado += _problemas_questoes(d)
+        resultado += _problemas_questoes(d, ctx.config)
     if atributo in (None, "sementes_atributo"):
-        resultado += _problemas_sementes(d)
+        resultado += _problemas_sementes(d, ctx.config)
     if atributo is None:
         resultado += problemas_protocolo_legivel(ctx)
     if getattr(a, "json", False):
-        _json_problemas(resultado, relatos_)
+        _json_problemas(resultado, relatos_, cfg=ctx.config)
         return resultado.codigo
     _imprime_relatos(relatos_, ctx.config)
     if resultado:
@@ -662,7 +722,7 @@ def cmd_validar_buscas(ctx, a=None):
     resultado += problemas_das_buscas(ctx, d)
     relatos_ = relatos_bases(ctx, d)
     if getattr(a, "json", False):
-        _json_problemas(resultado, relatos_)
+        _json_problemas(resultado, relatos_, cfg=ctx.config)
         return resultado.codigo
     _imprime_relatos(relatos_, ctx.config)
     if resultado:
@@ -684,5 +744,5 @@ def problemas_de_configuracao(ctx):
     resultado += problemas_caminho_literal(cfg, d)
     resultado += problemas_pasta_fechada(cfg, [b["sigla"] for b in d["bases"]])
     resultado += problemas_pasta_das_bases(ctx, d)
-    resultado += _problemas_limiar(d)
+    resultado += _problemas_limiar(d, cfg)
     return resultado

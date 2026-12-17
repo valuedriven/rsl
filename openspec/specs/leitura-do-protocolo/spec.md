@@ -819,7 +819,8 @@ a tabela ou a regra. A escada lida SHALL ser a única fonte dos degraus que as v
 
 ### Requirement: Orientação ao fim de cada bloco da conferência
 A saída textual de `protocolo validar` e a de `buscas validar` SHALL terminar cada bloco
-(RELATOS e PROBLEMAS) com uma orientação de procedimento. Para cada tipo de achado presente no
+(RELATOS e PROBLEMAS) com uma orientação de procedimento. A do bloco PROBLEMAS SHALL ser o bloco
+`AÇÕES CORRETIVAS` (`interface-de-comando`), que o segue, sem repetição no próprio bloco. Para cada tipo de achado presente no
 bloco, a orientação SHALL dizer o arquivo a ajustar e o comando a executar em seguida, uma vez
 por tipo e não por ocorrência, na ordem em que os tipos aparecem no bloco. O achado que não
 tem ação, por ser só medida, MUST NOT ganhar orientação. Bloco sem achado não traz orientação.
@@ -843,8 +844,8 @@ Ao menos estes tipos SHALL ter orientação:
 
 #### Scenario: Orientação de termo fora da lista
 - **WHEN** o bloco PROBLEMAS traz `eric: FCT2: 'language instruction' …`
-- **THEN** o bloco termina com a orientação que nomeia a tabela do termo em `[protocolo] termos`,
-  as duas saídas (`subconjuntos` e `reducao`) e `buscas gerar --base eric --gravar`
+- **THEN** o bloco `AÇÕES CORRETIVAS`, logo depois dele, traz uma só vez a orientação que nomeia
+  a tabela do termo em `[protocolo] termos`, as duas saídas (`subconjuntos` e `reducao`) e `buscas gerar --base eric --gravar`
 
 #### Scenario: Medida sem orientação
 - **WHEN** o bloco RELATOS traz só a cobertura por faceta e a contagem por idioma

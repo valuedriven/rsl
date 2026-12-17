@@ -66,13 +66,18 @@ def _mensagem(e, ctx):
 
 
 def _fecha(codigo, como_json=False):
-    """Imprime a linha final no destino que não corrompe o JSON.
+    """Imprime o bloco de ações (na REPROVADO) e a linha final no destino que não
+    corrompe o JSON.
 
     O código de saída já é o canal de status. Com `--json`, o stdout é reservado ao objeto
-    legível por máquina; a linha que nomeia o código vai para o stderr.
+    legível por máquina; a linha que nomeia o código, e não o bloco textual, vai para o
+    stderr.
     """
     if codigo == Saida.OK:
         return
+    if codigo == Saida.REPROVADO and not como_json:
+        for linha in S.bloco_acoes():
+            print(linha)
     print(linha_final(codigo), file=sys.stderr if como_json else sys.stdout)
 
 
@@ -95,7 +100,7 @@ def main(argv=None):
     # `saida.imprime_json`.
     json_do_comando = bool(como_json and comando is not None
                            and comando.verbo in ("mostrar", "validar"))
-    with (S.em_json() if json_do_comando else contextlib.nullcontext()):
+    with (S.em_json() if json_do_comando else contextlib.nullcontext()), S.em_acoes():
         try:
             if executa.contexto_de(a):
                 ctx = Contexto.carrega(
@@ -105,12 +110,18 @@ def main(argv=None):
             codigo = Saida(executa(ctx, a))
         except erros.ErroRSL as e:
             mensagem = _mensagem(e, ctx)
+            codigo = Saida(e.codigo)
+            if isinstance(e, erros.Reprovado):
+                e.relata()
+            if codigo == Saida.REPROVADO:
+                S.garante_acao()
             if como_json:
                 S.imprime_json({"erro": mensagem, "codigo": int(e.codigo)})
             else:
                 print(mensagem)
-            codigo = e.codigo
-    _fecha(codigo, como_json)
+        if codigo == Saida.REPROVADO:
+            S.garante_acao()
+        _fecha(codigo, como_json)
     return int(codigo)
 
 

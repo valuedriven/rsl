@@ -212,8 +212,10 @@ pelo pesquisador; nenhum subcomando grava esse arquivo.
 ### Códigos de saída
 
 Todo subcomando termina com um destes códigos, e toda saída diferente de OK termina com uma
-linha que nomeia o código. Com `--json`, essa linha vai para o stderr e o stdout fica só com
-o objeto legível por máquina:
+linha que nomeia o código. Quando o código é REPROVADO, antes dessa linha sai o bloco
+`AÇÕES CORRETIVAS`, com as ações que corrigem o que reprovou (sem repetição e sem corte).
+Com `--json`, essa linha vai para o stderr, o stdout fica só com o objeto legível por máquina
+e as ações vão no campo `acoes` do documento, em vez do bloco textual:
 
 | Código | Nome | Quando |
 | --- | --- | --- |

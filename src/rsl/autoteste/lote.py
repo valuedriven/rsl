@@ -17,7 +17,7 @@ from ..config import Configuracao
 from ..adaptadores import ordem_das_sondagens
 from ..adaptadores import Composicao, sondagens_que_bloqueiam
 from ..saida import Saida
-from . import temporarios_em
+from . import acoes_de, temporarios_em
 from .fontes import fonte_de, textos_de
 from .procedimentos import _codigo, _copia_da_pasta, _desligada, _no_disco
 
@@ -170,8 +170,8 @@ def leitura_calculada(ctx, g):
                AD.LEITURA_DECLARADA, leitura=2, observacao="registros sem a segunda palavra")
         gravou("roteiro sem `relacao` em toda leitura: declarada", 3, AD.LEITURA_DECLARADA,
                mutar=lambda s: _com_relacoes(s, l3=False), leitura=3)
-        declarada = lambda sd_, s, ret, leitura, *a: (leitura or 1,       # noqa: E731
-                                                       AD.LEITURA_DECLARADA)
+        declarada = lambda sd_, s, ret, leitura, *a, **k: (leitura or 1,  # noqa: E731
+                                                           AD.LEITURA_DECLARADA)
         recusou("leitura calculada com `conferir`, sem --conferido", U,
                 ("--conferido", CONFERIR), "leitura_do_registro", declarada)
         recusou("--leitura contra o cálculo, que não é a inconclusiva", R,
@@ -184,10 +184,39 @@ def leitura_calculada(ctx, g):
             _com_relacoes(s)
             s["leituras"][2]["relacao"] = "R1 >= 0"
         recusou("roteiro ambíguo: duas relações verificadas", R, ("[1, 3]", "ambíguo"),
-                "leitura_calculada", lambda sd_, s, ret, msg: 1, mutar=ambiguo,
+                "leitura_calculada", lambda sd_, s, ret, msg, *a, **k: 1, mutar=ambiguo,
                 conferido=True)
         recusou("roteiro sem `relacao` em toda leitura e sem --leitura", U, ("--leitura",),
                 "leitura_do_registro", declarada, mutar=lambda s: _com_relacoes(s, l3=False))
+
+        def acoes_do_registro(**k):
+            A.limpa()
+            cx = A.contexto(k.get("mutar", _com_relacoes))
+            return acoes_de(lambda: SO.registra(
+                cx, alvo, sd, k.get("retornos") or [1] * n, k.get("leitura"), QUANDO,
+                observacao=k.get("observacao", ""),
+                mensagens=list(k.get("mensagens", ())),
+                conferido=k.get("conferido", False)))
+        cod, _txt, acoes = acoes_do_registro(leitura=3, conferido=True, observacao="x")
+        g.testa("`--leitura` contra o cálculo declara corrigir `--leitura` ou `relacao` e "
+                f"repetir `buscas sondar --base {alvo} --sondagem {sd}` com `--gravar`",
+                cod == R and len(acoes) == 1
+                and "corrigir `--leitura` para a calculada (1)" in acoes[0]
+                and "ajustar a `relacao`" in acoes[0]
+                and f"sondagens.toml` e repetir o registro com `python3 -m rsl buscas sondar "
+                    f"--base {alvo} --sondagem {sd}" in acoes[0]
+                and "--data-hora <data-hora> --gravar`" in acoes[0],
+                f"{cod.name} {acoes!r}")
+        cod, _txt, acoes = acoes_do_registro(conferido=True, mutar=ambiguo)
+        g.testa("roteiro ambíguo declara corrigir a `relacao` das leituras e repetir "
+                f"`buscas sondar --base {alvo} --sondagem {sd}` com `--gravar`",
+                cod == R and len(acoes) == 1
+                and "corrigir a `relacao` das leituras para que sejam mutuamente "
+                    "exclusivas" in acoes[0]
+                and f"sondagens.toml` e repetir o registro com `python3 -m rsl buscas sondar "
+                    f"--base {alvo} --sondagem {sd}" in acoes[0]
+                and "--data-hora <data-hora> --gravar`" in acoes[0],
+                f"{cod.name} {acoes!r}")
         A.limpa()
 
 

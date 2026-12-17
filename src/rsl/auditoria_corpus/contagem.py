@@ -13,11 +13,12 @@ import datetime
 import json
 import sys
 
+from .. import achados
 from .. import arquivos as A
 from ..busca import Busca
 from ..busca.registro import caminho_do_registro, exige_ativa, versao_ativa
 from ..erros import DadosInvalidos, Reprovado, Uso
-from ..saida import Saida
+from ..saida import Saida, imprime_json, reprova
 from . import esquema as E
 
 # Passos com nome no fluxograma, na ordem em que os itens os percorrem.
@@ -41,7 +42,7 @@ def _mapeamento(ctx):
     return E.le_mapeamento(dado) if dado is not None else {}
 
 
-def _confere_instantaneo(mapeamento, etapas, onde):
+def _confere_instantaneo(mapeamento, etapas, onde, cfg=None):
     """O instantâneo tem, para cada etapa mapeada, a mesma origem do mapeamento; sem isso
     reprova nomeando a etapa."""
     problemas = []
@@ -53,8 +54,13 @@ def _confere_instantaneo(mapeamento, etapas, onde):
             problemas.append(f"{etapa}: o instantâneo aponta {tipo} {valor!r}, e o "
                              f"mapeamento aponta {origem[0]} {origem[1]!r}")
     if problemas:
-        raise Reprovado("o instantâneo não corresponde ao mapeamento; regrave com "
-                        "`corpus contar --gravar`:\n  " + "\n  ".join(problemas))
+        mapeado = (f"`{cfg.valor('execucao.mapeamento_zotero')}`" if cfg is not None
+                   else "`[execucao] mapeamento_zotero`")
+        raise Reprovado(
+            "o instantâneo não corresponde ao mapeamento; regrave com "
+            "`corpus contar --gravar`:\n  " + "\n  ".join(problemas),
+            acao=(f"corrigir o mapeamento em {mapeado} ou regravar o instantâneo com "
+                  f"`{achados.CMD} corpus contar --gravar`"))
 
 
 def _instantaneo(ctx, mapeamento):
@@ -71,22 +77,29 @@ def _instantaneo(ctx, mapeamento):
         raise Uso(f"{onde} ausente: `corpus contar --copia` lê o instantâneo gravado "
                   f"por `corpus contar --gravar`")
     _, etapas = E.le_instantaneo(dado)
-    _confere_instantaneo(mapeamento, etapas, onde)
+    _confere_instantaneo(mapeamento, etapas, onde, cfg=ctx.config)
     return {etapa: set(info["chaves"]) for etapa, info in etapas.items()
             if etapa in mapeamento}
 
 
-def _confere_colecoes(cliente, biblioteca, mapeamento):
+def _confere_colecoes(cliente, biblioteca, mapeamento, cfg=None):
     """Cada coleção mapeada existe na biblioteca; a ausente reprova nomeando a etapa e a
     chave, antes de qualquer contagem (spec, "Coleção do mapeamento conferida")."""
     from ..integracoes.zotero import biblioteca as ZB                       # noqa: PLC0415
+    mapeado = (f"`{cfg.valor('execucao.mapeamento_zotero')}`" if cfg is not None
+               else "`[execucao] mapeamento_zotero`")
     for etapa, (tipo, valor) in mapeamento.items():
         if tipo != "colecao":
             continue
         try:
             ZB.confere_colecao(cliente, biblioteca, valor)
         except DadosInvalidos as e:
-            raise Reprovado(f"{etapa}: {e}") from None
+            raise Reprovado(
+                f"{etapa}: {e}",
+                acao=(f"conferir no Zotero a coleção {valor!r} mapeada na etapa {etapa} (a "
+                      f"consulta e a correção no Zotero são execução do pesquisador) ou "
+                      f"corrigir o mapeamento em {mapeado}, e repetir `{achados.CMD} corpus "
+                      f"contar`")) from None
 
 
 def _le_conjuntos(cliente, biblioteca, mapeamento):
@@ -249,7 +262,7 @@ def _contagens_em_lista(contagens, mapeamento):
 
 
 def _json(dado):
-    print(json.dumps(dado, ensure_ascii=False, indent=2, default=str))
+    imprime_json(dado)
 
 
 def _imprime_identificacao(ident):
@@ -291,7 +304,7 @@ def cmd_contar(ctx, a=None):
     elif mapeamento:
         cliente = ctx.integracoes.zotero()
         biblioteca, _ = ctx.config.buscas()
-        _confere_colecoes(cliente, biblioteca, mapeamento)
+        _confere_colecoes(cliente, biblioteca, mapeamento, cfg=ctx.config)
         conjuntos = _le_conjuntos(cliente, biblioteca, mapeamento)
     else:
         conjuntos = {}
@@ -304,7 +317,15 @@ def cmd_contar(ctx, a=None):
         caminho = ctx.config.caminho("execucao.instantaneo_prisma")
         A.grava(caminho, E.texto_do_instantaneo(data_hora, mapeamento, conjuntos))
         gravado = {"caminho": ctx.config.relativo(caminho), "data_hora": data_hora}
-    codigo = Saida.REPROVADO if divergencias else Saida.OK
+    if divergencias:
+        mapeado = f"`{ctx.config.valor('execucao.mapeamento_zotero')}`"
+        codigo = reprova(
+            f"conferir no Zotero as coleções e etiquetas mapeadas em {mapeado} e a inclusão "
+            f"de cada etapa na anterior (a conferência no Zotero e a correção das coleções "
+            f"são execução do pesquisador), ou corrigir o mapeamento, e repetir "
+            f"`{achados.CMD} corpus contar`")
+    else:
+        codigo = Saida.OK
     if como_json:
         _json({"identificacao": ident,
                "mapeamento": {etapa: {"tipo": tipo, "valor": valor}

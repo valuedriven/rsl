@@ -42,6 +42,7 @@ do corpus; nada é apagado do acervo.
 
 import datetime
 
+from .. import achados
 from ..dominio.expressoes import (I_EB, PAPEL_CONTROLE, PAPEL_EXECUTADA, derivaveis,
                                   grupos_em_facetas, prova_da_composicao)
 from .. import adaptadores as A
@@ -89,7 +90,9 @@ class Busca:
         self.bd_de = {b["sigla"]: b["id"] for b in d["bases"]}
         problemas = prova_da_composicao(self.grupos, d["papeis"], self.faceta_de)
         if problemas:
-            raise Reprovado("composição das expressões incoerente: " + "; ".join(problemas))
+            raise Reprovado(
+                "composição das expressões incoerente: " + "; ".join(problemas),
+                acao=achados.ORIENTACAO[achados.EXPRESSOES]([], self.ctx.config))
         self.derivaveis = derivaveis(self.grupos, self.executada, self.faceta_de.values())
         self._bases_recorte_local = None
         self._registro = None

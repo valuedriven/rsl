@@ -137,6 +137,21 @@ def pasta_fechada(ctx, g):
             g.testa(f"a pasta fechada de `[{entidade}]` reprova com REPROVADO",
                     bool(probs) and all(p.codigo == DA.Saida.REPROVADO for p in probs),
                     f"{probs[:1]}")
+            from .. import coerencia as CO                          # noqa: PLC0415
+            from ..saida import acoes as acoes_do_coletor, bloco_acoes, em_acoes  # noqa: PLC0415
+            buf = io.StringIO()
+            with em_acoes():
+                with contextlib.redirect_stdout(buf):
+                    CO.imprime_problemas(CO.Resultado(probs), cx)
+                acoes_ = acoes_do_coletor()
+            bloco_acoes_txt = "\n".join(bloco_acoes(acoes_))
+            g.testa(f"problemas de `[{entidade}]` saem sem orientação no bloco PROBLEMAS e "
+                    "com a ação no coletor para o bloco AÇÕES CORRETIVAS",
+                    acoes_ and "PROBLEMAS:" in buf.getvalue()
+                    and "→" not in buf.getvalue()
+                    and "AÇÕES CORRETIVAS" in bloco_acoes_txt
+                    and "fora das chaves" in bloco_acoes_txt,
+                    f"{acoes_!r} {buf.getvalue()[-200:]!r}")
 
 
 def _contexto_do_registro(ctx, pasta):

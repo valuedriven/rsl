@@ -29,11 +29,13 @@ class Medida:
     detalhe: str = ""
     faixa: object = None
     direcao: str = "maior_melhor"   # maior_melhor | menor_melhor
+    defasagens: object = ()         # [(base, expressão, motivo)]
 
     def como_dict(self):
         return {"valor": self.valor, "limiar": self.limiar, "origem": self.origem,
                 "data": self.data, "estado": self.estado, "detalhe": self.detalhe,
-                "faixa": self.faixa, "direcao": self.direcao}
+                "faixa": self.faixa, "direcao": self.direcao,
+                "defasagens": [list(x) for x in (self.defasagens or ())]}
 
 
 @dataclass(frozen=True)
@@ -115,38 +117,48 @@ def _impoe_str_eb(de, para, d=None):
 # --------------------------------------------------------------------------- checks
 def _check_documento(ctx):
     from ..coerencia import conferir                               # noqa: PLC0415
-    return [str(p) for p in conferir(ctx)]
+    return list(conferir(ctx))
 
 
 def _check_dados(ctx):
     from ..dados import conferir_dados                             # noqa: PLC0415
     problemas, _ = conferir_dados(ctx)
-    return [str(p) for p in problemas]
+    return list(problemas)
 
 
 def _check_estrutura_str(ctx):
     from ..geracao import problemas_str                            # noqa: PLC0415
     from ..dominio.termos import le_excecoes                       # noqa: PLC0415
-    return problemas_str(ctx.protocolo(), le_excecoes(ctx))
+    from .. import achados as AC                                   # noqa: PLC0415
+    return [AC.Problema(texto, tipo=AC.STR_DIVERGENTE)
+            for texto in problemas_str(ctx.protocolo(), le_excecoes(ctx))]
 
 
 def _check_coerencia_expressoes(ctx):
     from ..coerencia import coerencia_expressoes                   # noqa: PLC0415
-    return coerencia_expressoes(ctx.protocolo())
+    from .. import achados as AC                                   # noqa: PLC0415
+    return [AC.Problema(texto, tipo=AC.EXPRESSOES)
+            for texto in coerencia_expressoes(ctx.protocolo())]
 
 
 def _check_procedimento(ctx):
     from ..adaptadores import problemas_igualdade                # noqa: PLC0415
+    from .. import achados as AC                                   # noqa: PLC0415
     d = ctx.protocolo()
-    return [f"{sigla}: {texto}" for sigla, texto in problemas_igualdade(ctx, d)]
+    return [AC.Problema(f"{sigla}: {texto}", tipo=AC.PROCEDIMENTO_DIFERENTE, sigla=sigla)
+            for sigla, texto in problemas_igualdade(ctx, d)]
 
 
 def _check_catalogo_atual(ctx):
     """A conferência do catálogo sem gravar: o arquivo de `[guia] catalogo` é o gerado do
     guia de procedimentos. A reprovação nomeia `CAT`, o destino da aresta `GUIA → CAT`."""
     from .. import catalogo as CAT                                # noqa: PLC0415
+    from .. import achados as AC                                   # noqa: PLC0415
     e = CAT.carrega(ctx.config)
-    return [f"CAT: {mensagem}" for _regra, mensagem in CAT.confere(e)]
+    acao = ("corrigir o guia de procedimentos e executar "
+            "`python3 -m rsl projeto gerar --catalogo --gravar`")
+    return [AC.Problema(f"CAT: {mensagem}", acao=acao)
+            for _regra, mensagem in CAT.confere(e)]
 
 
 # -------------------------------------------------------------------------- métricas
@@ -192,7 +204,8 @@ def _medida_recuperacao_sementes(ctx):
     if uniao["detalhe"]:
         detalhe += "; " + uniao["detalhe"]
     return Medida(valor=uniao["valor"], limiar=uniao["limiar"], origem=uniao["origem"],
-                  data=_datas_de([uniao]), estado=uniao["estado"], detalhe=detalhe)
+                  data=_datas_de([uniao]), estado=uniao["estado"], detalhe=detalhe,
+                  defasagens=tuple(uniao.get("defasagens") or ()))
 
 
 def _medida_fidelidade(ctx):
@@ -218,10 +231,15 @@ def _medida_fidelidade(ctx):
         detalhe += "; execução defasada: " + "; ".join(
             f"{s} {e} ({m})" for r in medidos if r["estado"] == "defasado"
             for s, e, m in r["defasagens"])
+    defasagens = []
+    for r in medidos:
+        for d in r.get("defasagens") or ():
+            if tuple(d) not in defasagens:
+                defasagens.append(tuple(d))
     return Medida(valor=pior["valor"], limiar=pior["limiar"], origem=pior["origem"],
                   data=_datas_de(medidos), direcao="menor_melhor",
                   estado=("defasado" if any(r["estado"] == "defasado" for r in medidos)
-                          else "medido"), detalhe=detalhe)
+                          else "medido"), detalhe=detalhe, defasagens=tuple(defasagens))
 
 
 def _medida_sensibilidade(ctx):
@@ -489,6 +507,99 @@ COMANDOS = {
     "coerencia_expressoes_estado": "protocolo validar",
     "contagens_busca": "expressoes contar",
 }
+
+
+# Ação corretiva por verificação e situação (`defasado` ou fora do limiar), design decisão
+# 6. A ação é lida daqui pelo dossiê, pela cascata e pelo panorama.
+def _execucoes_defasadas(defasagens):
+    return sorted({f"{s} {e}" for s, e, _motivo in (defasagens or ())})
+
+
+def _acao_recuperacao_defasada(m):
+    nomes = " e ".join(_execucoes_defasadas(m.defasagens)) or "as execuções registradas"
+    return (f"execuções defasadas ({nomes}): reexecutar a busca nas bases — a execução nas "
+            f"bases é do pesquisador —, importar com `python3 -m rsl buscas importar` e "
+            f"remedir com `python3 -m rsl indicadores medir --recuperacao`")
+
+
+def _acao_recuperacao_limiar(m):
+    return ("recuperação das sementes abaixo do limiar: diagnosticar a perda com "
+            "`python3 -m rsl indicadores diagnosticar --recuperacao` e revisar com a skill "
+            "`avaliar-busca`; não reexecutar a busca antes do diagnóstico")
+
+
+def _acao_fidelidade_defasada(m):
+    nomes = " e ".join(_execucoes_defasadas(m.defasagens)) or "as execuções registradas"
+    return (f"execuções defasadas ({nomes}): reexecutar a busca nas bases — a execução nas "
+            f"bases é do pesquisador —, importar com `python3 -m rsl buscas importar` e "
+            f"remedir com `python3 -m rsl indicadores medir --fidelidade`")
+
+
+def _acao_fidelidade_limiar(m):
+    return ("fidelidade acima do limiar (divergência simétrica): executar a busca em execuções "
+            "separadas por expressão, importar com `python3 -m rsl buscas importar`, remedir "
+            "com `python3 -m rsl indicadores medir --fidelidade` e decidir a emenda do "
+            "protocolo — decisão do pesquisador, com a skill `avaliar-busca`")
+
+
+ACOES_MEDIDA = {
+    "recuperacao_sementes": {
+        "defasado": _acao_recuperacao_defasada,
+        "limiar": _acao_recuperacao_limiar,
+    },
+    "fidelidade": {
+        "defasado": _acao_fidelidade_defasada,
+        "limiar": _acao_fidelidade_limiar,
+    },
+    "contagens_busca": {
+        "defasado": lambda m: (
+            "contagens da execução defasada: reexecutar a busca nas bases — a execução nas "
+            "bases é do pesquisador —, importar com `python3 -m rsl buscas importar` e "
+            "remedir com `python3 -m rsl indicadores medir`"),
+    },
+}
+
+
+def confere_acoes_da_medida(ident, limiar, tabela=None):
+    """Recusa, nomeando-a, a métrica com limiar sem entrada de ação na situação `limiar`."""
+    tabela = ACOES_MEDIDA if tabela is None else tabela
+    if limiar is not None and "limiar" not in (tabela.get(ident) or {}):
+        raise ValueError(f"métrica {ident!r} com limiar sem ação corretiva em ACOES_MEDIDA")
+    return tabela
+
+
+def metrica_fora_do_limiar(m):
+    """A medida está fora do limiar que decide a passagem."""
+    dados = m if isinstance(m, dict) else m.como_dict()
+    limiar, valor = dados.get("limiar"), dados.get("valor")
+    if limiar is None or valor is None:
+        return False
+    if isinstance(limiar, (list, tuple)):
+        return not (float(limiar[0]) <= float(valor) <= float(limiar[-1]))
+    if dados.get("direcao") == "menor_melhor":
+        return float(valor) > float(limiar)
+    return float(valor) < float(limiar)
+
+
+def acao_da_medida(ident, m):
+    """A ação corretiva de uma `Medida` (ou o seu `como_dict`) pelo estado e limiar."""
+    dados = m if isinstance(m, dict) else m.como_dict()
+    dados = {"defasagens": (), "direcao": "maior_melhor", **dados}
+    limiar = dados.get("limiar")
+    confere_acoes_da_medida(ident, limiar)
+    if dados.get("estado") == "defasado":
+        situacao = "defasado"
+    elif limiar is not None and metrica_fora_do_limiar(dados):
+        situacao = "limiar"
+    else:
+        return ""
+    funcao = (ACOES_MEDIDA.get(ident) or {}).get(situacao)
+    if funcao is None:
+        if situacao == "limiar":
+            raise ValueError(f"métrica {ident!r} sem ação para a situação 'limiar'")
+        return ""
+    from types import SimpleNamespace                             # noqa: PLC0415
+    return funcao(SimpleNamespace(**dados))
 
 
 def comando(ident):

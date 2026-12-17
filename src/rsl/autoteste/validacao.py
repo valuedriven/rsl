@@ -981,6 +981,22 @@ def orientacao(ctx, g):
             A.orientacao(medida) == [], f"{A.orientacao(medida)}")
     g.testa("orientação: a tabela e a lista de medida não se sobrepõem",
             not set(A.ORIENTACAO) & A.SEM_ACAO)
+    bloco_medida = A.formata_bloco(
+        "RELATOS (não reprovam):",
+        [A.Relato("eric: cobertura de FCT1 — STR visual 1/1 termos", A.COBERTURA, "eric"),
+         A.Relato("eric: contagem por idioma", A.CONTAGEM_REDUNDANTE, "eric")],
+        ctx.config)
+    g.testa("bloco RELATOS só de medida não traz orientação",
+            bloco_medida and not any(x.strip().startswith("→") for x in bloco_medida),
+            f"{bloco_medida}")
+    orfas = [A.Relato(f"exceção de flexão órfã: 'orfã{n}' (pt) não está em nenhuma STR",
+                      A.FLEXAO_ORFA) for n in range(3)]
+    bloco_orfas = A.formata_bloco("RELATOS (não reprovam):", orfas, ctx.config)
+    setas_orfas = [x.strip() for x in bloco_orfas if x.strip().startswith("→")]
+    g.testa("orientação de órfãs: três exceções trazem uma só orientação, nomeando "
+            "`[protocolo] termos`",
+            len(setas_orfas) == 1 and "[protocolo] termos" in setas_orfas[0],
+            f"{bloco_orfas}")
     def levanta(funcao):
         try:
             funcao()
@@ -994,6 +1010,21 @@ def orientacao(ctx, g):
     erro = levanta(lambda: A.orientacao(tres, sem_entrada))
     g.testa("tipo com ação sem entrada na tabela falha, nomeando o tipo",
             A.FLEXAO_ORFA in erro, f"{erro!r}")
+    erro = levanta(lambda: A.Problema("sem tipo nem ação"))
+    g.testa("Problema REPROVADO sem tipo com orientação e sem ação falha na criação",
+            "exige tipo com orientação" in erro, f"{erro!r}")
+    erro = levanta(lambda: A.Problema("só medida", tipo=A.COBERTURA))
+    g.testa("Problema REPROVADO de tipo de medida sem ação falha na criação",
+            "exige tipo com orientação" in erro, f"{erro!r}")
+    g.testa("Problema REPROVADO aceita tipo com orientação ou ação própria, e outro "
+            "código não exige ação",
+            A.Problema("com tipo", tipo=A.CLASSIFICACAO).acao is None
+            and A.Problema("com ação", acao="corrigir").acao == "corrigir"
+            and A.Problema("dado", Saida.DADOS).acao is None)
+    from ..erros import Reprovado                                # noqa: PLC0415
+    erro = levanta(lambda: Reprovado("sem ação"))
+    g.testa("Reprovado sem ação falha na criação", "exige ação corretiva" in erro, f"{erro!r}")
+    g.testa("Reprovado com ação guarda a ação", Reprovado("com ação", "corrigir").acao == "corrigir")
 
     saida = io.StringIO()
     with contextlib.redirect_stdout(saida):
@@ -1001,18 +1032,29 @@ def orientacao(ctx, g):
     g.testa("a orientação não altera o código de saída de `documentos validar`",
             codigo == conferir(ctx).codigo, f"{codigo}")
     from .. import coerencia as CO                                  # noqa: PLC0415
+    from ..saida import acoes as acoes_do_coletor, bloco_acoes, em_acoes  # noqa: PLC0415
     reprovado = CO.Resultado([A.Problema("problema de ensaio", tipo=A.CLASSIFICACAO)])
     original = CO.conferir
     CO.conferir = lambda c: reprovado
     saida = io.StringIO()
-    try:
-        with contextlib.redirect_stdout(saida):
-            codigo = cmd_conferir(ctx)
-    finally:
-        CO.conferir = original
-    g.testa("bloco PROBLEMAS com orientação: o código de saída continua o da conferência",
-            codigo == Saida.REPROVADO and "termos validar --gravar" in saida.getvalue(),
-            f"{codigo}")
+    with em_acoes():
+        try:
+            with contextlib.redirect_stdout(saida):
+                codigo = cmd_conferir(ctx)
+        finally:
+            CO.conferir = original
+        acoes_coletadas = acoes_do_coletor()
+    texto = saida.getvalue()
+    bloco_problemas = texto.split("PROBLEMAS:", 1)[-1] if "PROBLEMAS:" in texto else ""
+    bloco_acoes_txt = "\n".join(bloco_acoes(acoes_coletadas))
+    g.testa("bloco PROBLEMAS sem orientação: as ações ficam para o bloco AÇÕES CORRETIVAS "
+            "e o código de saída continua o da conferência",
+            codigo == Saida.REPROVADO and "problema de ensaio" in texto
+            and "→" not in bloco_problemas
+            and "termos validar --gravar" not in bloco_problemas
+            and "AÇÕES CORRETIVAS" in bloco_acoes_txt
+            and "termos validar --gravar" in bloco_acoes_txt,
+            f"{codigo} {texto!r} {acoes_coletadas!r}")
 
     # Ponta a ponta: o termo da STR retirado da lista de uma base chega a `problemas_bases`
     # com o tipo "fora da lista" e a sigla, e a orientação nomeia o arquivo de termos, onde se
@@ -1059,6 +1101,18 @@ def orientacao(ctx, g):
                 bool(alvo) and ctx.config.valor("protocolo.termos") in texto
                 and "`subconjuntos`" in texto and "`reducao`" in texto
                 and f"buscas gerar --base {sigla} --gravar" in texto, f"{probs[:2]}")
+        texto_prob = "\n".join(A.formata_bloco("PROBLEMAS:", probs, ctx.config,
+                                                 com_orientacao=False))
+        texto_acoes = "\n".join(bloco_acoes(A.acoes_de(probs, ctx.config)))
+        g.testa(f"termo {retirado!r} fora da lista: o bloco PROBLEMAS não traz orientação "
+                "e o bloco AÇÕES CORRETIVAS traz uma só vez a orientação com as duas saídas "
+                "e `buscas gerar --base SIGLA --gravar`",
+                "→" not in texto_prob
+                and "AÇÕES CORRETIVAS" in texto_acoes
+                and texto_acoes.count(f"buscas gerar --base {sigla} --gravar") == 1
+                and all(t in texto_acoes for t in (ctx.config.valor("protocolo.termos"),
+                                                    "`subconjuntos`", "`reducao`")),
+                f"{texto_prob[-200:]!r} // {texto_acoes!r}")
 
 
 def forma_dos_blocos(ctx, g):
@@ -1094,6 +1148,11 @@ def forma_dos_blocos(ctx, g):
     conteudo_a = [x.strip().removeprefix("- ").strip() for x in linhas[ia + 1:ib]]
     g.testa("forma textual: o grupo não repete a sigla no texto de cada achado",
             all(not x.startswith(f"{sigla_a}: ") for x in conteudo_a), f"{conteudo_a}")
+    linhas_sem = A.formata_bloco("PROBLEMAS:", achados, ctx.config, com_orientacao=False)
+    g.testa("bloco PROBLEMAS sem orientação: nenhuma seta no bloco e as ações em `acoes_de`",
+            linhas_sem and not any(x.strip().startswith("→") for x in linhas_sem)
+            and bool(A.acoes_de(achados, ctx.config)),
+            f"{linhas_sem}")
 
     def texto_das_linhas(linhas_):
         partes = []
@@ -1175,16 +1234,28 @@ def forma_dos_blocos(ctx, g):
     saida = io.StringIO()
     try:
         with contextlib.redirect_stdout(saida):
-            CO.cmd_validar_buscas(ctx)
+            codigo_orient = CO.cmd_validar_buscas(ctx)
     finally:
         CO.relatos_bases = original
     texto_saida = " ".join(saida.getvalue().split())
-    g.testa("bloco RELATOS de `buscas validar` traz a orientação do achado com ação",
+    g.testa("bloco RELATOS de `buscas validar` traz a orientação do achado com ação, "
+            "nomeando o arquivo de sondagens da base, `elementos` e a alternativa",
             "RELATOS (não reprovam):" in texto_saida
             and f"{sigla_a}:" in texto_saida
             and "→ " in texto_saida and 'apura = "retorno"' in texto_saida
+            and "elementos" in texto_saida and "sondagens.toml" in texto_saida
             and f"{sigla_a}: sondagem de ensaio" not in texto_saida,
             texto_saida[:300])
+    original_orient = A.orientacao
+    A.orientacao = lambda *a, **k: []
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            codigo_sem_orient = CO.cmd_validar_buscas(ctx)
+    finally:
+        A.orientacao = original_orient
+    g.testa("bloco RELATOS de `buscas validar`: a orientação não altera o código de saída",
+            codigo_orient == codigo_sem_orient,
+            f"{codigo_orient} != {codigo_sem_orient}")
 
     def levanta(funcao):
         try:

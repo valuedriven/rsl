@@ -18,7 +18,7 @@ from ..avaliacao import rubrica as RUB
 from ..config import Configuracao
 from ..contexto import Contexto
 from ..erros import DadosInvalidos, ProtocoloInvalido
-from ..saida import Saida
+from ..saida import ACAO_NAO_DECLARADA, Saida, bloco_acoes, em_acoes
 from . import dado_protocolo as DP
 
 
@@ -436,6 +436,194 @@ def cascata(ctx, g):
             codigo_cascata == Saida.OK and saida["codigo"] == int(Saida.OK)
             and not any(a["estado"] == "defasado" for a in saida["arestas"]),
             f"codigo={codigo_cascata} estados={[a['estado'] for a in saida['arestas']]}")
+
+
+def acoes_corretivas(ctx, g):
+    """Ações corretivas nos achados, nas métricas, no dossiê em texto/JSON/retrato, no
+    recorte por seção, na cascata e na rubrica reprovada."""
+    import contextlib
+    import copy
+    import io
+    import json
+    from types import SimpleNamespace
+
+    from .. import achados as AC
+    from ..arquivos import documento
+
+    r = _rubrica(_dado(ctx))
+
+    # Métrica defasada: ação nomeia as execuções, importa e remede, e declara a parte do
+    # pesquisador. Métrica vigente fora do limiar: diagnostica, sem reexecutar a busca.
+    m_def = R.Medida(0.5, 0.8, estado="defasado",
+                     defasagens=(("wos", "EB4", "texto antigo"),
+                                 ("scopus", "EB4", "texto antigo")))
+    acao_def = R.acao_da_medida("recuperacao_sementes", m_def)
+    g.testa("ação da recuperação defasada nomeia as execuções, manda importar e remedir, e "
+            "diz que a execução nas bases é do pesquisador",
+            all(t in acao_def for t in (
+                "wos EB4", "scopus EB4", "buscas importar",
+                "indicadores medir --recuperacao",
+                "a execução nas bases é do pesquisador")),
+            acao_def)
+    crit_rec = next(c for s in r.secoes for c in s.criterios
+                    if c.verificacao == "recuperacao_sementes")
+    s_def = {"metricas": [{"id": "recuperacao_sementes", **m_def.como_dict()}]}
+    ach_def = C._achados(r, {crit_rec.id: RUB.REPROVADO},
+                         {crit_rec.id: "defasado — texto antigo"}, s_def)
+    g.testa("achado da recuperação defasada traz a ação da métrica, sem corte",
+            len(ach_def) == 1 and ach_def[0].get("acoes") == [acao_def]
+            and ach_def[0].get("acao") == acao_def,
+            f"{ach_def[:1]}")
+
+    m_lim = R.Medida(0.5, 0.8, estado="medido")
+    acao_lim = R.acao_da_medida("recuperacao_sementes", m_lim)
+    g.testa("ação da recuperação vigente abaixo do limiar manda diagnosticar, não reexecutar",
+            "indicadores diagnosticar --recuperacao" in acao_lim
+            and "avaliar-busca" in acao_lim
+            and "buscas importar" not in acao_lim
+            and "não reexecutar a busca antes do diagnóstico" in acao_lim,
+            acao_lim)
+    g.testa("métrica vigente acima do limiar não pede ação",
+            R.acao_da_medida("recuperacao_sementes", R.Medida(0.9, 0.8)) == "")
+
+    acao_fid_def = R.acao_da_medida("fidelidade", R.Medida(
+        0.1, 0.2, estado="defasado", direcao="menor_melhor",
+        defasagens=(("wos", "EB4", "texto antigo"),)))
+    g.testa("ação da fidelidade defasada nomeia a execução e manda importar e remedir",
+            "wos EB4" in acao_fid_def
+            and "indicadores medir --fidelidade" in acao_fid_def
+            and "a execução nas bases é do pesquisador" in acao_fid_def,
+            acao_fid_def)
+    acao_fid_lim = R.acao_da_medida("fidelidade", R.Medida(
+        0.4, 0.2, direcao="menor_melhor"))
+    g.testa("ação da fidelidade acima do limiar diz que a emenda é decisão do pesquisador",
+            "execuções separadas" in acao_fid_lim
+            and "decidir a emenda" in acao_fid_lim
+            and "decisão do pesquisador" in acao_fid_lim
+            and "avaliar-busca" in acao_fid_lim,
+            acao_fid_lim)
+    acao_cont = R.acao_da_medida("contagens_busca",
+                                 R.Medida({}, None, estado="defasado"))
+    g.testa("ação das contagens defasadas manda reexecutar, importar e remedir",
+            "buscas importar" in acao_cont and "indicadores medir" in acao_cont,
+            acao_cont)
+
+    try:
+        R.confere_acoes_da_medida("metrica_sem_tabela", 0.8, tabela={})
+        erro_tabela = ""
+    except ValueError as exc:
+        erro_tabela = str(exc)
+    g.testa("métrica com limiar sem entrada na tabela de ações reprova, nomeando-a",
+            "metrica_sem_tabela" in erro_tabela and "ACOES_MEDIDA" in erro_tabela,
+            erro_tabela)
+    g.testa("métrica sem limiar não exige entrada na tabela",
+            R.confere_acoes_da_medida("metrica_sem_limiar", None, tabela={}) == {})
+    g.testa("métricas medidas com limiar têm ação declarada para a situação limiar",
+            all("limiar" in (R.ACOES_MEDIDA.get(i) or {})
+                for i in ("recuperacao_sementes", "fidelidade")),
+            f"{sorted(R.ACOES_MEDIDA)}")
+
+    # A ação do achado sai inteira em texto, JSON e retrato; o recorte por seção leva ao
+    # bloco AÇÕES CORRETIVAS só as ações dos achados daquela seção.
+    dossie = C.dossie(ctx, r)
+    base = copy.deepcopy(dossie)
+    acao_longa = ("corrigir a chave indicada no protocolo e rodar "
+                  "`python3 -m rsl protocolo validar --json`; ") * 3
+    acao_longa = acao_longa.strip()
+    base["achados"] = [a for a in base["achados"] if a.get("secao") != "busca"]
+    base["achados"] += [
+        {"id": "A91", "secao": "busca", "criterio": crit_rec.id,
+         "verificacao": crit_rec.verificacao, "comando": "indicadores medir",
+         "componente": "MET", "evidencia": "defasado — texto antigo",
+         "classe": "reexecutar a busca e remedir", "dependentes": [],
+         "prioridade": "proposta", "status": "medido", "acao": acao_longa,
+         "acoes": [acao_longa]},
+        {"id": "A92", "secao": "estrutura", "criterio": "E01",
+         "verificacao": "estrutura_str", "comando": "protocolo validar",
+         "componente": "STR", "evidencia": "evidência injetada",
+         "classe": "regenerar o artefato", "dependentes": [],
+         "prioridade": "proposta", "status": "medido",
+         "acao": "ação da estrutura", "acoes": ["ação da estrutura"]},
+    ]
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        C._imprime_dossie(base)
+    texto_dossie = buf.getvalue()
+    texto_retrato = C._retrato(base, ctx, quando="2026-01-01T00:00:00+00:00")
+    g.testa("ação do achado sai inteira no texto do dossiê e no retrato",
+            acao_longa in texto_dossie and acao_longa in texto_retrato,
+            f"texto={acao_longa in texto_dossie} retrato={acao_longa in texto_retrato}")
+
+    with em_acoes() as coletor_json:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            cod_json = C._renderiza_avaliacao(ctx, SimpleNamespace(json=True),
+                                              copy.deepcopy(base))
+        doc_dossie = json.loads(buf.getvalue())
+    item_json = next((x for x in doc_dossie["achados"] if x["id"] == "A91"), {})
+    g.testa("ação do achado sai inteira no JSON e o bloco a reúne",
+            cod_json == Saida.REPROVADO
+            and item_json.get("acao") == acao_longa
+            and item_json.get("acoes") == [acao_longa]
+            and acao_longa in coletor_json,
+            f"cod={cod_json} item={item_json.get('acao', '')[:80]!r}")
+
+    with em_acoes() as coletor_secao:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            cod_secao = C._renderiza_avaliacao(
+                ctx, SimpleNamespace(secao="busca"), copy.deepcopy(base))
+        texto_secao = buf.getvalue()
+    g.testa("`projeto avaliar --secao busca` traz só as ações dos achados dessa seção",
+            cod_secao == Saida.REPROVADO
+            and coletor_secao == [acao_longa]
+            and acao_longa in texto_secao
+            and "ação da estrutura" not in texto_secao,
+            f"coletor={coletor_secao}")
+
+    # Aresta ADP → PROC defasada: o bloco traz o comando de regeneração com --gravar.
+    original_resolve = R.resolve
+
+    def resolve_procedimento(ident, tipo=None):
+        if ident == "procedimento_igual_geracao" and tipo == "check":
+            return R.Verificacao(
+                ident, "check", "teste",
+                executa=lambda _ctx: [AC.Problema(
+                    "ADP: procedimento defasado", acao="conferir o procedimento")])
+        return original_resolve(ident, tipo)
+
+    R.resolve = resolve_procedimento
+    try:
+        with em_acoes() as coletor_cascata:
+            itens_c, _por_c, _soltas_c, cod_c = C.cascata(ctx, r, ctx.protocolo())
+    finally:
+        R.resolve = original_resolve
+    alvo_c = next(x for x in itens_c if x["de"] == "ADP" and x["para"] == "PROC")
+    g.testa("aresta ADP → PROC defasada traz no bloco `python3 -m rsl buscas gerar "
+            "--gravar`",
+            cod_c == Saida.REPROVADO and alvo_c["estado"] == "defasado"
+            and alvo_c.get("acao_corretiva") == "python3 -m rsl buscas gerar --gravar"
+            and "python3 -m rsl buscas gerar --gravar" in coletor_cascata
+            and any("python3 -m rsl buscas gerar --gravar" in linha
+                    for linha in bloco_acoes(coletor_cascata)),
+            f"{alvo_c} {coletor_cascata}")
+
+    # Rubrica reprovada: ação única nomeia o arquivo da avaliação.
+    m = _dado(ctx)
+    m["secoes"][0]["criterios"][0]["verificacao"] = "nao_existe"
+    cx_bad = ctx.com_avaliacao(documento(m))
+    with em_acoes() as coletor_bad:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            cod_bad = C.cmd_avaliar(cx_bad, SimpleNamespace(json=False, ligada=True))
+    acao_rubrica = C._acao_rubrica(cx_bad)
+    g.testa("rubrica reprovada traz ação que nomeia o arquivo da avaliação",
+            cod_bad == Saida.REPROVADO and "RUBRICA REPROVADA" in buf.getvalue()
+            and coletor_bad == [acao_rubrica]
+            and cx_bad.config.valor("gestao.avaliacao") in acao_rubrica
+            and "projeto validar --dependencias" in acao_rubrica,
+            f"{coletor_bad} {acao_rubrica}")
 
 
 def defasagem(ctx, g):
@@ -1727,6 +1915,8 @@ def panorama(ctx, g):
 def validacao_agregada(ctx, g):
     """Validação agregada e relato orientado ao conserto, sobre guia em memória e com
     executores de código fixo — sem subprocesso, sem rede e sem gravar arquivo."""
+    import contextlib
+    import io
     import json
     import types
 
@@ -1838,7 +2028,9 @@ def validacao_agregada(ctx, g):
 
     # Relato orientado ao conserto, nas cinco partes e com o conserto casado por caminho e
     # atributo.
-    saida_reprov = "primeira linha da reprovação\n  → ação do comando\núltima linha"
+    saida_reprov = ("primeira linha da reprovação\n"
+                    + "\n".join(bloco_acoes(["corrigir o termo indicado"]))
+                    + "\núltima linha")
     retornos = {
         ("protocolo", "validar"): (Saida.OK, "saida de protocolo aprovada", 0.5),
         ("termos", "validar", "--sem-consulta"): (Saida.REPROVADO, saida_reprov, 1.5),
@@ -1861,13 +2053,20 @@ def validacao_agregada(ctx, g):
             "| `termos validar --sem-consulta` | conferência | 1 REPROVADO | 1.50 s |" in txt
             and "| `projeto validar --autoteste` | conferência | pulada | — |" in txt,
             txt[:400])
+    g.testa("ações corretivas ficam entre o título do código e a saída integral",
+            "### 1 REPROVADO — `termos validar --sem-consulta`" in txt
+            and txt.index("### 1 REPROVADO") < txt.index("Ações corretivas:")
+            < txt.index("  - corrigir o termo indicado") < txt.index("Saída:")
+            < txt.index("    primeira linha da reprovação")
+            and "Orientação: seguir a orientação da própria saída" not in txt,
+            txt[txt.find("### 1 REPROVADO"):][:500])
     g.testa("saída da reprovação sai integral e com recuo",
             "    primeira linha da reprovação" in txt
-            and "      → ação do comando" in txt
+            and "      - corrigir o termo indicado" in txt
             and "    última linha" in txt,
-            txt[:600])
-    g.testa("reprovação traz a orientação do código e o comando para repetir",
-            "Orientação: seguir a orientação da própria saída" in txt
+            txt[:900])
+    g.testa("reprovação traz as ações corretivas e o comando para repetir",
+            "corrigir o termo indicado" in txt
             and "Repetir: `python3 -m rsl termos validar --sem-consulta`" in txt, "")
     g.testa("conserto vem da coluna 'Quando executar', casando por caminho e atributo",
             "`termos padronizar` — quando `termos validar` aponta, no Bloco 1" in txt
@@ -1896,14 +2095,30 @@ def validacao_agregada(ctx, g):
     g.testa("orientação de FONTE_EXTERNA manda abrir o Zotero ou repetir com --copia",
             "abrir o Zotero" in t5 and "com `--copia`" in t5
             and "nunca repetir automaticamente" in t5, "")
+    sec_protocolo, sec_termos = t5.split(
+        "### 1 REPROVADO — `termos validar --sem-consulta`", 1)
+    g.testa("`Conserto pelo guia` só aparece quando há linha do guia que cita a citação",
+            "Conserto pelo guia:" in txt
+            and "Conserto pelo guia:" not in sec_protocolo,
+            sec_protocolo[-300:])
+    g.testa("citação REPROVADO sem bloco de ações recebe o aviso de ação não declarada",
+            f"Ações corretivas:\n  - {ACAO_NAO_DECLARADA}" in sec_termos
+            and AG.acoes_reunidas(r5) == [
+                (ACAO_NAO_DECLARADA, ["termos validar --sem-consulta"])],
+            f"{sec_termos[:400]!r} {AG.acoes_reunidas(r5)}")
 
     # Documento JSON: saída como documento quando a citação aceita --json; senão texto.
     ret_json = {
-        ("protocolo", "validar"): (Saida.OK, '{"problemas": []}', 0.4),
+        ("protocolo", "validar"): (Saida.REPROVADO,
+                                   '{"problemas": ["x"], "codigo": 1}', 1.2),
         ("termos", "validar", "--sem-consulta"): (
-            Saida.REPROVADO, '{"saida": ["x"], "codigo": 1}', 1.2),
+            Saida.REPROVADO,
+            '{"saida": ["x"], "codigo": 1, "acoes": ["ação do JSON"]}', 1.2),
         ("projeto", "mostrar", "--falhas"): (Saida.OK, '{"falhas": []}', 0.1),
-        ("sementes", "sincronizar"): (Saida.OK, "texto puro das sementes", 0.2),
+        ("sementes", "sincronizar"): (
+            Saida.REPROVADO,
+            "texto puro das sementes\n" + "\n".join(
+                bloco_acoes(["ação textual das sementes"])), 0.2),
     }
     rj = AG.executa(linhas, opcoes(copia=True, json=True, sem_autoteste=True),
                     entradas, executor=executor(ret_json, []))
@@ -1913,24 +2128,94 @@ def validacao_agregada(ctx, g):
         ida_e_volta = json.loads(json.dumps(doc)) == doc
     except (TypeError, ValueError):
         ida_e_volta = False
-    g.testa("documento JSON traz citação, código, tempo e saída (documento quando há --json)",
+    g.testa("documento JSON traz citação, código, tempo, ações e saída (documento quando há "
+            "--json)",
             set(doc) >= {"executadas", "puladas", "recusadas", "codigo"}
             and doc["codigo"] == int(rj.codigo) == int(Saida.REPROVADO)
-            and all({"citacao", "codigo", "segundos", "saida"} <= set(x)
+            and all({"citacao", "codigo", "segundos", "saida", "acoes"} <= set(x)
                     for x in doc["executadas"])
-            and por_cit["protocolo validar"]["saida"] == {"problemas": []}
+            and por_cit["protocolo validar"]["saida"] == {"problemas": ["x"], "codigo": 1}
+            and por_cit["protocolo validar"]["acoes"] == [ACAO_NAO_DECLARADA]
             and por_cit["termos validar --sem-consulta"]["saida"] == {
-                "saida": ["x"], "codigo": 1}
-            and por_cit["sementes sincronizar"]["saida"] == "texto puro das sementes"
+                "saida": ["x"], "codigo": 1, "acoes": ["ação do JSON"]}
+            and por_cit["termos validar --sem-consulta"]["acoes"] == ["ação do JSON"]
+            and por_cit["sementes sincronizar"]["saida"].startswith(
+                "texto puro das sementes")
+            and por_cit["sementes sincronizar"]["acoes"] == ["ação textual das sementes"]
             and [p["citacao"] for p in doc["puladas"]] == ["projeto validar --autoteste"]
             and "termos buscar" in {x["citacao"] for x in doc["recusadas"]}
             and ida_e_volta, f"{doc}")
 
-    # Tabela fechada Saida -> orientação: todo código diferente de OK tem entrada, e a falta
-    # de entrada reprova na montagem, nomeando o código.
-    g.testa("todo código diferente de OK tem orientação; OK não tem",
-            all(AG.orientacao(c) for c in Saida if c != Saida.OK)
+    # Ações corretivas no bloco do próprio `validar --tudo`, inclusive a comum a duas
+    # citações, e nos itens do JSON.
+    comum = "executar `python3 -m rsl projeto validar --dependencias`"
+    acao_prot = "corrigir o protocolo e repetir `python3 -m rsl protocolo validar`"
+    acao_term = "corrigir o termo e repetir `python3 -m rsl termos validar --sem-consulta`"
+    ret_acoes = {
+        ("protocolo", "validar"): (
+            Saida.REPROVADO,
+            "protocolo:\n" + "\n".join(bloco_acoes([comum, acao_prot])), 0.5),
+        ("termos", "validar", "--sem-consulta"): (
+            Saida.REPROVADO,
+            "termos:\n" + "\n".join(bloco_acoes([comum, acao_term])), 1.5),
+    }
+    orig_carrega, orig_le, orig_executa = CAT.carrega, CAT.le_autorais, AG.executa
+    CAT.carrega = lambda _cfg: entradas
+    CAT.le_autorais = lambda _e: guia
+    AG.executa = lambda ls, op, ent, raiz=None: orig_executa(
+        ls, op, ent, executor=executor(ret_acoes, []))
+    try:
+        with em_acoes() as coletor:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                cod_txt = AG.cmd_validar(ctx, opcoes(sem_autoteste=True))
+        t_acoes = buf.getvalue()
+        with em_acoes() as coletor_json:
+            buf_json = io.StringIO()
+            with contextlib.redirect_stdout(buf_json):
+                cod_json = AG.cmd_validar(ctx, opcoes(sem_autoteste=True, json=True))
+        doc_acoes = json.loads(buf_json.getvalue())
+    finally:
+        CAT.carrega, CAT.le_autorais, AG.executa = orig_carrega, orig_le, orig_executa
+    g.testa("bloco AÇÕES CORRETIVAS do validar --tudo reúne as ações das citações REPROVADO, "
+            "sem repetição, cada uma com as citações que a pedem",
+            cod_txt == Saida.REPROVADO and coletor == [
+                f"{comum} (citações: `protocolo validar`, "
+                f"`termos validar --sem-consulta`)",
+                f"{acao_prot} (citações: `protocolo validar`)",
+                f"{acao_term} (citações: `termos validar --sem-consulta`)",
+            ],
+            f"{coletor}")
+    secao_prot, secao_term = t_acoes.split(
+        "### 1 REPROVADO — `termos validar --sem-consulta`", 1)
+    g.testa("cada reprovação mostra as suas ações junto do código, inclusive a comum",
+            comum in secao_prot and acao_prot in secao_prot
+            and acao_term not in secao_prot
+            and comum in secao_term and acao_term in secao_term
+            and acao_prot not in secao_term,
+            f"protocolo={secao_prot[:400]!r} termos={secao_term[:400]!r}")
+    itens_json = {x["citacao"]: x for x in doc_acoes["executadas"]}
+    g.testa("JSON do validar --tudo traz as ações da citação e o código igual ao textual",
+            cod_json == cod_txt == Saida.REPROVADO
+            and doc_acoes["codigo"] == int(Saida.REPROVADO)
+            and itens_json["protocolo validar"]["acoes"] == [comum, acao_prot]
+            and itens_json["termos validar --sem-consulta"]["acoes"] == [comum, acao_term]
+            and doc_acoes.get("acoes") == [comum, acao_prot, acao_term],
+            f"{doc_acoes}")
+
+    # Tabela fechada Saida -> orientação: todo código diferente de OK e de REPROVADO tem
+    # entrada, e a falta de entrada reprova na montagem, nomeando o código.
+    g.testa("todo código diferente de OK e de REPROVADO tem orientação; OK não tem",
+            all(AG.orientacao(c) for c in Saida
+                if c not in (Saida.OK, Saida.REPROVADO))
             and AG.orientacao(Saida.OK) == "")
+    try:
+        AG.orientacao(Saida.REPROVADO)
+        erro_rep = ""
+    except ValueError as exc:
+        erro_rep = str(exc)
+    g.testa("REPROVADO não tem orientação de código; as ações vêm da própria saída",
+            "REPROVADO" in erro_rep and "sem orientação" in erro_rep, erro_rep)
     incompleta = {k: v for k, v in AG.ORIENTACAO.items() if k != Saida.DADOS}
     try:
         AG.confere_orientacao(incompleta)
@@ -1948,8 +2233,6 @@ def validacao_agregada(ctx, g):
             "5 DADOS" in erro2, erro2)
 
     # Erro de leitura do guia: termina com o código da leitura, sem executar citação.
-    import contextlib
-    import io
     executou = []
     original_carrega = CAT.carrega
     original_executa = AG.executa

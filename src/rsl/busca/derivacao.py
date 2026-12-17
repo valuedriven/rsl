@@ -5,6 +5,7 @@ import csv
 import io
 import re
 
+from .. import achados
 from ..dominio import comum as C
 from ..arquivos import grava
 from ..config import relativo
@@ -83,9 +84,11 @@ def vocabulario_da_base(b, sigla):
     base = da_base(b.ctx, b.d, sigla).derivado
     comp = base["comp"]
     if comp.indecidiveis:
-        raise Reprovado(f"{sigla}: flexão indecidível — " + "; ".join(
-            f"{e.termo!r} ({e.idioma}): {e.motivo}" for e in comp.indecidiveis)
-            + f"; declarar a contagem em `{b.ctx.config.valor('protocolo.termos')}`")
+        raise Reprovado(
+            f"{sigla}: flexão indecidível — " + "; ".join(
+                f"{e.termo!r} ({e.idioma}): {e.motivo}" for e in comp.indecidiveis)
+            + f"; declarar a contagem em `{b.ctx.config.valor('protocolo.termos')}`",
+            acao=achados.ORIENTACAO[achados.FLEXAO_INDECIDIVEL]([sigla], b.ctx.config))
 
     def calcula():
         facetas = {}

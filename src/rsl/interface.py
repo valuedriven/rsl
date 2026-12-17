@@ -10,6 +10,9 @@ componente em exatamente uma seção da ajuda do topo. As listas são as da spec
 `interface-de-comando`: verbo, placeholder ou componente novo exige incluí-lo nelas e aqui.
 """
 
+import ast
+import re
+
 from . import tabela_de_comandos as T
 
 # Lista fechada de componentes e ações da interface.
@@ -159,4 +162,95 @@ def confere_secoes(ap, secoes):
                   for c, t in sorted(vistos.items()) if len(t) > 1]
     problemas += [f"seção com componente inexistente: `{c}`"
                   for c in sorted(set(vistos) - componentes)]
+    return problemas
+
+
+def _e_reprovado(no):
+    return (isinstance(no, ast.Attribute) and isinstance(no.value, ast.Name)
+            and no.value.id == "Saida" and no.attr == "REPROVADO")
+
+
+def _alvo_codigo(no):
+    if isinstance(no, ast.Name):
+        return no.id == "codigo"
+    if isinstance(no, ast.Attribute):
+        return no.attr == "codigo"
+    if isinstance(no, (ast.Tuple, ast.List)):
+        return any(_alvo_codigo(x) for x in no.elts)
+    return False
+
+
+def confere_retorno_reprovado(fontes):
+    """[problema] das fontes (`{nome: texto}`) que retornam `Saida.REPROVADO` ou o atribuem
+    a `codigo` fora de `reprova` (decisão 3). `saida.reprova` é o ponto único permitido: o
+    retorno literal fora dele é reprovação sem ação registrada."""
+    def visita(no, nome, dentro_reprova, eh_saida, em_funcao):
+        if isinstance(no, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            agora = dentro_reprova or (eh_saida and no.name == "reprova")
+            for filho in ast.iter_child_nodes(no):
+                visita(filho, nome, agora, eh_saida, True)
+            return
+        if isinstance(no, ast.ClassDef):
+            for filho in no.body:
+                visita(filho, nome, dentro_reprova, eh_saida, False)
+            return
+        if em_funcao and not dentro_reprova:
+            if isinstance(no, ast.Return) and _e_reprovado(no.value):
+                problemas.append(f"{nome}:{no.lineno} retorna Saida.REPROVADO fora de "
+                                 "`reprova` — usar `reprova(...)`")
+            elif isinstance(no, ast.Assign) and _e_reprovado(no.value) and any(
+                    _alvo_codigo(t) for t in no.targets):
+                problemas.append(f"{nome}:{no.lineno} atribui Saida.REPROVADO a `codigo` "
+                                 "fora de `reprova` — usar `reprova(...)`")
+            elif isinstance(no, ast.AnnAssign) and _e_reprovado(no.value) and \
+                    _alvo_codigo(no.target):
+                problemas.append(f"{nome}:{no.lineno} atribui Saida.REPROVADO a `codigo` "
+                                 "fora de `reprova` — usar `reprova(...)`")
+        for filho in ast.iter_child_nodes(no):
+            visita(filho, nome, dentro_reprova, eh_saida, em_funcao)
+
+    problemas = []
+    for nome, texto in sorted(fontes.items()):
+        arvore = ast.parse(texto, filename=nome)
+        eh_saida = nome.replace("\\", "/").rsplit("/", 1)[-1] == "saida.py"
+        visita(arvore, nome, False, eh_saida, False)
+    return problemas
+
+
+_CMD_ACAO = re.compile(r"python3\s+-m\s+rsl\b")
+_CRASE = re.compile(r"`([^`]+)`")
+
+
+def _citacoes_de_acao(texto):
+    """As citações `python3 -m rsl ...` de uma ação: as crases que começam pelo prefixo e
+    as ocorrências soltas fora de crase (ação que é o próprio comando, como a da aresta)."""
+    texto = str(texto)
+    citacoes = [m.group(1).strip() for m in _CRASE.finditer(texto)
+                if _CMD_ACAO.match(m.group(1).strip())]
+    resto = _CRASE.sub(lambda m: " ", texto)
+    for m in re.finditer(r"python3\s+-m\s+rsl\b[^;\n`]*", resto):
+        citacao = m.group(0).strip().rstrip(".")
+        if citacao:
+            citacoes.append(citacao)
+    return citacoes
+
+
+def confere_comandos_de_acao(acoes, caminhos=None):
+    """[problema] dos comandos citados em `acoes`: cada `python3 -m rsl ...` tem de nomear
+    comando da tabela e só opções que aquele comando declara."""
+    caminhos = {c.caminho for c in T.COMANDOS} if caminhos is None else set(caminhos)
+    problemas = []
+    for acao in acoes:
+        for citacao in _citacoes_de_acao(acao):
+            resto = re.sub(r"^python3\s+-m\s+rsl\b\s*", "", citacao)
+            base, opcoes = T.partes_de_comando(resto)
+            if base not in caminhos:
+                problemas.append(f"comando de ação fora da tabela: `{base}` — "
+                                 f"`{str(acao)}`")
+                continue
+            declaradas = T.opcoes_de(base) or frozenset()
+            fora = [o for o in opcoes if o not in declaradas]
+            if fora:
+                problemas.append(f"opção fora da tabela no comando de ação `{base}` "
+                                 f"(`{' '.join(fora)}`) — `{str(acao)}`")
     return problemas

@@ -8,6 +8,7 @@ e de relação, ordem e selo das sondagens, prosa, constantes dos leitores e da 
 Nenhum módulo fora do pacote importa os seus submódulos; por isso esses nomes se leem daqui.
 """
 
+from .. import achados
 from ..erros import Reprovado
 from .capacidades import capacidades_calculadas, mensagem_sem_lastro, sem_lastro
 from .composicao import (Composicao, flexiona, grupo, grupo_de_dois, interior, literal,
@@ -112,10 +113,13 @@ class Base:
         """A composição, com a flexão indecidível reprovando nomeando a base."""
         comp = self.comp
         if comp.indecidiveis:
-            raise Reprovado(f"{self.sigla}: flexão indecidível — " + "; ".join(
-                f"{e.termo!r} ({e.idioma}): {e.motivo}" for e in comp.indecidiveis)
+            raise Reprovado(
+                f"{self.sigla}: flexão indecidível — " + "; ".join(
+                    f"{e.termo!r} ({e.idioma}): {e.motivo}" for e in comp.indecidiveis)
                 + f"; declarar a contagem em "
-                  f"`{self.ctx.config.valor('protocolo.termos')}`")
+                  f"`{self.ctx.config.valor('protocolo.termos')}`",
+                acao=achados.ORIENTACAO[achados.FLEXAO_INDECIDIVEL](
+                    [self.sigla], self.ctx.config))
         return comp
 
     @property

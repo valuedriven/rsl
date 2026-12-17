@@ -24,6 +24,7 @@ from ..integracoes.memoria import (CHAVE_SINTETICA, ServidorVersoes,
                                    credenciais_sinteticas)
 from ..integracoes.zotero import cliente as ZC
 from ..saida import Saida
+from . import acoes_de
 from .busca import entrada_do_registro, _texto_vigente
 from .dados import _so_as_chaves
 from .fontes import com_registro
@@ -404,12 +405,23 @@ def _divergencias(ctx, g):
                 "passa (o caso falharia)", cod == Saida.OK, f"{cod.name} {erro[:120]}")
         srv = _servidor(ctx, cols, itens)
         cx_d = _com_cliente(cx, srv)
-        cod, saida, erro = _roda(lambda: CT.cmd_contar(cx_d, _args()))
+        cod, saida, acoes = acoes_de(lambda: CT.cmd_contar(cx_d, _args()))
         g.testa("incluído fora do texto completo: sai REPROVADO, lista a chave e as "
                 "contagens das duas etapas",
                 cod == Saida.REPROVADO and "FORA0001" in saida
                 and EC.INCLUIDOS in saida and EC.TEXTO in saida,
-                f"{cod.name} {erro[:120]} {saida[:300]}")
+                f"{cod.name} {saida[:300]}")
+        g.testa("divergência do corpus declara conferir no Zotero e corrigir o mapeamento "
+                "e repetir `corpus contar`",
+                len(acoes) == 1 and "conferir no Zotero" in acoes[0]
+                and "execução do pesquisador" in acoes[0]
+                and "corrigir o mapeamento" in acoes[0]
+                and "corpus contar`" in acoes[0], f"{acoes!r}")
+        cod, saida_j, _ = acoes_de(lambda: CT.cmd_contar(cx_d, _args(json=True)))
+        dado_j = json.loads(saida_j)
+        g.testa("divergência do corpus com --json traz as ações no objeto",
+                cod == Saida.REPROVADO and len(dado_j.get("acoes", [])) == 1
+                and "conferir no Zotero" in dado_j["acoes"][0], f"{dado_j.get('acoes')!r}")
         # Divergência impede a gravação: o instantâneo existente fica byte a byte.
         caminho = cx.config.caminho("execucao.instantaneo_prisma")
         grava(caminho, "data_hora = \"2026-01-01T00:00:00+00:00\"\n")
@@ -457,7 +469,7 @@ def _colecao_ausente_e_etapa_vazia(ctx, g):
         itens = [_item(f"AUTO{i:04d}", f"Estudo {i}", []) for i in range(3)]
         original = CT._confere_colecoes
         try:
-            CT._confere_colecoes = lambda cliente, biblioteca, mapeamento: None
+            CT._confere_colecoes = lambda *a, **k: None
             cod, _, erro = _roda(lambda: CT.cmd_contar(
                 _com_cliente(cx, _servidor(ctx, {}, itens)), _args()))
         finally:
@@ -465,12 +477,19 @@ def _colecao_ausente_e_etapa_vazia(ctx, g):
         g.testa("com a conferência da coleção desligada, a coleção ausente não sai REPROVADO "
                 "(o caso falharia)", cod != Saida.REPROVADO, f"{cod.name} {erro[:120]}")
         srv = _servidor(ctx, {}, itens)
-        cod, saida, erro = _roda(lambda: CT.cmd_contar(_com_cliente(cx, srv), _args()))
+        cod, saida, acoes = acoes_de(lambda: CT.cmd_contar(_com_cliente(cx, srv), _args()))
         g.testa("coleção mapeada ausente: sai REPROVADO, nomeando a etapa e a chave, sem "
                 "exibir contagem de etapa",
-                cod == Saida.REPROVADO and EC.TEXTO in erro and "FANT0001" in erro
+                cod == Saida.REPROVADO and EC.TEXTO in saida and "FANT0001" in saida
                 and "IDENTIFICAÇÃO" not in saida and "CONTAGENS" not in saida,
-                f"{cod.name} {erro[:160]} {saida[:120]!r}")
+                f"{cod.name} {saida[:160]}")
+        g.testa("coleção mapeada ausente declara conferir no Zotero (execução do "
+                "pesquisador) ou corrigir o mapeamento e repetir `corpus contar`",
+                len(acoes) == 1
+                and "conferir no Zotero a coleção 'FANT0001' mapeada na etapa" in acoes[0]
+                and "execução do pesquisador" in acoes[0]
+                and "corrigir o mapeamento" in acoes[0]
+                and "corpus contar`" in acoes[0], f"{acoes!r}")
 
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
@@ -508,16 +527,21 @@ def _instantaneo_divergente(ctx, g):
                  f'chaves = {json.dumps([f"AUTO{i:04d}" for i in range(120)])}\n')
         original = CT._confere_instantaneo
         try:
-            CT._confere_instantaneo = lambda mapeamento, etapas, onde: None
+            CT._confere_instantaneo = lambda *a, **k: None
             cod, _, erro = _roda(lambda: CT.cmd_contar(cx, _args(copia=True)))
         finally:
             CT._confere_instantaneo = original
         g.testa("com a conferência do instantâneo desligada, a etapa mapeada ausente do "
                 "instantâneo passa (o caso falharia)", cod == Saida.OK,
                 f"{cod.name} {erro[:120]}")
-        cod, _, erro = _roda(lambda: CT.cmd_contar(cx, _args(copia=True)))
+        cod, texto, acoes = acoes_de(lambda: CT.cmd_contar(cx, _args(copia=True)))
         g.testa("etapa mapeada e ausente do instantâneo: sai REPROVADO, nomeando a etapa",
-                cod == Saida.REPROVADO and EC.TEXTO in erro, f"{cod.name} {erro[:160]}")
+                cod == Saida.REPROVADO and EC.TEXTO in texto, f"{cod.name} {texto[:160]}")
+        g.testa("instantâneo divergente declara corrigir o mapeamento ou regravar o "
+                "instantâneo com `corpus contar --gravar`",
+                len(acoes) == 1 and "corrigir o mapeamento" in acoes[0]
+                and "regravar o instantâneo com `python3 -m rsl corpus contar --gravar`"
+                in acoes[0], f"{acoes!r}")
         # `incluidos` passa de etiqueta (mapeamento) a coleção (instantâneo antigo).
         _escreve(cx, "mapeamento_zotero",
                  _texto_do_mapeamento([(EC.TRIAGEM, "colecao", "TRI00001"),
@@ -527,10 +551,12 @@ def _instantaneo_divergente(ctx, g):
                  '[triagem_titulo_resumo]\ncolecao = "TRI00001"\n'
                  f'chaves = {json.dumps([f"AUTO{i:04d}" for i in range(120)])}\n'
                  '[incluidos]\ncolecao = "OUTRA0001"\nchaves = []\n')
-        cod, _, erro = _roda(lambda: CT.cmd_contar(cx, _args(copia=True)))
+        cod, texto, acoes = acoes_de(lambda: CT.cmd_contar(cx, _args(copia=True)))
         g.testa("mapeamento mudado depois do instantâneo: `incluidos` passa de etiqueta a "
                 "coleção, e a leitura sai REPROVADO, nomeando a etapa",
-                cod == Saida.REPROVADO and EC.INCLUIDOS in erro, f"{cod.name} {erro[:160]}")
+                cod == Saida.REPROVADO and EC.INCLUIDOS in texto
+                and any("corrigir o mapeamento" in a for a in acoes),
+                f"{cod.name} {texto[:160]}")
 
 
 def _dados_validar(ctx, g):
