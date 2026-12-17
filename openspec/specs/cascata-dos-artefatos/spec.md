@@ -101,7 +101,9 @@ ou de destino ela nomeia. A aresta cuja verificação reprova só por componente
 SHALL sair como `ok na aresta`, com remissão à reprovação, e a reprovação SHALL ser relatada
 uma vez, sob o componente que ela nomeia. Reprovação que não nomeia componente do
 grafo SHALL sair como `reprovado, não localizado`, uma vez, e MUST NOT marcar aresta alguma
-como defasada nem como `ok`.
+como defasada nem como `ok`. Cada aresta que leva a REPROVADO e cada reprovação não
+localizada SHALL ter ação corretiva: na aresta com comando de regeneração declarado, esse
+comando com `--gravar`; na de conferência, a ação da métrica.
 
 #### Scenario: Defasagem
 - **WHEN** a `STR3` difere da string gerada do quadro
@@ -132,6 +134,10 @@ como defasada nem como `ok`.
 #### Scenario: Grafo sem defeito
 - **WHEN** todas as arestas de construção estão atualizadas
 - **THEN** o comando termina com OK
+
+#### Scenario: Ação da aresta defasada
+- **WHEN** a aresta `ADP → PROC` está defasada e declara o comando `buscas gerar`
+- **THEN** o bloco `AÇÕES CORRETIVAS` traz `python3 -m rsl buscas gerar --gravar`
 
 ### Requirement: Mapa do panorama derivado do grafo
 `projeto mostrar --mapa` SHALL derivar o encadeamento do mesmo grafo, com o estado de cada
