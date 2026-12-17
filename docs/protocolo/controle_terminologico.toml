@@ -2,19 +2,19 @@
 faceta = "FCT1"
 
 [quadros.livre]
-pt = ["vocabulário controlado", "esquema de classificação", "thesaurus"]
+pt = ["vocabulário controlado", "thesaurus"]
 en = ["controlled vocabulary", "taxonomy"]
 es = ["vocabulario controlado", "taxonomía"]
 
 [quadros.descritores]
 pt = ["representação do conhecimento", "organização do conhecimento", "tesauro", "ontologia", "taxonomia"]
-en = ["ontology", "classification system"]
+en = ["ontology"]
 es = ["ontología"]
 
 [quadros.relacionados]
-pt = ["sistema de organização do conhecimento", "modelo conceitual", "modelo semântico", "framework conceitual", "meta-modelo"]
+pt = ["sistema de organização do conhecimento", "modelo conceitual", "meta-modelo"]
 en = ["knowledge representation", "knowledge organization", "conceptual model", "knowledge organization system", "meta-model"]
-es = ["representación del conocimiento", "organización del conocimiento", "modelo conceptual", "sistema de organización del conocimiento", "sistema de clasificación", "metamodelo"]
+es = ["representación del conocimiento", "organización del conocimiento", "modelo conceptual", "sistema de organización del conocimiento", "metamodelo"]
 
 [[quadros]]
 faceta = "FCT2"
