@@ -6,7 +6,7 @@ achado, de modo que um tipo novo não nasce sem decisão sobre a sua orientaçã
 
 import textwrap
 
-from .saida import Saida, mais_grave
+from .saida import Saida, mais_grave, registra_acao
 
 CLASSIFICACAO = "classificacao"
 FLEXAO_ORFA = "flexao_orfa"
@@ -15,6 +15,21 @@ PROCEDIMENTO_DIFERENTE = "procedimento_diferente"
 PROTOCOLO_LEGIVEL_DEFASADO = "protocolo_legivel_defasado"
 SONDAGEM_SEM_ELEMENTO = "sondagem_sem_elemento"
 SONDAGEM_SEM_RESULTADO = "sondagem_sem_resultado"
+FLEXAO_INDECIDIVEL = "flexao_indecidivel"
+QUADRO_DESATUALIZADO = "quadro_desatualizado"
+FONTE_DA_BASE = "fonte_da_base"
+CITACAO_DE_BASE = "citacao_de_base"
+RESULTADO_DE_SONDAGEM = "resultado_de_sondagem"
+REGISTRO_DE_EXECUCAO = "registro_de_execucao"
+PASTA_FECHADA = "pasta_fechada"
+RUBRICA = "rubrica"
+STR_DIVERGENTE = "str_divergente"
+ATRIBUICAO_UNICA = "atribuicao_unica"
+EXPRESSOES = "expressoes"
+SINCRONIA_DO_REGISTRO = "sincronia_do_registro"
+EQUIVALE = "equivale"
+REPETICAO_NO_QUADRO = "repeticao_no_quadro"
+DUPLICATA_NO_QUADRO = "duplicata_no_quadro"
 
 # Tipos de medida: não pedem ação, e o bloco só deles não traz orientação.
 ESTRUTURA = "estrutura"
@@ -78,6 +93,64 @@ ORIENTACAO = {
     SONDAGEM_SEM_RESULTADO: lambda s, cfg: (
         f"sondagem sem resultado registrado: executar o roteiro com {_sondar(s)} e registrar "
         f"o resultado por `--retorno` ou pela folha de sessão (`--folha`, `--lote`)"),
+    FLEXAO_INDECIDIVEL: lambda s, cfg: (
+        "flexão indecidível: declarar a contagem do termo na tabela do termo em "
+        f"`{cfg.valor('protocolo.termos')}` e executar {_gerar(s)}"),
+    QUADRO_DESATUALIZADO: lambda s, cfg: (
+        f"o quadro terminológico mudou desde a geração das bases: executar `{CMD} buscas gerar "
+        f"--gravar` e depois `{CMD} buscas validar`"),
+    FONTE_DA_BASE: lambda s, cfg: (
+        "corrigir a fonte da base no ponto indicado ("
+        + (", ".join(f"{cfg.fonte(x)}/" for x in s) or f"{cfg.fonte('<sigla>')}/")
+        + f") e executar {_gerar(s)}"),
+    CITACAO_DE_BASE: lambda s, cfg: (
+        "citação sem lastro na fonte da base ("
+        + (", ".join(f"{cfg.fonte(x)}/" for x in s) or f"{cfg.fonte('<sigla>')}/")
+        + "): corrigir a citação (`BDn/<id>`) para a própria base e para execução ou resultado "
+          "de sondagem existente no arquivo citado; conferir com "
+          f"`{CMD} buscas validar`"),
+    RESULTADO_DE_SONDAGEM: lambda s, cfg: (
+        f"resultado registrado fora da forma em {_arquivo(cfg, s, 'sondagens.toml')}: "
+        f"corrigir o campo indicado; o resultado se registra por {_sondar(s)}, e não se edita "
+        f"à mão"),
+    REGISTRO_DE_EXECUCAO: lambda s, cfg: (
+        f"corrigir o registro das execuções em {_arquivo(cfg, s, 'execucoes.toml')} no ponto "
+        f"indicado; a execução se registra por `{CMD} buscas importar` e se confere por "
+        f"`{CMD} buscas validar`"),
+    PASTA_FECHADA: lambda s, cfg: (
+        f"as pastas das entidades são fechadas: retirar o arquivo ou a pasta que está fora das "
+        f"chaves, ou acrescentar a chave correspondente no `{cfg.nome}` (a saída, o cache e a "
+        f"exportação vão para `[temporarios] pasta`)"),
+    RUBRICA: lambda s, cfg: (
+        f"corrigir a rubrica ou o grafo de `{cfg.valor('gestao.avaliacao')}` no elemento "
+        f"indicado e conferir com `{CMD} projeto validar --dependencias`"),
+    STR_DIVERGENTE: lambda s, cfg: (
+        f"a STR do protocolo (`{cfg.valor('protocolo.expressoes')}`) difere da gerada do "
+        f"quadro: corrigir com `{CMD} termos validar --gravar` (detalhe da diferença em "
+        f"`{CMD} expressoes gerar`)"),
+    ATRIBUICAO_UNICA: lambda s, cfg: (
+        "cada termo pertence a uma faceta só: retirar a forma repetida da faceta indevida no "
+        f"quadro terminológico (`{cfg.valor('protocolo.controle_terminologico')}`) e executar "
+        f"`{CMD} termos validar --gravar`"),
+    EXPRESSOES: lambda s, cfg: (
+        f"corrigir a composição das expressões em `{cfg.valor('protocolo.expressoes')}` no "
+        f"ponto indicado e conferir com `{CMD} protocolo validar --expressoes`"),
+    SINCRONIA_DO_REGISTRO: lambda s, cfg: (
+        f"registro da validação dessincronizado com o quadro terminológico: sincronizar com "
+        f"`{CMD} termos validar --gravar` (sem busca); a busca efetiva é "
+        f"`{CMD} termos buscar --gravar`"),
+    EQUIVALE: lambda s, cfg: (
+        "`equivale` fora da forma ou apontando termo de outra faceta/idioma: corrigir a linha "
+        f"no arquivo de termos (`{cfg.valor('protocolo.termos')}`) e executar "
+        f"`{CMD} termos validar --gravar`"),
+    REPETICAO_NO_QUADRO: lambda s, cfg: (
+        f"termo repetido no quadro terminológico "
+        f"(`{cfg.valor('protocolo.controle_terminologico')}`): corrigir com "
+        f"`{CMD} termos padronizar --gravar`"),
+    DUPLICATA_NO_QUADRO: lambda s, cfg: (
+        f"forma duplicada no quadro terminológico "
+        f"(`{cfg.valor('protocolo.controle_terminologico')}`): corrigir com "
+        f"`{CMD} termos padronizar --gravar`"),
 }
 
 TIPOS = frozenset(ORIENTACAO) | SEM_ACAO
@@ -110,11 +183,13 @@ class Relato(Achado):
 
 
 class Problema(Achado):
-    """Texto do problema com o código de saída que ele impõe."""
+    """Texto do problema com o código de saída que ele impõe e, quando o problema não é de
+    um tipo da `ORIENTACAO`, a `acao` corretiva própria."""
 
-    def __new__(cls, texto, codigo=Saida.REPROVADO, tipo=None, sigla=None):
+    def __new__(cls, texto, codigo=Saida.REPROVADO, tipo=None, sigla=None, acao=None):
         obj = super().__new__(cls, texto, tipo, sigla)
         obj.codigo = Saida(codigo)
+        obj.acao = acao
         return obj
 
 
@@ -143,6 +218,50 @@ def orientacao(achados, tabela=None, cfg=None):
         if s and s not in siglas:
             siglas.append(s)
     return [tabela[t](s, cfg) for t, s in por_tipo.items()]
+
+
+def acoes_de(achados, cfg=None):
+    """[texto] das ações corretivas de `achados`: a `acao` explícita de cada um e a orientação
+    do seu tipo, uma vez por ação e por tipo, na ordem do primeiro aparecimento. As siglas de
+    um mesmo tipo são reunidas na orientação. Achado sem `acao` nem tipo com orientação (ou
+    de medida) não gera ação; tipo desconhecido levanta ValueError."""
+    itens, indices = [], {}
+    for a in achados:
+        acao = getattr(a, "acao", None)
+        if acao:
+            texto = str(acao)
+            if ("acao", texto) not in indices:
+                indices[("acao", texto)] = len(itens)
+                itens.append(("acao", texto))
+            continue
+        tipo = getattr(a, "tipo", None)
+        if tipo is None or tipo in SEM_ACAO:
+            continue
+        if tipo not in ORIENTACAO:
+            raise ValueError(f"tipo de achado {tipo!r} sem orientação")
+        if ("tipo", tipo) not in indices:
+            indices[("tipo", tipo)] = len(itens)
+            itens.append(("tipo", tipo, []))
+        siglas = itens[indices[("tipo", tipo)]][2]
+        s = getattr(a, "sigla", None)
+        if s and s not in siglas:
+            siglas.append(s)
+    saida, vistas = [], set()
+    for item in itens:
+        texto = item[1] if item[0] == "acao" else ORIENTACAO[item[1]](item[2], cfg)
+        if texto not in vistas:
+            vistas.add(texto)
+            saida.append(texto)
+    return saida
+
+
+def registra_acoes(resultado, cfg=None):
+    """Registra no coletor aberto as ações de `resultado` quando ele termina REPROVADO.
+
+    Os códigos mais graves (DADOS, PROTOCOLO_ILEGIVEL e outros) não imprimem o bloco de ações
+    corretivas; registrar só no REPROVADO mantém o JSON e o bloco textual coerentes."""
+    if getattr(resultado, "codigo", None) == Saida.REPROVADO:
+        registra_acao(*acoes_de(resultado, cfg))
 
 
 def imprime_orientacao(achados, cfg=None, emite=print):
@@ -188,11 +307,13 @@ def _resumo_cobertura(achados):
             f"classes: {', '.join(classes)} (medida, não recall)")
 
 
-def formata_bloco(titulo, achados, cfg=None):
+def formata_bloco(titulo, achados, cfg=None, com_orientacao=True):
     """Linhas do bloco de achados: os sem base, depois um grupo por sigla na ordem em que
     aparecem, ação antes de medida, o prefixo `"{sigla}: "` retirado, quebra em 100 colunas
-    com recuo e a orientação ao fim. A cobertura completa de todas as facetas de uma base
-    vira uma linha só. Achado de base sem o prefixo da sigla levanta ValueError."""
+    com recuo e a orientação ao fim quando `com_orientacao`. O bloco PROBLEMAS não imprime a
+    orientação: ela vai no bloco `AÇÕES CORRETIVAS` que o segue. A cobertura completa de todas
+    as facetas de uma base vira uma linha só. Achado de base sem o prefixo da sigla levanta
+    ValueError."""
     achados = list(achados)
     if not achados:
         return []
@@ -234,6 +355,7 @@ def formata_bloco(titulo, achados, cfg=None):
         for a in _em_ordem_acao(itens):
             mostrados.append(a)
             linhas += _quebra(str(a)[len(prefixo):], "    - ", "      ")
-    for texto in orientacao(mostrados, cfg=cfg):
-        linhas += _quebra(f"→ {texto}", "  ", "    ")
+    if com_orientacao:
+        for texto in orientacao(mostrados, cfg=cfg):
+            linhas += _quebra(f"→ {texto}", "  ", "    ")
     return linhas

@@ -68,6 +68,34 @@ def validacao_por_componente(ctx, g):
     g.testa("`protocolo validar --sementes` não acusa o critério",
             codigo != R and "sem justificativa" not in texto, f"{codigo.name} {texto[-120:]}")
 
+    from ..saida import acoes as acoes_do_coletor, bloco_acoes, em_acoes  # noqa: PLC0415
+    with em_acoes():
+        codigo_c, texto_c = roda()
+        acoes_c = acoes_do_coletor()
+    bloco_problemas = texto_c.split("PROBLEMAS:", 1)[-1] if "PROBLEMAS:" in texto_c else ""
+    bloco_acoes = "\n".join(bloco_acoes(acoes_c))
+    g.testa("`protocolo validar` reprovado registra a ação no coletor para o bloco "
+            "AÇÕES CORRETIVAS, sem imprimir orientação no bloco PROBLEMAS",
+            codigo_c == R and acoes_c and "PROBLEMAS:" in texto_c
+            and "→" not in bloco_problemas
+            and "AÇÕES CORRETIVAS" in bloco_acoes
+            and any("justificativa" in a for a in acoes_c),
+            f"{codigo_c} {acoes_c!r} {texto_c[-200:]!r}")
+
+    import json                                                     # noqa: PLC0415
+    with em_acoes():
+        codigo_j, texto_j = roda(json=True)
+        acoes_j = acoes_do_coletor()
+    try:
+        doc_j = json.loads(texto_j)
+    except ValueError:
+        doc_j = {}
+    g.testa("`protocolo validar --json` reprovado traz `acoes` no documento",
+            codigo_j == R and doc_j.get("codigo") == int(R)
+            and doc_j.get("acoes") == acoes_j and bool(acoes_j)
+            and "AÇÕES CORRETIVAS" not in texto_j,
+            f"{codigo_j} {texto_j[:200]!r} {acoes_j!r}")
+
     _quadro_defasado(ctx, g)
 
 

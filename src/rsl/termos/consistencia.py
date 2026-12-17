@@ -96,9 +96,14 @@ def problemas_classificacao(ctx, d):
     try:
         tabelas = D.registro(ctx)
     except DadosInvalidos as e:
-        return saida + [Problema(str(e), Saida.DADOS)]
-    saida += [Problema(x) for x in problemas_sincronia(d, tabelas, tabelas is None)]
-    saida += [Problema(x) for x in problemas_equivale(d, tabelas)]
+        return saida + [Problema(
+            str(e), Saida.DADOS,
+            acao="corrigir o arquivo de termos "
+                 f"(`{ctx.config.valor('protocolo.termos')}`) no ponto indicado e repetir o "
+                 "comando")]
+    saida += [Problema(x, tipo=A.SINCRONIA_DO_REGISTRO)
+              for x in problemas_sincronia(d, tabelas, tabelas is None)]
+    saida += [Problema(x, tipo=A.EQUIVALE) for x in problemas_equivale(d, tabelas)]
     if validacao_completa(d, tabelas):
         saida += [Problema(x, tipo=A.CLASSIFICACAO) for x in divergencias_estritas(d, tabelas)]
     return saida
@@ -119,7 +124,8 @@ def problemas_repeticao(d):
                         saida.append(Problema(
                             f"faceta {f['id']} {i}: {termo!r} repetido na linha "
                             f"{ROTULO[c]!r} do {f['ct']} (já consta como {vistos[k]!r}); "
-                            f"cada termo aparece uma única vez na célula"))
+                            f"cada termo aparece uma única vez na célula",
+                            tipo=A.REPETICAO_NO_QUADRO))
                     else:
                         vistos[k] = termo
                     onde.setdefault(k, (termo, []))
@@ -130,7 +136,8 @@ def problemas_repeticao(d):
                     saida.append(Problema(
                         f"faceta {f['id']} {i}: {termo!r} em mais de uma linha do "
                         f"{f['ct']} ({', '.join(repr(ROTULO[c]) for c in cs)}); cada termo "
-                        f"tem uma única linha"))
+                        f"tem uma única linha",
+                        tipo=A.REPETICAO_NO_QUADRO))
     return saida
 
 
@@ -197,7 +204,8 @@ def problemas_duplicata(d):
             saida.append(Problema(
                 f"{MARCA_DUPLICATA}: faceta {f['id']} ({f['ct']}): a forma {sobrevive[2]!r} "
                 f"aparece mais de uma vez — {detalhe}; a mesma forma consta uma única vez do "
-                f"QT"))
+                f"QT",
+                tipo=A.DUPLICATA_NO_QUADRO))
     return saida
 
 

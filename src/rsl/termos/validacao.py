@@ -61,11 +61,12 @@ from ..dominio.termos import le_excecoes
 from ..dominio.controle_terminologico import (LINHAS, LINHAS_CT, R_DESCRITORES, R_LIVRE,
                                               R_RELACIONADOS, SEM_EQUIVALENTE,
                                               lingua_nativa)
+from .. import achados as A
 from ..achados import Problema, Resultado
 from ..config import relativo
 from ..erros import FonteExterna, FonteMudou, ProtocoloInvalido, Uso
 from ..markdown import normaliza_termo
-from ..saida import Saida, imprime_json
+from ..saida import Saida, imprime_json, reprova
 from . import consistencia as C
 from . import idiomas
 from . import manifesto as M
@@ -144,7 +145,8 @@ def consistencia(ctx, d):
     (`consistencia.problemas_classificacao`) e a atribuição única do quadro."""
     from ..geracao import problemas_atribuicao                      # noqa: PLC0415
     return Resultado(list(C.problemas_classificacao(ctx, d)) +
-                     [Problema(x) for x in problemas_atribuicao(d)])
+                     [Problema(x, tipo=A.ATRIBUICAO_UNICA)
+                      for x in problemas_atribuicao(d)])
 
 
 # --------------------------------------------------------------- etapa 1: a trava
@@ -184,7 +186,8 @@ def consistencia_do_quadro(d):
     recusa e a dessincronia do registro."""
     from ..geracao import problemas_atribuicao                      # noqa: PLC0415
     return Resultado(list(C.problemas_repeticao(d)) + list(C.problemas_duplicata(d)) +
-                     [Problema(x) for x in problemas_atribuicao(d)])
+                     [Problema(x, tipo=A.ATRIBUICAO_UNICA)
+                      for x in problemas_atribuicao(d)])
 
 
 def etapa1(ctx, d):
@@ -666,6 +669,7 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
         emite("Nada pendente.")
     secao_strs(d, le_excecoes(ctx), emite, regravadas)
     secao_classificacao(ctx, d, emite)
+    A.registra_acoes(problemas, ctx.config)
     return problemas.codigo
 
 
@@ -820,7 +824,10 @@ def cmd_padronizar(ctx, a, emite=print):
                       gravou=True, aplicadas=(plano.aplicaveis, recusa),
                       regravadas=regravadas, comando="padronizar")
     # A gravação recusada é REPROVADO: o `--gravar` não fez o que lhe foi pedido.
-    return Saida.REPROVADO if recusa else codigo
+    if recusa:
+        return reprova(f"corrigir a causa indicada na saída e repetir `python3 -m rsl "
+                       f"termos padronizar --gravar`")
+    return codigo
 
 
 # ------------------------------------------------- conferência efêmera da versão
@@ -1002,7 +1009,9 @@ def sincroniza_sem_busca(ctx, d, tabelas, emite=print, comando="validar",
                       gravou=True, fase3=fase3, aplicadas=(aplicadas, recusa),
                       regravadas=regravadas, comando=comando)
     # A gravação recusada é REPROVADO: o `--gravar` não fez o que lhe foi pedido.
-    return Saida.REPROVADO if recusa else codigo
+    if recusa:
+        return reprova(f"corrigir a causa indicada na saída e repetir `{CMD_SINCRONIZA}`")
+    return codigo
 
 
 def _inclusoes(d, coletados):
@@ -1151,7 +1160,9 @@ def _imprime_plano_da_busca(d, arv, tabelas, emite):
         so.formas = arv.formas
         for linha in _linhas_da_arvore(so, TRAVA_GLOBAL):
             emite(linha)
-        return Saida.REPROVADO
+        return reprova(
+            "corrigir as ocorrências que travam a busca, indicadas em cada uma com o "
+            f"comando que a corrige, e repetir `{CMD_BUSCA}`")
     if consultar:
         emite("\nTermos que o `--gravar` consultaria (instrumentos na ordem da tabela):")
         for t in consultar:
@@ -1195,7 +1206,11 @@ def cmd_buscar(ctx, a, emite=print):
               f"gravado.")
         arv.imprime(emite)
         emite(f"Detalhe e sugestões: `python3 -m rsl termos validar`.")
-        return Saida.REPROVADO
+        return reprova(
+            f"corrigir as ocorrências que travam a busca (consistência do quadro em "
+            f"`[protocolo] controle_terminologico` e sincronia do registro em "
+            f"`[protocolo] termos`), indicadas na listagem com o comando que corrige cada "
+            f"uma, e repetir `{CMD_BUSCA}`")
 
     arv = pendencias12(ctx, d, tabelas)
     pular = termos_pulados(d, arv)

@@ -10,11 +10,11 @@
 
 ## 2. Problemas de coerência, dos dados e dos termos
 
-- [ ] 2.1 `src/rsl/achados.py`: `Problema` aceita `acao`; função que reúne as ações de uma lista de achados (por tipo, com as siglas agrupadas, e por `acao`); `formata_bloco` deixa de imprimir a orientação no bloco PROBLEMAS e a mantém no RELATOS.
-- [ ] 2.2 `src/rsl/coerencia.py` e `src/rsl/dados.py`: ação em cada `Problema(` (19 e 11 pontos), com tipo novo em `ORIENTACAO` quando a ação se repetir; `cmd_conferir` e os demais comandos que devolvem `Resultado.codigo` registram as ações, na forma textual e na JSON.
-- [ ] 2.3 `src/rsl/termos/consistencia.py` e `src/rsl/termos/validacao.py`: ação nos `Problema(` e nos retornos REPROVADO de `termos validar`, `padronizar` e `buscar`, reusando o comando que cada ocorrência já indica.
-- [ ] 2.4 `src/rsl/autoteste/validacao.py`, `orientacao` e `forma_dos_blocos` (`--grupo validacao`), e os casos de `protocolo` e `dados` que conferem a saída: cenários do delta `leitura-do-protocolo`.
-- [ ] 2.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 2.1 `src/rsl/achados.py`: `Problema` aceita `acao`; função que reúne as ações de uma lista de achados (por tipo, com as siglas agrupadas, e por `acao`); `formata_bloco` deixa de imprimir a orientação no bloco PROBLEMAS e a mantém no RELATOS.
+- [x] 2.2 `src/rsl/coerencia.py` e `src/rsl/dados.py`: ação em cada `Problema(` (19 e 11 pontos), com tipo novo em `ORIENTACAO` quando a ação se repetir; `cmd_conferir` e os demais comandos que devolvem `Resultado.codigo` registram as ações, na forma textual e na JSON.
+- [x] 2.3 `src/rsl/termos/consistencia.py` e `src/rsl/termos/validacao.py`: ação nos `Problema(` e nos retornos REPROVADO de `termos validar`, `padronizar` e `buscar`, reusando o comando que cada ocorrência já indica.
+- [x] 2.4 `src/rsl/autoteste/validacao.py`, `orientacao` e `forma_dos_blocos` (`--grupo validacao`), e os casos de `protocolo` e `dados` que conferem a saída: cenários do delta `leitura-do-protocolo`.
+- [x] 2.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 3. Geração, busca, sondagens e corpus
 

@@ -1161,9 +1161,11 @@ def cmd_validar(ctx, a=None):
         return cmd_autoteste(ctx, a)
     if getattr(a, "dependencias", False):
         return cmd_cascata(ctx, a)
+    from .. import achados as AC                                  # noqa: PLC0415
     from ..coerencia import imprime_problemas, problemas_de_configuracao  # noqa: PLC0415
     problemas = problemas_de_configuracao(ctx)
     if getattr(a, "json", False):
+        AC.registra_acoes(problemas, ctx.config)
         _json({"problemas": [str(p) for p in problemas],
                "codigo": int(problemas.codigo)})
         return problemas.codigo
