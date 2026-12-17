@@ -35,7 +35,7 @@
 
 ## 5. Garantia por construção e documentação
 
-- [ ] 5.1 `src/rsl/erros.py` e `src/rsl/achados.py`: tornar a ação obrigatória em `Reprovado` e em `Problema` REPROVADO (decisão 2), corrigindo o que a obrigatoriedade acusar.
-- [ ] 5.2 `src/rsl/autoteste/interface.py` (`--grupo interface`): conferência estática da decisão 3 e conferência de que todo comando citado em ação existe na tabela de comandos com as opções citadas; cada uma com o defeito injetado e a prova de que, desligada, o caso falha.
-- [ ] 5.3 `README.md` (códigos de saída) e `.agents/skills/revisar-projeto/SKILL.md`: citar o bloco `AÇÕES CORRETIVAS`.
-- [ ] 5.4 Rodar `python3 -m rsl projeto validar --tudo` no worktree, sem `--gravar`: cada citação REPROVADO traz as suas ações abaixo do código. Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 5.1 `src/rsl/erros.py` e `src/rsl/achados.py`: tornar a ação obrigatória em `Reprovado` e em `Problema` REPROVADO (decisão 2), corrigindo o que a obrigatoriedade acusar.
+- [x] 5.2 `src/rsl/autoteste/interface.py` (`--grupo interface`): conferência estática da decisão 3 e conferência de que todo comando citado em ação existe na tabela de comandos com as opções citadas; cada uma com o defeito injetado e a prova de que, desligada, o caso falha.
+- [x] 5.3 `README.md` (códigos de saída) e `.agents/skills/revisar-projeto/SKILL.md`: citar o bloco `AÇÕES CORRETIVAS`.
+- [x] 5.4 Rodar `python3 -m rsl projeto validar --tudo` no worktree, sem `--gravar`: cada citação REPROVADO traz as suas ações abaixo do código. Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.

@@ -1010,6 +1010,21 @@ def orientacao(ctx, g):
     erro = levanta(lambda: A.orientacao(tres, sem_entrada))
     g.testa("tipo com ação sem entrada na tabela falha, nomeando o tipo",
             A.FLEXAO_ORFA in erro, f"{erro!r}")
+    erro = levanta(lambda: A.Problema("sem tipo nem ação"))
+    g.testa("Problema REPROVADO sem tipo com orientação e sem ação falha na criação",
+            "exige tipo com orientação" in erro, f"{erro!r}")
+    erro = levanta(lambda: A.Problema("só medida", tipo=A.COBERTURA))
+    g.testa("Problema REPROVADO de tipo de medida sem ação falha na criação",
+            "exige tipo com orientação" in erro, f"{erro!r}")
+    g.testa("Problema REPROVADO aceita tipo com orientação ou ação própria, e outro "
+            "código não exige ação",
+            A.Problema("com tipo", tipo=A.CLASSIFICACAO).acao is None
+            and A.Problema("com ação", acao="corrigir").acao == "corrigir"
+            and A.Problema("dado", Saida.DADOS).acao is None)
+    from ..erros import Reprovado                                # noqa: PLC0415
+    erro = levanta(lambda: Reprovado("sem ação"))
+    g.testa("Reprovado sem ação falha na criação", "exige ação corretiva" in erro, f"{erro!r}")
+    g.testa("Reprovado com ação guarda a ação", Reprovado("com ação", "corrigir").acao == "corrigir")
 
     saida = io.StringIO()
     with contextlib.redirect_stdout(saida):

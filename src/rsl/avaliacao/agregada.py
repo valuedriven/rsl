@@ -18,7 +18,7 @@ from .. import catalogo as C
 from .. import tabela_de_comandos as T
 from ..erros import ErroRSL
 from ..saida import (ACAO_NAO_DECLARADA, GRAVIDADE, Saida, imprime_json,
-                     le_bloco_acoes, mais_grave, registra_acao)
+                     le_bloco_acoes, mais_grave, registra_acao, reprova)
 
 CMD = "python3 -m rsl"
 
@@ -117,7 +117,7 @@ def _codigo(valor):
     try:
         return Saida(int(valor))
     except (TypeError, ValueError):
-        return Saida.REPROVADO
+        return reprova()
 
 
 def executar_em_subprocesso(argv, raiz=None):

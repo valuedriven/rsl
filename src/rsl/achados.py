@@ -190,6 +190,10 @@ class Problema(Achado):
         obj = super().__new__(cls, texto, tipo, sigla)
         obj.codigo = Saida(codigo)
         obj.acao = acao
+        if obj.codigo == Saida.REPROVADO and not acao and (
+                tipo is None or tipo in SEM_ACAO):
+            raise ValueError("Problema com código REPROVADO exige tipo com orientação "
+                             f"ou `acao`: {texto}")
         return obj
 
 

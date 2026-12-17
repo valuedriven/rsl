@@ -73,6 +73,8 @@ class Reprovado(ErroRSL):
     codigo = Saida.REPROVADO
 
     def __init__(self, mensagem, acao=None):
+        if not acao:
+            raise ValueError(f"Reprovado exige ação corretiva (`acao`): {mensagem}")
         self.acao = acao
         super().__init__(mensagem)
 

@@ -147,7 +147,38 @@ def _grava_sem_gravar():
     return dict(T.COMPONENTES), tuple(comandos), "`termos padronizar`"
 
 
-def casos(_ctx, g):
+def _fontes_do_pacote():
+    """As fontes `.py` do pacote, como `{caminho relativo: texto}`, para a conferência
+    estática da árvore sintática."""
+    import pathlib                                               # noqa: PLC0415
+    raiz = pathlib.Path(I.__file__).resolve().parent
+    return {str(p.relative_to(raiz)): p.read_text() for p in sorted(raiz.rglob("*.py"))}
+
+
+def _acoes_declaradas(ctx):
+    """As ações que as tabelas do projeto declaram: orientações de achados, ações por
+    métrica e situação, orientação da validação agregada e a ação da rubrica."""
+    import types                                                 # noqa: PLC0415
+    from .. import achados as AC                                 # noqa: PLC0415
+    from ..avaliacao import agregada as AG                       # noqa: PLC0415
+    from ..avaliacao import comandos as C                        # noqa: PLC0415
+    from ..avaliacao import registro as R                        # noqa: PLC0415
+    acoes = []
+    for fn in AC.ORIENTACAO.values():
+        for siglas in ([], ["wos"]):
+            acoes.append(fn(siglas, ctx.config))
+    medida = types.SimpleNamespace(
+        valor=0.5, limiar=0.8, defasagens=(("wos", "EB4", "texto antigo"),),
+        direcao="maior_melhor", estado="defasado")
+    for situacoes in R.ACOES_MEDIDA.values():
+        for fn in situacoes.values():
+            acoes.append(fn(medida))
+    acoes.extend(AG.ORIENTACAO.values())
+    acoes.append(C._acao_rubrica(ctx))
+    return acoes
+
+
+def casos(ctx, g):
     # Bloco AÇÕES CORRETIVAS: ida e volta, inclusive com ação longa, e sem repetição.
     acoes = ["corrigir a chave `[protocolo] termos` e rodar "
              "`python3 -m rsl termos validar --gravar`",
@@ -278,6 +309,57 @@ def casos(_ctx, g):
             any("--nao-declarada" in x and "`x`" in x for x in achados), "; ".join(achados))
     g.testa("mapa de verificações fora da tabela: com a conferência desligada, falharia",
             not _desligada(), "")
+
+    # Decisão 3: `return Saida.REPROVADO` ou atribuição a `codigo` fora de `reprova`
+    # reprova na árvore sintática; `saida.reprova` é o ponto único permitido.
+    fontes = _fontes_do_pacote()
+    achados_ret = I.confere_retorno_reprovado(fontes)
+    g.testa("retorno literal de REPROVADO fora de `reprova` não ocorre no pacote",
+            not achados_ret, "; ".join(achados_ret))
+    injetado = {"x.py": "def f():\n    return Saida.REPROVADO\n"}
+    achados_ret = I.confere_retorno_reprovado(injetado)
+    g.testa("retorno `Saida.REPROVADO` fora de `reprova` reprova, nomeando arquivo e linha",
+            any("x.py:2" in x and "Saida.REPROVADO" in x and "`reprova" in x
+                for x in achados_ret), "; ".join(achados_ret))
+    g.testa("retorno `Saida.REPROVADO` injetado: com a conferência desligada, o caso falharia",
+            not any("Saida.REPROVADO" in x for x in _desligada()), "")
+    injetado_att = {"x.py": "def f():\n    codigo = Saida.REPROVADO\n    return codigo\n"}
+    achados_ret = I.confere_retorno_reprovado(injetado_att)
+    g.testa("atribuição `Saida.REPROVADO` a `codigo` fora de `reprova` reprova",
+            any("x.py:2" in x and "atribui" in x and "codigo" in x
+                for x in achados_ret), "; ".join(achados_ret))
+    g.testa("atribuição a `codigo` injetada: com a conferência desligada, o caso falharia",
+            not any("codigo" in x for x in _desligada()), "")
+    g.testa("retorno dentro de `reprova` e aliases fora dele são permitidos",
+            I.confere_retorno_reprovado(
+                {"saida.py": "def reprova(*a):\n    return Saida.REPROVADO\n"}) == []
+            and I.confere_retorno_reprovado(
+                {"x.py": "def f():\n    REP = Saida.REPROVADO\n    return REP\n"}) == [],
+            "")
+
+    # Toda ação cita comando da tabela com as opções que ele declara.
+    acoes_reais = _acoes_declaradas(ctx)
+    g.testa("ações declaradas citam só comandos da tabela, com opções declaradas",
+            len(acoes_reais) > 10 and not I.confere_comandos_de_acao(acoes_reais),
+            "; ".join(I.confere_comandos_de_acao(acoes_reais)))
+    fora_cmd = ["corrigir a chave e rodar `python3 -m rsl base inexistente --gravar`"]
+    achados_cmd = I.confere_comandos_de_acao(fora_cmd)
+    g.testa("comando citado em ação fora da tabela reprova, nomeando comando e ação",
+            any("base inexistente" in x and "fora da tabela" in x for x in achados_cmd),
+            "; ".join(achados_cmd))
+    g.testa("comando fora da tabela injetado: com a conferência desligada, o caso falharia",
+            not any("base inexistente" in x for x in _desligada()), "")
+    fora_opcao = ["corrigir e rodar `python3 -m rsl buscas validar --nao-declarada`"]
+    achados_op = I.confere_comandos_de_acao(fora_opcao)
+    g.testa("opção não declarada em comando citado em ação reprova, nomeando-a",
+            any("--nao-declarada" in x and "buscas validar" in x for x in achados_op),
+            "; ".join(achados_op))
+    g.testa("opção fora da tabela injetada: com a conferência desligada, o caso falharia",
+            not any("--nao-declarada" in x for x in _desligada()), "")
+    g.testa("ação que é o próprio comando (sem crase) também é conferida",
+            I.confere_comandos_de_acao(["python3 -m rsl buscas gerar --gravar"]) == []
+            and any("--nao-declarada" in x for x in I.confere_comandos_de_acao(
+                ["python3 -m rsl buscas validar --nao-declarada"])), "")
 
     # Seções da ajuda do topo: o parser real tem cada componente numa seção só; um
     # componente novo fora das seções, ou repetido em duas, reprova.
