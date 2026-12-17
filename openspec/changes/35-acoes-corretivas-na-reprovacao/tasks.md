@@ -2,11 +2,11 @@
 
 ## 1. Coletor, bloco e exceção
 
-- [ ] 1.1 `src/rsl/saida.py`: coletor empilhável, `reprova(*acoes)`, formatação e leitura do bloco `AÇÕES CORRETIVAS` (sem repetição, quebra em 100 colunas) e `acoes` em `imprime_json` (design, decisões 1, 4 e 5). Pronto quando formatar e ler devolve as mesmas ações, inclusive as longas.
-- [ ] 1.2 `src/rsl/__main__.py`, `main` e `_fecha`: imprimir o bloco antes da linha do código quando REPROVADO; `acoes` no JSON de erro; aviso quando não há ação (decisão 3).
-- [ ] 1.3 `src/rsl/erros.py`: `Reprovado` aceita `acao` e a registra no coletor ao ser relatada; `FonteMudou` traz a sua (conferir a edição e repetir o comando). A obrigatoriedade só entra na 5.1.
-- [ ] 1.4 `src/rsl/autoteste/interface.py` (`--grupo interface`): cenários de "Ação corretiva em toda reprovação" e de "Ações corretivas em JSON", com comandos fictícios.
-- [ ] 1.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 1.1 `src/rsl/saida.py`: coletor empilhável, `reprova(*acoes)`, formatação e leitura do bloco `AÇÕES CORRETIVAS` (sem repetição, quebra em 100 colunas) e `acoes` em `imprime_json` (design, decisões 1, 4 e 5). Pronto quando formatar e ler devolve as mesmas ações, inclusive as longas.
+- [x] 1.2 `src/rsl/__main__.py`, `main` e `_fecha`: imprimir o bloco antes da linha do código quando REPROVADO; `acoes` no JSON de erro; aviso quando não há ação (decisão 3).
+- [x] 1.3 `src/rsl/erros.py`: `Reprovado` aceita `acao` e a registra no coletor ao ser relatada; `FonteMudou` traz a sua (conferir a edição e repetir o comando). A obrigatoriedade só entra na 5.1.
+- [x] 1.4 `src/rsl/autoteste/interface.py` (`--grupo interface`): cenários de "Ação corretiva em toda reprovação" e de "Ações corretivas em JSON", com comandos fictícios.
+- [x] 1.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 2. Problemas de coerência, dos dados e dos termos
 

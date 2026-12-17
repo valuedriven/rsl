@@ -4,6 +4,7 @@ import contextlib
 import enum
 import json
 import sys
+import textwrap
 
 
 class Saida(enum.IntEnum):
@@ -55,6 +56,107 @@ def linha_final(codigo):
 
 _DESTINOS_JSON = []
 
+_ACOES = []
+TITULO_ACOES = "AÇÕES CORRETIVAS"
+LARGURA_DA_ACAO = 100
+ACAO_NAO_DECLARADA = ("ação corretiva não declarada — defeito do script; relatar o comando "
+                      "e a sua saída")
+
+
+@contextlib.contextmanager
+def em_acoes():
+    """Abre um coletor de ações corretivas, empilhável como `em_json`.
+
+    O comando registra as ações com `reprova` ou `registra_acao`; o coletor de dentro não
+    enxerga as do de fora, e a pilha mantém correta uma chamada aninhada — o autoteste
+    executa comandos dentro de comandos.
+    """
+    _ACOES.append([])
+    try:
+        yield _ACOES[-1]
+    finally:
+        _ACOES.pop()
+
+
+def _normaliza(acao):
+    return " ".join(str(acao).split())
+
+
+def _unicas(acoes):
+    vistas, saida = set(), []
+    for acao in acoes:
+        texto = _normaliza(acao)
+        if texto and texto not in vistas:
+            vistas.add(texto)
+            saida.append(texto)
+    return saida
+
+
+def registra_acao(*acoes):
+    """Registra as ações no coletor aberto, sem repetição e na ordem em que chegam."""
+    if not _ACOES:
+        return
+    for texto in _unicas(acoes):
+        if texto not in _ACOES[-1]:
+            _ACOES[-1].append(texto)
+
+
+def acoes():
+    """As ações do coletor aberto, sem repetição e na ordem de registro."""
+    return list(_ACOES[-1]) if _ACOES else []
+
+
+def reprova(*acoes):
+    """Registra as ações corretivas e devolve o código REPROVADO."""
+    registra_acao(*acoes)
+    return Saida.REPROVADO
+
+
+def garante_acao():
+    """Sem ação registrada, acrescenta o aviso de defeito do script (decisão 3)."""
+    if _ACOES and not _ACOES[-1]:
+        _ACOES[-1].append(ACAO_NAO_DECLARADA)
+
+
+def bloco_acoes(lista=None):
+    """Linhas do bloco `AÇÕES CORRETIVAS`, sem repetição e quebradas em 100 colunas."""
+    lista = _unicas(acoes() if lista is None else lista)
+    if not lista:
+        return []
+    linhas = [TITULO_ACOES]
+    for acao in lista:
+        linhas += textwrap.wrap(acao, width=LARGURA_DA_ACAO, initial_indent="  - ",
+                                subsequent_indent="    ", break_long_words=False,
+                                break_on_hyphens=False) or ["  - "]
+    return linhas
+
+
+def le_bloco_acoes(texto):
+    """As ações do bloco `AÇÕES CORRETIVAS` de `texto` (texto ou linhas), sem repetição.
+
+    A leitura desfaz a quebra em 100 colunas e para na primeira linha que não pertence ao
+    bloco; texto sem o bloco devolve lista vazia.
+    """
+    linhas = (texto.splitlines() if isinstance(texto, str) else list(texto))
+    try:
+        inicio = next(i for i, linha in enumerate(linhas)
+                      if linha.strip() == TITULO_ACOES)
+    except StopIteration:
+        return []
+    lidas, atual = [], None
+    for linha in linhas[inicio + 1:]:
+        if linha.startswith("  - "):
+            if atual is not None:
+                lidas.append(atual)
+            atual = linha[4:].strip()
+        elif linha.startswith("    ") and atual is not None:
+            atual += " " + linha.strip()
+        else:
+            break
+    if atual is not None:
+        lidas.append(atual)
+    return _unicas(lidas)
+
 
 @contextlib.contextmanager
 def em_json():
@@ -82,4 +184,7 @@ def imprime_json(dado):
     """
     destino = (_DESTINOS_JSON[-1] if _DESTINOS_JSON and sys.stdout is sys.stderr
                else sys.stdout)
+    pendentes = acoes()
+    if pendentes and isinstance(dado, dict):
+        dado = {**dado, "acoes": pendentes}
     print(json.dumps(dado, ensure_ascii=False, indent=2, default=str), file=destino)

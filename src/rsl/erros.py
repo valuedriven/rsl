@@ -4,7 +4,7 @@ Nenhum módulo do pacote encerra o processo: a falha sobe como exceção, e o po
 entrada imprime a mensagem e termina com o código da exceção.
 """
 
-from .saida import Saida
+from .saida import Saida, registra_acao
 
 
 class ErroRSL(Exception):
@@ -72,6 +72,15 @@ class Reprovado(ErroRSL):
 
     codigo = Saida.REPROVADO
 
+    def __init__(self, mensagem, acao=None):
+        self.acao = acao
+        super().__init__(mensagem)
+
+    def relata(self):
+        """Registra a sua ação corretiva no coletor aberto, ao ser relatada."""
+        if self.acao:
+            registra_acao(self.acao)
+
 
 class FonteMudou(Reprovado):
     """Arquivo-fonte mudou desde a leitura: o comando não grava, nomeia o arquivo e pede
@@ -81,7 +90,8 @@ class FonteMudou(Reprovado):
     def __init__(self, arquivo):
         self.arquivo = arquivo
         super().__init__(f"{arquivo}: arquivo-fonte mudou desde a leitura; refaça a "
-                         f"execução — nada foi gravado")
+                         f"execução — nada foi gravado",
+                         acao=f"conferir a edição de `{arquivo}` e repetir o comando")
 
 
 class BlocoInvalido(ProtocoloInvalido):
