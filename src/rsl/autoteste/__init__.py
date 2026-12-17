@@ -35,7 +35,7 @@ import traceback
 from ..coerencia import conferir
 from ..config import DENTRO_DE_TEMPORARIOS
 from ..erros import ErroRSL
-from ..saida import Saida
+from ..saida import Saida, registra_acao, reprova
 from .. import adaptadores as A
 
 
@@ -412,6 +412,7 @@ def grupos():
         ("rubrica e grafo da avaliação", "avaliacao", avaliacao.casos),
         ("índice e cobertura da avaliação", "avaliacao", avaliacao.indice),
         ("cascata e impacto", "avaliacao", avaliacao.cascata),
+        ("ações corretivas da avaliação", "avaliacao", avaliacao.acoes_corretivas),
         ("atribuição da reprovação na cascata", "atualizacao", atualizacao.atribuicao),
         ("comando de regeneração das arestas", "atualizacao", atualizacao.comando_da_aresta),
         ("atualização das saídas defasadas", "atualizacao", atualizacao.atualizar),
@@ -511,6 +512,23 @@ def cmd_autoteste(ctx, a=None):
     finally:
         Contexto.copia_padrao = padrao
         Contexto.integracoes_padrao = integracoes
+
+
+def _acoes_das_falhas(feitos):
+    """As ações corretivas do autoteste reprovado: repetir só a chave de cada grupo que
+    falhou, com `--detalhado`, ou o autoteste inteiro quando o grupo não tem chave."""
+    acoes = []
+    for g in feitos:
+        if not g.falhas:
+            continue
+        if g.chave:
+            acoes.append(f"corrigir os casos que falharam na chave `{g.chave}` e repetir "
+                         f"`python3 -m rsl projeto validar --autoteste --grupo {g.chave} "
+                         f"--detalhado`")
+        else:
+            acoes.append("corrigir os casos que falharam e repetir "
+                         "`python3 -m rsl projeto validar --autoteste --detalhado`")
+    return list(dict.fromkeys(acoes))
 
 
 def seleciona(lista, chave=None):
@@ -626,7 +644,8 @@ def _executa_hermetico(ctx, a=None):
         for p in corrente:
             print("  -", p)
         print("O documento corrente já está reprovado; o autoteste não teria o que provar.")
-        return Saida.REPROVADO
+        return reprova("corrigir os problemas apontados no documento corrente e repetir "
+                       "`python3 -m rsl projeto validar --autoteste`")
     z = ctx.protocolo()["zotero"]
     if verbose:
         print(f"Cópia da coleção do Zotero: versão {z['versao']}, lida em {z['lida_em']}.")
@@ -637,6 +656,8 @@ def _executa_hermetico(ctx, a=None):
               decorrido=decorrido)
     codigo, texto = conclusao(feitos, fora)
     print(f"\n{texto}")
+    if codigo == Saida.REPROVADO:
+        registra_acao(*_acoes_das_falhas(feitos))
     return codigo
 
 
@@ -797,7 +818,23 @@ def conclusao(feitos, fora=0):
                    f"não se sabe se as conferências correspondentes reprovam os defeitos que "
                    f"deveriam.")
     if falhas:
-        return Saida.REPROVADO, f"{falhas} de {executados} caso(s) executado(s) falharam.{parcial}"
+        por_chave, sem_chave = {}, []
+        for g in feitos:
+            if not g.falhas:
+                continue
+            if g.chave:
+                por_chave.setdefault(g.chave, []).append(g.nome)
+            else:
+                sem_chave.append(g.nome)
+        repetir = ""
+        for chave, nomes in por_chave.items():
+            repetir += (f"\nGrupo(s) com falha na chave `{chave}`: "
+                        f"`python3 -m rsl projeto validar --autoteste --grupo {chave} "
+                        f"--detalhado` ({'; '.join(nomes)})")
+        if sem_chave:
+            repetir += f"\nGrupo(s) com falha: {'; '.join(sem_chave)}"
+        return (Saida.REPROVADO,
+                f"{falhas} de {executados} caso(s) executado(s) falharam.{parcial}{repetir}")
     if partes:
         return (Saida.PARCIAL,
                 f"Os {executados} casos executados tiveram o resultado esperado.{parcial}")

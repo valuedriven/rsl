@@ -26,12 +26,12 @@
 
 ## 4. Avaliação, cascata e validação agregada
 
-- [ ] 4.1 `src/rsl/avaliacao/registro.py`: tabela de ações por métrica e situação (decisão 6). `src/rsl/avaliacao/estado.py`, `_checagens`: guardar as ações dos problemas junto deles, hoje reduzidos a texto.
-- [ ] 4.2 `src/rsl/avaliacao/comandos.py`, `_achados`, `_infraestrutura`, `_imprime_dossie`, `_retrato`, `_renderiza_avaliacao` e `_imprime_falhas`: ação por achado, sem corte, recortada por `--secao`; ação única para a rubrica reprovada nos quatro pontos que a relatam.
-- [ ] 4.3 `src/rsl/avaliacao/comandos.py`, `cascata`, `cmd_cascata` e `atualiza`; `src/rsl/avaliacao/rubrica.py` (ciclo no grafo): ação por aresta e por parada.
-- [ ] 4.4 `src/rsl/avaliacao/agregada.py`, `relato` e `documento`: ações logo abaixo do código, bloco final reunido com as citações, `acoes` no JSON, e a linha "Conserto pelo guia" só quando houver linha do guia. `src/rsl/autoteste/__init__.py`: autoteste reprovado indica o grupo a repetir com `--grupo CHAVE --detalhado`.
-- [ ] 4.5 `src/rsl/autoteste/avaliacao.py` (`--grupo avaliacao`): cenários dos deltas `avaliacao-do-projeto`, `cascata-dos-artefatos` e `validacao-agregada`.
-- [ ] 4.6 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 4.1 `src/rsl/avaliacao/registro.py`: tabela de ações por métrica e situação (decisão 6). `src/rsl/avaliacao/estado.py`, `_checagens`: guardar as ações dos problemas junto deles, hoje reduzidos a texto.
+- [x] 4.2 `src/rsl/avaliacao/comandos.py`, `_achados`, `_infraestrutura`, `_imprime_dossie`, `_retrato`, `_renderiza_avaliacao` e `_imprime_falhas`: ação por achado, sem corte, recortada por `--secao`; ação única para a rubrica reprovada nos quatro pontos que a relatam.
+- [x] 4.3 `src/rsl/avaliacao/comandos.py`, `cascata`, `cmd_cascata` e `atualiza`; `src/rsl/avaliacao/rubrica.py` (ciclo no grafo): ação por aresta e por parada.
+- [x] 4.4 `src/rsl/avaliacao/agregada.py`, `relato` e `documento`: ações logo abaixo do código, bloco final reunido com as citações, `acoes` no JSON, e a linha "Conserto pelo guia" só quando houver linha do guia. `src/rsl/autoteste/__init__.py`: autoteste reprovado indica o grupo a repetir com `--grupo CHAVE --detalhado`.
+- [x] 4.5 `src/rsl/autoteste/avaliacao.py` (`--grupo avaliacao`): cenários dos deltas `avaliacao-do-projeto`, `cascata-dos-artefatos` e `validacao-agregada`.
+- [x] 4.6 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 5. Garantia por construção e documentação
 

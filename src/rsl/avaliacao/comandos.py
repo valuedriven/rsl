@@ -13,7 +13,7 @@ import re
 import sys
 
 from ..erros import Reprovado, Uso
-from ..saida import Saida, imprime_json, mais_grave
+from ..saida import Saida, imprime_json, mais_grave, registra_acao, reprova
 from . import etapa as E
 from . import estado as S
 from . import registro as R
@@ -81,7 +81,8 @@ def _cache_de_estado(s):
             valor=x.get("valor"), limiar=x.get("limiar"), origem=x.get("origem") or "",
             data=x.get("data") or "", estado=x.get("estado") or "não medido",
             detalhe=x.get("detalhe") or "", faixa=x.get("faixa"),
-            direcao=x.get("direcao") or "maior_melhor")
+            direcao=x.get("direcao") or "maior_melhor",
+            defasagens=tuple(tuple(d) for d in (x.get("defasagens") or ())))
     return {"checagens": checagens, "medidas": medidas}
 
 
@@ -163,7 +164,34 @@ def _classe(c, rubrica):
     return "revisar a fonte do protocolo e regenerar os dependentes"
 
 
-def _achados(rubrica, estados, detalhes):
+def _acao_rubrica(ctx):
+    """A ação única da rubrica reprovada, nomeando o arquivo de `[gestao] avaliacao`."""
+    return (f"corrigir a rubrica ou o grafo em `{ctx.config.valor('gestao.avaliacao')}` no "
+            f"ponto indicado e conferir com `python3 -m rsl projeto validar --dependencias`")
+
+
+def _acoes_da_verificacao(c, s):
+    """As ações corretivas do achado do critério `c`, lidas do estado coletado: as dos
+    problemas relatados pela verificação automática ou a ação da métrica pela sua situação."""
+    if not s:
+        return []
+    if c.verificacao in R.MEDIDAS or c.tipo == "medida":
+        m = next((x for x in (s.get("metricas") or []) if x.get("id") == c.verificacao), None)
+        if m is None:
+            return []
+        acao = R.acao_da_medida(c.verificacao, m)
+        return [acao] if acao else []
+    item = next((x for x in (s.get("checagens") or []) if x.get("id") == c.verificacao), None)
+    if item is None:
+        return []
+    acoes = item.get("acoes")
+    if not acoes:
+        from .. import achados as AC                              # noqa: PLC0415
+        acoes = AC.acoes_de(item.get("problemas") or [])
+    return list(acoes or [])
+
+
+def _achados(rubrica, estados, detalhes, s=None):
     saida = []
     n = 0
     for secao in rubrica.secoes:
@@ -176,7 +204,8 @@ def _achados(rubrica, estados, detalhes):
             classe = _classe(c, rubrica)
             if c.tipo == "medida" and evidencia.startswith("defasado"):
                 classe = "reexecutar a busca e remedir"
-            saida.append({
+            acoes = _acoes_da_verificacao(c, s)
+            item = {
                 "id": f"A{n:02d}", "secao": secao.id, "criterio": c.id,
                 "verificacao": c.verificacao, "comando": R.comando(c.verificacao),
                 "componente": c.componente, "evidencia": evidencia,
@@ -184,7 +213,11 @@ def _achados(rubrica, estados, detalhes):
                 "dependentes": [x for x, _ in dependentes if x != c.componente],
                 "prioridade": "proposta",
                 "status": "medido",
-            })
+            }
+            if acoes:
+                item["acao"] = "; ".join(acoes)
+                item["acoes"] = acoes
+            saida.append(item)
     return saida
 
 
@@ -192,17 +225,24 @@ def _infraestrutura(rubrica, checagens):
     """As conferências do estado que reprovaram e não são critério da rubrica.
 
     São a infraestrutura do projeto (o catálogo entre elas): relatadas à parte, sem peso,
-    sem entrar nas seções pontuadas nem no índice; cada uma com o comando que a regenera.
+    sem entrar nas seções pontuadas nem no índice; cada uma com o comando que a regenera e
+    a ação corretiva dos problemas que ela relatou.
     """
+    from .. import achados as AC                                      # noqa: PLC0415
     de_criterio = {c.verificacao for secao in rubrica.secoes for c in secao.criterios}
     itens = []
     for c in checagens or []:
         if c.get("estado") != "reprovado" or c.get("id") in de_criterio:
             continue
         problemas = c.get("problemas") or [""]
-        itens.append({"id": c["id"],
-                      "problema": "; ".join(str(p) for p in problemas[:4]),
-                      "comando": R.comando(c["id"])})
+        acoes = list(c.get("acoes") or AC.acoes_de(problemas))
+        item = {"id": c["id"],
+                "problema": "; ".join(str(p) for p in problemas[:4]),
+                "comando": R.comando(c["id"])}
+        if acoes:
+            item["acao"] = "; ".join(acoes)
+            item["acoes"] = acoes
+        itens.append(item)
     return itens
 
 
@@ -252,7 +292,7 @@ def dossie(ctx, rubrica, ligada=True):
         "secoes_avaliadas": [x.id for x in avaliadas],
         "secoes": secoes,
         "metricas": s["metricas"],
-        "achados": _achados(rubrica, estados, detalhes),
+        "achados": _achados(rubrica, estados, detalhes, s),
         "infraestrutura": _infraestrutura(rubrica, s.get("checagens")),
         "nao_medido": sem, "nao_aplicavel": nao_apl, "manual": manual,
         "mede": "consistência verificável e estado; não mede qualidade científica",
@@ -277,7 +317,7 @@ def _imprime_metricas(d):
               f"limiar {m.get('limiar')}; origem {m.get('origem') or '—'}; "
               f"data {m.get('data') or '—'}")
         if m.get("detalhe"):
-            print(f"      {m['detalhe'][:180]}")
+            print(f"      {m['detalhe']}")
         if m.get("faixa") is not None:
             print(f"      faixa de decisão: {m['faixa']}")
 
@@ -306,8 +346,8 @@ def _imprime_dossie(d, detalhado=False, secao=None):
               f"{_pct(s['cobertura']):>10}  {s['diagnostico']}")
         if detalhado:
             for c in s["criterios"]:
-                print(f"    {c['id']:<5} [{c['estado']:<14}] {c['nome'][:60]}")
-                print(f"          componente {c['componente']}; {c['evidencia'][:150]}")
+                print(f"    {c['id']:<5} [{c['estado']:<14}] {c['nome']}")
+                print(f"          componente {c['componente']}; {c['evidencia']}")
                 if c["metrica"]:
                     m = c["metrica"]
                     print(f"          métrica {_num(m.get('valor'))}; limiar "
@@ -320,20 +360,20 @@ def _imprime_dossie(d, detalhado=False, secao=None):
     if not d["achados"]:
         print("  nenhum achado reprovado")
     for a in d["achados"]:
-        print(f"  {a['id']} [{a['componente']}] {a['evidencia'][:120]}")
+        print(f"  {a['id']} [{a['componente']}] {a['evidencia']}")
         print(f"       verificação: {a['verificacao']} (`{a['comando']}`); "
-              f"classe: {a['classe']}; dependentes: "
+              f"classe: {a['classe']}; ação: {a.get('acao') or '—'}; dependentes: "
               f"{', '.join(a['dependentes']) or '—'}")
     print("\nCONFERÊNCIAS DE INFRAESTRUTURA REPROVADAS (sem peso; não entram no índice nem "
           "na cobertura):")
     for x in d["infraestrutura"]:
-        print(f"  {x['id']}: {x['problema'][:150]}")
-        print(f"       regenera com `{x['comando']}`")
+        print(f"  {x['id']}: {x['problema']}")
+        print(f"       regenera com `{x['comando']}`; ação: {x.get('acao') or '—'}")
     if not d["infraestrutura"]:
         print("  —")
     print("\nNÃO MEDIDO (sem dado; não conta como aprovado):")
     for x in d["nao_medido"]:
-        print(f"  - {x['secao']}/{x['criterio']} {x['componente']}: {x['evidencia'][:120]}")
+        print(f"  - {x['secao']}/{x['criterio']} {x['componente']}: {x['evidencia']}")
     if not d["nao_medido"]:
         print("  —")
     print("\nNÃO APLICÁVEL (etapa ainda não alcançada):")
@@ -427,18 +467,19 @@ def _retrato(d, ctx, quando=None):
                "A prioridade é sugestão; o tratamento do achado é decisão do pesquisador.", ""]
     if d["achados"]:
         linhas += _tabela_md(
-            ("id", "componente", "evidência", "verificação", "comando", "classe",
+            ("id", "componente", "evidência", "verificação", "comando", "classe", "ação",
              "dependentes"),
             [(a["id"], a["componente"], a["evidencia"], a["verificacao"], a["comando"],
-              a["classe"], ", ".join(a["dependentes"]) or "—") for a in d["achados"]])
+              a["classe"], a.get("acao") or "—",
+              ", ".join(a["dependentes"]) or "—") for a in d["achados"]])
     else:
         linhas.append("nenhum achado reprovado")
     linhas += ["", "## Conferências de infraestrutura reprovadas", "",
                "Sem peso; não entram no índice nem na cobertura.", ""]
     if d["infraestrutura"]:
         linhas += _tabela_md(
-            ("id", "problema", "comando que regenera"),
-            [(x["id"], x["problema"], x.get("comando") or "—")
+            ("id", "problema", "comando que regenera", "ação"),
+            [(x["id"], x["problema"], x.get("comando") or "—", x.get("acao") or "—")
              for x in d["infraestrutura"]])
     else:
         linhas.append("—")
@@ -484,7 +525,13 @@ def _renderiza_avaliacao(ctx, a, dados):
                   if c["tipo"] == "medida"}
         dados["metricas"] = [m for m in dados["metricas"] if m["id"] in usados]
         dados["secao_exibida"] = filtro
-    codigo = Saida.REPROVADO if dados["achados"] else Saida.OK
+    acoes = []
+    for x in dados["achados"]:
+        acoes += x.get("acoes") or ([x["acao"]] if x.get("acao") else [])
+    if not filtro:
+        for x in dados["infraestrutura"]:
+            acoes += x.get("acoes") or ([x["acao"]] if x.get("acao") else [])
+    codigo = reprova(*acoes) if dados["achados"] else Saida.OK
     if getattr(a, "gravar", False):
         from ..arquivos import grava                                 # noqa: PLC0415
         caminho = ctx.config.caminho("relato.avaliacao")
@@ -534,14 +581,15 @@ def cmd_avaliar(ctx, a=None, dados=None):
         dados = (None if problemas
                  else dossie(ctx, rubrica, ligada=getattr(a, "ligada", True)))
     if problemas:
+        codigo = reprova(_acao_rubrica(ctx))
         if getattr(a, "json", False):
             _json({"erro": "rubrica reprovada", "problemas": problemas,
-                   "codigo": int(Saida.REPROVADO)})
+                   "codigo": int(codigo)})
         else:
             print("RUBRICA REPROVADA:")
             for p in problemas:
                 print("  -", p)
-        return Saida.REPROVADO
+        return codigo
     return _renderiza_avaliacao(ctx, a, dados)
 
 
@@ -574,14 +622,15 @@ def cmd_impacto(ctx, a=None):
         raise
     problemas = RUB.validar(ctx, rubrica)
     if problemas:
+        codigo = reprova(_acao_rubrica(ctx))
         if getattr(a, "json", False):
             _json({"erro": "rubrica reprovada", "problemas": problemas,
-                   "codigo": int(Saida.REPROVADO)})
+                   "codigo": int(codigo)})
         else:
             print("RUBRICA REPROVADA:")
             for p in problemas:
                 print("  -", p)
-        return Saida.REPROVADO
+        return codigo
     cadeia = impacto(ctx, rubrica, a.componente)
     if getattr(a, "json", False):
         _json({"componente": a.componente, "cadeia": cadeia,
@@ -610,7 +659,7 @@ def _execucao_da_verificacao(ctx, rubrica, v, d, cache):
     try:
         problemas = v.executa(ctx)
         bases = _bases(ctx, d)
-        r = (None, [(str(p), R.componentes_nomeados(v, p, rubrica.componentes, bases))
+        r = (None, [(p, R.componentes_nomeados(v, p, rubrica.componentes, bases))
                     for p in problemas])
     except (R.SemDado, Exception) as e:                              # noqa: BLE001
         if isinstance(e, (KeyboardInterrupt, SystemExit)):
@@ -643,6 +692,8 @@ def estado_aresta(ctx, rubrica, a, d, cache=None):
             if isinstance(e, (KeyboardInterrupt, SystemExit)):
                 raise
             return "sem dado", str(e)
+        if cache is not None:
+            cache[("medida", a.verificacao)] = m
         if m.estado == "defasado":
             return "defasado", f"defasado — {m.detalhe}"
         if m.estado == "parcial":
@@ -682,13 +733,52 @@ def estado_aresta(ctx, rubrica, a, d, cache=None):
     return "ok", f"verificação `{a.verificacao}` passou"
 
 
+ESTADOS_REPROVADOS = ("defasado", "reprovado", "indeterminado")
+
+
+def problemas_da_aresta(a, problemas):
+    """Os problemas da verificação que tratam da aresta `a`: os que a nomeiam e os que não
+    nomeiam componente algum."""
+    return [p for p, comps in problemas if not comps or da_aresta(a, comps)]
+
+
+def acoes_da_aresta(ctx, rubrica, a, estado, cache=None):
+    """As ações corretivas da aresta que leva a REPROVADO: o comando de regeneração
+    declarado com `--gravar`; na de conferência, a ação da métrica; na de construção sem
+    comando, a dos problemas do check que a defasaram."""
+    if estado not in ESTADOS_REPROVADOS:
+        return []
+    if a.tipo == "conferencia":
+        m = cache.get(("medida", a.verificacao)) if cache is not None else None
+        if m is None:
+            return [_acao_rubrica(ctx)]
+        acao = R.acao_da_medida(a.verificacao, m)
+        return [acao] if acao else []
+    if a.comando:
+        return [f"python3 -m rsl {a.comando} --gravar"]
+    if a.tipo == "construcao" and cache is not None:
+        entrada = cache.get(a.verificacao)
+        if entrada is not None:
+            from .. import achados as AC                              # noqa: PLC0415
+            _, problemas = entrada
+            acoes = AC.acoes_de(problemas_da_aresta(a, problemas), ctx.config)
+            if acoes:
+                return acoes
+        if estado == "reprovado":
+            return [_acao_rubrica(ctx)]
+    return []
+
+
 def reprovacoes(rubrica, cache):
     """(por componente {comp: [(verificacao, problema)]}, não localizadas [(verificacao,
     problema)]): cada reprovação uma vez, sob o primeiro componente, na ordem topológica, que
     ela nomeia."""
     ordem = {c: i for i, c in enumerate(RUB.ordem_topologica(rubrica))}
     por_componente, nao_localizadas, vistos = {}, [], set()
-    for vid, (_erro, problemas) in cache.items():
+    for vid, entrada in cache.items():
+        if not isinstance(vid, str):
+            continue
+        _erro, problemas = entrada
         for p, comps in problemas:
             if (vid, p) in vistos:
                 continue
@@ -708,18 +798,28 @@ def cascata(ctx, rubrica, d):
     """(itens das arestas, reprovações por componente, não localizadas, código)."""
     cache = {}
     itens = []
+    acoes = []
     for a_ in rubrica.arestas:
         estado, evid = estado_aresta(ctx, rubrica, a_, d, cache)
-        itens.append({"de": a_.de, "para": a_.para, "tipo": a_.tipo,
-                      "verificacao": a_.verificacao, "acao": a_.acao,
-                      "comando": getattr(a_, "comando", None),
-                      "estado": estado, "evidencia": evid})
+        da_aresta = acoes_da_aresta(ctx, rubrica, a_, estado, cache)
+        acoes += da_aresta
+        item = {"de": a_.de, "para": a_.para, "tipo": a_.tipo,
+                "verificacao": a_.verificacao, "acao": a_.acao,
+                "comando": getattr(a_, "comando", None),
+                "estado": estado, "evidencia": evid}
+        if da_aresta:
+            item["acao_corretiva"] = "; ".join(da_aresta)
+        itens.append(item)
     por_comp, soltas = reprovacoes(rubrica, cache)
-    codigo = Saida.OK
-    if any(x["estado"] in ("defasado", "reprovado", "indeterminado") for x in itens) \
-            or por_comp or soltas:
-        codigo = Saida.REPROVADO
-    return itens, por_comp, soltas, codigo
+    from .. import achados as AC                                  # noqa: PLC0415
+    for vid, entrada in cache.items():
+        if not isinstance(vid, str):
+            continue
+        _erro, problemas = entrada
+        acoes += AC.acoes_de([p for p, _ in problemas], ctx.config)
+    if any(x["estado"] in ESTADOS_REPROVADOS for x in itens) or por_comp or soltas:
+        return itens, por_comp, soltas, reprova(*acoes)
+    return itens, por_comp, soltas, Saida.OK
 
 
 def _rubrica_valida(ctx, a):
@@ -738,14 +838,15 @@ def _rubrica_valida(ctx, a):
     d = ctx.protocolo()
     problemas = RUB.validar(ctx, rubrica, d)
     if problemas:
+        codigo = reprova(_acao_rubrica(ctx))
         if getattr(a, "json", False):
             _json({"erro": "rubrica reprovada", "problemas": problemas,
-                   "codigo": int(Saida.REPROVADO)})
+                   "codigo": int(codigo)})
         else:
             print("RUBRICA REPROVADA:")
             for p in problemas:
                 print("  -", p)
-        return Saida.REPROVADO
+        return codigo
     return rubrica, d
 
 
@@ -766,16 +867,21 @@ def cmd_cascata(ctx, a=None):
     for x in itens:
         print(f"  {x['de']} → {x['para']} [{x['tipo']}; {x['verificacao']}; "
               f"ação {x['acao']}]")
-        print(f"      {x['estado']}: {x['evidencia'][:160]}")
+        print(f"      {x['estado']}: {x['evidencia']}")
+        if x.get("acao_corretiva"):
+            print(f"      ação corretiva: {x['acao_corretiva']}")
     if por_comp:
         print("\nREPROVAÇÕES POR COMPONENTE (cada uma uma vez):")
         for c, xs in por_comp.items():
             for v, p in xs:
-                print(f"  {c} [{v}]: {p[:220]}")
+                print(f"  {c} [{v}]: {p}")
     if soltas:
         print("\nREPROVADO, NÃO LOCALIZADO (a reprovação não nomeia componente do grafo):")
+        from .. import achados as AC                                  # noqa: PLC0415
         for v, p in soltas:
-            print(f"  [{v}]: {p[:220]}")
+            print(f"  [{v}]: {p}")
+            for acao in AC.acoes_de([p], ctx.config):
+                print(f"      ação corretiva: {acao}")
     print("\nCOMPONENTES DE CÓDIGO:")
     for ident, c in rubrica.componentes.items():
         if c.get("fonte") == "codigo":
@@ -846,7 +952,7 @@ def atualiza(ctx, gravar=False, executor=executa_comando, recarrega=None, saida=
             saida("RUBRICA REPROVADA:")
             for p in problemas:
                 saida(f"  - {p}")
-            return Saida.REPROVADO
+            return reprova(_acao_rubrica(ctx))
     defasadas = _regeneraveis_defasadas(ctx, rubrica, d)
     if not defasadas:
         saida("Nenhuma aresta de construção regenerável defasada; nada a atualizar.")
@@ -876,7 +982,10 @@ def atualiza(ctx, gravar=False, executor=executa_comando, recarrega=None, saida=
             saida(f"PARADA em {rotulo(a)}: sem `comando` declarado — regenerar à mão; as "
                   f"arestas seguintes não foram executadas.")
             _relata_pendentes(_pendentes_alem(rubrica, feitas), saida)
-            return Saida.REPROVADO
+            return reprova(
+                f"a aresta {rotulo(a)} não declara comando de regeneração: regenerar o "
+                f"artefato à mão e conferir com `python3 -m rsl projeto validar "
+                f"--dependencias`")
         saida(f"Executando `python3 -m rsl {a.comando} --gravar` para {rotulo(a)}:")
         codigo = executor(a.comando, atual)
         executados.append(a.comando)
@@ -888,20 +997,26 @@ def atualiza(ctx, gravar=False, executor=executa_comando, recarrega=None, saida=
             depois = recarrega()
             estado, evid = estado_aresta(depois, rubrica, a, depois.protocolo())
             if estado == "defasado":
-                saida(f"  {rotulo(a)} continua defasada: {evid[:300]}")
+                saida(f"  {rotulo(a)} continua defasada: {evid}")
             else:
                 saida(f"  {rotulo(a)} ficou {estado} depois do comando: o código vem de "
-                      f"parte do comando alheia a esta aresta (ver a saída acima); {evid[:300]}")
+                      f"parte do comando alheia a esta aresta (ver a saída acima); {evid}")
             _relata_pendentes(_pendentes_alem(rubrica, feitas), saida)
-            return Saida(codigo)
+            acao = (f"corrigir a falha de `python3 -m rsl {a.comando} --gravar` em "
+                    f"{rotulo(a)} apontada na saída e repetir "
+                    f"`python3 -m rsl projeto atualizar --gravar`")
+            return reprova(acao) if Saida(codigo) == Saida.REPROVADO else Saida(codigo)
         depois = recarrega()
         estado, evid = estado_aresta(depois, rubrica, a, depois.protocolo())
         if estado == "defasado":
             saida(f"PARADA em {rotulo(a)}: continua defasada depois de `{a.comando} "
-                  f"--gravar` — o defeito está na fonte: {evid[:200]}; as arestas seguintes "
+                  f"--gravar` — o defeito está na fonte: {evid}; as arestas seguintes "
                   f"não foram executadas.")
             _relata_pendentes(_pendentes_alem(rubrica, feitas), saida)
-            return Saida.REPROVADO
+            return reprova(
+                f"corrigir a fonte da aresta {rotulo(a)}, que continua defasada depois de "
+                f"`python3 -m rsl {a.comando} --gravar`, e repetir "
+                f"`python3 -m rsl projeto atualizar --gravar`")
         saida(f"  {rotulo(a)}: {estado} depois da regeneração.")
         feitas.append(a)
     _relata_pendentes(_pendentes_alem(rubrica, feitas or defasadas), saida)
@@ -1049,15 +1164,22 @@ def _imprime_falhas(s):
     print("\nMÉTRICAS DEFASADAS:")
     for m in defasadas:
         print(f"  {m['id']:<24} valor {_num(m.get('valor'))} limiar {m.get('limiar')}  "
-              f"{m.get('detalhe', '')[:90]}")
+              f"{m.get('detalhe', '')}")
+        acao = R.acao_da_medida(m["id"], m)
+        if acao:
+            print(f"      ação: {acao}")
     if not defasadas:
         print("  —")
     reprovadas = [c for c in s.get("checagens", []) if c["estado"] == "reprovado"]
     print("\nCONFERÊNCIAS REPROVADAS:")
     for c in reprovadas:
         print(f"  {c['id']}")
-        for p in (c.get("problemas") or [])[:3]:
-            print(f"      {str(p)[:150]}")
+        problemas = c.get("problemas") or []
+        for p in problemas:
+            print(f"      {str(p)}")
+        from .. import achados as AC                              # noqa: PLC0415
+        for acao in (c.get("acoes") or AC.acoes_de(problemas)):
+            print(f"      ação: {acao}")
     if not reprovadas:
         print("  —")
     _imprime_pendencias_e_passo(s)
@@ -1110,6 +1232,8 @@ def _imprime_fluxo(s):
 
 def cmd_panorama(ctx, a=None, estado=None):
     s = S.coletar(ctx) if estado is None else estado
+    if s.get("codigo") == Saida.REPROVADO:
+        registra_acao(*(s.get("acoes") or ()))
     if getattr(a, "json", False):
         _json(s)
         return Saida(s["codigo"])

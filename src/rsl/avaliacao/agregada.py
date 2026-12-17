@@ -17,7 +17,8 @@ import time
 from .. import catalogo as C
 from .. import tabela_de_comandos as T
 from ..erros import ErroRSL
-from ..saida import GRAVIDADE, Saida, imprime_json, mais_grave
+from ..saida import (ACAO_NAO_DECLARADA, GRAVIDADE, Saida, imprime_json,
+                     le_bloco_acoes, mais_grave, registra_acao)
 
 CMD = "python3 -m rsl"
 
@@ -30,15 +31,15 @@ ORIENTACAO = {
     Saida.FONTE_EXTERNA: (
         "a mensagem nomeia a fonte; com o Zotero, abrir o Zotero com o acesso local ou repetir "
         "com `--copia`, nunca repetir automaticamente"),
-    Saida.REPROVADO: "seguir a orientação da própria saída",
     Saida.PARCIAL: "ver os casos não executados nomeados na saída",
     Saida.USO: "corrigir a citação no guia (argumento inválido)",
 }
 
 
 def confere_orientacao(tabela):
-    """Recusa, nomeando-o, o código de saída diferente de OK sem entrada de orientação."""
-    faltam = [c for c in Saida if c != Saida.OK and c not in tabela]
+    """Recusa, nomeando-o, o código de saída diferente de OK e de REPROVADO sem entrada de
+    orientação: a orientação da citação REPROVADO são as ações que ela imprimiu."""
+    faltam = [c for c in Saida if c not in (Saida.OK, Saida.REPROVADO) and c not in tabela]
     if faltam:
         nomes = ", ".join(f"{c.value} {c.name}" for c in faltam)
         raise ValueError(f"código(s) de saída sem orientação na validação agregada: {nomes}")
@@ -223,6 +224,52 @@ def _indentado(texto):
     return "\n".join("    " + x for x in linhas)
 
 
+def acoes_da_citacao(e):
+    """As ações corretivas da citação executada `e`, sem repetição.
+
+    Código OK não pede ação; REPROVADO lê o `acoes` do documento JSON ou o bloco
+    `AÇÕES CORRETIVAS` da saída textual, e sem nenhum dos dois recebe o aviso da decisão 3;
+    os demais códigos trazem a orientação da tabela fechada.
+    """
+    if e.codigo == Saida.OK:
+        return []
+    if e.codigo != Saida.REPROVADO:
+        return [orientacao(e.codigo)]
+    acoes = []
+    if "--json" in e.argv:
+        try:
+            doc = json.loads(e.saida)
+        except (TypeError, ValueError):
+            doc = None
+        if isinstance(doc, dict):
+            acoes = [str(x) for x in (doc.get("acoes") or []) if str(x)]
+    if not acoes:
+        acoes = le_bloco_acoes(e.saida)
+    return list(dict.fromkeys(acoes)) or [ACAO_NAO_DECLARADA]
+
+
+def _reprovadas_ordenadas(resultado):
+    return sorted(resultado.reprovadas, key=lambda e: GRAVIDADE.index(e.codigo))
+
+
+def acoes_reunidas(resultado):
+    """[(ação, [citações])] das citações REPROVADO, na ordem de gravidade, sem repetição; cada
+    ação com as citações que a pedem."""
+    grupos = {}
+    for e in _reprovadas_ordenadas(resultado):
+        if e.codigo != Saida.REPROVADO:
+            continue
+        for acao in acoes_da_citacao(e):
+            citacoes = grupos.setdefault(acao, [])
+            if e.citacao not in citacoes:
+                citacoes.append(e.citacao)
+    return list(grupos.items())
+
+
+def _anota_citacoes(acao, citacoes):
+    return f"{acao} (citações: {', '.join(f'`{c}`' for c in citacoes)})"
+
+
 def _nome_codigo(codigo):
     return f"{codigo.value} {codigo.name}"
 
@@ -252,22 +299,22 @@ def relato(resultado):
 
     if reprovadas:
         out += ["", "REPROVAÇÕES (da mais grave para a menos grave)"]
-        ordenadas = sorted(reprovadas, key=lambda e: GRAVIDADE.index(e.codigo))
-        for e in ordenadas:
+        for e in _reprovadas_ordenadas(resultado):
             out += [
                 "",
                 f"### {_nome_codigo(e.codigo)} — `{e.citacao}`",
+                "Ações corretivas:",
+            ]
+            out += [f"  - {acao}" for acao in acoes_da_citacao(e)]
+            out += [
                 "Saída:",
                 _indentado(e.saida),
-                f"Orientação: {orientacao(e.codigo)}",
             ]
             consertos = conserto_do_guia(resultado.linhas, e.linha.citacoes[0])
             if consertos:
                 out.append("Conserto pelo guia:")
                 for linha in consertos:
                     out.append(f"  - `{linha.nome}` — {linha.quando}")
-            else:
-                out.append("Conserto pelo guia: nenhuma linha cita esta citação")
             out.append(f"Repetir: `{CMD} {' '.join(e.argv)}`")
 
     leituras = [e for e in executadas if e.linha.classe == "leitura"]
@@ -307,6 +354,7 @@ def documento(resultado):
             "classe": e.linha.classe,
             "codigo": int(e.codigo),
             "segundos": e.segundos,
+            "acoes": acoes_da_citacao(e),
             "saida": _saida_do_documento(e),
         } for e in resultado.executadas],
         "puladas": [{
@@ -335,6 +383,12 @@ def cmd_validar(ctx, a):
             print(str(e))
         return e.codigo
     resultado = executa(guia.linhas, a, entradas, raiz=ctx.config.raiz)
+    if resultado.codigo == Saida.REPROVADO:
+        reunidas = acoes_reunidas(resultado)
+        if _op(a, "json"):
+            registra_acao(*(acao for acao, _ in reunidas))
+        else:
+            registra_acao(*(_anota_citacoes(acao, cits) for acao, cits in reunidas))
     if _op(a, "json"):
         imprime_json(documento(resultado))
     else:

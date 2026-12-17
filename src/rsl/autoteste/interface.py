@@ -21,7 +21,7 @@ from .. import tabela_de_comandos as T
 from ..erros import Reprovado
 from ..saida import ACAO_NAO_DECLARADA, bloco_acoes, le_bloco_acoes, reprova
 from ..saida import Saida
-from . import Grupo, conclusao, executa_grupos, relatorio, seleciona
+from . import Grupo, _acoes_das_falhas, conclusao, executa_grupos, relatorio, seleciona
 
 
 def _desligada(*_):
@@ -331,8 +331,27 @@ def casos(_ctx, g):
     with contextlib.redirect_stdout(io.StringIO()):
         f2.falha("caso que falha")
     cod, texto = conclusao([f2], fora=1)
-    g.testa("--grupo com falha: REPROVADO, não PARCIAL",
-            cod == Saida.REPROVADO, f"{cod.name} {texto[:160]}")
+    g.testa("--grupo com falha: REPROVADO, não PARCIAL, e indica o grupo a repetir com "
+            "--grupo CHAVE --detalhado",
+            cod == Saida.REPROVADO
+            and "`python3 -m rsl projeto validar --autoteste --grupo area --detalhado`"
+            in texto and "grupo a" in texto,
+            f"{cod.name} {texto[:300]}")
+    sem_chave = Grupo("grupo sem chave")
+    with contextlib.redirect_stdout(io.StringIO()):
+        sem_chave.falha("caso sem chave")
+    cod_sem_chave, texto_sem_chave = conclusao([sem_chave])
+    g.testa("falha em grupo sem chave é listada à parte, sem comando de --grupo",
+            cod_sem_chave == Saida.REPROVADO
+            and "Grupo(s) com falha: grupo sem chave" in texto_sem_chave
+            and "--grupo" not in texto_sem_chave,
+            f"{cod_sem_chave.name} {texto_sem_chave[:200]}")
+    acoes_do_autoteste = _acoes_das_falhas([f2, sem_chave])
+    g.testa("ações do autoteste reprovado apontam o grupo da chave e o grupo sem chave",
+            any("--grupo area --detalhado" in x for x in acoes_do_autoteste)
+            and any("--autoteste --detalhado" in x and "--grupo" not in x
+                    for x in acoes_do_autoteste),
+            f"{acoes_do_autoteste}")
 
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):

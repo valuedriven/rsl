@@ -343,11 +343,22 @@ def _ciclo(rubrica):
     return None
 
 
+def acao_do_grafo(rubrica):
+    """A ação corretiva do grafo com ciclo, nomeando o arquivo da rubrica."""
+    caminho = rubrica.caminho or "gestao.avaliacao"
+    return (f"corrigir a rubrica ou o grafo de `{caminho}` no elemento indicado e conferir "
+            f"com `python3 -m rsl projeto validar --dependencias`")
+
+
 def regra_ciclo(rubrica, ligada=True):
     if not ligada:
         return []
     c = _ciclo(rubrica)
-    return [f"grafo com ciclo: {' → '.join(c)}"] if c else []
+    if not c:
+        return []
+    from .. import achados as AC                                  # noqa: PLC0415
+    return [AC.Problema(f"grafo com ciclo: {' → '.join(c)}", tipo=AC.RUBRICA,
+                        acao=acao_do_grafo(rubrica))]
 
 
 def validar(ctx, rubrica, d=None, ligada=True):
@@ -386,7 +397,7 @@ def ordem_topologica(rubrica):
     from ..erros import Reprovado                                  # noqa: PLC0415
     c = _ciclo(rubrica)
     if c:
-        raise Reprovado(f"grafo com ciclo: {' → '.join(c)}")
+        raise Reprovado(f"grafo com ciclo: {' → '.join(c)}", acao=acao_do_grafo(rubrica))
     grau = {x: 0 for x in rubrica.componentes}
     for a in rubrica.arestas:
         if a.de in grau and a.para in grau:
@@ -403,7 +414,8 @@ def ordem_topologica(rubrica):
                 fila.append(a.para)
                 fila.sort()
     if len(saida) != len(grau):
-        raise Reprovado("grafo com ciclo: a ordem topológica não cobriu todos os componentes")
+        raise Reprovado("grafo com ciclo: a ordem topológica não cobriu todos os componentes",
+                        acao=acao_do_grafo(rubrica))
     return saida
 
 

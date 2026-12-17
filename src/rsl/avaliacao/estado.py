@@ -205,11 +205,13 @@ def metricas(ctx):
             item.update(m.como_dict())
         except R.SemDado as e:
             item.update({"estado": "não medido", "detalhe": str(e), "valor": None,
-                         "limiar": None, "origem": "", "data": "", "faixa": None})
+                         "limiar": None, "origem": "", "data": "", "faixa": None,
+                         "defasagens": []})
         except (DadosInvalidos, ConfiguracaoInvalida, ProtocoloInvalido, OSError,
                 ValueError, KeyError) as e:
             item.update({"estado": "não medido", "detalhe": str(e), "valor": None,
-                         "limiar": None, "origem": "", "data": "", "faixa": None})
+                         "limiar": None, "origem": "", "data": "", "faixa": None,
+                         "defasagens": []})
         saida.append(item)
     return saida
 
@@ -322,19 +324,24 @@ def mapa(ctx, d=None, art=None, execs=None, mets=None, checagens=None):
 
 
 def _checagens(ctx):
-    """As conferências transversais que o panorama executa, com o estado resumido."""
+    """As conferências transversais que o panorama executa, com o estado resumido, os
+    problemas como objetos (com as suas ações) e as ações que eles pedem."""
+    from .. import achados as AC                                  # noqa: PLC0415
     saida = []
     for ident, v in R.CHECKS.items():
         if v.executa is None:
             saida.append({"id": ident, "estado": "prova no autoteste, não executada",
-                          "problemas": []})
+                          "problemas": [], "acoes": []})
             continue
         try:
             problemas = v.executa(ctx)
-            saida.append({"id": ident, "estado": "ok" if not problemas else "reprovado",
-                          "problemas": list(problemas)})
+            lista = list(problemas)
+            saida.append({"id": ident, "estado": "ok" if not lista else "reprovado",
+                          "problemas": lista,
+                          "acoes": AC.acoes_de(lista, ctx.config)})
         except (DadosInvalidos, ConfiguracaoInvalida, ProtocoloInvalido, OSError) as e:
-            saida.append({"id": ident, "estado": "sem dado", "problemas": [str(e)]})
+            saida.append({"id": ident, "estado": "sem dado", "problemas": [str(e)],
+                          "acoes": []})
     return saida
 
 
@@ -417,6 +424,15 @@ def coletar(ctx, ligada=True):
     passo = proximo_passo(et, evid, conflito, pend_art, mets)
     passo["conferencias_reprovadas"] = [c["id"] for c in checagens
                                         if c["estado"] == "reprovado"]
+    acoes_estado = []
+    for c in checagens:
+        if c["estado"] == "reprovado":
+            acoes_estado += c.get("acoes") or []
+    for m in mets:
+        if m.get("estado") == "defasado" or R.metrica_fora_do_limiar(m):
+            texto = R.acao_da_medida(m["id"], m)
+            if texto:
+                acoes_estado.append(texto)
     return {
         "etapa": {"id": et, "nome": E.nome(et), "nao_representada": E.nao_representada(et),
                   "evidencia": evid, "conflito": conflito},
@@ -430,6 +446,7 @@ def coletar(ctx, ligada=True):
         "proximo_passo": passo,
         "mapa": mapa(ctx, d, art=art, execs=execs, mets=mets, checagens=checagens),
         "checagens": checagens,
+        "acoes": list(dict.fromkeys(acoes_estado)),
         "nao_mede": list(NAO_MEDE),
         "codigo": int(codigo),
     }
