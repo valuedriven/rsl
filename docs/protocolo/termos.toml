@@ -20,17 +20,6 @@ termo_adotado = ""
 [[termos]]
 faceta = "FCT1"
 idioma = "pt"
-termo = "esquema de classificação"
-consultado_em = "2026-11-30T21:53:51-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["sem sugestões"]
-termo_recomendado = "esquema de classificação"
-classificacao_recomendada = "sem sugestões"
-termo_adotado = ""
-
-[[termos]]
-faceta = "FCT1"
-idioma = "pt"
 termo = "thesaurus"
 consultado_em = "2026-12-01T15:27:03-03:00"
 origem_da_consulta = "automática"
@@ -132,31 +121,6 @@ termo_adotado = ""
 [[termos]]
 faceta = "FCT1"
 idioma = "pt"
-termo = "modelo semântico"
-consultado_em = "2026-11-30T21:54:01-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["sem sugestões"]
-termo_recomendado = "modelo semântico"
-classificacao_recomendada = "sem sugestões"
-termo_adotado = ""
-
-[[termos]]
-faceta = "FCT1"
-idioma = "pt"
-termo = "framework conceitual"
-consultado_em = "2026-11-30T21:54:07-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["sem sugestões"]
-termo_recomendado = "framework conceitual"
-classificacao_recomendada = "sem sugestões"
-termo_adotado = ""
-contagem = "irregular"
-formas = ["frameworks conceituais"]
-origem = "estrangeirismo com o plural em -s (`frameworks`) e o adjetivo em -ais (`conceituais`)"
-
-[[termos]]
-faceta = "FCT1"
-idioma = "pt"
 termo = "meta-modelo"
 consultado_em = "2026-12-06T09:03:22-03:00"
 origem_da_consulta = "automática"
@@ -199,18 +163,6 @@ termos_localizados = ["Ontology (unesco)"]
 termo_recomendado = "ontology"
 classificacao_recomendada = "descritor"
 termo_adotado = "Ontology"
-aceite_ReT = true
-
-[[termos]]
-faceta = "FCT1"
-idioma = "en"
-termo = "classification system"
-consultado_em = "2026-12-07T12:50:55-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["Classification systems (unesco)"]
-termo_recomendado = "classification system"
-classificacao_recomendada = "descritor"
-termo_adotado = ""
 aceite_ReT = true
 
 [[termos]]
@@ -352,18 +304,6 @@ termos_localizados = ["sem sugestões"]
 termo_recomendado = "sistema de organización del conocimiento"
 classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
-
-[[termos]]
-faceta = "FCT1"
-idioma = "es"
-termo = "sistema de clasificación"
-consultado_em = "2026-12-01T11:32:37-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["Sistema de clasificación (unesco)"]
-termo_recomendado = "sistema de clasificación"
-classificacao_recomendada = "sinônimo"
-termo_adotado = ""
-aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"

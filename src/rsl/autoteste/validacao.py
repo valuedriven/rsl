@@ -3301,11 +3301,14 @@ def padronizacao_aplicada(ctx, g):
     atual = next(x for x in d_["tabelas"] if x["id"] == fx["id"])
     texto = marca_celula(texto, d_, fx["id"], rel, nativa, atual["linhas"][nativa][rel] + [px])
     cx_texto = DP.com_dados(ctx, texto)
-    # O termo `pl`, no quadro no lugar do singular, é plural de si mesmo para a regra (o -s
-    # final não se decide): a STR só se gera com a contagem declarada, como o pesquisador faria.
+    # Os termos `pl`, no quadro no lugar do singular, e `px`, ao lado dele, já estão no plural,
+    # e a regra não decide o -s final: a STR só se gera com a contagem declarada, como o
+    # pesquisador faria. `px` também a exige: se `tx` é declarado não contável, `px` não é
+    # reconhecido como forma de número dele.
     com_contagem = le_excecoes(cx_texto)
-    com_contagem[(pl, nativa)] = {"tipo": EXC_NAO_CONTAVEL,
-                                  "origem": "autoteste: o termo do quadro já está no plural"}
+    for p in (pl, px):
+        com_contagem[(p, nativa)] = {"tipo": EXC_NAO_CONTAVEL,
+                                     "origem": "autoteste: o termo do quadro já está no plural"}
     texto["expressoes"] = tomllib.loads(regrava_toml(
         A.documento(texto["expressoes"]), cx_texto.protocolo(), com_contagem))
     dm = DP.com_dados(ctx, texto).protocolo()
@@ -3318,6 +3321,8 @@ def padronizacao_aplicada(ctx, g):
     for t in tabelas:
         if R.chave_de(t) == R.chave(fr["id"], nativa, Tr):
             t["recusa_padronizacao"] = "nome próprio (autoteste)"
+        if R.chave_de(t) == R.chave(fx["id"], nativa, px):
+            t["contagem"], t["origem"] = EXC_NAO_CONTAVEL, "autoteste: já no plural"
     registro = escreve(tabelas)
 
     def roda(gravar):
