@@ -731,6 +731,7 @@ def retrato(ctx, g):
     import copy
     import datetime
     import io
+    import json
     import os
     import pathlib
     import re
@@ -898,16 +899,31 @@ def retrato(ctx, g):
                     except SystemExit as x:
                         codigo = x.code
                 resultados.append((codigo, saida.getvalue() + erro.getvalue()))
+            saida, erro = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+                try:
+                    codigo_json_secao = main(["projeto", "avaliar", "--json", "--secao",
+                                              "questao", "--copia"])
+                except SystemExit as x:
+                    codigo_json_secao = x.code
         finally:
             if antes is None:
                 os.environ.pop("RSL_CONFIG", None)
             else:
                 os.environ["RSL_CONFIG"] = antes
+        try:
+            documento_json = json.loads(saida.getvalue())
+        except ValueError:
+            documento_json = None
         g.testa("Combinação recusada: --gravar com --json ou --secao sai com USO e nada é "
-                "gravado",
+                "gravado; --json com --secao continua aceito",
                 all(cod == int(Saida.USO) and "USO" in txt for cod, txt in resultados)
-                and not alvo.exists(),
-                f"{[(c, t[:80]) for c, t in resultados]} existe={alvo.exists()}")
+                and not alvo.exists()
+                and codigo_json_secao in (int(Saida.OK), int(Saida.REPROVADO))
+                and isinstance(documento_json, dict)
+                and documento_json.get("secao_exibida") == "questao",
+                f"{[(c, t[:80]) for c, t in resultados]} existe={alvo.exists()} "
+                f"json_secao={codigo_json_secao}/{str(documento_json)[:80]}")
 
     with tempfile.TemporaryDirectory() as tmp:
         p = pathlib.Path(tmp)

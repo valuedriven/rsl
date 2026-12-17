@@ -340,7 +340,6 @@ COMANDOS = (
                 op("gravar", "grava o retrato datado em `[relato] avaliacao`, de forma atômica; "
                    "exclusivo com --json e --secao e recusado com a rubrica reprovada"),
             ),
-            exclusivos=(("gravar", "json", "secao"),),
             grava=True),
     Comando("projeto", "validar",
             "confere a infraestrutura do projeto: com --configuracao, a correspondência "

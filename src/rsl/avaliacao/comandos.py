@@ -460,9 +460,18 @@ def _retrato(d, ctx, quando=None):
     return _cita_chaves(ctx, texto)
 
 
+def _confere_combinacao_de_avaliar(a):
+    """`--gravar` é exclusivo com `--json` e com `--secao`, que podem vir juntos entre si."""
+    if getattr(a, "gravar", False):
+        junto = [x for x in ("json", "secao") if getattr(a, x, None)]
+        if junto:
+            raise Uso("--gravar é exclusivo com " + " e ".join(f"--{x}" for x in junto))
+
+
 def _renderiza_avaliacao(ctx, a, dados):
     """Recorte por `--secao` e renderização do dossiê já avaliado (`--json`, texto ou
     retrato gravado)."""
+    _confere_combinacao_de_avaliar(a)
     filtro = getattr(a, "secao", None)
     if filtro:
         if not any(s["id"] == filtro for s in dados["secoes"]):
@@ -495,6 +504,7 @@ def _renderiza_avaliacao(ctx, a, dados):
 def cmd_avaliar(ctx, a=None, dados=None):
     # Com o dossiê já avaliado, as variantes de renderização e de `--secao` não repetem a
     # avaliação; a cópia protege o estado do chamador do recorte de `--secao`.
+    _confere_combinacao_de_avaliar(a)
     if dados is not None:
         return _renderiza_avaliacao(ctx, a, copy.deepcopy(dados))
     caminho = ctx.config.valor("gestao.avaliacao")
