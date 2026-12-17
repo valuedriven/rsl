@@ -7,9 +7,8 @@ cada tabela é o da gramática. O documento
 nomeia chaves, nunca caminhos configurados.
 """
 
-import difflib
-
 from . import modelo as M
+from . import saida_gerada as SG
 from .config import rotulo as rotulo_de_chave
 from .dominio import SECOES_LEGIVEIS, TITULOS_DE_REMISSAO, le_arquivo
 from .dominio.controle_terminologico import CAB_QUADRO, I_CT, LINHAS_CT, NIVEL_CT
@@ -18,7 +17,6 @@ from .dominio.fontes import MARCA_ORDEM, SUFIXO_ORDEM
 from .dominio.geral import (F_G_AGENCIAS, F_G_CODIGO, F_G_EQUIPE, F_G_PROJETO,
                             F_G_TITULO, F_G_VINCULO)
 from .dominio.questoes import I_FCT
-from .arquivos import grava
 from .saida import Saida
 
 CHAVE = "relato.protocolo"
@@ -315,66 +313,39 @@ def problema_do_gerado(ctx, ligada=True):
                 "fonte — criá-lo e gerar com "
                 f"`{CMD_GERAR}`")
     novo = monta(ctx.arquivos_do_protocolo, modelo)
-    atual = ctx.texto_relato
-    if atual is None:
-        return ("`[relato] protocolo` não existe; o protocolo legível é saída — gerar com "
-                f"`{CMD_GERAR}`")
-    if atual == novo:
-        return None
-    a, b = atual.splitlines(), novo.splitlines()
-    k = next((i for i, (x, y) in enumerate(zip(a + [None] * len(b), b + [None] * len(a)), 1)
-              if x != y), 1)
-    return (f"`[relato] protocolo` difere da geração a partir da linha {k}; o protocolo "
-            f"legível é saída — corrigir o arquivo de `[protocolo]` e gerar com `{CMD_GERAR}`")
+    return SG.problema_do_defasado(
+        ctx.texto_relato, novo, chave=CHAVE, comando=CMD_GERAR, fonte="protocolo",
+        assunto="o protocolo legível")
 
 
-def _diferenca(atual, novo, limite=40):
-    linhas = list(difflib.unified_diff((atual or "").splitlines(), novo.splitlines(),
-                                       "gravado", "gerado", lineterm="", n=0))
-    saida = [f"  {x[:160]}" for x in linhas[:limite]]
-    if len(linhas) > limite:
-        saida.append(f"  … mais {len(linhas) - limite} linha(s) de diferença")
-    return saida
+def _monta_do_contexto(ctx):
+    """O protocolo legível do contexto; None se o modelo ausente impede a montagem na
+    releitura (o modelo ausente na geração reprova ao levantar em `monta`)."""
+    textos = ctx.arquivos_do_protocolo
+    modelo = ctx.texto_modelo_protocolo
+    return None if modelo is None else monta(textos, modelo)
 
 
 def gera(ctx, gravar=False, saida=print):
     """Ensaio (diferença) ou gravação do protocolo legível. Devolve o código de saída."""
-    novo = monta(ctx.arquivos_do_protocolo, ctx.texto_modelo_protocolo)
-    atual = ctx.texto_relato
-    rotulo = "[relato] protocolo"
-    if atual == novo:
-        saida(f"Sem diferença: `{rotulo}` é o gerado; nada mudaria e nada foi gravado.")
-        return Saida.OK
-    saida(f"`{rotulo}` {'não existe' if atual is None else 'difere do gerado'}:")
-    for linha in _diferenca(atual, novo):
-        saida(linha)
-    if not gravar:
-        saida("Ensaio: nada foi gravado.")
-        return Saida.REPROVADO
-    # Relê os arquivos e o modelo do disco imediatamente antes de gravar: o que mudou depois
-    # da leitura recusa a gravação, e a edição do pesquisador não se perde.
-    r = releitura(ctx)
-    modelo_r = r.texto_modelo_protocolo
-    if modelo_r is None or monta(r.arquivos_do_protocolo, modelo_r) != novo:
-        saida("Gravação recusada: um arquivo de `[protocolo]` ou o modelo mudou durante a "
-              "execução. Nada foi gravado.")
-        return Saida.REPROVADO
-    caminho = ctx.config.caminho(CHAVE)
-    caminho.parent.mkdir(parents=True, exist_ok=True)
-    grava(caminho, novo)
-    saida(f"Gravado: {ctx.config.valor(CHAVE)}")
-    return Saida.OK
+    textos = ctx.arquivos_do_protocolo
+    if ctx.texto_modelo_protocolo is None:
+        monta(textos, None)
+    return SG.gera(
+        ctx, gravar=gravar, saida=saida, chave=CHAVE, montador=_monta_do_contexto,
+        comando=CMD_GERAR, fonte="protocolo", assunto="o protocolo legível",
+        texto_atual=lambda: ctx.texto_relato, releitura=releitura)
 
 
 def releitura(ctx):
     """Contexto que relê do disco os dez arquivos e o modelo (o autoteste injeta a mudança
     entre a leitura e a gravação por aqui). O modelo injetado em memória no contexto não é
     trocado pelo arquivo configurado: é a fonte da cópia do autoteste."""
-    from .contexto import Contexto                                  # noqa: PLC0415
-    novo = Contexto(ctx.config)
-    if ctx.modelo_em_memoria:
-        novo = novo.com_modelo_protocolo(ctx.texto_modelo_protocolo)
-    return novo
+    def preserva(novo, antigo):
+        if antigo.modelo_em_memoria:
+            return novo.com_modelo_protocolo(antigo.texto_modelo_protocolo)
+        return novo
+    return SG.releitura(ctx, preserva)
 
 
 def cmd_gerar(ctx, a):

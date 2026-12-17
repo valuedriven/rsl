@@ -6,6 +6,7 @@ fonte do procedimento de busca por arquivo da pasta da base, o arquivo de sement
 termos, o arquivo de avaliação e o guia de procedimentos.
 """
 
+from . import config as _config
 from . import dominio as _D
 from .dominio.esquema import (CALCULADO, CHAVES_PROTOCOLO, DOC, DOCUMENTOS, ELEMENTOS,
                               FONTE, PROCEDIMENTO, PROSA, PROTOCOLO, SONDAGEM)
@@ -55,6 +56,21 @@ def _grupo_do_modelo():
     return linhas
 
 
+def _grupo_do_modelo_do_plano():
+    """Grupo de `[gestao] modelo_plano` no contrato, derivado de
+    `config.folhas("gestao.plano")`: cada marcador admitido e a origem `[gestao.plano]
+    <chave>`. Lido a cada chamada, uma chave nova do esquema aparece sem edição de outro
+    arquivo."""
+    linhas = [f"{'=' * 8} [gestao] modelo_plano (Markdown do plano legível: texto fixo e "
+              f"um marcador por chave de `[gestao.plano]`)"]
+    for completa in _config.folhas("gestao.plano"):
+        chave = completa.rsplit(".", 1)[1]
+        linhas.append(f"  [{'exigido':<8}] ${{{chave}}}  origem: `{_config.rotulo(completa)}` "
+                      f"(arquivo `{completa}`)")
+    linhas.append("")
+    return linhas
+
+
 def contrato():
     """O contrato legível, a partir das declarações, agrupado por documento; a fonte do
     procedimento de busca, por arquivo da pasta da base."""
@@ -94,6 +110,7 @@ def contrato():
                 linhas += _linhas_do_elemento(e)
             linhas.append("")
     linhas += _grupo_do_modelo()
+    linhas += _grupo_do_modelo_do_plano()
     linhas.append(f"{'=' * 8} {GUIA}")
     for tipo, forma, descricao in forma_guia():
         linhas.append(f"  [{'exigido':<8}] {tipo}: {forma}")
@@ -103,6 +120,10 @@ def contrato():
                   "`python3 -m rsl protocolo gerar`, montado dos dez arquivos de `[protocolo]` "
                   "e do modelo de `[gestao] modelo_protocolo`, na ordem dos marcadores do "
                   "modelo; o grupo do modelo traz cada marcador admitido.")
+    linhas.append("O plano legível (`[relato] plano`) é saída de "
+                  "`python3 -m rsl projeto gerar --plano`, montado dos arquivos de "
+                  "`[gestao.plano]` e do modelo de `[gestao] modelo_plano`, na ordem dos "
+                  "marcadores do modelo; o grupo do modelo traz cada marcador admitido.")
     linhas.append(f"O {PROCEDIMENTO} de cada base ({E.arquivo('procedimento')}, na pasta da "
                   f"base) não tem grupo: é saída de `python3 -m rsl buscas gerar`, "
                   f"gerado da fonte, do protocolo e do arquivo de sementes; edita-se a fonte. "

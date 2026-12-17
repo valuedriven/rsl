@@ -254,7 +254,8 @@ def grupos():
                    dados, derivado, direcao, dominio_do_protocolo, entidades, garantia_leitura,
                    geracao, gramatica,
                    indicadores, independencia, interface, lote,
-                   nomes_antigos, procedimentos, protocolo, protocolo_legivel, sementes, sincronizacao,
+                   nomes_antigos, plano_legivel, procedimentos, protocolo, protocolo_legivel,
+                   sementes, sincronizacao,
                    rede, registros, validacao,
                    versao, zotero)
     return [
@@ -386,6 +387,7 @@ def grupos():
         ("gravadores sobre os arquivos do protocolo", "arquivos-do-protocolo",
          gravadores_protocolo.casos),
         ("protocolo legível gerado dos arquivos", "protocolo-legivel", protocolo_legivel.casos),
+        ("plano legível gerado do modelo e das fontes", "plano-legivel", plano_legivel.casos),
         ("rubrica e grafo da avaliação", "avaliacao", avaliacao.casos),
         ("índice e cobertura da avaliação", "avaliacao", avaliacao.indice),
         ("cascata e impacto", "avaliacao", avaliacao.cascata),

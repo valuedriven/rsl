@@ -97,7 +97,7 @@ def main(argv=None):
                            and comando.verbo in ("mostrar", "validar"))
     with (S.em_json() if json_do_comando else contextlib.nullcontext()):
         try:
-            if executa.contexto:
+            if executa.contexto_de(a):
                 ctx = Contexto.carrega(
                     copia=bool(getattr(a, "copia", False)),
                     saida=(lambda linha: print(linha, file=sys.stderr))

@@ -284,6 +284,10 @@ a decisão se grava vazio (`""`), à vista do pesquisador. A reconsulta de um te
 análise —, montado por `protocolo gerar --gravar` a partir dos arquivos de `[protocolo]` e do modelo
 de `[gestao] modelo_protocolo`; `protocolo validar` reprova o gerado defasado. Corrigem-se o TOML e
 o modelo e regenera-se, nunca o gerado.
+`[relato] plano` é o plano consolidado legível — as oito seções de `[gestao.plano]`, na ordem
+do modelo —, montado por `projeto gerar --plano --gravar` a partir dos arquivos de `[gestao.plano]`
+e do modelo de `[gestao] modelo_plano`; `projeto gerar --plano` reprova o gerado defasado.
+Corrigem-se as fontes ou o modelo e regenera-se, nunca o gerado.
 
 **Gestão** (`[gestao] pasta`): o plano e o acompanhamento da revisão.
 
@@ -292,6 +296,7 @@ o modelo e regenera-se, nunca o gerado.
 | `[gestao.plano]` (`introducao`, `escopo`, `cronograma`, `recursos`, `custos`, `qualidade`, `riscos`, `uso_ia`) | plano, um arquivo por seção de primeiro nível: contexto, objetivos e base metodológica na introdução, e as demais seções com os títulos e a numeração do modelo | pesquisador |
 | `[gestao] avaliacao` | rubrica e grafo do projeto; o componente de artefato cita a `chave`; esquema em `projeto mostrar --gramatica` | pesquisador; nenhum subcomando grava |
 | `[gestao] modelo_protocolo` | modelo do protocolo consolidado legível: texto fixo e um marcador por seção, na ordem do documento gerado; forma em `projeto mostrar --gramatica` | pesquisador |
+| `[gestao] modelo_plano` | modelo do plano consolidado legível: texto fixo e um marcador por chave de `[gestao.plano]`, na ordem do documento gerado; forma em `projeto mostrar --gramatica` | pesquisador |
 
 **Execução** (`[execucao] pasta`): o que se registra ao executar e o juízo sobre os resultados.
 

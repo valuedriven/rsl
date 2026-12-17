@@ -22,6 +22,13 @@ _CITACAO = re.compile(
 # Título de seção do documento montado (cabeçalho ATX).
 _TITULO = re.compile(r"^[ \t]{0,3}#{1,6}[ \t]+(?P<titulo>.+?)[ \t]*$", re.MULTILINE)
 _MARCADOR = re.compile(r"^\$\{(?P<id>[A-Za-z_][A-Za-z0-9_]*)\}$")
+# Escape de pontuação do Markdown num título (`\.` nos arquivos do plano): a comparação do
+# título do mapa com o título do documento ignora a barra, sem afrouxar o texto do título.
+_ESCAPE = re.compile(r"\\([!\"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~])")
+
+
+def _sem_escape(titulo):
+    return _ESCAPE.sub(r"\1", titulo)
 
 
 def _marcador(ident):
@@ -79,9 +86,9 @@ def resolver_remissoes(documento, mapa, chave_modelo, secao_remissao=None):
     título declarado, sem crase; antes, confere que cada título do mapa é título de seção do
     documento (ProtocoloInvalido nomeando a chave e o título). Citação de chave fora do mapa
     ou de outra seção fica como está."""
-    titulos = {m.group("titulo").strip() for m in _TITULO.finditer(documento)}
+    titulos = {_sem_escape(m.group("titulo").strip()) for m in _TITULO.finditer(documento)}
     for chave, titulo in mapa.items():
-        if titulo not in titulos:
+        if _sem_escape(titulo) not in titulos:
             rotulo = (f"[{secao_remissao}] {chave}" if secao_remissao else str(chave))
             raise _erro(chave_modelo,
                         f"título de remissão `{titulo}` de `{rotulo}` não é título de seção "
