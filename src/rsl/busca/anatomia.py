@@ -16,6 +16,7 @@ import io
 import pathlib
 import re
 
+from .. import achados
 from ..dominio.comum import normaliza
 from ..arquivos import grava
 from ..erros import DadosInvalidos, Reprovado, Uso
@@ -78,9 +79,11 @@ def monta_niveis(b, sigla, sementes):
     fonte, comp = base.fonte, base.composicao
     modelo = fonte.get("doi")
     if not modelo:
-        raise Reprovado(f"{sigla}: a fonte não declara `[composicao] doi`; sem o modelo da "
-                        f"restrição a um DOI a perda não se diagnostica "
-                        f"(`{fonte['arquivo']}`)")
+        raise Reprovado(
+            f"{sigla}: a fonte não declara `[composicao] doi`; sem o modelo da "
+            f"restrição a um DOI a perda não se diagnostica "
+            f"(`{fonte['arquivo']}`)",
+            acao=achados.ORIENTACAO[achados.FONTE_DA_BASE]([sigla], b.config))
     dois = grupo_de_dois(modelo, sementes)[0]
     niveis = [{"nivel": 1, "texto": dois, "expressao": None, "rotulo": "só os DOIs"}]
 
@@ -266,7 +269,15 @@ def _resultados(cfg, sigla, niveis, lidos, retornos, exportacoes, data_hora, sem
     return resultados, quando
 
 
-def confere_coerencia(resultados, sementes):
+def _acao_submissao(sigla, numero):
+    """Ação corretiva de uma submissão de nível incoerente: conferir o roteiro montado."""
+    alvo = sigla or "<sigla>"
+    return (f"conferir a consulta submetida no nível {numero} de {alvo} contra o roteiro de "
+            f"`{achados.CMD} indicadores diagnosticar --recuperacao --base {alvo}` e repetir "
+            f"a submissão — a submissão na base é execução do pesquisador")
+
+
+def confere_coerencia(resultados, sementes, sigla=None):
     """Cada nível só com DOIs diagnosticados e contido no anterior; a violação reprova,
     porque a consulta submetida não foi a montada."""
     diagnosticados = {normaliza(s.get("doi")) for s in sementes}
@@ -275,14 +286,18 @@ def confere_coerencia(resultados, sementes):
         dois = resultados[numero]["dois"]
         estranhos = sorted(dois - diagnosticados)
         if estranhos:
-            raise Reprovado(f"nível {numero}: DOI(s) fora das sementes diagnosticadas — "
-                            f"{', '.join(estranhos)}; a consulta submetida não é a montada")
+            raise Reprovado(
+                f"nível {numero}: DOI(s) fora das sementes diagnosticadas — "
+                f"{', '.join(estranhos)}; a consulta submetida não é a montada",
+                acao=_acao_submissao(sigla, numero))
         if anterior is not None:
             reaparecem = sorted((dois - anterior) & diagnosticados)
             if reaparecem:
-                raise Reprovado(f"nível {numero}: DOI(s) ausentes do nível anterior e "
-                                f"presentes neste — {', '.join(reaparecem)}; a base mudou "
-                                f"entre as submissões ou a consulta não é a montada")
+                raise Reprovado(
+                    f"nível {numero}: DOI(s) ausentes do nível anterior e "
+                    f"presentes neste — {', '.join(reaparecem)}; a base mudou "
+                    f"entre as submissões ou a consulta não é a montada",
+                    acao=_acao_submissao(sigla, numero))
         anterior = dois
 
 
@@ -398,7 +413,7 @@ def diagnosticar(b, base, retornos=(), exportacoes=(), data_hora=None, sementes=
                              "submissão são obrigatórias, ISO 8601")
     resultados, quando = _resultados(b.config, sigla, niveis, lidos, retornos, exportacoes,
                                      data_hora, sel["diagnosticaveis"])
-    confere_coerencia(resultados, sel["diagnosticaveis"])
+    confere_coerencia(resultados, sel["diagnosticaveis"], sigla)
     datas = sorted({d for r in resultados.values() if r["origem"].startswith("execução")
                     for d in r["data_hora"].split("; ") if d})
     linhas = atribui(resultados, sel["diagnosticaveis"], quando, datas)

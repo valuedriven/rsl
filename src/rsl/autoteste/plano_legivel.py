@@ -22,7 +22,7 @@ from ..config import Configuracao
 from ..contexto import Contexto
 from ..erros import ProtocoloInvalido
 from ..saida import Saida
-from . import copia_da_entidade, entidade_em
+from . import acoes_de, copia_da_entidade, entidade_em
 
 MARCA = "alteração do autoteste no plano"
 MARCA_FONTE = "mudança da fonte durante a gravação"
@@ -151,6 +151,11 @@ def ensaio_e_gravacao(ctx, g):
         g.testa("seção alterada: o ensaio reprova, mostra a diferença da seção e não grava",
                 cod == Saida.REPROVADO and alvo.read_bytes() == antes
                 and any(MARCA in x for x in saida), f"código {cod}")
+        cod, _texto_a, acoes_a = acoes_de(lambda: PL.gera(ctx_d, gravar=False))
+        g.testa("ensaio com diferença declara executar `projeto gerar --plano --gravar`",
+                cod == Saida.REPROVADO and len(acoes_a) == 1
+                and acoes_a[0] == "executar `python3 -m rsl projeto gerar --plano --gravar` "
+                                   "para gravar o documento gerado", f"{cod} {acoes_a!r}")
 
         # Modelo que muda entre a leitura e a gravação: a releitura o relê e recusa.
         modelo_outro = _modelo(cabecalho=f"# {MARCA_MODELO}")
@@ -159,6 +164,14 @@ def ensaio_e_gravacao(ctx, g):
             cod, _ = _quieto(lambda s: PL.gera(ctx_d, gravar=True, saida=s))
         g.testa("modelo alterado durante a execução: a gravação é recusada e nada se grava",
                 cod == Saida.REPROVADO and alvo.read_bytes() == antes, f"código {cod}")
+        with _trocado(PL, "releitura",
+                      lambda c: Contexto(c.config).com_modelo_plano(modelo_outro)):
+            cod, _texto_r, acoes_r = acoes_de(lambda: PL.gera(ctx_d, gravar=True))
+        g.testa("gravação recusada pela releitura declara a causa na fonte e a repetição",
+                cod == Saida.REPROVADO and len(acoes_r) == 1
+                and "corrigir a causa da mudança na fonte de `[gestao.plano]`" in acoes_r[0]
+                and "repetir `python3 -m rsl projeto gerar --plano --gravar`" in acoes_r[0],
+                f"{cod} {acoes_r!r}")
 
         cod, _ = _quieto(lambda s: PL.gera(ctx_d, gravar=True, saida=s))
         depois = alvo.read_text(encoding="utf-8")

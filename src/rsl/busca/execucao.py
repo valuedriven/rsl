@@ -7,12 +7,13 @@ import datetime
 import json
 import pathlib
 
+from .. import achados
 from ..integracoes.zotero import biblioteca as ZB
 from ..arquivos import TOMLDecodeError, caminho_do_manifesto, le_toml
 from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Recusas, Reprovado, Uso
 from ..adaptadores import da_base
 from ..adaptadores import arquivo as nome_do_arquivo
-from ..saida import Saida
+from ..saida import Saida, reprova
 from . import Busca
 from .copias import baixa_execucao
 from .importacao import importa
@@ -395,7 +396,12 @@ def cmd_versoes(ctx, a):
         raise Reprovado(
             f"{par[0]} {par[1]}: a execução mais recente tem status inválido ({nomes}) — "
             f"o par fica sem versão ativa e nenhuma execução anterior é reativada. Nada foi "
-            f"gravado; corrija o status no registro das execuções.")
+            f"gravado; corrija o status no registro das execuções.",
+            acao=(f"corrigir o `status` das execuções inválidas em "
+                  f"`{b.config.busca(par[0])}/{nome_do_arquivo('execucoes')}` (o registro "
+                  f"se grava por `{achados.CMD} buscas importar --gravar`) e repetir "
+                  f"`{achados.CMD} buscas versionar --gravar` (a execução no Zotero é do "
+                  f"pesquisador)"))
 
     alteradas = 0
     for (base, expressao), _ in pares:
@@ -458,10 +464,17 @@ def prepara(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
     status, just = "valida", ""
     if int(retorno) != lidos:
         if not justificar:
-            raise Divergente(f"RECUSADO: a base declarou {retorno} registros e o arquivo traz "
-                             f"{lidos}.\n  Arquivo trocado, exportação parcial ou teto de "
-                             f"retorno da base.\n  Se a diferença for conhecida e aceitável, "
-                             f"repita com --justificar \"motivo\".")
+            raise Divergente(
+                f"RECUSADO: a base declarou {retorno} registros e o arquivo traz "
+                f"{lidos}.\n  Arquivo trocado, exportação parcial ou teto de "
+                f"retorno da base.\n  Se a diferença for conhecida e aceitável, "
+                f"repita com --justificar \"motivo\".",
+                acao=(f"conferir o arquivo exportado e o retorno {retorno} da base {nome}; "
+                      f"se a diferença for conhecida e aceitável, repetir "
+                      f"`{achados.CMD} buscas importar --base {nome} --expressao {id_expr} "
+                      f"--arquivo <arquivo> --retorno {retorno} --data-hora <data-hora> "
+                      f"--justificar \"motivo\" --gravar` (a execução no Zotero é do "
+                      f"pesquisador)"))
         status, just = "divergente_justificada", justificar.strip()
 
     defasagem = problemas_defasagem(b.ctx, b.d, nome)
@@ -469,7 +482,13 @@ def prepara(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
         raise Reprovado(
             f"importação recusada: a execução da {nome} não corresponde à geração, e nada "
             f"foi registrado nem levado ao Zotero:\n" +
-            "\n".join(f"  - {x}" for x in defasagem))
+            "\n".join(f"  - {x}" for x in defasagem),
+            acao=(f"corrigir a causa indicada acima: `{achados.CMD} termos validar --gravar` "
+                  f"para a STR e `{achados.CMD} buscas gerar --base {nome} --gravar` para o "
+                  f"procedimento; depois repetir `{achados.CMD} buscas importar --base "
+                  f"{nome} --expressao {id_expr} --arquivo <arquivo> --retorno {retorno} "
+                  f"--data-hora <data-hora> --gravar` (a execução no Zotero é do "
+                  f"pesquisador)"))
 
     agora = data_hora or datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     texto = (texto or "").strip() or _texto_vigente(b, nome, id_expr)
@@ -562,7 +581,7 @@ def registrar(b, base, expressao, arquivo, retorno, data_hora=None, justificar="
                     texto, sem_filtro)
     except Divergente as e:
         print(e)
-        return Saida.REPROVADO
+        return reprova(e.acao)
     importa_preparada(b, p)
     print("  A data oficial de execução continua sendo a do cronograma.")
     return Saida.OK

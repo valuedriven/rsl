@@ -31,6 +31,7 @@ from ..adaptadores import (da_base, _ensaio_derivacoes, _ensaio_flexoes, gera, g
                            variantes_previstas)
 from ..saida import Saida
 from .. import dados as DA
+from . import acoes_de
 from ..adaptadores import pasta as F
 from ..adaptadores import capacidades as CA
 from ..adaptadores import composicao as CO
@@ -646,13 +647,20 @@ def geracao(ctx, g):
         def unica(x):
             x["execucao"].update(forma="unica")
             x["cobertura"]["teto"] = justo
-        cod, texto = _codigo(lambda: gera_base(com(unica), d, part))
+        cod, texto, acoes = acoes_de(lambda: gera_base(com(unica), d, part))
         g.testa(f"forma única com partição necessária reprova [{part}]",
-                cod == Saida.REPROVADO and 'forma = "unica"' in texto, texto[-140:])
-        cod, texto = _codigo(lambda: gera_base(com(
+                cod == Saida.REPROVADO and 'forma = "unica"' in texto
+                and any(f"corrigir a estratégia da base {part} em" in a
+                        and "estrategia.toml" in a
+                        and f"buscas gerar --base {part} --gravar" in a for a in acoes),
+                f"{texto[-140:]} {acoes!r}")
+        cod, texto, acoes = acoes_de(lambda: gera_base(com(
             lambda x: x["cobertura"].update(teto=50)), d, part))
         g.testa(f"âncoras acima do teto reprovam [{part}]",
-                cod == Saida.REPROVADO and "âncoras" in texto, texto[-140:])
+                cod == Saida.REPROVADO and "âncoras" in texto
+                and any(f"corrigir a estratégia da base {part} em" in a
+                        and f"buscas gerar --base {part} --gravar" in a for a in acoes),
+                f"{texto[-140:]} {acoes!r}")
         _, comp, _ = gera_base(ctx, d, part)
         cons = comp.expressoes[executada]["consultas"]
         teto = dado0["cobertura"]["teto"]
@@ -891,9 +899,10 @@ def geracao(ctx, g):
         dx = cx.protocolo()
         arq = pathlib.Path(tmp) / disco / A.arquivo("procedimento")
         arq.unlink(missing_ok=True)
-        cod, texto = _codigo(lambda: gera(cx, [disco]))
-        g.testa(f"ensaio não grava [{disco}]", not arq.exists() and "Ensaio" in texto,
-                texto[-120:])
+        cod, texto, acoes = acoes_de(lambda: gera(cx, [disco]))
+        g.testa(f"ensaio não grava [{disco}]", not arq.exists() and "Ensaio" in texto
+                and acoes == [f"executar `python3 -m rsl buscas gerar --base {disco} --gravar`"],
+                f"{texto[-120:]} {acoes!r}")
         _codigo(lambda: gera(cx, [disco], gravar=True))
         _, _, esperado = gera_base(cx, dx, disco)
         g.testa(f"gravado é o gerado, em `{A.arquivo('procedimento')}` da pasta da base "
@@ -1939,9 +1948,12 @@ def flexao(ctx, g):
 
     # Termo indecidível sem contagem declarada reprova a geração.
     alvo = d["bases"][0]["sigla"]
-    cod, texto = _codigo(lambda: gera_base(ctx.com_termos(""), d, alvo))
+    cod, texto, acoes = acoes_de(lambda: gera_base(ctx.com_termos(""), d, alvo))
     g.testa(f"flexão indecidível sem contagem declarada reprova a geração [{alvo}]",
-            cod == Saida.REPROVADO and "indecidível" in texto, f"{cod.name} {texto[-120:]}")
+            cod == Saida.REPROVADO and "indecidível" in texto
+            and any("declarar a contagem" in a
+                    and f"buscas gerar --base {alvo} --gravar" in a for a in acoes),
+            f"{cod.name} {texto[-120:]} {acoes!r}")
 
     def declaracao(nome, texto, trecho):
         cod, msg = _codigo(lambda: le_excecoes(ctx.com_termos(texto)))

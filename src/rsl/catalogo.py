@@ -49,7 +49,7 @@ import re
 
 from . import config as _config
 from .erros import DadosInvalidos
-from .saida import Saida
+from .saida import Saida, imprime_json, reprova
 
 SKILLS = ".agents/skills"
 LOCK = "skills-lock.json"
@@ -846,11 +846,20 @@ def gera(e, gravar=False, como_json=False, caminho=None, saida=print):
     lacunas = [(p, _apoio(a)[1]) for p in g.passos for a in p.apoio
                if _apoio(a)[0] == "lacuna"]
     texto = renderiza(e, g)
+    if problemas:
+        regras = ", ".join(sorted({r for r, _m in problemas}))
+        acao = (f"executar `{COMANDO}`" if regras == "defasado" else
+                f"corrigir o guia de procedimentos nos pontos indicados (regras do "
+                f"catálogo: {regras}) e executar `{COMANDO}`")
+    else:
+        acao = None
     if como_json:
         v = visoes(e, g)
         v["problemas"] = [{"regra": r, "mensagem": m} for r, m in problemas]
         v["lacunas"] = [{"passo": p.onde, "razao": r} for p, r in lacunas]
-        saida(json.dumps(v, ensure_ascii=False, indent=2))
+        if acao:
+            reprova(acao)
+        imprime_json(v, saida=None if saida is print else saida)
     else:
         saida(texto)
     if not como_json:
@@ -863,9 +872,9 @@ def gera(e, gravar=False, como_json=False, caminho=None, saida=print):
             for _r, m in problemas:
                 saida(f"  - {m}")
     if problemas:
-        if gravar:
+        if gravar and not como_json:
             saida("Gravação recusada: nada foi gravado.")
-        return Saida.REPROVADO
+        return reprova(acao)
     if gravar:
         from .arquivos import grava                                  # noqa: PLC0415
         destino = caminho or e.caminho_catalogo

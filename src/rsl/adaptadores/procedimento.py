@@ -22,7 +22,7 @@ from ..arquivos import grava
 from ..erros import ProtocoloInvalido, Reprovado, Uso
 from ..dominio.sementes import autoria_exibida
 from ..dominio.termos import selo_do_quadro
-from ..saida import Saida, mais_grave
+from ..saida import Saida, mais_grave, reprova
 from ..sincronia import diferenca_das_listas
 from .composicao import Composicao, _cor, grupo
 from .derivado import base_derivada
@@ -501,6 +501,8 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
         try:
             fonte, comp, novo = gera_base(ctx, d, sigla)
         except (ProtocoloInvalido, Reprovado) as e:
+            if isinstance(e, Reprovado):
+                e.relata()
             saida(f"  {e}")
             saida("  Nada foi gravado para esta base.")
             codigo = mais_grave(codigo, e.codigo)
@@ -520,19 +522,26 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
             saida(linha)
         if not gravar:
             saida("  Ensaio: nada foi gravado.")
-            codigo = mais_grave(codigo, Saida.REPROVADO)
+            codigo = mais_grave(codigo, reprova(
+                f"executar `python3 -m rsl buscas gerar --base {sigla} --gravar`"))
             continue
         # Relê as fontes imediatamente antes de gravar: fonte que mudou recusa a gravação.
         _, _, de_novo = gera_base(releitura(ctx), d, sigla)
         if de_novo != novo:
             saida("  Gravação recusada: a fonte mudou durante a execução. Nada foi gravado.")
-            codigo = Saida.REPROVADO
+            codigo = mais_grave(codigo, reprova(
+                f"corrigir a causa da mudança na fonte da base {sigla} "
+                f"(`{ctx.config.fonte(sigla)}/`) e repetir `python3 -m rsl buscas gerar "
+                f"--base {sigla} --gravar`"))
             continue
         os.makedirs(caminho.parent, exist_ok=True)
         grava(caminho, novo)
         relido = caminho.read_text(encoding="utf-8")
         if relido != novo:
-            raise Reprovado(f"{sigla}: o arquivo relido difere do gerado")
+            raise Reprovado(
+                f"{sigla}: o arquivo relido difere do gerado",
+                acao=f"conferir `{b['procedimento']}` e repetir `python3 -m rsl buscas gerar "
+                     f"--base {sigla} --gravar`")
         saida(f"  Gravado: {b['procedimento']}.")
     return codigo
 

@@ -175,8 +175,9 @@ def em_json():
         _DESTINOS_JSON.pop()
 
 
-def imprime_json(dado):
-    """Imprime `dado` como um documento JSON no destino reservado por `em_json`.
+def imprime_json(dado, saida=None):
+    """Imprime `dado` como um documento JSON no destino reservado por `em_json` ou no
+    chamável `saida` (quando dado).
 
     Fora de `em_json`, ou quando o stdout corrente foi redirecionado depois dele (um teste
     que captura a saída do handler), o destino é o stdout corrente: só o redirecionamento do
@@ -187,4 +188,8 @@ def imprime_json(dado):
     pendentes = acoes()
     if pendentes and isinstance(dado, dict):
         dado = {**dado, "acoes": pendentes}
-    print(json.dumps(dado, ensure_ascii=False, indent=2, default=str), file=destino)
+    texto = json.dumps(dado, ensure_ascii=False, indent=2, default=str)
+    if saida is not None:
+        saida(texto)
+    else:
+        print(texto, file=destino)

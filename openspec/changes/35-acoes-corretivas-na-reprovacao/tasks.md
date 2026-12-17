@@ -18,11 +18,11 @@
 
 ## 3. Geração, busca, sondagens e corpus
 
-- [ ] 3.1 `src/rsl/saida_gerada.py`, `src/rsl/geracao.py`, `src/rsl/catalogo.py` e `src/rsl/adaptadores/procedimento.py`: ensaio com diferença indica o comando com `--gravar`; gravação recusada, a causa a corrigir e a repetição.
-- [ ] 3.2 `src/rsl/adaptadores/composicao.py`, `src/rsl/adaptadores/__init__.py`, `src/rsl/sondagens.py` e `src/rsl/busca/derivacao.py`: `acao` em cada `Reprovado(`; a flexão indecidível tem uma ação só, comum aos quatro módulos.
-- [ ] 3.3 `src/rsl/busca/` (`__init__.py`, `anatomia.py`, `execucao.py`, `deduplicacao.py`, `fidelidade.py`) e `src/rsl/auditoria_corpus/contagem.py`: ação em cada reprovação, respeitando "Limites da ação corretiva".
-- [ ] 3.4 Casos nos grupos `geracao`, `procedimentos`, `busca` e `corpus` que já provocam essas reprovações: conferir a ação, com o cenário da fidelidade entre eles.
-- [ ] 3.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 3.1 `src/rsl/saida_gerada.py`, `src/rsl/geracao.py`, `src/rsl/catalogo.py` e `src/rsl/adaptadores/procedimento.py`: ensaio com diferença indica o comando com `--gravar`; gravação recusada, a causa a corrigir e a repetição.
+- [x] 3.2 `src/rsl/adaptadores/composicao.py`, `src/rsl/adaptadores/__init__.py`, `src/rsl/sondagens.py` e `src/rsl/busca/derivacao.py`: `acao` em cada `Reprovado(`; a flexão indecidível tem uma ação só, comum aos quatro módulos.
+- [x] 3.3 `src/rsl/busca/` (`__init__.py`, `anatomia.py`, `execucao.py`, `deduplicacao.py`, `fidelidade.py`) e `src/rsl/auditoria_corpus/contagem.py`: ação em cada reprovação, respeitando "Limites da ação corretiva".
+- [x] 3.4 Casos nos grupos `geracao`, `procedimentos`, `busca` e `corpus` que já provocam essas reprovações: conferir a ação, com o cenário da fidelidade entre eles.
+- [x] 3.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 4. Avaliação, cascata e validação agregada
 

@@ -10,7 +10,7 @@ import difflib
 
 from .arquivos import grava
 from .config import rotulo as rotulo_de_chave
-from .saida import Saida
+from .saida import Saida, reprova
 
 
 def diferenca(atual, novo, limite=40):
@@ -63,14 +63,15 @@ def gera(ctx, gravar=False, saida=print, *, chave, montador, comando, fonte, ass
         saida(linha)
     if not gravar:
         saida("Ensaio: nada foi gravado.")
-        return Saida.REPROVADO
+        return reprova(f"executar `{comando}` para gravar o documento gerado")
     # Relê os arquivos e o modelo do disco imediatamente antes de gravar: o que mudou depois
     # da leitura recusa a gravação, e a edição do pesquisador não se perde.
     r = releitura(ctx)
     if r is None or montador(r) != novo:
         saida(f"Gravação recusada: um arquivo de `[{fonte}]` ou o modelo mudou durante a "
               "execução. Nada foi gravado.")
-        return Saida.REPROVADO
+        return reprova(f"corrigir a causa da mudança na fonte de `[{fonte}]` e repetir "
+                       f"`{comando}`")
     caminho = ctx.config.caminho(chave)
     caminho.parent.mkdir(parents=True, exist_ok=True)
     grava(caminho, novo)

@@ -22,7 +22,7 @@ from ..integracoes.zotero import biblioteca as ZB, item as ZI
 from ..adaptadores import arquivo as nome_do_arquivo
 from ..erros import DadosInvalidos, FonteExterna
 from ..markdown import normaliza
-from ..saida import Saida
+from ..saida import Saida, reprova
 from . import Busca
 from .importacao import chave_vazia
 from .registro import (chave_dedup, versao_ativa, vazia)
@@ -230,7 +230,10 @@ def deduplicar(b, gravar=False):
         print("REPROVADO: o mesmo item está em mais de uma coleção de execução; a "
               "mesclagem no Zotero impede distinguir o item mantido do movido, e nada "
               "foi alterado. Desfaça a mesclagem ou adapte o Zotero antes de deduplicar.")
-        return Saida.REPROVADO
+        return reprova(
+            "desfazer no Zotero a mesclagem dos itens das coleções de execução ou adaptar as "
+            "coleções (a execução no Zotero é do pesquisador) e repetir "
+            "`python3 -m rsl corpus deduplicar --gravar`")
     if not gravar:
         _relato(p, registro, consultas, "moveria")
         if p.grupos:
@@ -247,7 +250,10 @@ def deduplicar(b, gravar=False):
     _relato(p, registro, consultas, "restou")
     if p.grupos:
         print("REPROVADO: restaram duplicatas nas coleções de execução.")
-        return Saida.REPROVADO
+        return reprova(
+            "revisar no Zotero as duplicatas restantes nas coleções de execução (a execução "
+            "no Zotero é do pesquisador) e repetir `python3 -m rsl corpus deduplicar "
+            "--gravar`")
     print(f"Registro: `{nome_do_arquivo('execucoes')}` das pastas das bases.")
     return Saida.OK
 

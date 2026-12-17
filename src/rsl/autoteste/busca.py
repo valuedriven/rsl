@@ -47,7 +47,7 @@ from ..memo import Memo
 from ..saida import Saida
 from ..adaptadores import da_base
 from ..geracao import idiomas_do_termo, nucleo
-from . import copia_da_entidade, temporarios_em
+from . import acoes_de, copia_da_entidade, temporarios_em
 from .fontes import com_fonte, com_registro, execucoes_gravadas, fonte_de
 from ..integracoes.zotero.copia import CMD_COPIAR as Z_CMD
 
@@ -566,6 +566,23 @@ def corpus(ctx, g):
                 "TESTE DE FIDELIDADE" in texto and rel_fid.exists()
                 and "texto diferente do vigente" not in texto,
                 f"{cod.name} {texto[-120:]}")
+        fora = pasta / "fora.ris"
+        fora.write_text(_ris([(f"Registro estranho {k} da conferência", b.ano_min,
+                               f"10.0000/autoteste.fora.{k}") for k in range(10)]),
+                        encoding="utf-8")
+        cod, texto_f, acoes_f = acoes_de(
+            lambda: fidelidade(bx, sigla, conf, str(fora)))
+        g.testa("fidelidade acima do limiar reprova e indica as execuções separadas, a "
+                "emenda ao protocolo e a decisão do pesquisador",
+                cod == Saida.REPROVADO and "TESTE DE FIDELIDADE" in texto_f
+                and rel_fid.exists() and len(acoes_f) == 1
+                and "rever as execuções separadas por expressão" in acoes_f[0]
+                and "emenda ao protocolo" in acoes_f[0]
+                and "decisão do pesquisador" in acoes_f[0]
+                and "avaliar-busca" in acoes_f[0]
+                and f"indicadores medir --fidelidade --base {sigla} --expressao {conf}"
+                in acoes_f[0] and "limiar" not in acoes_f[0].lower(),
+                f"{cod.name} {texto_f[-120:]} {acoes_f!r}")
         from ..busca import registro as RG                    # noqa: PLC0415
         original = RG.RELATA_DEFASAGENS
         RG.RELATA_DEFASAGENS = False
@@ -1034,10 +1051,15 @@ def anatomia(ctx, g):
             dado_p = copy.deepcopy(dado_p)
             dado_p.setdefault("composicao", {})[A.C_DOI_MODELO.chave] = f"DOI({MARCADOR_DOI})"
             cx_p = com_registro(com_fonte(ctx, sigla_p, dado_p).com_config(cfg), registro)
-            cod, _, erro = _roda_anatomia(
+            cod, texto_p, acoes_p = acoes_de(
                 lambda: (monta_niveis(Busca(cx_p), sigla_p, sementes), Saida.OK)[1])
-            g.testa(f"base particionada reprova com REPROVADO [{sigla_p}]",
-                    cod == Saida.REPROVADO and "consulta" in erro, f"{cod.name} {erro[:100]}")
+            g.testa(f"base particionada reprova com REPROVADO [{sigla_p}] e indica a "
+                    f"estratégia da base",
+                    cod == Saida.REPROVADO and "consulta" in texto_p
+                    and len(acoes_p) == 1
+                    and f"corrigir a estratégia da base {sigla_p}" in acoes_p[0]
+                    and f"buscas gerar --base {sigla_p} --gravar" in acoes_p[0],
+                    f"{cod.name} {texto_p[:100]} {acoes_p!r}")
 
         def resultado(retornos=None, exportacoes=None, data_hora="2026-11-25T10:00"):
             return _roda_anatomia(lambda: diagnosticar(
@@ -1138,20 +1160,34 @@ def anatomia(ctx, g):
         sem_c.write_text(registros(["SX4", "SX5", "SX6"]), encoding="utf-8")
         com_c = pasta / "com_c.ris"
         com_c.write_text(registros(["SX3", "SX4", "SX5", "SX6"]), encoding="utf-8")
-        cod, _, erro = resultado(retornos=[(1, 5), (2, 3), (3, 4)],
-                                 exportacoes=[(1, l1), (2, sem_c), (3, com_c)])
-        g.testa("DOI que reaparece num nível posterior reprova com REPROVADO",
-                cod == Saida.REPROVADO and "nível 3" in erro and "10.0000/at.c" in erro,
-                f"{cod.name} {erro[:100]}")
+        cod, texto_c, acoes_c = acoes_de(
+            lambda: diagnosticar(bx, sigla, [(1, 5), (2, 3), (3, 4)],
+                                 [(1, l1), (2, sem_c), (3, com_c)], "2026-11-25T10:00",
+                                 sementes=sementes))
+        g.testa("DOI que reaparece num nível posterior reprova com REPROVADO e indica a "
+                "conferência da submissão",
+                cod == Saida.REPROVADO and "nível 3" in texto_c
+                and "10.0000/at.c" in texto_c and len(acoes_c) == 1
+                and f"conferir a consulta submetida no nível 3 de {sigla}" in acoes_c[0]
+                and f"indicadores diagnosticar --recuperacao --base {sigla}" in acoes_c[0]
+                and "execução do pesquisador" in acoes_c[0],
+                f"{cod.name} {texto_c[:100]} {acoes_c!r}")
 
         estranho = pasta / "estranho.ris"
         estranho.write_text(_ris_anat([("Estranho", 2020, "10.9999/at.x", "eng", "JOUR")])
                             + registros(["SX2", "SX3", "SX4", "SX5"]), encoding="utf-8")
-        cod, _, erro = resultado(retornos=[(1, 5), (2, 4), (3, 3)],
-                                 exportacoes=[(1, estranho), (2, l2), (3, l3)])
-        g.testa("DOI fora das sementes reprova com REPROVADO",
-                cod == Saida.REPROVADO and "nível 1" in erro and "10.9999/at.x" in erro,
-                f"{cod.name} {erro[:100]}")
+        cod, texto_x, acoes_x = acoes_de(
+            lambda: diagnosticar(bx, sigla, [(1, 5), (2, 4), (3, 3)],
+                                 [(1, estranho), (2, l2), (3, l3)], "2026-11-25T10:00",
+                                 sementes=sementes))
+        g.testa("DOI fora das sementes reprova com REPROVADO e indica a conferência da "
+                "submissão",
+                cod == Saida.REPROVADO and "nível 1" in texto_x
+                and "10.9999/at.x" in texto_x and len(acoes_x) == 1
+                and f"conferir a consulta submetida no nível 1 de {sigla}" in acoes_x[0]
+                and f"indicadores diagnosticar --recuperacao --base {sigla}" in acoes_x[0]
+                and "execução do pesquisador" in acoes_x[0],
+                f"{cod.name} {texto_x[:100]} {acoes_x!r}")
 
         sem_doi = copy.deepcopy(dado0)
         sem_doi.get("composicao", {}).pop("doi", None)
@@ -1160,11 +1196,15 @@ def anatomia(ctx, g):
         sem_doi["sondagens"] = [s for s in sem_doi.get("sondagens", [])
                                 if not any(c.get("sementes") for c in s["consultas"])]
         cx2 = com_registro(com_fonte(ctx, sigla, sem_doi).com_config(cfg), registro)
-        cod, _, erro = _roda_anatomia(lambda: diagnosticar(
+        cod, texto_nd, acoes_nd = acoes_de(lambda: diagnosticar(
             Busca(cx2), sigla, sementes=sementes))
-        g.testa("base sem [composicao] doi reprova com REPROVADO, nomeando base e campo",
-                cod == Saida.REPROVADO and sigla in erro and "doi" in erro
-                and "composicao" in erro, f"{cod.name} {erro[:120]}")
+        g.testa("base sem [composicao] doi reprova com REPROVADO, nomeando base e campo, "
+                "e indica a correção da fonte da base",
+                cod == Saida.REPROVADO and sigla in texto_nd and "doi" in texto_nd
+                and "composicao" in texto_nd and len(acoes_nd) == 1
+                and "corrigir a fonte da base" in acoes_nd[0]
+                and f"buscas gerar --base {sigla} --gravar" in acoes_nd[0],
+                f"{cod.name} {texto_nd[:120]} {acoes_nd!r}")
 
         sem = copy.deepcopy(sementes)
         sem[0].pop("doi")
@@ -3483,12 +3523,16 @@ def versoes_das_execucoes(ctx, g):
         _registro_nas_pastas(ctx, cx.config, invalido)
         cx = cx._copia(lidos={}, destino=None)
         antes = arquivo.read_bytes()
-        cod, saida, erro = _roda_analise(lambda: E.cmd_versoes(
+        cod, saida_v, acoes_v = acoes_de(lambda: E.cmd_versoes(
             cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
         g.testa("`execucoes versoes --gravar`: par sem versão ativa sai com REPROVADO, "
-                "nomeia a execução e não grava",
-                cod == Saida.REPROVADO and "EX2" in saida and antes == arquivo.read_bytes(),
-                f"{cod.name} {erro[:120]} {saida[:200]}")
+                "nomeia a execução, não grava e indica a ação corretiva",
+                cod == Saida.REPROVADO and "EX2" in saida_v
+                and antes == arquivo.read_bytes() and len(acoes_v) == 1
+                and "corrigir o `status` das execuções inválidas" in acoes_v[0]
+                and "buscas versionar --gravar" in acoes_v[0]
+                and "execução no Zotero é do pesquisador" in acoes_v[0],
+                f"{cod.name} {saida_v[:200]} {acoes_v!r}")
 
 
 def lotes_de_uma_consulta(ctx, g):
@@ -3729,12 +3773,16 @@ def plano_de_duplicatas(ctx, g):
         # O item da primeira base entra também na coleção da segunda: mesclagem no Zotero.
         fake.itens[next(iter(fake.itens))]["data"]["collections"].append(colecao2)
         _re_semeia_o_registro(b)
-        cod, out, erro = _roda_analise(lambda: D.deduplicar(_zotero_de(b, fake), gravar=True))
+        cod, out, acoes_m = acoes_de(lambda: D.deduplicar(_zotero_de(b, fake), gravar=True))
         g.testa("comando real: o mesmo item em duas coleções de execução é mesclagem, "
-                "reprova e não grava",
+                "reprova, não grava e indica a ação corretiva",
                 cod1 == Saida.OK and cod2 == Saida.OK and cod == Saida.REPROVADO
-                and "mesclagem" in out and "nada foi alterado" in out and _patches(fake) == 0,
-                f"{cod.name} {erro[:100]} {out[-160:]}")
+                and "mesclagem" in out and "nada foi alterado" in out and _patches(fake) == 0
+                and len(acoes_m) == 1
+                and "desfazer no Zotero a mesclagem" in acoes_m[0]
+                and "corpus deduplicar --gravar" in acoes_m[0]
+                and "a execução no Zotero é do pesquisador" in acoes_m[0],
+                f"{cod.name} {out[-160:]} {acoes_m!r}")
 
         cx3, b3 = _cenario_de_registro_em_memoria(ctx, raiz / "duplicata")
         fake3 = _FakeZotero(cx3.config.valor("zotero.search_collection"))
@@ -3802,6 +3850,21 @@ def registro_e_dedup(ctx, g):
                 cod == Saida.OK and ex.get("identificador") and ex.get("filtros")
                 and ex.get("texto") and ex.get("colecao_zotero")
                 and ex.get("registros_lidos") == len(registros), f"{cod.name} {erro[:100]}")
+        divergente = len(registros) + 7
+        cod, texto_div, acoes_div = acoes_de(lambda: E.registrar(
+            _zotero_de(b, fake), sigla, b.executada, arquivo, divergente, data_hora=quando,
+            filtros=filtros))
+        g.testa("retorno divergente sem justificar: REPROVADO com a ação de conferir o "
+                "arquivo e de repetir com --justificar",
+                cod == Saida.REPROVADO and "RECUSADO" in texto_div
+                and f"declarou {divergente} registros" in texto_div
+                and len(acoes_div) == 1
+                and "conferir o arquivo exportado" in acoes_div[0]
+                and f"--retorno {divergente}" in acoes_div[0]
+                and '--justificar "motivo" --gravar' in acoes_div[0]
+                and "execução no Zotero é do pesquisador" in acoes_div[0]
+                and len(_execucoes_gravadas(b, bd)) == 1,
+                f"{cod.name} {texto_div[:160]} {acoes_div!r}")
         cache = cx.config.caminho("temporarios.execucoes") / sigla / f"{ex.get('identificador')}.ris"
         g.testa("registro: cache com os registros originais",
                 cache.exists() and sum(1 for x in cache.read_text(encoding="utf-8")
@@ -3978,12 +4041,17 @@ def registro_e_dedup(ctx, g):
         sem_efeito = _FakePatchSemEfeito(chave_buscas)
         registra(b4, sem_efeito)
         _re_semeia_o_registro(b4)
-        cod, out, erro = _roda_analise(lambda: D.deduplicar(_zotero_de(b4, sem_efeito), gravar=True))
-        restou = [x for x in out.splitlines() if " restou " in x]
-        g.testa("conferência depois de --gravar: duplicata remanescente reprova e nomeia os "
-                "dois itens e a coleção",
+        cod, texto_r, acoes_r = acoes_de(
+            lambda: D.deduplicar(_zotero_de(b4, sem_efeito), gravar=True))
+        restou = [x for x in texto_r.splitlines() if " restou " in x]
+        g.testa("conferência depois de --gravar: duplicata remanescente reprova, nomeia os "
+                "dois itens e a coleção, e indica a ação corretiva",
                 cod == Saida.REPROVADO and len(restou) == 1
-                and restou[0].count("coleção") == 2, f"{cod.name} {out[-200:]}")
+                and restou[0].count("coleção") == 2 and len(acoes_r) == 1
+                and "revisar no Zotero as duplicatas restantes" in acoes_r[0]
+                and "corpus deduplicar --gravar" in acoes_r[0]
+                and "execução no Zotero é do pesquisador" in acoes_r[0],
+                f"{cod.name} {texto_r[-200:]} {acoes_r!r}")
 
 
 class _FakeFalhaNaColecao(_FakeZotero):
@@ -4219,21 +4287,32 @@ def defasagem_na_importacao(ctx, g):
                 f"{cod.name} {erro[:160]} {out[-200:]}")
 
         bx, fake = cenario("str", texto=defasada)
-        cod, out, erro = importa(bx, fake)
-        g.testa("STR defasada: REPROVADO, nomeia a STR e a correção, sem Zotero e sem gravar",
-                cod == Saida.REPROVADO and sid in erro and "termos validar --gravar" in erro
-                and not fake.pedidos and not _execucoes_gravadas(bx, bd),
-                f"{cod.name} {erro[:160]}")
+        cod, out, acoes = acoes_de(lambda: registra(bx, fake))
+        g.testa("STR defasada: REPROVADO, nomeia a STR e a correção, sem Zotero e sem gravar, "
+                "e indica a ação corretiva",
+                cod == Saida.REPROVADO and sid in out and "termos validar --gravar" in out
+                and not fake.pedidos and not _execucoes_gravadas(bx, bd)
+                and len(acoes) == 1 and "corrigir a causa indicada acima" in acoes[0]
+                and "termos validar --gravar" in acoes[0]
+                and f"buscas gerar --base {sigla} --gravar" in acoes[0]
+                and "buscas importar --base" in acoes[0]
+                and "execução no Zotero é do pesquisador" in acoes[0],
+                f"{cod.name} {out[:160]} {acoes!r}")
         cod, _ = sem_guarda(lambda: registra(bx, fake))
         g.testa("STR defasada: com a guarda desligada, a importação passaria (o caso falharia)",
                 cod == Saida.OK, f"{cod}")
 
         bx, fake = cenario("procedimento", procedimentos={sigla: defasado})
-        cod, out, erro = importa(bx, fake)
-        g.testa("procedimento da própria base defasado: REPROVADO, nomeia a base e a correção",
-                cod == Saida.REPROVADO and sigla in erro
-                and f"buscas gerar --base {sigla} --gravar" in erro and not fake.pedidos
-                and not _execucoes_gravadas(bx, bd), f"{cod.name} {erro[:160]}")
+        cod, out, acoes = acoes_de(lambda: registra(bx, fake))
+        g.testa("procedimento da própria base defasado: REPROVADO, nomeia a base e a "
+                "correção, e indica a ação corretiva",
+                cod == Saida.REPROVADO and sigla in out
+                and f"buscas gerar --base {sigla} --gravar" in out and not fake.pedidos
+                and not _execucoes_gravadas(bx, bd) and len(acoes) == 1
+                and "corrigir a causa indicada acima" in acoes[0]
+                and f"buscas gerar --base {sigla} --gravar" in acoes[0]
+                and "execução no Zotero é do pesquisador" in acoes[0],
+                f"{cod.name} {out[:160]} {acoes!r}")
         cod, _ = sem_guarda(lambda: registra(bx, fake))
         g.testa("procedimento da própria base defasado: com a guarda desligada, a importação "
                 "passaria (o caso falharia)", cod == Saida.OK, f"{cod}")

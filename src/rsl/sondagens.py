@@ -32,6 +32,7 @@ import hashlib
 import pathlib
 import re
 
+from . import achados
 from . import adaptadores as A
 from .arquivos import TOMLDecodeError, caminho_do_manifesto, grava as grava_arquivo, le_toml
 from .config import relativo
@@ -323,7 +324,17 @@ def leitura_calculavel(s):
                if l["estado"] != A.SITUACAO_NAO_VERIFICADO)
 
 
-def leitura_calculada(sd, s, retornos, mensagens):
+def _acao_roteiro(cfg, sigla, sd, ponto):
+    """Ação corretiva de um registro de sondagem recusado: o ponto da fonte e o comando."""
+    onde = (f"`{cfg.busca(sigla)}/sondagens.toml`" if cfg is not None and sigla
+            else "`sondagens.toml` da pasta da base")
+    base = sigla or "<sigla>"
+    return (f"{ponto} em {onde} e repetir o registro com `{achados.CMD} buscas sondar "
+            f"--base {base} --sondagem {sd} --retorno <consulta> <retorno> "
+            f"--data-hora <data-hora> --gravar`")
+
+
+def leitura_calculada(sd, s, retornos, mensagens, cfg=None, sigla=None):
     """A leitura pelos retornos: a única cuja `relacao` se verifica; nenhuma, ou retorno com
     mensagem da interface, a inconclusiva. Mais de uma relação verificada reprova: o roteiro
     é ambíguo. Nomeada para que o autoteste a desligue e prove que o caso falharia."""
@@ -334,14 +345,19 @@ def leitura_calculada(sd, s, retornos, mensagens):
                    and relacao_verificada(le_relacao(l["relacao"], len(s["consultas"])),
                                           retornos)]
     if len(verificadas) > 1:
-        raise Reprovado(f"{sd}: as relações das leituras {verificadas} se verificam com os "
-                        f"retornos {list(retornos)} — roteiro ambíguo (as leituras devem ser "
-                        f"mutuamente exclusivas); corrigir a `relacao` na fonte. Nada foi "
-                        f"gravado")
+        raise Reprovado(
+            f"{sd}: as relações das leituras {verificadas} se verificam com os "
+            f"retornos {list(retornos)} — roteiro ambíguo (as leituras devem ser "
+            f"mutuamente exclusivas); corrigir a `relacao` na fonte. Nada foi "
+            f"gravado",
+            acao=_acao_roteiro(
+                cfg, sigla, sd,
+                "corrigir a `relacao` das leituras para que sejam mutuamente exclusivas"))
     return verificadas[0] if verificadas else inconclusiva
 
 
-def leitura_do_registro(sd, s, retornos, leitura, conferido, observacao, mensagens):
+def leitura_do_registro(sd, s, retornos, leitura, conferido, observacao, mensagens,
+                         cfg=None, sigla=None):
     """(leitura, origem) do registro. Calculável: a calculada, com `--conferido` quando ela
     declara `conferir`; `--leitura` diferente só apontando a inconclusiva, com
     `--observacao`. Não calculável: a declarada, obrigatória. Nomeada para que o autoteste a
@@ -354,14 +370,19 @@ def leitura_do_registro(sd, s, retornos, leitura, conferido, observacao, mensage
             raise Uso(f"--leitura {leitura!r}: {sd} declara as leituras 1 a {n}, e nem toda "
                       f"leitura não inconclusiva declara `relacao`: a leitura é declarada")
         return leitura, A.LEITURA_DECLARADA
-    calculada = leitura_calculada(sd, s, retornos, mensagens)
+    calculada = leitura_calculada(sd, s, retornos, mensagens, cfg, sigla)
     if leitura is not None and leitura != calculada:
         if leitura == leitura_inconclusiva(s) and observacao:
             return leitura, A.LEITURA_DECLARADA
-        raise Reprovado(f"{sd}: --leitura {leitura} difere da leitura calculada pelos "
-                        f"retornos ({calculada}); só se rebaixa à inconclusiva "
-                        f"({leitura_inconclusiva(s)}), com --observacao dizendo a conferência "
-                        f"qualitativa que falhou. Nada foi gravado")
+        raise Reprovado(
+            f"{sd}: --leitura {leitura} difere da leitura calculada pelos "
+            f"retornos ({calculada}); só se rebaixa à inconclusiva "
+            f"({leitura_inconclusiva(s)}), com --observacao dizendo a conferência "
+            f"qualitativa que falhou. Nada foi gravado",
+            acao=_acao_roteiro(
+                cfg, sigla, sd,
+                f"corrigir `--leitura` para a calculada ({calculada}) ou ajustar a "
+                f"`relacao` das leituras"))
     conferir = s["leituras"][calculada - 1].get("conferir")
     if conferir and not conferido:
         raise Uso(f"{sd}: a leitura calculada ({calculada}) pede a conferência qualitativa: "
@@ -398,12 +419,14 @@ def prepara(ctx, d, fonte, comp, sigla, sd, retornos, leitura, data_hora, submet
     for k, texto in mensagens:
         mensagens_[_consulta(k, n, "--mensagem", sd)] = texto
     leitura, origem = leitura_do_registro(sd, s, list(retornos), leitura, conferido,
-                                          observacao, mensagens_)
+                                          observacao, mensagens_, cfg=ctx.config, sigla=sigla)
     exportado = descreve_exportacao(ctx.config, exportacao) if exportacao else None
     if comp.indecidiveis and any("expressao" in c for c in s["consultas"]):
-        raise Reprovado(f"{sigla}: flexão indecidível — o texto de {sd} por referência não "
-                        f"se resolve; declarar a exceção em "
-                        f"`{ctx.config.valor('protocolo.termos')}`")
+        raise Reprovado(
+            f"{sigla}: flexão indecidível — o texto de {sd} por referência não "
+            f"se resolve; declarar a exceção em "
+            f"`{ctx.config.valor('protocolo.termos')}`",
+            acao=achados.ORIENTACAO[achados.FLEXAO_INDECIDIVEL]([sigla], ctx.config))
     textos = [r["texto"] for r in comp.sondagens[sd]]
     for k, texto in submetidos:
         textos[_consulta(k, len(textos), "--submetido", sd) - 1] = texto
@@ -599,8 +622,10 @@ def folha(ctx, sigla, sds=(), substituir=False, saida=print):
         return Saida.OK
     if comp.indecidiveis and any("expressao" in c for sd in escolhidas
                                  for c in sondagens[sd]["consultas"]):
-        raise Reprovado(f"{sigla}: flexão indecidível — o texto por referência não se "
-                        f"resolve; declarar a contagem em `{cfg.valor('protocolo.termos')}`")
+        raise Reprovado(
+            f"{sigla}: flexão indecidível — o texto por referência não se "
+            f"resolve; declarar a contagem em `{cfg.valor('protocolo.termos')}`",
+            acao=achados.ORIENTACAO[achados.FLEXAO_INDECIDIVEL]([sigla], cfg))
     texto = texto_da_folha(fonte, comp, sigla, escolhidas, cfg)
     le_toml(texto)
     destino.parent.mkdir(parents=True, exist_ok=True)

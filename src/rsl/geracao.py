@@ -26,7 +26,10 @@ from .dominio.termos import (Indecidivel, formas, formas_de_numero, le_excecoes,
                              plural_por_regra)
 from .dominio.controle_terminologico import LINHAS
 from .markdown import normaliza, normaliza_termo
-from .saida import Saida
+from .saida import Saida, reprova
+
+CMD = "python3 -m rsl"
+CMD_GERAR = f"{CMD} expressoes gerar --gravar"
 
 
 # ---------------------------------------------------------------------- subsunção
@@ -546,31 +549,45 @@ def gera(ctx, gravar=False, saida=print):
         for p in duplicados:
             saida(f"  - {p}")
 
+    def acao_duplicados():
+        return (f"retirar a forma repetida da faceta indevida no quadro terminológico "
+                f"(`{ctx.config.valor('protocolo.controle_terminologico')}`) e executar "
+                f"`{CMD} termos padronizar --gravar`")
+
     if indecidiveis:
         saida("\nPlural indecidível: a STR não se gera sem a contagem declarada. "
               + ("Nada foi gravado." if gravar else "Ensaio: nada foi gravado."))
-        return Saida.REPROVADO
+        return reprova(
+            f"declarar a contagem do termo na tabela do termo em "
+            f"`{ctx.config.valor('protocolo.termos')}` e executar `{CMD_GERAR}`")
     if not gravar:
         if difs or duplicados:
             saida("\nEnsaio: nada foi gravado.")
-            return Saida.REPROVADO
+            acoes = []
+            if difs:
+                acoes.append(f"executar `{CMD_GERAR}`")
+            if duplicados:
+                acoes.append(acao_duplicados())
+            return reprova(*acoes)
         return Saida.OK
     if duplicados:
         saida("\nGravação recusada: o quadro tem termo em mais de uma faceta, e as STRs "
               "geradas se implicariam. Nada foi gravado.")
-        return Saida.REPROVADO
+        return reprova(acao_duplicados())
     if not difs:
         return Saida.OK
     try:
         novo = regrava_toml(ctx.arquivos_do_protocolo["expressoes"], d, excecoes)
     except ProtocoloInvalido as e:
         saida(f"\nGravação recusada: {e}. Nada foi gravado.")
-        return Saida.REPROVADO
+        return reprova(f"corrigir a causa indicada na geração das STRs e executar "
+                       f"`{CMD_GERAR}`")
     try:
         ctx.grava(("protocolo", "expressoes"), novo)
     except FonteMudou:
         saida("\nGravação recusada: o protocolo mudou durante a execução. Nada foi gravado.")
-        return Saida.REPROVADO
+        return reprova(f"corrigir a causa da mudança em `[protocolo] expressoes` e repetir "
+                       f"`{CMD_GERAR}`")
     saida(f"\nGravado: {len(difs)} STR(s) em "
           f"{ctx.config.arquivos_do_protocolo()['expressoes']}.")
     return Saida.OK

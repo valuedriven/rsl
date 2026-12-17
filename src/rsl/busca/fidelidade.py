@@ -5,11 +5,12 @@ import csv
 import io
 import pathlib
 
+from .. import achados
 from ..dominio import comum as C
 from ..arquivos import grava
 from ..config import relativo
 from ..erros import DadosInvalidos, Uso
-from ..saida import Saida
+from ..saida import Saida, reprova
 from . import Busca
 from ..dominio.expressoes import satisfaz_em
 from .copias import relata_status
@@ -138,7 +139,11 @@ def fidelidade(b, base, expr, caminho=None):
     if div > b.limite_divergencia:
         print("\n  REPROVADO. A derivação não pode ser aceita: volte às execuções separadas "
               "por expressão e registre emenda ao protocolo.")
-        return Saida.REPROVADO
+        return reprova(
+            f"rever as execuções separadas por expressão (divergências em "
+            f"`{relativo(rel)}`) e a emenda ao protocolo — decisão do pesquisador, com as "
+            f"alternativas na skill `avaliar-busca` — e repetir `{achados.CMD} indicadores "
+            f"medir --fidelidade --base {sigla} --expressao {ident}`")
     print("\n  APROVADO para esta expressão. Repita para a outra expressão de conferência "
           "antes de aceitar as contagens derivadas.")
     return Saida.OK

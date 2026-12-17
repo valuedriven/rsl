@@ -176,6 +176,27 @@ def resultado(funcao):
     return Saida.OK, []
 
 
+def acoes_de(funcao):
+    """(código, texto, ações) de `funcao` dentro de um coletor, como no ponto de entrada:
+    a exceção `Reprovado` é relatada ao ser capturada."""
+    from ..erros import Reprovado                                    # noqa: PLC0415
+    from ..saida import acoes as do_coletor, em_acoes                # noqa: PLC0415
+    out = io.StringIO()
+    texto = ""
+    with em_acoes():
+        try:
+            with contextlib.redirect_stdout(out):
+                r = funcao()
+            codigo = Saida(r) if isinstance(r, (int, Saida)) else getattr(r, "codigo",
+                                                                           Saida.OK)
+        except ErroRSL as e:
+            if isinstance(e, Reprovado):
+                e.relata()
+            codigo = Saida(e.codigo)
+            texto = str(e)
+        return codigo, out.getvalue() + texto, do_coletor()
+
+
 # As `[[palavras]]` do arquivo de termos da base do autoteste: contagem de palavra principal,
 # que não é decisão sobre termo e sem a qual a flexão do quadro ficaria indecidível. Fixadas
 # por `_executa`; `escreve` as acrescenta a todo registro de ensaio.

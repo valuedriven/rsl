@@ -20,8 +20,8 @@ from ..dominio.termos import (EXC_IRREGULAR, EXC_NAO_CONTAVEL, Excecoes, formas,
                               le_excecoes)
 from ..geracao import (analisa_termo, composicao_generica, esperada, esperada_str, gera, nucleo,
                        string_generica, subsume, tem_marca_de_base)
-from ..saida import Saida
-from . import dado_protocolo as DP
+from ..saida import Saida, acoes as acoes_do_coletor, em_acoes
+from . import acoes_de, dado_protocolo as DP
 from . import registro_coerente, resultado
 
 R, OK = Saida.REPROVADO, Saida.OK
@@ -93,11 +93,17 @@ def casos(ctx, g):
     dup = DP.troca_lista(t, fn, livre, idioma, lambda c: c + [termo_f1])
     g.espera("termo em duas facetas do quadro", dup, t, executa, R,
              ("atribuição única", repr(termo_f1), f1, fn))
-    cod, depois = _grava_em_copia(ctx, dup)
+    with em_acoes():
+        cod, depois = _grava_em_copia(ctx, dup)
+        acoes_recusa = acoes_do_coletor()
     g.testa("gravação recusada com termo em duas facetas",
             cod == R and depois == dup["expressoes"],
             f"código {cod.name}, arquivo "
             f"{'intacto' if depois == dup['expressoes'] else 'ALTERADO'}")
+    g.testa("gravação recusada com termo em duas facetas declara a ação única de retirar "
+            "a forma repetida e padronizar",
+            len(acoes_recusa) == 1 and "retirar a forma repetida" in acoes_recusa[0]
+            and "termos padronizar --gravar" in acoes_recusa[0], f"{acoes_recusa!r}")
 
     # Termo de "Termos sinônimos ou relacionados": a linha compõe a STR. O termo entra no
     # último idioma, de modo que a linha, última do quadro, fecha a STR; a decisão do ReT
@@ -140,6 +146,57 @@ def casos(ctx, g):
             defasada != t and cod == OK and depois == t["expressoes"],
             f"código {cod.name}, {'igual' if depois == t['expressoes'] else 'diferente'} do "
             f"corrente")
+
+    # Ensaio com diferença: a ação nomeia o comando com `--gravar`, e o ensaio com termo
+    # em duas facetas traz a ação de retirar a forma repetida.
+    mem = DP.com_dados(ctx, defasada).com_destino_em_memoria()
+    cod_e, _txt_e, acoes_e = acoes_de(lambda: gera(mem, gravar=False, saida=lambda *_: None))
+    g.testa("ensaio com STR defasada declara `expressoes gerar --gravar` e não grava",
+            cod_e == R and mem._destino[("protocolo", "expressoes")] == t["expressoes"]
+            and len(acoes_e) == 1
+            and acoes_e[0] == "executar `python3 -m rsl expressoes gerar --gravar`",
+            f"{cod_e.name} {acoes_e!r}")
+    mem = DP.com_dados(ctx, dup).com_destino_em_memoria()
+    cod_e, _txt_e, acoes_d = acoes_de(lambda: gera(mem, gravar=False, saida=lambda *_: None))
+    g.testa("ensaio com termo em duas facetas declara retirar a forma repetida e padronizar",
+            cod_e == R and any("retirar a forma repetida" in a
+                               and "termos padronizar --gravar" in a for a in acoes_d),
+            f"{cod_e.name} {acoes_d!r}")
+
+    # Gravação recusada por STR não isolável e por fonte que mudou durante a execução.
+    from ..erros import FonteMudou, ProtocoloInvalido             # noqa: PLC0415
+    original = geracao.regrava_toml
+    geracao.regrava_toml = lambda *a, **k: (_ for _ in ()).throw(
+        ProtocoloInvalido(None, "falha sintética"))
+    try:
+        mem = DP.com_dados(ctx, defasada).com_destino_em_memoria()
+        cod_p, _txt_p, acoes_p = acoes_de(
+            lambda: gera(mem, gravar=True, saida=lambda *_: None))
+    finally:
+        geracao.regrava_toml = original
+    g.testa("gravação recusada por STR não isolável declara corrigir a causa e repetir "
+            "`expressoes gerar --gravar`",
+            cod_p == R and any("corrigir a causa indicada na geração das STRs" in a
+                               and "expressoes gerar --gravar" in a for a in acoes_p),
+            f"{cod_p.name} {acoes_p!r}")
+    from ..contexto import Contexto                              # noqa: PLC0415
+    original_grava = Contexto.grava
+
+    def grava_recusada(self, *a, **k):
+        raise FonteMudou("protocolo/expressoes.toml")
+    Contexto.grava = grava_recusada
+    try:
+        mem = DP.com_dados(ctx, defasada).com_destino_em_memoria()
+        cod_m, _txt_m, acoes_m = acoes_de(
+            lambda: gera(mem, gravar=True, saida=lambda *_: None))
+    finally:
+        Contexto.grava = original_grava
+    g.testa("gravação recusada por fonte que mudou declara corrigir a causa e repetir "
+            "`expressoes gerar --gravar`",
+            cod_m == R and any("corrigir a causa da mudança em" in a
+                               and "[protocolo] expressoes" in a
+                               and "expressoes gerar --gravar" in a for a in acoes_m),
+            f"{cod_m.name} {acoes_m!r}")
 
     # Os dois caminhos de gravação da STR: `strings gerar --gravar` e `termos validar
     # --gravar` produzem o mesmo texto, e o segundo não altera o quadro.
@@ -274,17 +331,23 @@ def plural_da_str(ctx, g):
             cx = cx.com_termos(termos)
         mem = cx.com_destino_em_memoria()
         linhas = []
-        cod = gera(mem, gravar=True, saida=linhas.append)
+        with em_acoes():
+            cod = gera(mem, gravar=True, saida=linhas.append)
+            acoes_ultimas[:] = acoes_do_coletor()
         texto = "\n".join(linhas)
         detalhe[:] = [cod.name, texto[-200:]]
         return (cod == R and all(x in texto for x in nomeia)
                 and mem._destino[("protocolo", "expressoes")] == textos["expressoes"])
 
-    detalhe = []
+    detalhe, acoes_ultimas = [], []
 
     g.testa("plural indecidível sem exceção: `expressoes gerar --gravar` reprova, nomeia "
             "faceta, termo, idioma e motivo, e não grava",
             reprova(com_locucao), f"{nomeia} {detalhe}")
+    g.testa("plural indecidível sem exceção declara declarar a contagem e `expressoes gerar "
+            "--gravar`",
+            len(acoes_ultimas) == 1 and "declarar a contagem" in acoes_ultimas[0]
+            and "expressoes gerar --gravar" in acoes_ultimas[0], f"{acoes_ultimas!r}")
     g.espera("plural indecidível sem exceção: `protocolo validar --expressoes` reprova",
              com_locucao, t, executa, R, nomeia)
     declarada = (ctx.texto_termos.rstrip("\n") + f'\n\n[[termos]]\nfaceta = "{f1}"\n'

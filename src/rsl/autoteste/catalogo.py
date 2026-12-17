@@ -18,7 +18,7 @@ from .. import catalogo as C
 from .. import config
 from .. import contrato as CT
 from ..saida import Saida
-from . import resultado
+from . import acoes_de, resultado
 
 R, D, OK = Saida.REPROVADO, Saida.DADOS, Saida.OK
 
@@ -595,6 +595,31 @@ def casos(ctx, g):
         ok = False
     g.testa("--json emite passos, skills, comandos e cobertura", ok and cod == OK,
             f"código {cod}")
+
+    ruim = com_apoio("Apoio: manual —")
+    cod, _texto_c, acoes_c = acoes_de(lambda: C.gera(ruim, saida=lambda *_: None))
+    g.testa("catálogo com problema de cobertura declara corrigir o guia nos pontos e gerar",
+            cod == R and len(acoes_c) == 1
+            and "corrigir o guia de procedimentos nos pontos indicados" in acoes_c[0]
+            and "python3 -m rsl projeto gerar --catalogo --gravar" in acoes_c[0],
+            f"{cod.name} {acoes_c!r}")
+    defasado_c = dataclasses.replace(e, catalogo=None)
+    cod, _texto_d, acoes_d = acoes_de(
+        lambda: C.gera(defasado_c, saida=lambda *_: None))
+    g.testa("catálogo defasado declara executar `projeto gerar --catalogo --gravar`",
+            cod == R and len(acoes_d) == 1
+            and acoes_d[0] == "executar `python3 -m rsl projeto gerar --catalogo --gravar`",
+            f"{cod.name} {acoes_d!r}")
+    cod, texto_j, acoes_j = acoes_de(lambda: C.gera(ruim, como_json=True))
+    try:
+        vj = json.loads(texto_j)
+    except ValueError:
+        vj = {}
+    g.testa("catálogo com problema em --json traz a ação no documento e no coletor",
+            cod == R and len(acoes_j) == 1
+            and vj.get("acoes") == acoes_j
+            and "corrigir o guia de procedimentos" in acoes_j[0],
+            f"{cod.name} {acoes_j!r} {str(vj.get('acoes'))[:160]}")
 
     # passo com skill e comando aparece nas três visões
     ambos = next((p for p in g0.passos if p.skills and any(not c.erro for c in p.scripts)),
