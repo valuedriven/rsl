@@ -16,6 +16,6 @@
 
 ## 3. Saída e documentação
 
-- [ ] 3.1 `python3 -m rsl projeto gerar --plano` (ensaio) e, conferida a diferença, `--gravar`, que grava `docs/relato/plano.md` (arquivo do projeto, sem consulta externa).
-- [ ] 3.2 `guia/conferencias_transversais.md`: linha de `projeto gerar --plano`, "após alterar um arquivo de `[gestao.plano]` ou o modelo do plano", classificada `conferência`; `python3 -m rsl projeto gerar --catalogo --gravar` para regenerar `guia/catalogo.md`. `README.md` (seção do Relato, linha 282, e tabela de `[gestao]`): `[relato] plano` e `[gestao] modelo_plano`. Partir da versão corrente.
-- [ ] 3.3 Rodar `python3 -m rsl projeto validar --autoteste` e `python3 -m rsl projeto validar --tudo --sem-autoteste`, e commitar o bloco.
+- [x] 3.1 `python3 -m rsl projeto gerar --plano` (ensaio) e, conferida a diferença, `--gravar`, que grava `docs/relato/plano.md` (arquivo do projeto, sem consulta externa).
+- [x] 3.2 `guia/conferencias_transversais.md`: linha de `projeto gerar --plano`, "após alterar um arquivo de `[gestao.plano]` ou o modelo do plano", classificada `conferência`; `python3 -m rsl projeto gerar --catalogo --gravar` para regenerar `guia/catalogo.md`. `README.md` (seção do Relato, linha 282, e tabela de `[gestao]`): `[relato] plano` e `[gestao] modelo_plano`. Partir da versão corrente.
+- [x] 3.3 Rodar `python3 -m rsl projeto validar --autoteste` e `python3 -m rsl projeto validar --tudo --sem-autoteste`, e commitar o bloco.
