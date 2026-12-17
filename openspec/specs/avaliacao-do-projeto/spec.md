@@ -113,7 +113,7 @@ dessa impossibilidade, e MUST NOT ser que nenhuma execução direta foi registra
   registrada
 
 ### Requirement: Dossiê simples, detalhado e JSON
-`projeto avaliar` SHALL imprimir o dossiê e MUST NOT gravar arquivo. Sem opção, a saída é
+`projeto avaliar` SHALL imprimir o dossiê e, sem `--gravar`, MUST NOT gravar arquivo. Sem opção, a saída é
 simples: índice global, tabela por seção, achados prioritários e o que não foi medido. Com
 `--detalhado`, acrescenta critério, evidência, métricas e impacto. Com `--json`, emite a
 mesma informação legível por máquina. `--secao` restringe a uma seção.
@@ -239,3 +239,37 @@ reprovação com o código esperado; com a verificação desligada, o caso MUST 
 #### Scenario: Sem dado não conta no autoteste
 - **WHEN** o autoteste remove a execução e mantém o critério de recuperação das sementes
 - **THEN** o índice não sobe, e o caso passa só quando a regra está ligada
+
+### Requirement: Retrato datado do dossiê
+`projeto avaliar --gravar` SHALL gravar em `[relato] avaliacao`, de forma atômica, o retrato do
+dossiê em Markdown, com o mesmo conteúdo de `--detalhado` (índice global, cobertura, tabela
+por seção, critérios com estado e evidência, métricas, achados propostos e o que não foi
+medido) e a data e a hora da avaliação. O código de saída SHALL ser o do dossiê.
+
+#### Scenario: Gravação do retrato
+- **WHEN** se executa `projeto avaliar --gravar` com a rubrica aprovada
+- **THEN** o arquivo de `[relato] avaliacao` traz o dossiê detalhado e a data e a hora da
+  avaliação, e o subcomando sai com o código do dossiê
+
+#### Scenario: Retrato e terminal concordam
+- **WHEN** se executa `projeto avaliar --detalhado` e `projeto avaliar --gravar` sobre o mesmo
+  estado
+- **THEN** o retrato traz os mesmos índices, estados e achados que o terminal
+
+#### Scenario: Rubrica reprovada
+- **WHEN** a rubrica reprova e se executa `projeto avaliar --gravar`
+- **THEN** o subcomando sai com REPROVADO, relata os problemas e nada é gravado
+
+#### Scenario: Combinação recusada
+- **WHEN** se executa `projeto avaliar --gravar --json` ou `projeto avaliar --gravar --secao X`
+- **THEN** o subcomando sai com USO e nada é gravado
+
+### Requirement: Retrato não é fonte nem saída reproduzível
+Nenhum subcomando SHALL ler valor do arquivo de `[relato] avaliacao`, e nenhuma conferência
+MUST reprovar o retrato por diferir do estado corrente: ele descreve o projeto na data que
+declara.
+
+#### Scenario: Estado mudou depois do retrato
+- **WHEN** uma execução é importada depois de `projeto avaliar --gravar` e se executa
+  `projeto validar --tudo --sem-autoteste`
+- **THEN** nenhuma conferência reprova por causa de `[relato] avaliacao`

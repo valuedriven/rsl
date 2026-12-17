@@ -313,6 +313,7 @@ Tratar um achado e registrar emenda continuam sendo decisão do pesquisador
     histórico do repositório, `[gestao.plano] uso_ia` §8.3
   - Skill: `redigir-relatorio`
 - Revisar o conteúdo do texto final
+  - Script: `projeto avaliar --gravar` — grava o retrato datado do dossiê em `[relato] avaliacao`, com o conteúdo de `--detalhado` e a data e a hora da avaliação; o código de saída é o do dossiê
   - Skill: `redigir-relatorio`; `conferir-referencia`
 
 ### E3 — Preparação textual e divulgação

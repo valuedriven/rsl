@@ -396,6 +396,7 @@ def grupos():
         ("atualização das saídas defasadas", "atualizacao", atualizacao.atualizar),
         ("defasagem das métricas", "avaliacao", avaliacao.defasagem),
         ("contrato de --json", "avaliacao", avaliacao.cli_json),
+        ("retrato datado do dossiê", "avaliacao", avaliacao.retrato),
         ("panorama e degradação", "avaliacao", avaliacao.panorama),
         ("validação agregada e relato orientado ao conserto", "avaliacao",
          avaliacao.validacao_agregada),
