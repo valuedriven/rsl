@@ -314,3 +314,12 @@ opcional, a partir das mesmas declarações que o gerador usa.
 #### Scenario: Seção nova declarada
 - **WHEN** uma change declara uma seção nova do protocolo legível
 - **THEN** o marcador dela aparece no grupo do modelo, sem edição de outro arquivo
+
+### Requirement: Marcadores do modelo do plano no contrato
+`projeto mostrar --gramatica` SHALL trazer o grupo do modelo de `[gestao] modelo_plano`, com
+um marcador por chave de `[gestao.plano]`, derivado do esquema da configuração.
+
+#### Scenario: Grupo do modelo do plano
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
+- **THEN** a saída traz o grupo do modelo do plano, com os marcadores `introducao`, `escopo`,
+  `cronograma`, `recursos`, `custos`, `qualidade`, `riscos` e `uso_ia`

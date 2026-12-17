@@ -1,4 +1,9 @@
-## ADDED Requirements
+# plano-legivel Specification
+
+## Purpose
+TBD - created by archiving change 33-plano-consolidado. Update Purpose after archive.
+
+## Requirements
 
 ### Requirement: Plano legível gerado do modelo
 `projeto gerar --plano` SHALL montar o plano legível a partir do modelo de `[gestao]
