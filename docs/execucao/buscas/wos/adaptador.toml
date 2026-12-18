@@ -141,6 +141,11 @@ categoria = "campos"
 situacao = "nao_verificado"
 sem_sondagem = "medido no nível 1 de `indicadores diagnosticar --recuperacao --base wos`: se voltarem menos DOIs que os submetidos, submeter cada DOI ausente sozinho; DOI que volta sozinho e não no grupo indica falha do agrupamento — parar e não registrar"
 
+[[sintaxe]]
+elemento = "Negação por `NOT` antes de grupo entre parênteses"
+categoria = "negacao"
+sondagem = "SD12"
+
 # ------------------------------------------------------------------ capacidades do adaptador
 [adaptador.campo]
 elemento = "`TS=` — tópico: título, resumo, palavras-chave de autor e *Keywords Plus*"

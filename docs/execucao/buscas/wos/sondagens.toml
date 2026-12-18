@@ -441,6 +441,41 @@ resultado = "controle zero, mensagem de recusa, ou retornos fora da relação da
 conclusao = "inconclusiva: levar ao pesquisador"
 estado = "nao_verificado"
 
+[[sondagens]]
+id = "SD12"
+elementos = ["Negação por `NOT` antes de grupo entre parênteses"]
+objetivo = "saber se `NOT` antes de um grupo em `TS=` subtrai do conjunto os registros que o grupo recupera"
+pre_requisitos = ["busca avançada da Web of Science Core Collection aberta no navegador do pesquisador, com o acesso institucional dele"]
+passos = ["submeter cada consulta, uma por vez, e anotar o retorno exibido"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TS=(ontology AND education)"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TS=(ontology AND education) AND TS=(taxonomy OR \"knowledge graph\")"
+onde = "busca avançada"
+muda = "interseção com o grupo a negar"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TS=(ontology AND education) NOT TS=(taxonomy OR \"knowledge graph\")"
+onde = "busca avançada"
+muda = "negação de grupo entre parênteses com `NOT`"
+
+[[sondagens.leituras]]
+resultado = "teste = controle 1 − controle 2, com controle 2 > 0"
+conclusao = "`NOT` antes de grupo entre parênteses subtrai o grupo inteiro"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "qualquer outra relação, ou mensagem de erro"
+conclusao = "não se confirma a negação de grupo; levar ao pesquisador"
+estado = "nao_verificado"
+
 # >>> resultados registrados — gerado; não editar
 [[resultados]]
 id = "sd1-2026-11-25"

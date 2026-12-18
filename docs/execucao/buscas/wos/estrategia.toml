@@ -70,6 +70,7 @@ FCT4 = ["pt", "en", "es"]
 [composicao]
 aspas = "todo_termo"
 proximidade = { operador = "NEAR", distancia = 5 }
+negacao = { operador = "NOT", campo = "TS=", forma = "envolve" }
 disjuncao = "em_linha"
 doi = "DO=({doi})"
 
