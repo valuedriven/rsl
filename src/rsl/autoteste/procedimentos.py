@@ -1037,6 +1037,26 @@ def geracao(ctx, g):
             return next((c["clausula"] for c in dado["criterios"]
                          if c.get("clausula")), None)
 
+        def declara_negacao(dado, operador="AND NOT", campo="TITLE-ABS-KEY",
+                            forma="envolve"):
+            """Declara a negação na cópia da fonte e devolve o elemento que a sustenta: o
+            do `[adaptador]` quando a fonte já declara a capacidade, senão o sintético."""
+            decl = (dado.get("adaptador") or {}).get("negacao")
+            existente = next((s for s in dado.get("sintaxe") or []
+                              if s.get("categoria") == "negacao"), None)
+            if decl:
+                el = decl["elemento"]
+            elif existente is not None:
+                el = existente["elemento"]
+            else:
+                el = f"Negacao por AND NOT no campo {campo}"
+                dado["sintaxe"].append({
+                    "elemento": el, "categoria": "negacao", "situacao": "oficial",
+                    "fonte": "https://exemplo/autoteste"})
+            dado["composicao"]["negacao"] = {"operador": operador, "campo": campo,
+                                             "forma": forma}
+            return el
+
         base_sem = base_com(cx_ex, d_ex, lambda x: "negacao" not in
                             (x.get("adaptador") or {}) and x["execucao"]["forma"] == "unica")
         if base_sem is None:
@@ -1062,13 +1082,8 @@ def geracao(ctx, g):
         if base_sc is None:
             g.falha("mutação não aplicada: base sem negação para a STRX")
         else:
-            el_of = "Negação por AND NOT no campo TITLE-ABS-KEY"
             dado_sc = fonte_de(cx_ex, d_ex, base_sc)
-            dado_sc["sintaxe"].append({
-                "elemento": el_of, "categoria": "negacao", "situacao": "oficial",
-                "fonte": "https://exemplo/autoteste"})
-            dado_sc["composicao"]["negacao"] = {
-                "operador": "AND NOT", "campo": "TITLE-ABS-KEY", "forma": "envolve"}
+            el_sc = declara_negacao(dado_sc)
             _, comp_sc, texto_sc = gera_base(com_fonte(cx_ex, base_sc, dado_sc), d_ex,
                                              base_sc)
             cons4 = comp_sc.expressoes[executada]["consultas"]
@@ -1088,18 +1103,14 @@ def geracao(ctx, g):
             grupo_s3 = bloco_s3.group(1) if bloco_s3 else ""
             g.testa(f"procedimento traz a linha `negacao` na §1 e o bloco da STRX na §3 "
                     f"[{base_sc}]",
-                    "documentado" in linha_neg and el_of in linha_neg
+                    "documentado" in linha_neg and el_sc in linha_neg
                     and "TITLE-ABS-KEY" in grupo_s3 and excluido in grupo_s3
                     and "child rearings" in grupo_s3,
                     f"{linha_neg!r} — {grupo_s3!r}")
 
             # Sem STRX, a negação declarada não altera as consultas geradas.
             dado_ns = fonte_de(ctx, d, base_sc)
-            dado_ns["sintaxe"].append({
-                "elemento": el_of, "categoria": "negacao", "situacao": "oficial",
-                "fonte": "https://exemplo/autoteste"})
-            dado_ns["composicao"]["negacao"] = {
-                "operador": "AND NOT", "campo": "TITLE-ABS-KEY", "forma": "envolve"}
+            declara_negacao(dado_ns)
             _, comp_ns, _ = gera_base(com_fonte(ctx, base_sc, dado_ns), d, base_sc)
             _, comp_sem, _ = gera_base(ctx, d, base_sc)
             g.testa(f"sem termo excluído, as consultas ficam idênticas e sem negação "
@@ -1135,11 +1146,7 @@ def geracao(ctx, g):
                           quantos=1)
         else:
             dado_p = fonte_de(cx_ex, d_ex, part)
-            dado_p["sintaxe"].append({
-                "elemento": el_of, "categoria": "negacao", "situacao": "oficial",
-                "fonte": "https://exemplo/autoteste"})
-            dado_p["composicao"]["negacao"] = {
-                "operador": "AND NOT", "campo": "TITLE-ABS-KEY", "forma": "envolve"}
+            declara_negacao(dado_p)
             fonte_p, comp_p, _ = gera_base(com_fonte(cx_ex, part, dado_p), d_ex, part)
             cons_p = comp_p.expressoes[executada]["consultas"]
             maior_p = max(len(c["texto"]) for e in comp_p.expressoes.values()

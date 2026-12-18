@@ -221,7 +221,7 @@ escrita para uma base só.
 
 **Capacidades do adaptador.** `[adaptador]`, no `adaptador.toml`, declara o que a base usa,
 cada capacidade com o elemento que a sustenta: `campo`, `frase`, `truncamento`, `numero`,
-`vocabulario_controlado`, `filtros`, `execucao`, `particao` e `stemming`. O estado é calculado
+`vocabulario_controlado`, `filtros`, `execucao`, `particao`, `stemming` e `negacao`. O estado é calculado
 (`estado` declarado reprova) e aparece na §1 do procedimento; capacidade não declarada não se
 aplica, e elemento inexistente reprova. Enquanto a capacidade não está medida nem
 documentada, a estratégia não a usa — na ERIC, `vocabulario_controlado` fica sem lastro e
@@ -236,6 +236,18 @@ envolve o grupo ou prefixa cada termo. Campo diferente por parte da faceta (tít
 STR inteira, resumo para um subconjunto específico) vai a `[[consultas_de_campo]]` e a
 `[[subconjuntos]]`; o subconjunto só leva termos da STR da faceta, escolhidos no termo
 (`subconjuntos`).
+
+**Negação (`[composicao] negacao`).** A capacidade `negacao` vem do `[[sintaxe]]` de
+categoria `negacao` do adaptador (situação oficial, medida por sondagem ou não verificada).
+`[composicao] negacao` declara `{ operador, campo, forma }` (ou `"nenhum"`), com operador em
+`AND NOT`, `NOT` ou o prefixo `-`, e campo e forma (`envolve` ou `prefixa`) como nas facetas.
+Só é exigida quando há termo em `[excluidos]` (a `STRX`): o grupo de exclusão entra depois
+das facetas e antes das cláusulas, composto como o de uma faceta com o campo, a forma e as
+aspas declarados; com `-`, cada termo recebe o prefixo e o grupo entra por `AND`. Na partição
+pelo teto de caracteres, a exclusão entra inteira em cada consulta e conta no teto. Com a `STRX` presente, `buscas gerar`
+reprova, sem gravar, a base sem `[composicao] negacao` ou com a capacidade `negacao` não
+documentada nem medida, nomeando a base e a ação de declarar e verificar a negação na fonte
+oficial ou por sondagem. Sem `STRX`, a negação não é exigida e as consultas não mudam.
 
 **Decisões metodológicas desta seção são do pesquisador**: deixar termos fora da string,
 restringir idiomas, reduzir a radicais, mover parte da faceta para outro campo. O agente propõe com a

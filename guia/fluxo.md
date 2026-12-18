@@ -128,6 +128,7 @@ Tratar um achado e registrar emenda continuam sendo decisão do pesquisador
 - Estabelecer o controle terminológico
   - Realizar levantamento da terminologia representativa da área de cobertura da revisão
   - Mapear de palavras-chave em linguagem natural para descritores em linguagem controlada
+  - Declarar os termos excluídos da busca em `[excluidos]` do controle terminológico, fora das facetas, com lista por idioma do quadro; o termo excluído recebe tabela própria em `[protocolo] termos` (`faceta = "excluidos"`, só identificação, contagem e nota), sem consulta nem padronização, e compõe a `STRX`
   - Documentos: 
     - `[protocolo] controle_terminologico` §Controle terminológico, §Instrumentos para controle terminológico
   - Scripts:
@@ -141,6 +142,7 @@ Tratar um achado e registrar emenda continuam sendo decisão do pesquisador
   - Montar strings combinando palavras-chave e descritores
   - Compor a expressão de busca geral
   - Compor as expressões de busca complementares
+  - Com a `STRX` presente, toda expressão vale como a composição seguida de `AND NOT (STRX)`, sem citar a `STRX` na composição
   - Documentos: 
     - `[protocolo] expressoes` §Strings de busca por faceta, §Expressões de busca e §Notas operacionais
   - Skills:
@@ -161,6 +163,7 @@ Tratar um achado e registrar emenda continuam sendo decisão do pesquisador
   - Documentos:
     - `[protocolo] instrumentos` §Ferramentas; `[protocolo] procedimentos` §Procedimentos
 - Montar o protocolo de revisão (IO 1)
+  - Havendo termo excluído, declarar e verificar a negação da base em `[composicao] negacao` da estratégia (operador `AND NOT`, `NOT` ou prefixo `-`, campo e forma) e no `[[sintaxe]]` de categoria `negacao` do adaptador, oficial ou medida por sondagem; `buscas gerar` reprova a base sem negação verificada
   - Documentos:
     - `[protocolo] sementes`
     - `[protocolo] termos`

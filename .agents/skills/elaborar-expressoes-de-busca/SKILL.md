@@ -26,6 +26,16 @@ Logo `|EB1| ≤ min(|EB2|, |EB3|) ≤ |EB4| ≤ |EB5|`. A contenção não é ob
 específicas é igual à de cobertura porque o grupo temático é uma disjunção — é a
 álgebra que faz a derivação local valer a execução.
 
+### Termos excluídos
+
+O que a busca deve excluir não se declara na faceta: vai em `[excluidos]` do controle
+terminológico (`[protocolo] controle_terminologico`), que o leva à STR de exclusão (`STRX`,
+`id = "STRX"`, `faceta = "excluidos"`). Com a `STRX` presente, toda expressão — inclusive a
+de controle — vale como a sua composição seguida de `AND NOT (STRX)`; a exclusão é implícita,
+e a `composicao` gravada não cita a `STRX` (citá-la reprova com PROTOCOLO_ILEGIVEL). Com a
+seção vazia não há `STRX` e as expressões ficam como estavam. A forma da base muda só como a
+negação se escreve (`[composicao] negacao`), nunca quais termos ficam excluídos.
+
 **"Geral" nomeia a composição, não o alcance.** EB1 exige as quatro facetas e é a mais
 restritiva — o menor dos cinco conjuntos. Serve de expressão de controle de precisão máxima, nunca
 de critério de exclusão.
@@ -74,6 +84,7 @@ e `protocolo validar --expressoes` os confere.
 | **truncamento** | `[[sintaxe]]` | curinga que a base não aceita, ou que devolve zero, não se usa: a forma vai por extenso |
 | **proximidade** | `[composicao] proximidade`; a discussão, em `[prosa] estrategia_de_proximidade` | operador, distância e grupos de cada lado medidos antes de usar. Vale para todas as expressões ou para nenhuma |
 | **campo** | `[[composicao.facetas]]` e `[[consultas_de_campo]]` | declarado por faceta, nunca lido do texto do bloco |
+| **negação** | `[composicao] negacao` e `[[sintaxe]]` de categoria `negacao` no adaptador | como a base nega o grupo de exclusão: `{ operador, campo, forma }`, com operador em `AND NOT`, `NOT` ou o prefixo `-`; campo e forma (`envolve` ou `prefixa`) como nas facetas. Só se exige com a `STRX` presente; com `-`, cada termo recebe o prefixo |
 | **filtros** | `[[criterios]]`, `clausula` | na consulta ou na interface, conforme a base admite; o ano se confere no retorno |
 | **teto de retorno** | `[[sintaxe]]` | retorno exatamente no teto é corte até prova em contrário: particionar |
 
@@ -92,6 +103,8 @@ descritor); **proximidade** e a distância medida; **truncamento** — há base 
 devolve zero; **teto de caracteres** e **teto de retorno**, que vira partição ou lista curada;
 **filtro de ano**, na consulta ou na página; **idioma indexado**; **alcance do vocabulário**,
 integral, com redução termo a termo ou por radicais; **morfologia**, sobre termo que já consta;
+**negação** — operador (`AND NOT`, `NOT` ou prefixo `-`), campo e forma do grupo de exclusão
+(`[composicao] negacao`), medidos na base;
 **forma de execução**, uma consulta, várias de campo único unidas por deduplicação, ou lista
 curada executada consulta a consulta.
 
@@ -102,6 +115,9 @@ curada executada consulta a consulta.
 - **âncora obrigatória** — expressão sem âncora não é a mesma busca com menos facetas: é
   outra busca;
 - **composição, contenção e simetria de filtros** das cinco expressões (Parte 1);
+- **termo excluído** — a exclusão se declara só em `[excluidos]` do controle terminológico;
+  a forma da base escolhe apenas a negação (`[composicao] negacao`), não quais termos saem
+  das expressões;
 - **termo que não derive do protocolo** — palavra nova só com decisão registrada, e isso vale
   também para variantes, contingências e camadas. Não há forma da base: termo que só uma base
   usa entra primeiro no quadro, com a sua decisão; a escolha de quais termos entram em
@@ -170,7 +186,9 @@ Três regras que saíram de defeito real:
 
 Os procedimentos de busca, um por base, ficam em `procedimento.md` da pasta da base (`[execucao] buscas`) com a
 expressão executável e o estado de verificação da sintaxe e das capacidades; são gerados dos
-arquivos editáveis da pasta de cada base e não se editam. O **registro de execução** fica no `execucoes.toml` da pasta da base, uma entrada por
+arquivos editáveis da pasta de cada base e não se editam. Havendo `STRX`, a base precisa de
+`[composicao] negacao` e da capacidade `negacao` documentada ou medida (`adaptar-base`); sem
+negação verificada, `buscas gerar` reprova sem gravar. O **registro de execução** fica no `execucoes.toml` da pasta da base, uma entrada por
 execução; os resultados das sondagens, no bloco de resultados do `sondagens.toml` de cada base.
 **Nunca ditar uma expressão de memória nem reescrevê-la na conversa** — se o procedimento
 estiver defasado, corrigir a fonte e regenerar.

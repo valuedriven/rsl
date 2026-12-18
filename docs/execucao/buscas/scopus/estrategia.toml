@@ -67,6 +67,7 @@ FCT4 = ["pt", "en", "es"]
 [composicao]
 aspas = "todo_termo"
 proximidade = { operador = "W", distancia = 5 }
+negacao = { operador = "AND NOT", campo = "TITLE-ABS-KEY", forma = "envolve" }
 disjuncao = "em_linha"
 doi = "DOI({doi})"
 

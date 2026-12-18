@@ -35,9 +35,9 @@
 
 ## 5. Documentação
 
-- [ ] 5.1 `guia/fluxo.md`, os comentários de `config.toml`, se houver chave nova, e as skills `estabelecer-controle-terminologico`, `elaborar-expressoes-de-busca` e `adaptar-base`: onde declarar os excluídos, o tratamento que eles recebem e a negação por base.
-- [ ] 5.2 `docs/execucao/buscas/scopus/`: `[composicao] negacao` na estratégia (`AND NOT`, `TITLE-ABS-KEY`, `envolve`) e `[[sintaxe]]` de categoria `negacao`, oficial, com a fonte já citada no elemento de operadores.
-- [ ] 5.3 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 5.1 `guia/fluxo.md`, os comentários de `config.toml`, se houver chave nova, e as skills `estabelecer-controle-terminologico`, `elaborar-expressoes-de-busca` e `adaptar-base`: onde declarar os excluídos, o tratamento que eles recebem e a negação por base.
+- [x] 5.2 `docs/execucao/buscas/scopus/`: `[composicao] negacao` na estratégia (`AND NOT`, `TITLE-ABS-KEY`, `envolve`) e `[[sintaxe]]` de categoria `negacao`, oficial, com a fonte já citada no elemento de operadores.
+- [x] 5.3 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 6. Passo do pesquisador
 

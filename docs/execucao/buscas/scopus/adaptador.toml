@@ -54,6 +54,12 @@ fonte = "Elsevier, *Scopus Search API — search tips*"
 nota = "a precedência muda em 2026"
 
 [[sintaxe]]
+elemento = "Negação por `AND NOT` antes de grupo entre parênteses"
+categoria = "negacao"
+situacao = "oficial"
+fonte = "Elsevier, *Scopus Search API — search tips*"
+
+[[sintaxe]]
 elemento = "Truncamento `*` e `?`, mínimo de 3 caracteres antes do curinga"
 categoria = "truncamento"
 situacao = "oficial"
