@@ -49,8 +49,10 @@ não diagnosticáveis por DOI, com o identificador.
 ### Requirement: Consultas por nível montadas da composição
 O comando SHALL montar uma consulta por nível, com os DOIs das sementes diagnosticadas
 unidos por `OR`. Os níveis SHALL ser cumulativos: (1) só os DOIs; (2) mais as cláusulas
-de filtro da consulta; (3) mais a expressão de controle sem proximidade; (4) mais a expressão de controle; (5) mais a
-executada. Sem proximidade na base, o nível 3 se funde ao 4.
+de filtro da consulta; (3) mais a expressão de controle sem proximidade e sem exclusão; (4)
+mais a expressão de controle sem exclusão; (X) mais a exclusão da base; (5) mais a executada.
+Sem proximidade na base, o nível 3 se funde ao 4. Sem STR de exclusão, o nível X não existe, e
+os níveis 3 e 4 são os mesmos de antes desta capacidade.
 
 #### Scenario: Níveis da Scopus
 - **WHEN** a Scopus declara `doi = "DOI({doi})"` e proximidade `W/5` entre as âncoras
@@ -74,6 +76,11 @@ executada. Sem proximidade na base, o nível 3 se funde ao 4.
 #### Scenario: Base particionada
 - **WHEN** a expressão de controle ou a executada da base tem mais de uma consulta
 - **THEN** o comando sai com REPROVADO, nomeando a base e a expressão, sem gravar
+
+#### Scenario: Níveis com exclusão
+- **WHEN** a STRX existe e a Scopus declara negação `AND NOT`
+- **THEN** os níveis 3 e 4 trazem o texto de EB5 sem o grupo de exclusão; o nível X, o texto de
+  EB5 com ele; o 5, o texto de EB4 com ele; e `--retorno X N` informa o retorno do nível X
 
 ### Requirement: Nível lido da execução registrada
 O nível cuja expressão tem execução válida registrada na base, com o texto registrado igual
@@ -145,9 +152,9 @@ sem gravar: é sinal de consulta submetida diferente da montada.
 
 ### Requirement: Causa atribuída pelo primeiro nível vazio
 A causa de cada semente SHALL ser o primeiro nível em que o DOI dela não aparece. As
-causas, em ordem, são: `não indexada`, `filtro`, `âncoras`, `proximidade`, `faceta não
-âncora`. Presente em todos os níveis, SHALL relatar `presente na executada`, indício de
-falha do casamento por título.
+causas, em ordem, são: `não indexada`, `filtro`, `âncoras`, `proximidade`, `exclusão`,
+`faceta não âncora`. Presente em todos os níveis, SHALL relatar `presente na executada`,
+indício de falha do casamento por título.
 
 #### Scenario: Semente não indexada
 - **WHEN** o DOI de SE4 não aparece no nível 1
@@ -167,6 +174,11 @@ falha do casamento por título.
 - **WHEN** o DOI de uma semente aparece no nível 5
 - **THEN** a causa relatada é `presente na executada`, e o relato aponta a divergência com
   o casamento por título da recuperação das sementes
+
+#### Scenario: Semente perdida pela exclusão
+- **WHEN** o DOI de SE5 aparece no nível 4 e não no nível X
+- **THEN** a causa de SE5 é `exclusão`, e o relato sugere rever os termos de `[excluidos]`, sem
+  alterá-los
 
 ### Requirement: Resultado gravado
 Com resultado aceito, o comando SHALL gravar `[saidas] anatomia` (`anatomia_<base>.csv`),
