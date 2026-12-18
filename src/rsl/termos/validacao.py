@@ -57,7 +57,7 @@ O protocolo é conferido antes de gravar, contra o que a execução leu (`Contex
 
 import datetime
 
-from ..dominio.termos import le_excecoes
+from ..dominio.termos import FACETA_EXCLUIDOS, le_excecoes
 from ..dominio.controle_terminologico import (LINHAS, LINHAS_CT, R_DESCRITORES, R_LIVRE,
                                               R_RELACIONADOS, SEM_EQUIVALENTE,
                                               lingua_nativa)
@@ -90,7 +90,8 @@ def pendentes(d, tabelas, congelamento=True):
     """Tabelas a consultar: termo com instrumento `Automático` planejado e sem
     `consultado_em`. `congelamento=False` desliga a regra (para o autoteste provar que o caso
     falharia)."""
-    return [t for t in tabelas if automaticos(d, t["faceta"], t["idioma"])
+    return [t for t in tabelas if t["faceta"] != FACETA_EXCLUIDOS
+            and automaticos(d, t["faceta"], t["idioma"])
             and (not congelamento or not R.consultado(t))]
 
 
@@ -273,6 +274,19 @@ def _secao(emite, titulo, itens):
     return bool(itens)
 
 
+def secao_excluidos(d, emite=print):
+    """Seção dos termos excluídos da seção `[excluidos]` do controle terminológico, à parte
+    da listagem: por idioma, sem estado de consulta (fora da consulta e da padronização)."""
+    excluidos = d.get("excluidos") or {}
+    if not any(excluidos.get(i) for i in d["idiomas"]):
+        return
+    emite("\nTERMOS EXCLUÍDOS (fora da consulta e da padronização, por idioma):")
+    for i in d["idiomas"]:
+        termos = excluidos.get(i) or []
+        if termos:
+            emite(f"  {i}: {', '.join(repr(t) for t in termos)}")
+
+
 def rotulo_da_linha(c):
     return next(r.texto for r in LINHAS_CT if r.interno == c)
 
@@ -416,16 +430,23 @@ class Arvore:
                 emite(f"\n{titulo} — sem ocorrências")
                 continue
             emite(f"\n{titulo}")
-            for f in d["tabelas"]:
-                meus = [x for x in da_fase if x[1] == f["id"]]
+            facetas = [(f["id"], f["ct"], f) for f in d["tabelas"]]
+            vistas = {x[0] for x in facetas}
+            for x in da_fase:
+                if x[1] not in vistas:
+                    vistas.add(x[1])
+                    facetas.append((x[1], x[1], None))
+            for fid, ct, f in facetas:
+                meus = [x for x in da_fase if x[1] == fid]
                 if not meus:
                     continue
                 pos, forma = {}, {}
-                for i in d["idiomas"]:
-                    for c in LINHAS:
-                        for t in f["linhas"][i][c]:
-                            pos.setdefault(normaliza_termo(t), len(pos))
-                            forma.setdefault((normaliza_termo(t), i), t)
+                if f is not None:
+                    for i in d["idiomas"]:
+                        for c in LINHAS:
+                            for t in f["linhas"][i][c]:
+                                pos.setdefault(normaliza_termo(t), len(pos))
+                                forma.setdefault((normaliza_termo(t), i), t)
                 nos = []
                 for x in meus:
                     if x[2] not in nos:
@@ -438,7 +459,7 @@ class Arvore:
                     if no[0] == "linha":
                         return (3, LINHAS.index(no[1]), ling)
                     return (1, pos[no[1]], ling) if no[1] in pos else (2, 0, ling)
-                emite(f"  {f['ct']} ({f['id']})")
+                emite(f"  {ct} ({fid})")
                 for no in sorted(nos, key=chave):
                     textos = [x[3] for x in meus if x[2] == no]
                     if no is None:
@@ -566,8 +587,9 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
     `fase3`: [(faceta, nó, idioma, texto)] dos candidatos em outros idiomas da execução.
     `regravadas`: com `--gravar`, quantas STRs foram regravadas."""
     caminho = relativo(ctx.config.caminho("protocolo.termos"))
+    normais = [t for t in tabelas if t["faceta"] != FACETA_EXCLUIDOS]
     aguardando = pendentes(d, tabelas)
-    sem_aceite = [t for t in tabelas if R.consultado(t) and not R.decidido(t)
+    sem_aceite = [t for t in normais if R.consultado(t) and not R.decidido(t)
                   and not D.so_sugestoes(t)]
     arv = Arvore(d)
     excecoes = _excecoes(ctx)
@@ -577,7 +599,7 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
     feito = (" (gravado nesta execução" + (", com busca)." if comando == "buscar"
                                            else ", sem busca).") if gravou
              else " (nada gravado; nenhuma requisição).")
-    emite(f"CONTROLE TERMINOLÓGICO — {caminho}: {len(tabelas)} termo(s), "
+    emite(f"CONTROLE TERMINOLÓGICO — {caminho}: {len(normais)} termo(s), "
           f"{len(aguardando)} aguardando consulta, {len(sem_aceite)} sem aceite"
           + (f", {recusadas} proposta(s) de padronização recusada(s) pelo ReT" if recusadas
              else "") + feito)
@@ -599,18 +621,18 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
                 "aguardando consulta em " + ", ".join(
                     i["sigla"] for i in automaticos(d, t["faceta"], t["idioma"]))
                 + f" — sugestão: `{CMD_BUSCA}`")
-    for t in tabelas:
+    for t in normais:
         if R.origem(t) == R.ORIGEM_MANUAL:
             arv.poe(t["faceta"], t["termo_informado"], t["idioma"],
                     f"consulta manual (`origem_da_consulta = \"manual\"`, em "
                     f"{t.get('consultado_em')}): os campos do script foram preenchidos pelo "
                     f"pesquisador, não pela consulta automática")
-    for t in tabelas:
+    for t in normais:
         if not R.decidido(t):
             for m in manuais(d, t["faceta"], t["idioma"]):
                 arv.poe(t["faceta"], t["termo_informado"], t["idioma"],
                         f"validação manual: {STATUS_MANUAL} em {m['sigla']}")
-    for t in tabelas:
+    for t in normais:
         if not R.consultado(t):
             continue
         planejados = {i["sigla"] for i in automaticos(d, t["faceta"], t["idioma"])}
@@ -620,7 +642,7 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
                     f"CONGELADO em instrumento que já não é planejado ({', '.join(fora)}); "
                     f"reconsultar apagando os campos do script")
     if not gravou:
-        for t in tabelas:
+        for t in normais:
             if no_mesmo_ct(d, t, t.get("termo_recomendado") or ""):
                 continue
             if (a := R.adota(dict(t), excecoes=excecoes)):
@@ -667,6 +689,7 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
         arv.imprime(emite)
     else:
         emite("Nada pendente.")
+    secao_excluidos(d, emite)
     secao_strs(d, le_excecoes(ctx), emite, regravadas)
     secao_classificacao(ctx, d, emite)
     A.registra_acoes(problemas, ctx.config)
@@ -984,7 +1007,7 @@ def sincroniza_sem_busca(ctx, d, tabelas, emite=print, comando="validar",
     com a etapa 1 reprovada por ela. Devolve o código da listagem, REPROVADO quando a gravação
     é recusada."""
     excecoes = _excecoes(ctx)
-    for t in tabelas:
+    for t in (x for x in tabelas if x["faceta"] != FACETA_EXCLUIDOS):
         if no_mesmo_ct(d, t, t.get("termo_recomendado") or ""):
             continue        # o recomendado já está no QT: adotá-lo duplicaria o termo
         if (a := R.adota(t, excecoes=excecoes)):

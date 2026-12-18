@@ -444,6 +444,14 @@ def casos_contrato(ctx, g):
     g.testa("gramatica mostrar diz, no arquivo de cada trecho que aplica um parâmetro, que ele "
             "cita o parâmetro pelo nome",
             len(LOCAL_DOS_TRECHOS) == len(trechos()) and not sem_nome, repr(sem_nome))
+    from ..dominio.controle_terminologico import F_CT_EXCLUIDOS       # noqa: PLC0415
+    g.testa("gramatica mostrar traz a seção `[excluidos]`, opcional, com a forma e a "
+            "descrição",
+            f"[{DE.OPCIONAL:<9}] {F_CT_EXCLUIDOS.rotulo}" in contrato
+            and f"forma: {F_CT_EXCLUIDOS.forma()}" in contrato
+            and "[excluidos]" in contrato and F_CT_EXCLUIDOS.descricao in contrato
+            and F_CT_EXCLUIDOS.exigencia == DE.OPCIONAL,
+            "falta a seção, a forma, a marca de opcional ou a descrição")
     g.testa("gramatica mostrar não traz a forma Markdown do protocolo de busca",
             f"{'=' * 8} {PROTOCOLO}\n" not in contrato, "sobra o grupo da forma Markdown")
     # Um grupo por chave do protocolo de busca, com cada tabela (pelo nome de exibição) e cada

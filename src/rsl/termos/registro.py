@@ -464,11 +464,16 @@ def ctx_com_termos_gravados(ctx, tabelas):
 
 # -------------------------------------------------------------------- sincronização
 def termos_do_quadro(d):
-    """(faceta, idioma, termo) de cada termo do quadro, na ordem do protocolo."""
+    """(faceta, idioma, termo) de cada termo do quadro, na ordem do protocolo, e depois os
+    termos excluídos, na ordem dos idiomas e das listas."""
+    from ..dominio.termos import FACETA_EXCLUIDOS                   # noqa: PLC0415
     for f in d["tabelas"]:
         for idioma in d["idiomas"]:
             for termo in f["termos"][idioma]:
                 yield f["id"], idioma, termo
+    for idioma in d["idiomas"]:
+        for termo in (d.get("excluidos") or {}).get(idioma, []):
+            yield FACETA_EXCLUIDOS, idioma, termo
 
 
 def sincroniza(d, tabelas, ligada=True, excecoes=None, recalcula=True):
@@ -479,6 +484,7 @@ def sincroniza(d, tabelas, ligada=True, excecoes=None, recalcula=True):
     (sem recalcular o termo recomendado nem preencher aceite), para a padronização, que não
     adota termo nem grava aceite. `ligada=False` desliga a regra, copiando também as tabelas
     excedentes (para o autoteste provar que o caso falharia sem ela)."""
+    from ..dominio.termos import FACETA_EXCLUIDOS, CAMPOS_EXCLUIDOS    # noqa: PLC0415
     por_chave = {chave_de(t): t for t in tabelas or []}
     saida, usadas = [], set()
     for fid, idioma, termo in termos_do_quadro(d):
@@ -487,6 +493,11 @@ def sincroniza(d, tabelas, ligada=True, excecoes=None, recalcula=True):
             continue
         usadas.add(k)
         lida = por_chave.get(k, {})
+        if fid == FACETA_EXCLUIDOS:
+            nova = {c: lida[c] for c in lida
+                    if c in CAMPOS_EXCLUIDOS and c not in ("faceta", "idioma", "termo")}
+            saida.append({"faceta": fid, "idioma": idioma, "termo_informado": termo, **nova})
+            continue
         nova = {c: lida[c] for c in lida if c not in CAMPOS_ID}
         tabela = {"faceta": fid, "idioma": idioma, "termo_informado": termo, **nova}
         saida.append(atualiza(tabela, excecoes) if recalcula else tabela)

@@ -2,11 +2,11 @@
 
 ## 1. Seção `[excluidos]`, arquivo de termos e comandos de termos
 
-- [ ] 1.1 `src/rsl/dominio/controle_terminologico.py`: tabela `[excluidos]` em `T_CT_RAIZ` (uma lista por idioma do quadro), validada em `quadro` (idioma, forma, repetição, termo também em faceta → PROTOCOLO_ILEGIVEL com seção, idioma e termo) e devolvida em `d["excluidos"]`, fora de `d["tabelas"]` (design, decisão 1). Pronto quando `projeto mostrar --gramatica` exibe a seção.
-- [ ] 1.2 `src/rsl/dominio/termos.py` e `src/rsl/termos/registro.py` (`termos_do_quadro`, `sincroniza`): tabela `faceta = "excluidos"`, só com `contagem`, `formas`, `origem` e `nota_escopo`; os demais campos reprovam; a sincronização cria e retira essas tabelas sem consulta (decisão 2). `le_excecoes` as lê para a flexão.
-- [ ] 1.3 `src/rsl/termos/validacao.py` (listagem): seção de excluídos por idioma, sem estado de consulta; conferir que `padronizacao.py`, `idiomas.py`, `consistencia.py` e `quadro.py` não os veem.
-- [ ] 1.4 Autoteste `--grupo protocolo`, `--grupo gramatica` e `--grupo validacao`: cenários dos deltas `gestao-dos-termos` e `validacao-terminologica`, inclusive a prova de que o termo em faceta e em `[excluidos]` reprova.
-- [ ] 1.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 1.1 `src/rsl/dominio/controle_terminologico.py`: tabela `[excluidos]` em `T_CT_RAIZ` (uma lista por idioma do quadro), validada em `quadro` (idioma, forma, repetição, termo também em faceta → PROTOCOLO_ILEGIVEL com seção, idioma e termo) e devolvida em `d["excluidos"]`, fora de `d["tabelas"]` (design, decisão 1). Pronto quando `projeto mostrar --gramatica` exibe a seção.
+- [x] 1.2 `src/rsl/dominio/termos.py` e `src/rsl/termos/registro.py` (`termos_do_quadro`, `sincroniza`): tabela `faceta = "excluidos"`, só com `contagem`, `formas`, `origem` e `nota_escopo`; os demais campos reprovam; a sincronização cria e retira essas tabelas sem consulta (decisão 2). `le_excecoes` as lê para a flexão.
+- [x] 1.3 `src/rsl/termos/validacao.py` (listagem): seção de excluídos por idioma, sem estado de consulta; conferir que `padronizacao.py`, `idiomas.py`, `consistencia.py` e `quadro.py` não os veem.
+- [x] 1.4 Autoteste `--grupo protocolo`, `--grupo gramatica` e `--grupo validacao`: cenários dos deltas `gestao-dos-termos` e `validacao-terminologica`, inclusive a prova de que o termo em faceta e em `[excluidos]` reprova.
+- [x] 1.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 2. STRX e exclusão nas expressões
 

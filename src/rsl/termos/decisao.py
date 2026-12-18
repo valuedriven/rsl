@@ -85,6 +85,9 @@ def esperada(mapa, fid, idioma, termo):
 def sem_aceite(d, tabelas):
     """Tabelas, sincronizadas com o quadro, de termo ainda sem decisão do ReT (inclusive o
     aguardando consulta). `aceite_ReT = false` é decisão e não entra; o termo só com
-    sugestões (`so_sugestoes`) não é pendência de aceite e não entra."""
+    sugestões (`so_sugestoes`) não é pendência de aceite e não entra; o termo excluído está
+    fora da consulta e do aceite."""
+    from ..dominio.termos import FACETA_EXCLUIDOS                   # noqa: PLC0415
     return [t for t in R.sincroniza(d, tabelas or [])
-            if not R.decidido(t) and not so_sugestoes(t)]
+            if t["faceta"] != FACETA_EXCLUIDOS
+            and not R.decidido(t) and not so_sugestoes(t)]

@@ -446,7 +446,9 @@ def pendencias_artefatos(ctx):
     if not termos_.exists():
         linhas.append(f"[validação] {ctx.config.relativo(termos_)} ausente: nenhum termo tem aceite "
                       f"do ReT — rode  {CMD_VALIDAR}")
-    tabelas = R.sincroniza(d, R.le(ctx.texto_validacao, ctx.caminhos_termos))
+    from .dominio.termos import FACETA_EXCLUIDOS                    # noqa: PLC0415
+    tabelas = [t for t in R.sincroniza(d, R.le(ctx.texto_validacao, ctx.caminhos_termos))
+               if t["faceta"] != FACETA_EXCLUIDOS]
     aguardando = sum(1 for t in tabelas
                      if automaticos(d, t["faceta"], t["idioma"]) and not R.consultado(t))
     if aguardando:

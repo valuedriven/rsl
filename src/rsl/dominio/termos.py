@@ -87,6 +87,11 @@ CampoFonte(T_TERMOS, "equivale", "lista de textos", OPCIONAL,
                      "equivalência não precisa ser recíproca")
 CampoFonte(T_TERMOS, "nota_escopo", "texto", OPCIONAL,
            descricao="nota de escopo do termo")
+# Faceta do termo excluído no arquivo de termos (seção `[excluidos]` do controle
+# terminológico): a tabela leva só a identificação e os campos de contagem e a nota.
+FACETA_EXCLUIDOS = "excluidos"
+CAMPOS_EXCLUIDOS = ("faceta", "idioma", "termo", "contagem", "formas", "origem",
+                    "nota_escopo")
 D_REDUCAO = CampoFonte(T_TERMOS, "reducao", "tabela de textos", OPCIONAL,
            descricao="`{ <sigla> = \"<motivo>\" }`: o termo fica fora das strings da base; a "
                      "sigla é da tabela de bases do protocolo e o motivo não é vazio")
@@ -355,11 +360,22 @@ def le_termos_texto(texto, doc):
         dado = le_toml(texto)
     except TOMLDecodeError as e:
         raise ProtocoloInvalido(T_TERMOS, f"não é TOML válido: {e}", doc) from None
-    for t in dado.get("termos", []) if isinstance(dado.get("termos"), list) else []:
+    for i, t in enumerate(dado.get("termos", []) if isinstance(dado.get("termos"), list)
+                          else [], 1):
+        if isinstance(t, dict) and t.get("faceta") == FACETA_EXCLUIDOS:
+            for campo in t:
+                if campo not in CAMPOS_EXCLUIDOS:
+                    onde = (f"termos[{i}] {t.get('termo')!r} ({t['faceta']}, "
+                            f"{t.get('idioma')})")
+                    raise ProtocoloInvalido(
+                        T_TERMOS,
+                        f"{onde}: campo `{campo}` não se admite em tabela de termo excluído; "
+                        f"só `contagem`, `formas`, `origem` e `nota_escopo`", doc)
         # Vazio vale como ausente nos campos de domínio da consulta.
-        for c in (D_ORIGEM_DA_CONSULTA.chave, D_RECOMENDACAO.chave):
-            if isinstance(t, dict) and t.get(c) == "":
-                del t[c]
+        elif isinstance(t, dict):
+            for c in (D_ORIGEM_DA_CONSULTA.chave, D_RECOMENDACAO.chave):
+                if t.get(c) == "":
+                    del t[c]
     DE.valida_esquema(dado, doc, raiz=T_RAIZ_TERMOS)
     vistas, termos = {}, []
     for i, t in enumerate(dado.get("termos", []), 1):
@@ -369,8 +385,9 @@ def le_termos_texto(texto, doc):
             raise ProtocoloInvalido(T_TERMOS, f"{onde}: tabela repetida (já em "
                                                 f"{vistas[k]})", doc)
         vistas[k] = f"termos[{i}]"
-        _confere_consulta(t, onde, doc)
-        _confere_classificacao(t, onde, doc)
+        if t["faceta"] != FACETA_EXCLUIDOS:
+            _confere_consulta(t, onde, doc)
+            _confere_classificacao(t, onde, doc)
         _confere_contagem(t, onde, doc, T_TERMOS)
         termos.append(t)
     vistas, palavras = {}, []

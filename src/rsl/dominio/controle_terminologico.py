@@ -4,6 +4,7 @@
 import re
 import urllib.parse
 
+from ..markdown import normaliza_termo
 from . import comum as C
 from . import esquema as DE
 from .esquema import (DOC, OPCIONAL, CampoFonte, Dominio, Elemento, Identificador,
@@ -105,6 +106,12 @@ M_SEM_EQUIVALENTE = MarcadorCelula(
 # ---- [protocolo] controle_terminologico
 T_CT_RAIZ = TabelaFonte("controle_terminologico.raiz", DOC["controle_terminologico"], "",
                         descricao="campos do nível do arquivo")
+F_CT_EXCLUIDOS = CampoFonte(
+    T_CT_RAIZ, "excluidos", "tabela de listas", exigencia=OPCIONAL,
+    descricao="seção `[excluidos]`: `{ idioma = [termos] }`, com uma lista opcional por "
+              "idioma do quadro; termo em caixa baixa, sem repetição no idioma e que não "
+              "consta de faceta no mesmo idioma; idioma fora do quadro e chave desconhecida "
+              "reprovam")
 T_CT_QUADROS = TabelaFonte(
     "controle_terminologico.quadros", DOC["controle_terminologico"], "quadros",
     multipla=True, exibicao="Controle terminológico",
@@ -185,10 +192,48 @@ def _celula_do_quadro(termos, onde, nativa):
     return [x.strip() for x in termos], False
 
 
+def _excluidos_do_quadro(dado, quadros, idiomas):
+    """`{idioma: [termos]}` da seção opcional `[excluidos]`, na ordem dos idiomas do quadro.
+    Idioma fora do quadro, chave desconhecida, termo vazio, só de traço ou marcador, termo
+    com maiúscula, termo repetido no idioma e termo que também consta de faceta no mesmo
+    idioma reprovam com PROTOCOLO_ILEGIVEL, nomeando a seção, o idioma e o termo."""
+    c, T = "controle_terminologico", F_CT_EXCLUIDOS
+    secao = "[excluidos]"
+    saida = {i: [] for i in idiomas}
+    for idioma, termos in (dado.get("excluidos") or {}).items():
+        if idioma not in idiomas:
+            DE._recusa(c, T, f"{secao}: idioma {idioma!r} fora do quadro "
+                             f"{list(idiomas)}")
+        vistos = {}
+        for x in termos:
+            termo = x.strip()
+            onde = f"{secao} {idioma}: {termo!r}"
+            if not termo:
+                DE._recusa(c, T, f"{secao} {idioma}: termo vazio")
+            if termo in MARCADORES_SEM_EQUIVALENTE or re.fullmatch(SO_TRACOS, termo):
+                DE._recusa(c, T, f"{onde}: não é termo")
+            if termo != termo.lower():
+                DE._recusa(c, T, f"{onde}: em caixa alta; o termo excluído se declara em "
+                                 f"caixa baixa")
+            k = normaliza_termo(termo)
+            if k in vistos:
+                DE._recusa(c, T, f"{onde}: termo repetido no idioma (já como "
+                                 f"{vistos[k]!r})")
+            fac = next((f["id"] for f in quadros
+                        if any(normaliza_termo(y) == k for y in f["termos"][idioma])),
+                       None)
+            if fac is not None:
+                DE._recusa(c, T, f"{onde}: também consta do quadro da faceta {fac}; o "
+                                 f"termo excluído não pode ser termo do quadro")
+            vistos[k] = termo
+            saida[idioma].append(termo)
+    return saida
+
+
 def quadro(dado, pal):
-    """O quadro terminológico, um por faceta, com as linhas por idioma. Devolve
-    (quadros, idiomas): o primeiro quadro fixa a ordem dos idiomas, e os demais têm de ter o
-    mesmo conjunto."""
+    """O quadro terminológico, um por faceta, com as linhas por idioma, e os termos
+    excluídos por idioma. Devolve (quadros, idiomas, excluidos): o primeiro quadro fixa a
+    ordem dos idiomas, e os demais têm de ter o mesmo conjunto."""
     c, T = "controle_terminologico", T_CT_QUADROS
     nomes = {f["id"]: f for f in pal}
     saida, idiomas, vistos = [], None, set()
@@ -235,7 +280,8 @@ def quadro(dado, pal):
     for f in saida:
         f["termos"] = {i: C.sem_repeticao(
             [x for r in LINHAS_CT for x in f["linhas"][i][r.interno]]) for i in idiomas}
-    return saida, idiomas
+    excluidos = _excluidos_do_quadro(dado, saida, idiomas)
+    return saida, idiomas, excluidos
 
 
 def instrumentos_do_quadro(dado, ids_facetas, idiomas):

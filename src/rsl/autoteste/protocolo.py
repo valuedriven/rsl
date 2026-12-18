@@ -695,3 +695,74 @@ def parametro_fora_do_dominio(ctx, g):
         g.testa(f"com o esquema desligado, o caso falha: {nome}",
                 cod == Saida.OK or not all(x in " ".join(msgs) for x in trechos),
                 f"{cod.name} {msgs[:1]}")
+
+
+def excluidos(ctx, g):
+    """Seção `[excluidos]`: ausente aprova e lê listas vazias; idioma fora do quadro, termo
+    repetido, termo em caixa alta e termo que também consta de faceta no mesmo idioma
+    reprovam com PROTOCOLO_ILEGIVEL nomeando `[excluidos]`, o idioma, o termo e, no conflito,
+    a faceta. A leitura aceita devolve os excluídos fora de `d["tabelas"]`. Com a conferência
+    desligada, o conflito deixa de reprovar (o caso falharia)."""
+    from ..dominio import controle_terminologico as CT                # noqa: PLC0415
+    from ..markdown import normaliza_termo                            # noqa: PLC0415
+    D, d = dados(ctx), ctx.protocolo()
+    le = le_dados(ctx)
+    idiomas = list(d["idiomas"])
+    g.testa("`[excluidos]` ausente: a leitura aceita e não há termo excluído",
+            d["excluidos"] == {i: [] for i in idiomas}, repr(d.get("excluidos")))
+
+    usado = {normaliza_termo(t) for f in d["tabelas"] for i in idiomas
+             for t in f["termos"][i]}
+    livre = "termo excluido de ensaio"
+    n = 1
+    while normaliza_termo(livre) in usado:
+        n += 1
+        livre = f"termo excluido de ensaio {n}"
+
+    def com(m):
+        m["controle_terminologico"]["excluidos"] = {idiomas[0]: [livre]}
+
+    aceito = muta(D, com)
+    d2 = le(aceito)
+    g.testa("`[excluidos]` aceito: o termo é lido por idioma e fica fora de `d[\"tabelas\"]`",
+            d2["excluidos"][idiomas[0]] == [livre]
+            and all(livre not in f["termos"][idiomas[0]] for f in d2["tabelas"]),
+            repr(d2.get("excluidos")))
+
+    fid, idioma, termo = next((f["id"], i, t) for i in idiomas for f in d["tabelas"]
+                              for t in f["termos"][i] if t == t.lower())
+
+    def conflito(m):
+        m["controle_terminologico"]["excluidos"] = {idioma: [termo]}
+
+    mut_conflito = muta(D, conflito)
+    g.espera("termo em `[excluidos]` e em linha de faceta no mesmo idioma", mut_conflito, D,
+             le, P, ("[excluidos]", idioma, termo, fid))
+
+    def repetido(m):
+        m["controle_terminologico"]["excluidos"] = {idiomas[0]: [livre, livre]}
+
+    g.espera("termo repetido na mesma lista de `[excluidos]`", muta(D, repetido), D, le, P,
+             ("[excluidos]", idiomas[0], livre, "repetido"))
+
+    def caixa_alta(m):
+        m["controle_terminologico"]["excluidos"] = {idiomas[0]: [livre[:1].upper() + livre[1:]]}
+
+    g.espera("termo em caixa alta em `[excluidos]`", muta(D, caixa_alta), D, le, P,
+             ("[excluidos]", idiomas[0], livre[:1].upper() + livre[1:], "caixa alta"))
+
+    fora = "fr" if "fr" not in idiomas else "xx"
+    for nome, valor in (("idioma fora do quadro em `[excluidos]`", {fora: [livre]}),
+                        ("chave desconhecida em `[excluidos]`", {fora: [livre]})):
+        def muta_fora(m, valor=valor):
+            m["controle_terminologico"]["excluidos"] = valor
+        g.espera(nome, muta(D, muta_fora), D, le, P, ("[excluidos]", fora))
+
+    original = CT._excluidos_do_quadro
+    CT._excluidos_do_quadro = lambda dado, quadros, langs: {i: [] for i in langs}
+    try:
+        cod, msgs = resultado(lambda: le(mut_conflito))
+    finally:
+        CT._excluidos_do_quadro = original
+    g.testa("com a conferência de `[excluidos]` desligada, o conflito com a faceta deixa de "
+            "reprovar (o caso falharia)", cod == Saida.OK, f"{cod.name} {msgs[:1]}")

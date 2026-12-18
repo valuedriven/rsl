@@ -3528,3 +3528,263 @@ def padronizacao_aplicada(ctx, g):
 
 
 CMD_PAD = "termos padronizar --gravar"
+
+
+# ------------------------------------------------------------ termos excluídos
+def excluidos(ctx, g):
+    """Termos excluídos no arquivo de termos, na sincronização e na listagem: campo fora do
+    esquema reprova nomeando tabela e campo; a contagem irregular é lida por `le_excecoes`;
+    `termos validar --gravar` cria a tabela sem consulta e `protocolo validar --termos`
+    reprova antes, nomeando a tabela que falta; a listagem mostra o excluído à parte, sem
+    requisição; caixa alta reprova na leitura, e padronização, consistência e planejamento
+    não o veem."""
+    from ..dominio.controle_terminologico import R_LIVRE                # noqa: PLC0415
+    from ..dominio.termos import (FACETA_EXCLUIDOS, ORIGEM_TERMO,   # noqa: PLC0415
+                                  le_excecoes, formas)
+    from ..termos import consistencia as CN                             # noqa: PLC0415
+    from ..termos import decisao as DE                                   # noqa: PLC0415
+    from ..termos import padronizacao as P                             # noqa: PLC0415
+    from ..termos import quadro as Q                                   # noqa: PLC0415
+    from ..termos import registro as R                                 # noqa: PLC0415
+    from ..termos import validacao as V                                # noqa: PLC0415
+    from ..integracoes import tematres as T                          # noqa: PLC0415
+    from ..coerencia import cmd_validar_protocolo                      # noqa: PLC0415
+    from ..erros import ProtocoloInvalido                              # noqa: PLC0415
+    from . import resultado, escreve                                   # noqa: PLC0415
+
+    d = ctx.protocolo()
+    idiomas = list(d["idiomas"])
+    from ..markdown import normaliza_termo                             # noqa: PLC0415
+    usados = {normaliza_termo(t) for f in d["tabelas"] for i in idiomas
+              for t in f["termos"][i]}
+
+    def livre(base, idioma=None):
+        x, n = base, 1
+        while normaliza_termo(x) in usados:
+            n += 1
+            x = f"{base} {n}"
+        return x
+    livre_pt = livre("termo excluido de ensaio")
+    livre_en = livre("termo excluded de ensaio")
+    livre_es = livre("termino excluido de ensayo")
+
+    # --- 1.2: campos admitidos, campos proibidos e contagem irregular
+    base_ex = ('[[termos]]\nfaceta = "excluidos"\nidioma = "en"\ntermo = "child"\n')
+    proibidos = (("termo_recomendado", '"child"'),
+                 ("consultado_em", '"2026-01-01T00:00:00-03:00"'),
+                 ("origem_da_consulta", '"automatica"'),
+                 ("termos_localizados", '["child"]'),
+                 ("classificacao_recomendada", '"descritor"'),
+                 ("recusa_padronizacao", '"em analise"'),
+                 ("termo_adotado", '"child"'),
+                 ("aceite_ReT", "true"),
+                 ("equivale", '["child (pt)"]'),
+                 ("reducao", '{ "FCT1" = "motivo" }'),
+                 ("subconjuntos", '{ "FCT1" = ["S1"] }'))
+    faltam = []
+    for campo, valor in proibidos:
+        try:
+            R.le(R.Textos(base_ex + f"{campo} = {valor}\n"), "teste")
+            faltam.append(f"{campo}: aceito")
+        except ProtocoloInvalido as e:
+            texto_erro = str(e)
+            if not all(x in texto_erro for x in ("termos[1]", "'child'", "excluidos", campo)):
+                faltam.append(f"{campo}: mensagem sem tabela/campo ({texto_erro[:80]})")
+    g.testa("tabela de termo excluído reprova campo de consulta/decisão nomeando tabela e "
+            "campo",
+            not faltam, repr(faltam))
+    from ..dominio import termos as DT                               # noqa: PLC0415
+    original_campos = DT.CAMPOS_EXCLUIDOS
+    DT.CAMPOS_EXCLUIDOS = original_campos + ("termo_recomendado",)
+    try:
+        lido_sem = R.le(R.Textos(base_ex + 'termo_recomendado = "child"\n'), "teste")
+        erro_sem = None
+    except ProtocoloInvalido as e:
+        lido_sem, erro_sem = None, str(e)
+    finally:
+        DT.CAMPOS_EXCLUIDOS = original_campos
+    g.testa("com a lista de campos admitidos ampliada, o campo proibido deixa de reprovar "
+            "(o caso falharia)",
+            erro_sem is None and len(lido_sem) == 1
+            and lido_sem[0].get("termo_recomendado") == "child",
+            erro_sem or repr(lido_sem))
+
+    texto_child = base_ex + ('contagem = "irregular"\nformas = ["children"]\n'
+                             'origem = "autoteste"\nnota_escopo = "fora da busca"\n')
+    try:
+        exc = le_excecoes(ctx.com_termos(texto_child))
+        erro_leitura = None
+    except ProtocoloInvalido as e:
+        exc, erro_leitura = None, str(e)
+    g.testa("tabela de termo excluído lê a contagem irregular e a flexão produz `children`",
+            erro_leitura is None and formas("child", "en", exc) == [("children", ORIGEM_TERMO)],
+            f"{erro_leitura or formas('child', 'en', exc)}")
+
+    # --- 1.1/1.2: sincronização com [excluidos] e criação da tabela
+    D = texto_completo(ctx)
+    D["controle_terminologico"]["excluidos"] = {"en": ["child rearing"]}
+    ctx_ex = DP.com_dados(ctx, D)
+    cod_p, out_p = _quieto(lambda: cmd_validar_protocolo(
+        ctx_ex, types.SimpleNamespace(termos_atributo=True)))
+    g.testa("`protocolo validar --termos` reprova antes da gravação, nomeando a tabela do "
+            "excluído que falta",
+            cod_p == Saida.REPROVADO and "child rearing" in out_p and "excluidos" in out_p
+            and "ausente do arquivo de" in out_p, out_p[-300:])
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx_t, caminhos = _ctx_temp(ctx_ex, tmp, ctx_ex.texto_validacao, D)
+        original_chamada = T.chamada
+
+        def proibida(*a, **k):
+            raise AssertionError("requisição")
+        T.chamada = proibida
+        try:
+            cod_g, out_g = _quieto(lambda: V.cmd_validar(
+                ctx_t, types.SimpleNamespace(gravar=True, listar=False)))
+            pediu = False
+        except AssertionError:
+            pediu = True
+        finally:
+            T.chamada = original_chamada
+        gravado = le_dos_arquivos(caminhos)
+        t_ex = [t for t in gravado if t["faceta"] == FACETA_EXCLUIDOS]
+        g.testa("`termos validar --gravar` cria a tabela do excluído sem campo de consulta e "
+                "sem requisição",
+                not pediu and cod_g == Saida.OK and len(t_ex) == 1
+                and t_ex[0] == {"faceta": "excluidos", "idioma": "en",
+                                "termo_informado": "child rearing"}
+                and "tabela acrescentada — 'child rearing' (excluidos, en)" in out_g,
+                f"{cod_g.name} pediu={pediu} {t_ex} {out_g[:200]}")
+        ctx_depois = ctx_t.com_validacao(textos_de(caminhos))
+        cod_d, out_d = _quieto(lambda: cmd_validar_protocolo(
+            ctx_depois, types.SimpleNamespace(termos_atributo=True)))
+        g.testa("depois de `termos validar --gravar`, `protocolo validar --termos` aprova a "
+                "tabela do excluído",
+                cod_d == Saida.OK and "child rearing" not in out_d, f"{cod_d.name} {out_d[:200]}")
+
+        # Sincronização preserva os campos admitidos e retira a tabela sem termo no quadro.
+        D_child = texto_completo(ctx)
+        D_child["controle_terminologico"]["excluidos"] = {"en": ["child"]}
+        d_child = DP.com_dados(ctx, D_child).protocolo()
+        lidas_child = R.le(R.Textos(texto_child), "teste")
+        tabs_child = R.sincroniza(d_child, lidas_child)
+        tab_child = [t for t in tabs_child if t["faceta"] == FACETA_EXCLUIDOS]
+        g.testa("`sincroniza` preserva contagem, formas, origem e nota_escopo do excluído, "
+                "sem campo de consulta",
+                len(tab_child) == 1
+                and all(tab_child[0].get(c) == valor for c, valor in
+                        (("contagem", "irregular"), ("formas", ["children"]),
+                         ("origem", "autoteste"), ("nota_escopo", "fora da busca")))
+                and not any(c in tab_child[0] for c in
+                            R.CAMPOS_SCRIPT + ("aceite_ReT", "termo_adotado",
+                                               "termo_recomendado", "classificacao_recomendada",
+                                               "recusa_padronizacao")),
+                repr(tab_child))
+        religado = R.le(R.escreve(tabs_child), "teste")
+        t_relido = [t for t in religado if t["faceta"] == FACETA_EXCLUIDOS]
+        g.testa("a tabela do excluído regravada relê com os mesmos campos admitidos",
+                len(t_relido) == 1 and t_relido[0].get("contagem") == "irregular"
+                and t_relido[0].get("formas") == ["children"]
+                and t_relido[0].get("origem") == "autoteste"
+                and t_relido[0].get("nota_escopo") == "fora da busca",
+                repr(t_relido))
+        tabs_sem = R.sincroniza(ctx.protocolo(), lidas_child)
+        g.testa("`sincroniza` retira a tabela do excluído que saiu de `[excluidos]`",
+                not any(t["faceta"] == FACETA_EXCLUIDOS for t in tabs_sem))
+        escrito_sem = R.escreve(tabs_sem, R.Textos(texto_child))
+        relido_sem = R.le(escrito_sem, "teste")
+        g.testa("`escreve` retira do texto a tabela do excluído que saiu do quadro",
+                not any(t["faceta"] == FACETA_EXCLUIDOS for t in relido_sem)
+                and 'termo = "child"' not in (escrito_sem.termos or ""))
+
+    # --- 1.3: listagem, sem requisição, e funções que ignorem o excluído
+    D2 = texto_completo(ctx)
+    D2["controle_terminologico"]["excluidos"] = {"es": [livre_es]}
+    ctx_es = DP.com_dados(ctx, D2)
+    d_es = ctx_es.protocolo()
+    reg_es = escreve(R.sincroniza(d_es, R.le(ctx_es.texto_validacao,
+                                             ctx_es.caminhos_termos)),
+                     ctx_es.texto_validacao)
+    ctx_sync = ctx_es.com_validacao(reg_es)
+    original_chamada = T.chamada
+    T.chamada = lambda *a, **k: (_ for _ in ()).throw(AssertionError("requisição"))
+    try:
+        cod_l, out_l = _quieto(lambda: V.cmd_validar(
+            ctx_sync, types.SimpleNamespace(gravar=False, listar=False)))
+        pediu_l = False
+    except AssertionError:
+        pediu_l = True
+    finally:
+        T.chamada = original_chamada
+    pos_sec = out_l.find("TERMOS EXCLUÍDOS")
+    pos_termo = out_l.find(livre_es)
+    g.testa("`termos validar` não faz requisição para o excluído e o mostra só na seção de "
+            "excluídos, por idioma",
+            not pediu_l and cod_l == Saida.OK and pos_sec >= 0
+            and pos_termo > pos_sec and out_l.count(livre_es) == 1
+            and f"es: {livre_es!r}" in out_l,
+            f"{cod_l.name} pediu={pediu_l} pos={pos_sec}/{pos_termo} "
+            f"count={out_l.count(livre_es)} {out_l[:250]}")
+    pos_sec2 = out_l.find("TERMOS EXCLUÍDOS")
+    g.testa("a seção dos excluídos não traz estado de consulta",
+            "aguardando consulta" not in out_l[pos_sec2:pos_sec2 + 200]
+            and "sem aceite" not in out_l[pos_sec2:pos_sec2 + 200]
+            and "TERMOS EXCLUÍDOS" in out_l, out_l[pos_sec2:pos_sec2 + 200])
+
+    # Funções internas de padronização, consistência, idiomas e quadro ignoram o excluído.
+    lh = {r.interno: [] for r in LINHAS_CT}
+    lh[R_LIVRE.interno] = ["childs"]
+    d_no_qt = {"idiomas": ["en"], "tabelas": [{"id": "FCT1", "ct": "QT1",
+                                               "linhas": {"en": lh},
+                                               "termos": {"en": ["childs"]}}]}
+    lh2 = {r.interno: [] for r in LINHAS_CT}
+    d_ex_sint = {"idiomas": ["en"], "tabelas": [{"id": "FCT1", "ct": "QT1",
+                                                 "linhas": {"en": lh2},
+                                                 "termos": {"en": []}}],
+                 "excluidos": {"en": ["childs"]}}
+    tabs_ex_sint = R.sincroniza(d_ex_sint, [])
+    propostas_qt = P.propostas(d_no_qt, {})
+    propostas_ex = P.propostas(d_ex_sint, {})
+    plano_ex = P.plano(d_ex_sint, tabs_ex_sint, {})
+    plano_q = Q.planeja(d_ex_sint, tabs_ex_sint, {})
+    g.testa("padronização e consistência veem o termo no quadro e não veem o mesmo termo "
+            "excluído",
+            any("child" in x for x in propostas_qt)
+            and not any("childs" in x for x in propostas_ex)
+            and not any("childs" in x for x in plano_ex.aplicaveis)
+            and not CN.problemas_repeticao(d_ex_sint)
+            and not CN.problemas_duplicata(d_ex_sint)
+            and not any("childs" in x[3] for x in plano_q.por_termo)
+            and not DE.sem_aceite(d_ex_sint, tabs_ex_sint),
+            f"{propostas_qt} / {propostas_ex} / {plano_q.por_termo}")
+    chamadas_idiomas = []
+    idiomas_props = []
+    from ..termos import idiomas as I                                 # noqa: PLC0415
+    t_ex_cons = {"faceta": "excluidos", "idioma": "en", "termo_informado": "childs",
+                 "consultado_em": DATA, "origem_da_consulta": R.ORIGEM_AUTOMATICA}
+    I.propostas(d_ex_sint, [("excluidos", "en", "childs", None)],
+                lambda *a, **k: chamadas_idiomas.append(a) or (200, {}), idiomas_props.append)
+    g.testa("outros idiomas não consultam rede nem propõem nada para o excluído",
+            not chamadas_idiomas and not idiomas_props, f"{chamadas_idiomas} {idiomas_props}")
+    g.testa("o excluído não está entre os termos sem aceite",
+            not any(t["faceta"] == FACETA_EXCLUIDOS
+                    for t in DE.sem_aceite(d_ex_sint, [t_ex_cons])))
+
+    # --- caixa alta na leitura e padronização ignora o excluído
+    D_up = texto_completo(ctx)
+    cap = livre_pt[:1].upper() + livre_pt[1:]
+    D_up["controle_terminologico"]["excluidos"] = {idiomas[0]: [cap]}
+    ctx_up = DP.com_dados(ctx, D_up)
+    cod_u, msgs_u = resultado(lambda: ctx_up.protocolo())
+    g.testa("termo em caixa alta em `[excluidos]` reprova na leitura do controle "
+            "terminológico, nomeando a seção, o idioma e o termo",
+            cod_u == Saida.PROTOCOLO_ILEGIVEL
+            and all(x in " ".join(msgs_u) for x in ("[excluidos]", idiomas[0], cap, "caixa alta")),
+            f"{cod_u.name} {msgs_u[:1]}")
+    cod_pad, msgs_pad = resultado(lambda: _quieto(
+        lambda: V.cmd_padronizar(ctx_up, types.SimpleNamespace(gravar=False))))
+    g.testa("`termos padronizar` não propõe padronização para o termo em caixa alta: a "
+            "leitura reprova antes",
+            cod_pad == Saida.PROTOCOLO_ILEGIVEL
+            and all(x in " ".join(msgs_pad) for x in ("[excluidos]", cap)),
+            f"{cod_pad.name} {msgs_pad[:1]}")
