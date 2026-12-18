@@ -27,11 +27,11 @@
 
 ## 4. Avaliação local e anatomia da perda
 
-- [ ] 4.1 `src/rsl/busca/derivacao.py` (`vocabulario_da_base`, `carrega_facetas`): grupo `excluidos` no vocabulário; omitir a chave onde se exibem facetas (`busca/simulacao.py`, `sensibilidade.py`, `fidelidade.py`, `indicadores.py`).
-- [ ] 4.2 `src/rsl/busca/recuperacao.py`: indício de perda pela exclusão para a semente não recuperada que casa a STRX, sem mudar a contagem.
-- [ ] 4.3 `src/rsl/busca/anatomia.py` (`monta_niveis`, causa): nível `X`, níveis 3 e 4 sem exclusão, `--retorno X N`, causa `exclusão` (decisão 7).
-- [ ] 4.4 Autoteste `--grupo busca` (`casamento`, `recuperacao`, `anatomia`, `sensibilidade_analise`) e `--grupo indicadores`: cenários dos deltas `derivacao-das-expressoes` e `anatomia-da-perda`, e a prova de que, sem STRX, o resultado é igual ao de antes.
-- [ ] 4.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 4.1 `src/rsl/busca/derivacao.py` (`vocabulario_da_base`, `carrega_facetas`): grupo `excluidos` no vocabulário; omitir a chave onde se exibem facetas (`busca/simulacao.py`, `sensibilidade.py`, `fidelidade.py`, `indicadores.py`).
+- [x] 4.2 `src/rsl/busca/recuperacao.py`: indício de perda pela exclusão para a semente não recuperada que casa a STRX, sem mudar a contagem.
+- [x] 4.3 `src/rsl/busca/anatomia.py` (`monta_niveis`, causa): nível `X`, níveis 3 e 4 sem exclusão, `--retorno X N`, causa `exclusão` (decisão 7).
+- [x] 4.4 Autoteste `--grupo busca` (`casamento`, `recuperacao`, `anatomia`, `sensibilidade_analise`) e `--grupo indicadores`: cenários dos deltas `derivacao-das-expressoes` e `anatomia-da-perda`, e a prova de que, sem STRX, o resultado é igual ao de antes.
+- [x] 4.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 5. Documentação
 

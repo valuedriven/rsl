@@ -74,6 +74,33 @@ def contexto_com_exclusao(ctx, termo="child rearing", idioma="en",
     return cx, cx.protocolo()
 
 
+def contexto_com_exclusao_e_negacao(ctx, termo="child rearing", idioma="en",
+                                     contagem="irregular", formas=("child rearings",)):
+    """(contexto, protocolo) de `contexto_com_exclusao` com a negação declarada em cada base.
+
+    A exclusão exige a capacidade `negacao`: cada fonte recebe o elemento oficial da sintaxe
+    e `[composicao] negacao` (operador `AND NOT`, forma `envolve`, no campo da primeira
+    faceta que o declara; `TX` onde nenhuma faceta o declara)."""
+    cx, d = contexto_com_exclusao(ctx, termo, idioma, contagem, formas)
+    fontes = {}
+    for x in d["bases"]:
+        sigla = x["sigla"]
+        try:
+            dado = fonte_de(cx, d, sigla)
+        except LookupError:
+            continue
+        comp = dado.setdefault("composicao", {})
+        campo = next((f.get("campo") for f in comp.get("facetas") or []
+                      if f.get("campo")), None) or "TX"
+        dado.setdefault("sintaxe", []).append({
+            "elemento": f"Negacao por AND NOT no campo {campo}",
+            "categoria": "negacao", "situacao": "oficial",
+            "fonte": "https://exemplo/autoteste"})
+        comp["negacao"] = {"operador": "AND NOT", "campo": campo, "forma": "envolve"}
+        fontes[sigla] = {"arquivos": divide(dado), "estranhos": []}
+    return cx.com_fontes(fontes), d
+
+
 def divide(dado):
     """{papel: dado} do dado unido, pelos arquivos que a gramática declara; a chave que
     nenhum arquivo declara vai à estratégia (o esquema fechado a reprova lá). Os termos da

@@ -320,11 +320,11 @@ class Composicao:
         return [f"{a['campo']}(({ia}) {op} ({ib}))"]
 
     def _texto(self, ancoras, outros, sem_proximidade=False, distancia=None, restricao=None,
-               sementes=None):
+               sementes=None, sem_exclusao=False):
         """Texto de uma consulta: âncoras, demais grupos e cláusulas de filtro. `restricao`
         (termos fora do protocolo) entra como um grupo a mais, no campo da primeira âncora,
         antes dos filtros; `sementes` é o grupo dos DOIs, que entra depois da restrição e
-        antes dos filtros."""
+        antes dos filtros; `sem_exclusao` omite o grupo negado de `[excluidos]`."""
         partes = list(self._ancoras(ancoras, sem_proximidade, distancia))
         for g in outros:
             if len(g) == 1:
@@ -338,7 +338,7 @@ class Composicao:
         if sementes:
             partes.append(sementes)
         corpo = " AND ".join(partes)
-        con, bloco = self._negacao_bloco()
+        con, bloco = (None, None) if sem_exclusao else self._negacao_bloco()
         if bloco:
             if corpo:
                 corpo = f"{corpo}{con}{bloco}"
@@ -668,7 +668,7 @@ class Composicao:
                                     self.fonte["doc"])
 
     def _transformada(self, ident, onde, sem_prox, metade, distancia=None, restricao=None,
-                      sementes=None):
+                      sementes=None, sem_exclusao=False):
         """Texto da consulta única de `ident` composto com a transformação: as âncoras por
         AND no lugar da proximidade e/ou só uma metade dos termos de uma faceta. Composição,
         não substituição no texto final: o operador ou um termo podem aparecer em mais de um
@@ -681,7 +681,8 @@ class Composicao:
                                                         f"única; {ident} não é", doc)
         _, _, ancoras, outros = combinacoes[0]
         # A transformação que não muda a consulta faria do controle uma cópia do teste.
-        if sem_prox and self._texto(ancoras, outros, True) == self._texto(ancoras, outros):
+        if sem_prox and self._texto(ancoras, outros, True, sem_exclusao=sem_exclusao) == \
+                self._texto(ancoras, outros, sem_exclusao=sem_exclusao):
             raise ProtocoloInvalido(A.C_SOND_SEM_PROXIMIDADE, f"{onde}: `sem_proximidade` "
                                                               f"não muda a consulta: {ident} "
                                                               f"não usa proximidade", doc)
@@ -705,21 +706,25 @@ class Composicao:
             ancoras = [corta(p) for p in ancoras]
             outros = [[corta(x) for x in g] for g in outros]
         if distancia is not None and \
-                self._texto(ancoras, outros, distancia=distancia) == self._texto(ancoras, outros):
+                self._texto(ancoras, outros, distancia=distancia,
+                            sem_exclusao=sem_exclusao) == \
+                self._texto(ancoras, outros, sem_exclusao=sem_exclusao):
             raise ProtocoloInvalido(A.C_SOND_DISTANCIA, f"{onde}: `distancia` não muda a "
                                                         f"consulta: {ident} não usa "
                                                         f"proximidade", doc)
-        return self._texto(ancoras, outros, sem_prox, distancia, restricao, sementes)
+        return self._texto(ancoras, outros, sem_prox, distancia, restricao, sementes,
+                           sem_exclusao)
 
     def consultas_executaveis(self):
         """[(expressão, id da consulta, rótulo, texto)] do que vai à base."""
         return [(e["id"], c["id"], c["rotulo"], c["texto"])
                 for e in self.expressoes.values() for c in e["consultas"]]
 
-    def texto_da_expressao(self, ident, sem_proximidade=False):
+    def texto_da_expressao(self, ident, sem_proximidade=False, sem_exclusao=False):
         """Texto da consulta única de `ident`; com `sem_proximidade`, as âncoras unidas por
-        AND no lugar do operador. Expressão sem consulta única reprova: o diagnóstico da
-        perda e a expressão de controle de sensibilidade leem uma consulta por nível."""
+        AND no lugar do operador; com `sem_exclusao`, sem o grupo negado de `[excluidos]`.
+        Expressão sem consulta única reprova: o diagnóstico da perda e a expressão de
+        controle de sensibilidade leem uma consulta por nível."""
         e = self.expressoes[ident]
         if len(e["consultas"]) != 1:
             raise Reprovado(
@@ -729,9 +734,10 @@ class Composicao:
                     self.cfg, self.fonte['sigla'], ident,
                     'a expressão tem mais de uma consulta e o diagnóstico da perda exige '
                     'consulta única: ajustar a composição para consulta única'))
-        if not sem_proximidade:
+        if not sem_proximidade and not sem_exclusao:
             return e["consultas"][0]["texto"]
-        return self._transformada(ident, ident, True, None)
+        return self._transformada(ident, ident, sem_proximidade, None,
+                                  sem_exclusao=sem_exclusao)
 
 
 def _milhar(n):

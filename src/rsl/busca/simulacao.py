@@ -19,7 +19,7 @@ from ..dominio import comum as C
 from ..arquivos import grava
 from ..config import relativo
 from ..erros import DadosInvalidos, Uso
-from ..dominio.termos import Indecidivel, formas, le_excecoes
+from ..dominio.termos import FACETA_EXCLUIDOS, Indecidivel, formas, le_excecoes
 from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
@@ -121,9 +121,10 @@ def facetas_reconhecidas(b, sigla, pares):
         for fid in fac:
             if fid in contagem:
                 contagem[fid]["elegivel" if e else "nao"] += 1
-        nao_ancora = sorted(fac - b.ancoras)
+        nao_ancora = sorted(fac - b.ancoras - {FACETA_EXCLUIDOS})
         if e and nao_ancora:
-            divergencias.append((linha.get("chave", ""), nao_ancora, sorted(fac)))
+            divergencias.append((linha.get("chave", ""), nao_ancora,
+                                 sorted(fac - {FACETA_EXCLUIDOS})))
     return contagem, divergencias
 
 
@@ -235,7 +236,8 @@ def candidatos(b, sigla, pares, perda):
     candidatas antes do agrupamento). As palavras-chave que
     são forma de número uma da outra formam um candidato só, e o alcance se mede com
     `padrao` de cada forma sobre os trechos de `segmentos_do`."""
-    vocab = carrega_facetas(b, [sigla])[sigla]
+    vocab = {fid: f for fid, f in carrega_facetas(b, [sigla])[sigla].items()
+             if fid != FACETA_EXCLUIDOS}
     nao_ancora = [(fid, p) for fid, f in vocab.items() if fid not in b.ancoras
                   for p in f["padroes"]]
     ancora = [(fid, p) for fid, f in vocab.items() if fid in b.ancoras

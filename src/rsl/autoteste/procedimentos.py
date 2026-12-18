@@ -2576,8 +2576,8 @@ def referencias(ctx, g):
 
         class Alonga(PC.Composicao):
             # Só a consulta `sem_proximidade` se alonga: o caso mede a dela.
-            def _transformada(self, ident, onde, sem_prox, *a):
-                t = super()._transformada(ident, onde, sem_prox, *a)
+            def _transformada(self, ident, onde, sem_prox, *a, **k):
+                t = super()._transformada(ident, onde, sem_prox, *a, **k)
                 return t + " " * (self.fonte["teto"] or 0) if sem_prox else t
         reprova("consulta resolvida acima do teto",
                 compoe(*muda(b5, teto_justo), classe=Alonga), (sd5, cons5, "passa do teto"),
@@ -2608,8 +2608,8 @@ def referencias(ctx, g):
                 confere_metades())
 
         class SemMetade(PC.Composicao):
-            def _transformada(self, ident, onde, sem_prox, metade, *resto):
-                return super()._transformada(ident, onde, sem_prox, None, *resto)
+            def _transformada(self, ident, onde, sem_prox, metade, *resto, **k):
+                return super()._transformada(ident, onde, sem_prox, None, *resto, **k)
         g.testa(f"com a `metade` desligada, a conferência das partes falha [{s6}]",
                 not confere_metades(SemMetade))
 
@@ -2700,9 +2700,9 @@ def referencias(ctx, g):
 
         class SemRestricao(PC.Composicao):
             def _texto(self, ancoras, outros, sem_proximidade=False, distancia=None,
-                       restricao=None, sementes=None):
+                       restricao=None, sementes=None, sem_exclusao=False):
                 return super()._texto(ancoras, outros, sem_proximidade, distancia, None,
-                                      sementes)
+                                      sementes, sem_exclusao)
         g.testa(f"com a `restricao` desligada, a conferência do grupo falha [{s9}]",
                 not confere_restricao(SemRestricao)[0])
 
@@ -2849,9 +2849,9 @@ def restricao_as_sementes(ctx, g):
 
     class SemGrupo(PC.Composicao):
         def _texto(self, ancoras, outros, sem_proximidade=False, distancia=None,
-                   restricao=None, sementes=None):
+                   restricao=None, sementes=None, sem_exclusao=False):
             return super()._texto(ancoras, outros, sem_proximidade, distancia, restricao,
-                                  None)
+                                  None, sem_exclusao)
 
     r1_sem = compoe(sigla, dado1, classe=SemGrupo).sondagens[sd0][k0]
     g.testa(f"com o grupo das sementes desligado, o caso da expressão falharia [{sigla}]",
