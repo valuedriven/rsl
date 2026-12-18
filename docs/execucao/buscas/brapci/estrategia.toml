@@ -66,6 +66,7 @@ FCT4 = ["pt"]
 [composicao]
 aspas = "todo_termo"
 proximidade = "nenhum"
+negacao = { operador = "NOT", campo = "", forma = "envolve" }
 disjuncao = "em_linha"
 
 [[composicao.facetas]]

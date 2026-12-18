@@ -625,4 +625,18 @@ leitura = 2
 leitura_origem = "calculada"
 observacao = "evidência: retornos transcritos pelo pesquisador, sem captura de tela; mensagem da interface não relatada. Data e hora: informadas pelo pesquisador como \"agora menos 15 minutos\", no momento do relato."
 selo = "e21d562c42a9feff9329007462f7d9136a0552b1f6411693b18b76e9a58b6e77"
+
+[[resultados]]
+id = "sd12-2026-12-18"
+sondagem = "SD12"
+data_hora = "2026-12-18T15:48"
+consultas = [
+  { texto = "TS=(ontology AND education)", retorno = 3458 },
+  { texto = "TS=(ontology AND education) AND TS=(taxonomy OR \"knowledge graph\")", retorno = 171 },
+  { texto = "TS=(ontology AND education) NOT TS=(taxonomy OR \"knowledge graph\")", retorno = 3287 },
+]
+leitura = 1
+leitura_origem = "declarada"
+observacao = ""
+selo = "07b5b683640d06a22f8a106406f821c4ce8f69550d828ab66cd405d903267e7a"
 # <<< fim dos resultados registrados

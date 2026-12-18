@@ -164,6 +164,13 @@ fonte = "painel *Advanced Search Tips* de `eric.ed.gov/?advanced`"
 nota = "não medida"
 
 [[sintaxe]]
+elemento = "Negação com prefixo `-` antes de cada termo, sem prefixo de campo"
+categoria = "negacao"
+situacao = "oficial"
+fonte = "painel *Advanced Search Tips* de `eric.ed.gov/?advanced`"
+nota = "não medida"
+
+[[sintaxe]]
 elemento = "Hífen como separador de palavras (`ontology-driven`, `e-learning`)"
 categoria = "frase"
 sondagem = "SD13"

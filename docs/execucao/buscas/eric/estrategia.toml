@@ -66,6 +66,7 @@ FCT4 = ["en"]
 [composicao]
 aspas = "locucao"
 proximidade = "nenhum"
+negacao = { operador = "-", campo = "", forma = "prefixa" }
 disjuncao = "consultas_separadas"
 
 [[composicao.facetas]]

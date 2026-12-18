@@ -347,6 +347,41 @@ resultado = "não há exportação, ou ela falha"
 conclusao = "sem exportação utilizável; registrar no Zotero e levar ao pesquisador"
 estado = "nao_verificado"
 
+[[sondagens]]
+id = "SD12"
+elementos = ["Negação por `NOT` antes de grupo entre parênteses"]
+objetivo = "saber se `NOT` antes de um grupo entre parênteses subtrai do conjunto os registros que o grupo recupera"
+pre_requisitos = ["busca da BRAPCI aberta no navegador do pesquisador, com Local de pesquisa = Todos os campos e método ponderado"]
+passos = ["submeter cada consulta, uma por vez, e anotar o retorno exibido"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "ontologia"
+onde = "caixa de busca"
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "ontologia AND (taxonomia OR tesauro)"
+onde = "caixa de busca"
+muda = "interseção com o grupo a negar"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "ontologia NOT (taxonomia OR tesauro)"
+onde = "caixa de busca"
+muda = "negação de grupo entre parênteses com `NOT`"
+
+[[sondagens.leituras]]
+resultado = "teste = controle 1 − controle 2, com controle 2 > 0"
+conclusao = "`NOT` antes de grupo entre parênteses subtrai o grupo inteiro"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "qualquer outra relação, ou mensagem de erro"
+conclusao = "não se confirma a negação de grupo; levar ao pesquisador"
+estado = "nao_verificado"
+
 # >>> resultados registrados — gerado; não editar
 [[resultados]]
 id = "sd1-2026-12-02"
@@ -492,4 +527,18 @@ leitura = 1
 leitura_origem = "calculada"
 observacao = "o filtro de resultados da interface começa em 1.000 e não oferece limite menor; o maior retorno observado nas consultas amplas é 977, então o teto de 1.000 não se manifesta"
 selo = "0aeb54aef34df682cc6dd0f9e2fa3bb16dc7aa8908839b63bd4c3e93b70007bf"
+
+[[resultados]]
+id = "sd12-2026-12-18"
+sondagem = "SD12"
+data_hora = "2026-12-18T16:21"
+consultas = [
+  { texto = "ontologia", retorno = 569 },
+  { texto = "ontologia AND (taxonomia OR tesauro)", retorno = 43 },
+  { texto = "ontologia NOT (taxonomia OR tesauro)", retorno = 526 },
+]
+leitura = 1
+leitura_origem = "declarada"
+observacao = ""
+selo = "92c68b839a9a31337a09271b32107844eae89045924a8f0817a9e413680190da"
 # <<< fim dos resultados registrados
