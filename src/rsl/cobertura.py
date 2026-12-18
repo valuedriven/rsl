@@ -20,7 +20,8 @@ import re
 from .dominio.expressoes import PAPEL_EXECUTADA
 from . import adaptadores as A
 from .achados import Achado, FORA_DA_LISTA
-from .dominio.termos import Indecidivel, formas, formas_de_numero, nao_contavel, vetadas
+from .dominio.termos import (FACETA_EXCLUIDOS, Indecidivel, formas, formas_de_numero,
+                             nao_contavel, vetadas)
 from .geracao import analisa_termo, nucleo, subsume
 from .adaptadores import MODO_CURADA, MODOS_EXECUCAO
 from .dominio.comum import sem_repeticao
@@ -149,6 +150,8 @@ def subsumidos_na_base(base, d):
     """
     saida = []
     for fid in sorted(d["strings"]):
+        if fid == FACETA_EXCLUIDOS:
+            continue
         _, fora = _vocabulario(fid, d, base.get("declaracao") or {})
         for s in base["facetas"]:
             if s["faceta"] != fid:
@@ -206,6 +209,8 @@ def numero_unico_na_base(base, d, excecoes):
     plural = decl.get("plural") or {}
     saida = []
     for fid in sorted(d["strings"]):
+        if fid == FACETA_EXCLUIDOS:
+            continue
         idioma_de = _idiomas_do_termo(d, fid)
         da_faceta = decl.get("idiomas", {}).get(fid, [])
         for f_, rotulo, termos in listas_a_mao(base):
@@ -278,6 +283,8 @@ def esperado_por_faceta(base, d, excecoes):
     radical = {r["faceta"]: r["termos"] for r in dado.get("radical", [])}
     saida = {}
     for fid in d["strings"]:
+        if fid == FACETA_EXCLUIDOS:
+            continue
         if fid in radical:
             saida[fid] = set(radical[fid])
             continue
@@ -324,7 +331,8 @@ def _com_plurais(termos, fid, d, decl, excecoes):
 
 def _facetas_da_composicao(d, ident):
     """Facetas exigidas por uma expressão, pela composição lida do protocolo."""
-    faceta_de = {s["id"]: fid for fid, s in d["strings"].items()}
+    faceta_de = {s["id"]: fid for fid, s in d["strings"].items()
+                 if fid != FACETA_EXCLUIDOS}
     return sorted({faceta_de[x] for g in d["expressoes"][ident] for x in g})
 
 
@@ -365,6 +373,8 @@ def _cobertura_base(base, d, excecoes=None):
 
     esperado_flexionado = esperado_por_faceta(base, d, excecoes or {})
     for fid in sorted(d["strings"]):
+        if fid == FACETA_EXCLUIDOS:
+            continue
         if not decl.get("idiomas", {}).get(fid):
             problemas.append(f"{fid}: a declaração de cobertura não declara idiomas")
         esperados, fora = _vocabulario(fid, d, decl)
@@ -563,6 +573,8 @@ def _cobertura_por_faceta(base, d, excecoes=None):
     modos = set(decl.get("derivacoes") or [])
     saida = {}
     for fid in sorted(d["strings"]):
+        if fid == FACETA_EXCLUIDOS:
+            continue
         tabela, _ = _vocabulario(fid, d, decl)
         achados = [x for s in base["facetas"] if s["faceta"] == fid for x in s["termos"]]
         excluidos = [e["termo"] for e in decl.get("exclusoes", []) if e["faceta"] == fid]

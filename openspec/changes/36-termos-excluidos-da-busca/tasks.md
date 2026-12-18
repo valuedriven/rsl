@@ -10,11 +10,11 @@
 
 ## 2. STRX e exclusão nas expressões
 
-- [ ] 2.1 `src/rsl/dominio/expressoes.py`: `F_STRING` admite `STRX`/`excluidos`; `exclusao_de` como ponto único (decisão 4); a composição que cita a STRX reprova, nomeando a expressão; `satisfaz_em` falso com `excluidos` atingido (decisão 5).
-- [ ] 2.2 `src/rsl/geracao.py` (`esperada_str`, `diferencas`, `problemas_str`, `gera`, `regrava_toml`): STRX esperada a partir de `d["excluidos"]`, com plural e sem subsunção; STRX sobrando sem excluídos reprova com a ação de regravar.
-- [ ] 2.3 `src/rsl/protocolo_legivel.py` e o relato: `AND NOT (STRX)` junto de cada expressão quando há exclusão.
-- [ ] 2.4 Autoteste `--grupo geracao` e `--grupo protocolo`: cenários do delta `geracao-das-strings`, incluindo a seção esvaziada e a composição que cita a STRX.
-- [ ] 2.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 2.1 `src/rsl/dominio/expressoes.py`: `F_STRING` admite `STRX`/`excluidos`; `exclusao_de` como ponto único (decisão 4); a composição que cita a STRX reprova, nomeando a expressão; `satisfaz_em` falso com `excluidos` atingido (decisão 5).
+- [x] 2.2 `src/rsl/geracao.py` (`esperada_str`, `diferencas`, `problemas_str`, `gera`, `regrava_toml`): STRX esperada a partir de `d["excluidos"]`, com plural e sem subsunção; STRX sobrando sem excluídos reprova com a ação de regravar.
+- [x] 2.3 `src/rsl/protocolo_legivel.py` e o relato: `AND NOT (STRX)` junto de cada expressão quando há exclusão.
+- [x] 2.4 Autoteste `--grupo geracao` e `--grupo protocolo`: cenários do delta `geracao-das-strings`, incluindo a seção esvaziada e a composição que cita a STRX.
+- [x] 2.5 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 3. Negação no adaptador e no procedimento
 

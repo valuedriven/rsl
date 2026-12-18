@@ -14,7 +14,7 @@ import re
 from . import config as _config
 from .dominio.controle_terminologico import LINHAS_CT
 from .dominio.criterios import COLUNA_JUSTIFICATIVA
-from .dominio.expressoes import PAPEL_EXECUTADA
+from .dominio.expressoes import FACETA_EXCLUIDOS, PAPEL_EXECUTADA
 from . import adaptadores as AD
 from . import achados as A
 from .achados import Problema, Relato, Resultado
@@ -382,10 +382,23 @@ def _problemas_expressoes(ctx, d):
     quadro = {f["id"]: {normaliza_termo(x) for x in candidatos(f, d["idiomas"])}
                        | {normaliza_termo(x) for x in esperada_str(d, f["id"], excecoes)[0]}
               for f in d["tabelas"]}
+    quadro[FACETA_EXCLUIDOS] = {
+        normaliza_termo(x) for x in esperada_str(d, FACETA_EXCLUIDOS, excecoes)[0]}
     problemas = Resultado()
     for n, s in d["strings"].items():
         for termo in s["termos"]:
-            if normaliza_termo(termo) not in quadro[n]:
+            if normaliza_termo(termo) not in quadro.get(n, set()):
+                if n == FACETA_EXCLUIDOS:
+                    problemas.append(Problema(
+                        f"STRX: termo {termo!r} da STR de exclusão não consta da seção "
+                        f"[excluidos]",
+                        acao=f"corrigir a STRX no arquivo de expressões do protocolo "
+                             f"(`{ctx.config.valor('protocolo.expressoes')}`) ou a seção "
+                             f"[excluidos] no "
+                             f"`{ctx.config.valor('protocolo.controle_terminologico')}`, e "
+                             f"regenerar as STRs com `python3 -m rsl expressoes gerar "
+                             f"--gravar`"))
+                    continue
                 problemas.append(Problema(
                     f"faceta {n}: termo {termo!r} da string não consta das "
                     f"linhas {rotulos} do QT da faceta",

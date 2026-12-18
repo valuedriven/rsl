@@ -6,7 +6,8 @@ from . import config as _config
 from . import contrato as CT
 from .dominio.controle_terminologico import MODO_MANUAL, endereco
 from .dominio.criterios import ACAO_EXCLUIR, ACAO_INCLUIR, ACAO_NAO_APLICAVEL
-from .dominio.expressoes import I_STR, PAPEL_CONTROLE, PAPEL_EXECUTADA
+from .dominio.expressoes import (ID_STR_EXCLUIDOS, I_STR, PAPEL_CONTROLE,
+                                 PAPEL_EXECUTADA, exclusao_de)
 from .integracoes.zotero.copia import origem_das_sementes
 from .config import rotulo
 from .erros import ProtocoloInvalido
@@ -126,8 +127,10 @@ def relatorio(ctx, d):
     for s, i in d["instrumentos"].items():
         for x in i["idiomas"]:
             L.append(f"    {s:<8} {i['modo']:<11} {x:<3} {endereco(i, x)}")
+    exclusao = exclusao_de(d)
+    sufixo = f" AND NOT ({ID_STR_EXCLUIDOS})" if exclusao else ""
     L.append("  expressões: " + ", ".join(
-        f"{n}=" + composicao_legivel(c)
+        f"{n}=" + composicao_legivel(c) + sufixo
         for n, c in sorted(d["expressoes"].items())) +
         f"   {PAPEL_EXECUTADA}: {d[PAPEL_EXECUTADA]}   {PAPEL_CONTROLE}: {d[PAPEL_CONTROLE]}")
     recorte = (f"{d['recorte']['ano_min']} a {d['recorte']['ano_max']}"

@@ -16,6 +16,7 @@ from .. import geracao
 from ..dominio.controle_terminologico import (LINHAS, R_DESCRITORES, R_LIVRE,
                                               R_RELACIONADOS, instrumentos_do_termo)
 from .. import adaptadores as A
+from .. import arquivos as ARQ
 from ..dominio.termos import (EXC_IRREGULAR, EXC_NAO_CONTAVEL, Excecoes, formas,
                               le_excecoes)
 from ..geracao import (analisa_termo, composicao_generica, esperada, esperada_str, gera, nucleo,
@@ -261,6 +262,81 @@ def casos(ctx, g):
                        "relacionado do autoteste"],
             f"STR esperada {termos}")
     plural_da_str(ctx, g)
+
+
+def strx(ctx, g):
+    """STR de exclusão: termo acrescentado a `[excluidos]` mostra a STRX a acrescentar e
+    `--gravar` a grava; a STRX segue as regras da STR visual (plural, ordem dos idiomas, sem
+    subsunção, deduplicação exata); STRX divergente reprova a conferência do protocolo."""
+    t, d = DP.textos(ctx), ctx.protocolo()
+    excluido = "child rearing"
+    if "en" not in d["idiomas"]:
+        g.falha("mutação não aplicável: STRX — o quadro não tem o idioma en")
+        return
+    D = {c: tomllib.loads(x) for c, x in t.items()}
+
+    def com_excluido(m):
+        m["controle_terminologico"]["excluidos"] = {"en": [excluido]}
+
+    D_ex = DP.muta(D, com_excluido)
+    t_ex = {**t, "controle_terminologico": ARQ.documento(D_ex["controle_terminologico"])}
+    declarada = (ctx.texto_termos.rstrip("\n") +
+                 '\n\n[[termos]]\nfaceta = "excluidos"\nidioma = "en"\n'
+                 f'termo = "{excluido}"\ncontagem = "nao_contavel"\n'
+                 'origem = "autoteste"\n')
+    cx_ex = DP.com_dados(ctx, t_ex).com_termos(declarada)
+    mem = cx_ex.com_destino_em_memoria()
+    linhas = []
+    cod = gera(mem, gravar=False, saida=linhas.append)
+    texto = "\n".join(linhas)
+    g.testa("termo excluído acrescentado: `expressoes gerar` mostra a STRX a acrescentar "
+            "com o termo",
+            cod == R and "STRX" in texto and excluido in texto and "acrescentar" in texto,
+            f"{cod.name} {texto[:200]!r}")
+
+    mem = cx_ex.com_destino_em_memoria()
+    linhas = []
+    cod = gera(mem, gravar=True, saida=linhas.append)
+    depois = mem._destino[("protocolo", "expressoes")]
+    D_gravado = {**D_ex, "expressoes": tomllib.loads(depois)}
+    d_gravado = DP.com_dados(cx_ex, D_gravado).protocolo()
+    g.testa("`expressoes gerar --gravar` grava a STRX com o termo e o plural da regra",
+            cod == OK and "excluidos" in d_gravado["strings"]
+            and d_gravado["strings"]["excluidos"]["id"] == "STRX"
+            and excluido in d_gravado["strings"]["excluidos"]["termos"],
+            f"{cod.name} {d_gravado.get('strings', {}).get('excluidos')}")
+
+    # A STRX gravada segue as regras da STR visual: plural, ordem dos idiomas e da seção,
+    # deduplicação exata entre idiomas e ausência de subsunção.
+    d_sint = {"idiomas": ["pt", "en"], "excluidos": {
+        "pt": ["trilha de aprendizagem"], "en": ["ontology"]}, "tabelas": [], "strings": {}}
+    termos, ind = esperada_str(d_sint, "excluidos", Excecoes())
+    g.testa("STRX esperada: ordem dos idiomas e da seção, com o plural logo após o termo",
+            termos == ["trilha de aprendizagem", "trilhas de aprendizagem",
+                       "ontology", "ontologies"] and not ind,
+            f"{termos} {ind}")
+    d_sub = {"idiomas": ["en"], "excluidos": {
+        "en": ["ontology", "domain ontology"]}, "tabelas": [], "strings": {}}
+    termos_sub, ind = esperada_str(d_sub, "excluidos", Excecoes())
+    g.testa("STRX esperada não aplica subsunção",
+            termos_sub == ["ontology", "ontologies", "domain ontology",
+                           "domain ontologies"] and not ind,
+            f"{termos_sub} {ind}")
+    d_dup = {"idiomas": ["pt", "en"], "excluidos": {
+        "pt": ["software"], "en": ["software"]}, "tabelas": [], "strings": {}}
+    termos_dup, ind = esperada_str(d_dup, "excluidos", Excecoes())
+    g.testa("STRX esperada deduplica a mesma grafia entre idiomas",
+            termos_dup == ["software", "softwares"] and not ind,
+            f"{termos_dup} {ind}")
+
+    # STRX gravada editada à mão reprova a conferência do protocolo, nomeando a STRX.
+    cx_both = cx_ex.com_arquivo("expressoes", depois)
+    t_both = cx_both.arquivos_do_protocolo
+    executa = DP.conferir_dados(cx_both)
+    mutada = DP.troca_string(t_both, "excluidos",
+                             lambda c: c.replace(f'"{excluido}"', '"termo inventado"', 1))
+    g.espera("STRX gravada com termo inventado reprova a conferência", mutada, t_both,
+             executa, R, ("STRX", "difere da STR gerada"))
 
 
 def _str_de(idiomas, linhas, excecoes=()):

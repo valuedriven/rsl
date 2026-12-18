@@ -13,6 +13,7 @@ from .config import rotulo as rotulo_de_chave
 from .dominio import SECOES_LEGIVEIS, TITULOS_DE_REMISSAO, le_arquivo
 from .dominio.controle_terminologico import CAB_QUADRO, I_CT, LINHAS_CT, NIVEL_CT
 from .dominio.esquema import CHAVES_PROTOCOLO
+from .dominio.expressoes import ID_STR_EXCLUIDOS, exclusao_de
 from .dominio.fontes import MARCA_ORDEM, SUFIXO_ORDEM
 from .dominio.geral import (F_G_AGENCIAS, F_G_CODIGO, F_G_EQUIPE, F_G_PROJETO,
                             F_G_TITULO, F_G_VINCULO)
@@ -90,9 +91,11 @@ def _strings(d):
                     [(s["id"], s["faceta"], s["string"]) for s in d["strings"]])]
 
 
-def _expressoes(d):
+def _expressoes(d, dados=None):
+    exclusao = bool(dados and exclusao_de(dados.get("controle_terminologico")))
+    sufixo = f" AND NOT ({ID_STR_EXCLUIDOS})" if exclusao else ""
     return [_tabela(("ID", "Expressão", "Finalidade", "Modo de execução", "Uso dos resultados"),
-                    [(e["id"], e["composicao"], e["finalidade"], e["modo_execucao"],
+                    [(e["id"], e["composicao"] + sufixo, e["finalidade"], e["modo_execucao"],
                       e["uso_resultados"]) for e in d["expressoes"]])]
 
 
@@ -273,7 +276,10 @@ def dados_do_protocolo(textos):
 def _bloco_da_secao(secao, dados):
     """O bloco Markdown de uma seção: o título (se há) e o corpo; "" para opcional vazia."""
     corpo = CORPO.get(secao.id)
-    partes = corpo(dados[secao.chave]) if corpo else []
+    if secao.id == "expressoes":
+        partes = _expressoes(dados[secao.chave], dados)
+    else:
+        partes = corpo(dados[secao.chave]) if corpo else []
     if secao.opcional and not partes:
         return ""
     blocos = []

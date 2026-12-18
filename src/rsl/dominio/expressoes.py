@@ -12,6 +12,10 @@ from .comum import EXPRESSAO_CONTROLE
 from .esquema import (DOC, OPCIONAL, PROSA, CampoFonte, Dominio, FrasePadrao,
                       Identificador, Secao, Tabela, TabelaFonte, TrechoRegra)
 from .questoes import I_FCT, T_Q_FACETAS
+from .termos import FACETA_EXCLUIDOS
+
+# A STR de exclusão: id fixo `STRX`, faceta `excluidos` (design, decisão 3).
+ID_STR_EXCLUIDOS = "STRX"
 
 # Papéis da expressão: nome na chave e no JSON, e forma por extenso na ajuda e nos relatórios.
 PAPEL_EXECUTADA = "executada"
@@ -21,11 +25,13 @@ P = "protocolo"
 
 S_STRINGS = Secao("strings", P, "Strings de busca por faceta", 2)
 I_STR = Identificador("str", P, S_STRINGS, "STR", sequencia=False,
-                      descricao="STRn tem de ser da faceta FCTn; uma string por faceta")
+                      descricao="STRn tem de ser da faceta FCTn; uma string por faceta; a "
+                                f"STR de exclusão é a única de id {ID_STR_EXCLUIDOS!r}, "
+                                f"com faceta {FACETA_EXCLUIDOS!r}")
 F_STRING = FrasePadrao("string", P, S_STRINGS, '("termo" OR "termo" OR …)',
                        r'"([^"]+)"',
                        descricao="termos entre aspas ligados por OR; resíduo fora desse "
-                                 "padrão reprova")
+                                 "padrão reprova; a STR de exclusão usa o mesmo formato")
 
 S_EXPRESSOES = Secao("expressoes", P, "Expressões de busca", 2)
 T_EXPRESSOES = Tabela(
@@ -87,7 +93,9 @@ T_E_RAIZ = TabelaFonte("expressoes.raiz", DOC["expressoes"], "",
 T_E_STRINGS = TabelaFonte("expressoes.strings", DOC["expressoes"], "strings", multipla=True,
                           exibicao="Strings de busca por faceta",
                           descricao="uma por faceta; identificador fora de STRn, faceta "
-                                    "inexistente e string fora da forma reprovam")
+                                    "inexistente e string fora da forma reprovam; a STR de "
+                                    f"exclusão é a única de id {ID_STR_EXCLUIDOS!r}, para "
+                                    f"a faceta {FACETA_EXCLUIDOS!r}")
 CampoFonte(T_E_STRINGS, "id", "texto", descricao=I_STR.forma())
 CampoFonte(T_E_STRINGS, "faceta", "texto")
 CampoFonte(T_E_STRINGS, "string", "texto", descricao=f"forma: {F_STRING.texto}")
@@ -132,6 +140,11 @@ def grupos_de_composicao(comb, ident):
     """
     E, forma = F_COMPOSICAO, F_COMPOSICAO.texto
     comb = " ".join(comb.split())
+    if re.search(rf"\b{ID_STR_EXCLUIDOS}\b", comb):
+        raise ProtocoloInvalido(
+            E, f"expressão {ident}: a composição cita {ID_STR_EXCLUIDOS}; a exclusão é "
+               f"aplicada pela geração, como AND NOT ({ID_STR_EXCLUIDOS}) implícito, e não "
+               f"se escreve na composição: {comb!r}")
     if "+" in comb:
         raise ProtocoloInvalido(E, f"expressão {ident}: `+` não é conjunção da forma "
                                    f"estrita {forma}; use AND: {comb!r}")
@@ -199,7 +212,8 @@ def papeis_das_expressoes(params, comp, ancoras_, strings_):
     executada = _papel_pela_composicao(
         PAPEL_EXECUTADA, sorted(k for k, v in comp.items() if any(len(g) > 1 for g in v)),
         "com grupo OR")
-    str_de = {fid: s_["id"] for fid, s_ in strings_.items()}
+    str_de = {fid: s_["id"] for fid, s_ in strings_.items()
+              if fid != FACETA_EXCLUIDOS}
     alvo = sorted([str_de[a]] for a in ancoras_ if a in str_de)
     controle = _papel_pela_composicao(
         EXPRESSAO_CONTROLE, sorted(k for k, v in comp.items() if sorted(v) == alvo),
@@ -265,33 +279,71 @@ def strings(dado, ids_faceta):
     c, T = "expressoes", T_E_STRINGS
     saida = {}
     for item in dado["strings"]:
-        mi, mf = I_STR.casa(item["id"]), I_FCT.casa(item["faceta"])
-        if not (mi and mf):
-            DE._recusa(c, T, f"{item['id']!r} e {item['faceta']!r}: fora das formas "
-                    f"{I_STR.prefixo}n e {I_FCT.prefixo}n")
-        n, nf = int(mi.group(1)), int(mf.group(1))
-        if n != nf:
-            DE._recusa(c, I_STR, f"{item['id']} está declarada como {item['faceta']}: "
-                    f"identificadores não casam")
-        id_faceta, id_string = f"{I_FCT.prefixo}{n}", f"{I_STR.prefixo}{n}"
-        if id_faceta not in ids_faceta:
-            DE._recusa(c, I_STR, f"{id_string} sem faceta {id_faceta} na "
-                    f"{T_Q_FACETAS.exibicao}")
+        if item["id"] != ID_STR_EXCLUIDOS and item["faceta"] == FACETA_EXCLUIDOS:
+            DE._recusa(c, T, f"{item['id']!r} e {item['faceta']!r}: a STR de exclusão é "
+                    f"o par {ID_STR_EXCLUIDOS!r} e {FACETA_EXCLUIDOS!r}")
+        if item["id"] == ID_STR_EXCLUIDOS or item["faceta"] == FACETA_EXCLUIDOS:
+            if item["id"] != ID_STR_EXCLUIDOS or item["faceta"] != FACETA_EXCLUIDOS:
+                DE._recusa(c, T, f"{item['id']!r} e {item['faceta']!r}: a STR de exclusão é "
+                        f"o par {ID_STR_EXCLUIDOS!r} e {FACETA_EXCLUIDOS!r}")
+            id_faceta, id_string, rotulo = FACETA_EXCLUIDOS, ID_STR_EXCLUIDOS, "STR de exclusão"
+        else:
+            mi, mf = I_STR.casa(item["id"]), I_FCT.casa(item["faceta"])
+            if not (mi and mf):
+                DE._recusa(c, T, f"{item['id']!r} e {item['faceta']!r}: fora das formas "
+                        f"{I_STR.prefixo}n e {I_FCT.prefixo}n, ou do par "
+                        f"{ID_STR_EXCLUIDOS}/{FACETA_EXCLUIDOS}")
+            n, nf = int(mi.group(1)), int(mf.group(1))
+            if n != nf:
+                DE._recusa(c, I_STR, f"{item['id']} está declarada como {item['faceta']}: "
+                        f"identificadores não casam")
+            id_faceta, id_string = f"{I_FCT.prefixo}{n}", f"{I_STR.prefixo}{n}"
+            if id_faceta not in ids_faceta:
+                DE._recusa(c, I_STR, f"{id_string} sem faceta {id_faceta} na "
+                        f"{T_Q_FACETAS.exibicao}")
+            rotulo = f"faceta {n}"
         if id_faceta in saida:
-            DE._recusa(c, T, f"faceta {id_faceta} com mais de uma string")
+            DE._recusa(c, T, (f"{rotulo} com mais de uma string"
+                              if id_faceta == FACETA_EXCLUIDOS else
+                              f"faceta {id_faceta} com mais de uma string"))
         celula = item["string"].strip()
         termos = F_STRING.padrao.findall(celula)
         if not termos:
-            DE._recusa(c, F_STRING, f"string da faceta {n} sem termos entre aspas")
+            DE._recusa(c, F_STRING, f"string da {rotulo} sem termos entre aspas")
         residuo = F_STRING.padrao.sub("", celula)
         residuo = residuo.replace("OR", " ").replace("(", " ").replace(")", " ")
         if residuo.strip(" .;|"):
-            DE._recusa(c, F_STRING, f"string da faceta {n} tem conteúdo fora do padrão "
+            DE._recusa(c, F_STRING, f"string da {rotulo} tem conteúdo fora do padrão "
                     f"{F_STRING.texto}: {residuo.strip()[:60]!r}")
         saida[id_faceta] = {"id": id_string, "texto": celula, "termos": termos}
-    if sorted(saida) != sorted(ids_faceta):
+    facetas = {fid: s_ for fid, s_ in saida.items() if fid != FACETA_EXCLUIDOS}
+    if sorted(facetas) != sorted(ids_faceta):
         DE._recusa(c, T, f"esperava uma string por faceta ({sorted(ids_faceta)}), achei "
-                f"{sorted(saida)}")
+                f"{sorted(facetas)}")
+    return saida
+
+
+def exclusao_de(protocolo):
+    """Termos excluídos declarados em `[excluidos]`: `{idioma: [termos]}`, só com os idiomas
+    que têm termo, na ordem dos idiomas do quadro; vazio quando não há termo excluído.
+
+    Ponto único da exclusão (design, decisão 4): derivação, composição, anatomia, geração e
+    relato perguntam aqui se há exclusão e quais termos. Aceita o protocolo lido (`excluidos`,
+    `idiomas`) e o dado TOML de `controle_terminologico` ainda não lido (`quadros`)."""
+    if not protocolo:
+        return {}
+    bruto = protocolo.get("excluidos") or {}
+    idiomas = protocolo.get("idiomas")
+    if idiomas is None:
+        quadros = protocolo.get("quadros") or []
+        primeira = next((v for k, v in (quadros[0].items() if quadros else ())
+                         if k != "faceta" and isinstance(v, dict)), None)
+        idiomas = list(primeira) if primeira else list(bruto)
+    saida = {}
+    for i in idiomas:
+        termos = [str(x).strip() for x in (bruto.get(i) or []) if str(x).strip()]
+        if termos:
+            saida[i] = termos
     return saida
 
 
@@ -341,7 +393,8 @@ def papeis(d):
     É este cálculo que a conferência de coerência e a derivação usam; não se recalcula.
     """
     comp, exec_, controle = d["expressoes"], d[PAPEL_EXECUTADA], d[PAPEL_CONTROLE]
-    str_de = {fid: s["id"] for fid, s in d["strings"].items()}
+    str_de = {fid: s["id"] for fid, s in d["strings"].items()
+              if fid != FACETA_EXCLUIDOS}
     ancora = [[str_de[a]] for a in d["ancoras"] if a in str_de]
     especificas, gerais = {}, {}
     for k, v in comp.items():
@@ -376,7 +429,10 @@ def combinacoes(facetas):
 
 
 def satisfaz_em(grupos, ident, fac):
-    """Pertinência a uma expressão: todo grupo satisfeito, cada grupo por uma faceta."""
+    """Pertinência a uma expressão: todo grupo satisfeito, cada grupo por uma faceta; a
+    faceta de exclusão atingida nega a pertinência (design, decisão 5)."""
+    if FACETA_EXCLUIDOS in fac:
+        return False
     return all(any(f in fac for f in grupo) for grupo in grupos[ident])
 
 

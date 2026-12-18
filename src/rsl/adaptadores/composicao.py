@@ -14,7 +14,8 @@ from ..dominio.controle_terminologico import LINHAS, MARCADOR_DOI
 from ..dominio.expressoes import I_EB, PAPEL_CONTROLE, PAPEL_EXECUTADA
 from . import esquema as A
 from ..erros import ProtocoloInvalido, Reprovado
-from ..dominio.termos import Indecidivel, formas, formas_de_numero, le_excecoes
+from ..dominio.termos import (FACETA_EXCLUIDOS, Indecidivel, formas, formas_de_numero,
+                              le_excecoes)
 from ..geracao import idiomas_do_termo, nucleo, string_generica
 from .capacidades import _exige_capacidade, mensagem_sem_lastro
 
@@ -119,11 +120,14 @@ class Composicao:
         self.classes = set(fonte["dado"]["cobertura"].get("derivacoes") or [])
         self.derivacoes = []
         self.flexoes, self.indecidiveis, self.problemas = [], [], []
-        self.faceta_de = {s["id"]: fid for fid, s in d["strings"].items()}
+        self.faceta_de = {s["id"]: fid for fid, s in d["strings"].items()
+                          if fid != FACETA_EXCLUIDOS}
         self.strings = {}          # fid → {"id", "termos", "campo", "forma"}
         self._verifica_capacidades()
         radical = {r["faceta"]: r for r in fonte["dado"].get("radical", [])}
         for fid in d["strings"]:
+            if fid == FACETA_EXCLUIDOS:
+                continue
             comp = fonte["composicao"][fid]
             if fid in radical:
                 r = radical[fid]
@@ -215,7 +219,8 @@ class Composicao:
         campos += [r["campo"] for r in dado.get("radical", []) if r["campo"]]
         if campos:
             self._usa("campo", U["campo"])
-        termos = [t for fid_ in self.d["strings"] for t in nucleo(self.d, fid_)]
+        termos = [t for fid_ in self.d["strings"] if fid_ != FACETA_EXCLUIDOS
+                  for t in nucleo(self.d, fid_)]
         termos += [t for s in dado.get("subconjuntos", []) for t in s["termos"]]
         termos += [t for r in dado.get("radical", []) for t in r["termos"]]
         if self.aspas == A.ASPAS_TODO_TERMO or any(re.search(r"[\s-]", t) for t in termos):

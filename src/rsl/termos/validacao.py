@@ -477,7 +477,10 @@ def secao_strs(d, excecoes, emite=print, regravadas=None):
     não grava; recomenda `expressoes gerar` para o detalhe, e a correção normal é o `--gravar`
     deste comando. `regravadas`: quantas STRs o `--gravar` regravou nesta execução."""
     from ..geracao import descreve, diferencas                     # noqa: PLC0415
-    difs = diferencas(d, excecoes)
+    # A STRX pertence à seção [excluidos], não ao quadro; a listagem do termo excluído fica
+    # só na seção própria, e a conferência da STRX é de `expressoes gerar`/`protocolo validar`.
+    difs = {fid: dif for fid, dif in diferencas(d, excecoes).items()
+            if fid != FACETA_EXCLUIDOS}
     feito = f"{regravadas} regravada(s) nesta execução; " if regravadas else ""
     emite(f"\nSTRs (relato; não reprova e não grava) — {feito}diferença entre a STR do "
           f"protocolo e a gerada do quadro:")
@@ -737,7 +740,8 @@ def edita_protocolo(ctx, d, tabelas, emite=print, incluir=()):
     # as do registro sincronizado com o quadro editado, não as do arquivo lido antes).
     tabelas2 = R.sincroniza(d2, plano.tabelas, excecoes=_excecoes(ctx))
     excecoes_str = le_excecoes(R.ctx_com_termos_gravados(ctx, tabelas2))
-    difs = diferencas(d2, excecoes_str)
+    difs = {fid: dif for fid, dif in diferencas(d2, excecoes_str).items()
+            if not (fid == FACETA_EXCLUIDOS and dif.get("indecidiveis"))}
     if not plano.muda and not difs:
         return ctx, d, tabelas, [], None, 0
     try:
@@ -806,7 +810,8 @@ def _grava_quadro_padronizado(ctx, d, linhas, tabelas, excecoes):
     if problemas_atribuicao(d2):
         return ctx, d, tabelas, ("o quadro editado violaria a atribuição única; nada foi "
                                  "gravado no protocolo."), 0
-    difs = diferencas(d2, le_excecoes(ctx))
+    difs = {fid: dif for fid, dif in diferencas(d2, le_excecoes(ctx)).items()
+            if not (fid == FACETA_EXCLUIDOS and dif.get("indecidiveis"))}
     try:
         strings = regrava_toml(arquivos["expressoes"], d2, le_excecoes(ctx))
     except ProtocoloInvalido as e:
