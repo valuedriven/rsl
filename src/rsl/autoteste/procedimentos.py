@@ -17,7 +17,7 @@ import tomllib
 from ..dominio.controle_terminologico import MARCADOR_DOI
 from ..dominio.expressoes import I_EB
 from ..dominio.fontes import I_BD
-from ..dominio.revocacao import CATEGORIAS, I_DEGRAU_P
+from ..dominio.revocacao import CATEGORIAS_MINIMAS, I_DEGRAU_P
 from ..dominio.sementes import I_SE
 from .. import adaptadores as A
 from ..config import RAIZ as C_RAIZ, Configuracao
@@ -40,8 +40,9 @@ from ..adaptadores import inicio as IN
 from ..adaptadores import procedimento as PR
 from .. import sondagens as SO
 from ..sondagens import registra, problemas_sondagens_registradas
-from .fontes import (base_com, com_arquivos, com_fonte, divide, fonte_de,
-                     registro_com_sondagem, resultado_sintetico, selado, textos_de)
+from .fontes import (base_com, com_arquivos, com_fonte, contexto_com_exclusao, divide,
+                     fonte_de, registro_com_sondagem, resultado_sintetico, selado,
+                     textos_de)
 
 P, U, DADOS = Saida.PROTOCOLO_ILEGIVEL, Saida.USO, Saida.DADOS
 
@@ -494,7 +495,7 @@ def fonte(ctx, g):
                     f"{A.PENDENTE}, as capacidades com elemento {A.PENDENTE}, sondagens sem "
                     f"roteiro nem bloco, um critério por critério do protocolo e uma semente "
                     f"por semente da base [{alvo}]",
-                    [x["categoria"] for x in adapt["sintaxe"]] == list(CATEGORIAS)
+                    [x["categoria"] for x in adapt["sintaxe"]] == list(CATEGORIAS_MINIMAS)
                     and all(x["sondagem"] == A.PENDENTE for x in adapt["sintaxe"])
                     and all(x["elemento"] == A.PENDENTE for x in adapt["adaptador"].values())
                     and sond == {}
@@ -525,6 +526,57 @@ def fonte(ctx, g):
                 cod4 == Saida.OK and escritos == sorted(A.arquivo(p_)
                                                         for p_ in A.ARQUIVOS_EDITAVEIS),
                 f"{cod4} {escritos}")
+
+
+    # Negação é capacidade declarada na sintaxe, com operador, campo e forma na composição.
+    base_neg = base_com(ctx, d, lambda x: "negacao" not in (x.get("adaptador") or {}))
+    if base_neg is None:
+        g.falha("mutação não aplicada: base sem negação declarada")
+    else:
+        dado_n = fonte_de(ctx, d, base_neg)
+        el_neg = "Negação por AND NOT no campo TITLE-ABS-KEY"
+        neg_of = {"operador": "AND NOT", "campo": "TITLE-ABS-KEY", "forma": "envolve"}
+
+        def com_negacao(dado, situacao, elemento=el_neg):
+            dado["sintaxe"].append(
+                {"elemento": elemento, "categoria": "negacao", "situacao": situacao,
+                 **({"fonte": "https://exemplo/autoteste"} if situacao == "oficial"
+                    else {"sem_sondagem": "autoteste"})})
+            dado["composicao"]["negacao"] = dict(neg_of)
+
+        dado_of = copy.deepcopy(dado_n)
+        com_negacao(dado_of, "oficial")
+        cx_of = com_fonte(ctx, base_neg, dado_of)
+        cod, texto = _codigo(lambda: le_fonte(cx_of, d, base_neg))
+        fonte_of = le_fonte(cx_of, d, base_neg) if cod == Saida.OK else {}
+        cap_of = (fonte_of.get("capacidades") or {}).get("negacao") or {}
+        g.testa(f"negação oficial: capacidade documentada com o elemento declarado "
+                f"[{base_neg}]",
+                cod == Saida.OK and cap_of.get("estado") == A.ESTADO_DOCUMENTADO
+                and cap_of.get("elemento") == el_neg
+                and fonte_of.get("negacao") == neg_of
+                and fonte_of["dado"]["adaptador"]["negacao"]["elemento"] == el_neg,
+                f"{cod.name} {cap_of} {texto[-120:]}")
+        dado_nv = copy.deepcopy(dado_n)
+        el_nv = "Negação por prefixo - no ERIC"
+        com_negacao(dado_nv, "nao_verificado", el_nv)
+        dado_nv["composicao"]["negacao"] = {"operador": "-", "campo": "title:",
+                                            "forma": "prefixa"}
+        cx_nv = com_fonte(ctx, base_neg, dado_nv)
+        cod, texto = _codigo(lambda: le_fonte(cx_nv, d, base_neg))
+        fonte_nv = le_fonte(cx_nv, d, base_neg) if cod == Saida.OK else {}
+        cap_nv = (fonte_nv.get("capacidades") or {}).get("negacao") or {}
+        g.testa(f"negação sem verificação: capacidade não verificada [{base_neg}]",
+                cod == Saida.OK and cap_nv.get("estado") == A.ESTADO_NAO_VERIFICADO
+                and cap_nv.get("elemento") == el_nv, f"{cod.name} {cap_nv} {texto[-120:]}")
+        dado_ex = copy.deepcopy(dado_n)
+        com_negacao(dado_ex, "oficial")
+        dado_ex["composicao"]["negacao"]["operador"] = "EXCEPT"
+        cod, texto = _codigo(lambda: le_fonte(com_fonte(ctx, base_neg, dado_ex), d, base_neg))
+        g.testa(f"operador de negação fora do domínio reprova nomeando base e valor "
+                f"[{base_neg}]",
+                cod == P and base_neg in texto and "EXCEPT" in texto
+                and "negacao" in texto, f"{cod.name} {texto[-160:]}")
 
 
 # ------------------------------------------------------------------------ citação da semente
@@ -970,6 +1022,170 @@ def geracao(ctx, g):
             GE.os.replace = original
         g.testa(f"gravação interrompida deixa o arquivo intacto [{disco}]",
                 arq.read_text(encoding="utf-8") == prosa)
+
+
+    # STRX, negação e partição: os cenários de `geracao-dos-procedimentos` sobre cópias em
+    # memória do protocolo e da fonte. Sem STRX, a capacidade não é exigida nem aplicada.
+    if "en" not in d["idiomas"]:
+        g.falha("mutação não aplicável: exclusão — o quadro não tem o idioma en")
+    else:
+        excluido = "child rearing"
+        cx_ex, d_ex = contexto_com_exclusao(ctx)
+        bloco_not = f'AND NOT TITLE-ABS-KEY("{excluido}" OR "child rearings")'
+
+        def clausula_de(dado):
+            return next((c["clausula"] for c in dado["criterios"]
+                         if c.get("clausula")), None)
+
+        def declara_negacao(dado, operador="AND NOT", campo="TITLE-ABS-KEY",
+                            forma="envolve"):
+            """Declara a negação na cópia da fonte e devolve o elemento que a sustenta: o
+            do `[adaptador]` quando a fonte já declara a capacidade, senão o sintético."""
+            decl = (dado.get("adaptador") or {}).get("negacao")
+            existente = next((s for s in dado.get("sintaxe") or []
+                              if s.get("categoria") == "negacao"), None)
+            if decl:
+                el = decl["elemento"]
+            elif existente is not None:
+                el = existente["elemento"]
+            else:
+                el = f"Negacao por AND NOT no campo {campo}"
+                dado["sintaxe"].append({
+                    "elemento": el, "categoria": "negacao", "situacao": "oficial",
+                    "fonte": "https://exemplo/autoteste"})
+            dado["composicao"]["negacao"] = {"operador": operador, "campo": campo,
+                                             "forma": forma}
+            return el
+
+        base_sem = base_com(cx_ex, d_ex, lambda x: "negacao" not in
+                            (x.get("adaptador") or {}) and x["execucao"]["forma"] == "unica")
+        if base_sem is None:
+            g.falha("mutação não aplicada: base sem negação declarada")
+        else:
+            mem_ex = cx_ex.com_destino_em_memoria()
+            antes = dict(mem_ex._destino)
+            cod, texto, acoes = acoes_de(lambda: gera(
+                mem_ex, [base_sem], gravar=True, saida=lambda *_: None))
+            g.testa(f"STRX com base sem negação reprova sem gravar [{base_sem}]",
+                    cod == Saida.REPROVADO and mem_ex._destino == antes
+                    and any(f"base {base_sem}" in a and "negação" in a
+                            and "verificada" in a for a in acoes),
+                    f"{cod.name} {acoes!r} {texto[-160:]}")
+            cod, texto, _ = acoes_de(lambda: gera_base(ctx, d, base_sem))
+            g.testa(f"sem STRX, base sem negação não reprova [{base_sem}]",
+                    cod == Saida.OK, f"{cod.name} {texto[-120:]}")
+
+        base_sc = base_com(cx_ex, d_ex, lambda x: any(
+            c.get("campo") == "TITLE-ABS-KEY" for c in x["composicao"]["facetas"]))
+        if base_sc is None:
+            base_sc = base_com(cx_ex, d_ex, lambda x: x["execucao"]["forma"] == "unica")
+        if base_sc is None:
+            g.falha("mutação não aplicada: base sem negação para a STRX")
+        else:
+            dado_sc = fonte_de(cx_ex, d_ex, base_sc)
+            el_sc = declara_negacao(dado_sc)
+            _, comp_sc, texto_sc = gera_base(com_fonte(cx_ex, base_sc, dado_sc), d_ex,
+                                             base_sc)
+            cons4 = comp_sc.expressoes[executada]["consultas"]
+            cons5 = comp_sc.expressoes[d_ex["controle"]]["consultas"]
+            cl_sc = clausula_de(dado_sc)
+            g.testa(f"Scopus com exclusão: bloco de EB4 e EB5 com a negação antes das "
+                    f"cláusulas [{base_sc}]",
+                    all(bloco_not in c["texto"] and (cl_sc is None or
+                        c["texto"].index(bloco_not) < c["texto"].index(cl_sc))
+                        for c in cons4 + cons5),
+                    f"{(cons4 + cons5)[:1]}")
+            linha_neg = next((x for x in texto_sc.splitlines()
+                              if x.startswith("| negacao |")), "")
+            bloco_s3 = re.search(
+                r"### `STRX` — string `#X` — excluidos\n\n```\n(.+?)\n```",
+                texto_sc, re.S)
+            grupo_s3 = bloco_s3.group(1) if bloco_s3 else ""
+            g.testa(f"procedimento traz a linha `negacao` na §1 e o bloco da STRX na §3 "
+                    f"[{base_sc}]",
+                    "documentado" in linha_neg and el_sc in linha_neg
+                    and "TITLE-ABS-KEY" in grupo_s3 and excluido in grupo_s3
+                    and "child rearings" in grupo_s3,
+                    f"{linha_neg!r} — {grupo_s3!r}")
+
+            # Sem STRX, a negação declarada não altera as consultas geradas.
+            dado_ns = fonte_de(ctx, d, base_sc)
+            declara_negacao(dado_ns)
+            _, comp_ns, _ = gera_base(com_fonte(ctx, base_sc, dado_ns), d, base_sc)
+            _, comp_sem, _ = gera_base(ctx, d, base_sc)
+            g.testa(f"sem termo excluído, as consultas ficam idênticas e sem negação "
+                    f"[{base_sc}]",
+                    all(c["texto"] == c0["texto"] and bloco_not not in c0["texto"]
+                        and " NOT " not in c0["texto"]
+                        for k in (executada, d["controle"])
+                        for c, c0 in zip(comp_ns.expressoes[k]["consultas"],
+                                         comp_sem.expressoes[k]["consultas"])),
+                    f"{comp_ns.expressoes[executada]['consultas'][:1]}")
+
+            # Prefixo `-`: em cada termo do grupo, antes das cláusulas.
+            dado_m = fonte_de(cx_ex, d_ex, base_sc)
+            dado_m["sintaxe"].append({
+                "elemento": "Negação por prefixo - no campo title:",
+                "categoria": "negacao", "situacao": "oficial",
+                "fonte": "https://exemplo/autoteste"})
+            dado_m["composicao"]["negacao"] = {
+                "operador": "-", "campo": "title:", "forma": "prefixa"}
+            _, comp_m, _ = gera_base(com_fonte(cx_ex, base_sc, dado_m), d_ex, base_sc)
+            cons_m = comp_m.expressoes[executada]["consultas"]
+            bloco_m = '-title:"child rearing" AND -title:"child rearings"'
+            cl_m = clausula_de(dado_m)
+            g.testa(f"prefixo - aplica cada termo e antecede as cláusulas [{base_sc}]",
+                    all(bloco_m in c["texto"] and "-title:(" not in c["texto"]
+                        and (cl_m is None or c["texto"].index(bloco_m) <
+                             c["texto"].index(cl_m)) for c in cons_m),
+                    f"{cons_m[:1]}")
+
+        # Partição: a exclusão inteira em cada consulta e contada no teto.
+        if part is None:
+            g.nao_executa("partição com exclusão: nenhuma base particionada com teto",
+                          quantos=1)
+        else:
+            dado_p = fonte_de(cx_ex, d_ex, part)
+            declara_negacao(dado_p)
+            fonte_p, comp_p, _ = gera_base(com_fonte(cx_ex, part, dado_p), d_ex, part)
+            cons_p = comp_p.expressoes[executada]["consultas"]
+            maior_p = max(len(c["texto"]) for e in comp_p.expressoes.values()
+                          for c in e["consultas"])
+            g.testa(f"partição com exclusão: grupo inteiro em cada consulta e no teto "
+                    f"[{part}]",
+                    len(cons_p) > 1 and all(bloco_not in c["texto"] for c in cons_p)
+                    and maior_p <= fonte_p["teto"],
+                    f"{len(cons_p)} consultas, maior {maior_p}, teto {fonte_p['teto']}")
+
+        # Negação não medida: com STRX, reprova indicando a sondagem da negação.
+        base_sd = part or base_com(cx_ex, d_ex, lambda x: bool(x.get("sondagens")))
+        if base_sd is None:
+            g.nao_executa("negação não medida: nenhuma base com sondagens", quantos=1)
+        else:
+            el_nv = "Negação por prefixo - no ERIC"
+            dado_r = fonte_de(cx_ex, d_ex, base_sd)
+            sds = dado_r.get("sondagens") or []
+            if not sds:
+                g.nao_executa("negação não medida: base sem sondagens", quantos=1)
+            else:
+                sd_id = f"SD{max(int(s['id'][2:]) for s in sds) + 1}"
+                sd_nova = copy.deepcopy(sds[0])
+                sd_nova["id"] = sd_id
+                sd_nova["elementos"] = [el_nv]
+                dado_r["sondagens"].append(sd_nova)
+                dado_r["sintaxe"].append({
+                    "elemento": el_nv, "categoria": "negacao", "sondagem": sd_id})
+                dado_r["composicao"]["negacao"] = {
+                    "operador": "-", "campo": "title:", "forma": "prefixa"}
+                cod, texto, acoes = acoes_de(lambda: gera_base(
+                    com_fonte(cx_ex, base_sd, dado_r), d_ex, base_sd))
+                g.testa(f"STRX com negação não medida reprova indicando a sondagem "
+                        f"[{base_sd}]",
+                        cod == Saida.REPROVADO and sd_id in texto
+                        and f"buscas sondar --base {base_sd} --sondagem {sd_id}" in texto
+                        and "--retorno" in texto and f"base {base_sd}" in texto
+                        and any("negação" in a for a in acoes),
+                        f"{cod.name} {texto[-220:]}")
 
 
 def _variantes_da_fonte(ctx, g, d, alvo, dado0, caso):
@@ -2367,8 +2583,8 @@ def referencias(ctx, g):
 
         class Alonga(PC.Composicao):
             # Só a consulta `sem_proximidade` se alonga: o caso mede a dela.
-            def _transformada(self, ident, onde, sem_prox, *a):
-                t = super()._transformada(ident, onde, sem_prox, *a)
+            def _transformada(self, ident, onde, sem_prox, *a, **k):
+                t = super()._transformada(ident, onde, sem_prox, *a, **k)
                 return t + " " * (self.fonte["teto"] or 0) if sem_prox else t
         reprova("consulta resolvida acima do teto",
                 compoe(*muda(b5, teto_justo), classe=Alonga), (sd5, cons5, "passa do teto"),
@@ -2399,8 +2615,8 @@ def referencias(ctx, g):
                 confere_metades())
 
         class SemMetade(PC.Composicao):
-            def _transformada(self, ident, onde, sem_prox, metade, *resto):
-                return super()._transformada(ident, onde, sem_prox, None, *resto)
+            def _transformada(self, ident, onde, sem_prox, metade, *resto, **k):
+                return super()._transformada(ident, onde, sem_prox, None, *resto, **k)
         g.testa(f"com a `metade` desligada, a conferência das partes falha [{s6}]",
                 not confere_metades(SemMetade))
 
@@ -2491,9 +2707,9 @@ def referencias(ctx, g):
 
         class SemRestricao(PC.Composicao):
             def _texto(self, ancoras, outros, sem_proximidade=False, distancia=None,
-                       restricao=None, sementes=None):
+                       restricao=None, sementes=None, sem_exclusao=False):
                 return super()._texto(ancoras, outros, sem_proximidade, distancia, None,
-                                      sementes)
+                                      sementes, sem_exclusao)
         g.testa(f"com a `restricao` desligada, a conferência do grupo falha [{s9}]",
                 not confere_restricao(SemRestricao)[0])
 
@@ -2640,9 +2856,9 @@ def restricao_as_sementes(ctx, g):
 
     class SemGrupo(PC.Composicao):
         def _texto(self, ancoras, outros, sem_proximidade=False, distancia=None,
-                   restricao=None, sementes=None):
+                   restricao=None, sementes=None, sem_exclusao=False):
             return super()._texto(ancoras, outros, sem_proximidade, distancia, restricao,
-                                  None)
+                                  None, sem_exclusao)
 
     r1_sem = compoe(sigla, dado1, classe=SemGrupo).sondagens[sd0][k0]
     g.testa(f"com o grupo das sementes desligado, o caso da expressão falharia [{sigla}]",

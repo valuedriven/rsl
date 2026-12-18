@@ -10,7 +10,7 @@ from ..dominio import comum as C
 from ..arquivos import grava
 from ..config import relativo
 from ..erros import Reprovado
-from ..dominio.termos import formas_de_numero
+from ..dominio.termos import FACETA_EXCLUIDOS, formas_de_numero
 from ..markdown import normaliza
 from ..geracao import idiomas_do_termo
 from ..saida import Saida
@@ -105,6 +105,18 @@ def vocabulario_da_base(b, sigla):
             nome = next((f["nome"] for f in b.d["facetas"] if f["id"] == fid), "")
             facetas[fid] = {"nome": nome, "termos": limpos,
                             "padroes": [padrao(t) for t in limpos]}
+        if comp.exclusao_termos:
+            idioma_de = idiomas_do_termo(b.d, FACETA_EXCLUIDOS)
+            numero = formas_de_numero([t for t in comp.exclusao_termos if "*" not in t],
+                                      lambda x, m=idioma_de: m.get(x, []), comp.excecoes)
+            vistos, limpos = set(), []
+            for t in list(comp.exclusao_termos) + sorted(numero):
+                k = t.lower()
+                if k not in vistos:
+                    vistos.add(k)
+                    limpos.append(t)
+            facetas[FACETA_EXCLUIDOS] = {"nome": "", "termos": limpos,
+                                         "padroes": [padrao(t) for t in limpos]}
         return facetas
 
     memo = getattr(b, "memo", None)
@@ -228,9 +240,10 @@ def derivar(b, saidas=None):
     for r in regs:
         fac = facetas_atingidas(r, facetas, memo=getattr(b, "memo", None))
         exprs = expressoes_de(b, fac)
-        if b.executada not in exprs:
+        if FACETA_EXCLUIDOS not in fac and b.executada not in exprs:
             # O registro veio da executada na base, mas o casamento local não confirma as
             # âncoras: é divergência esperada (Keywords Plus, lematização), não descarte.
+            # Negado pela exclusão, não pertence a expressão nenhuma.
             exprs = sorted(set(exprs) | {b.executada})
         por_registro[r["registro"]] = (fac, exprs, chave_ordem(b, r, exprs))
 
@@ -260,7 +273,7 @@ def derivar(b, saidas=None):
                         "base": r["base"], "arquivo_origem": r["arquivo_origem"],
                         "consulta": r["consulta"], "registro": r["registro"],
                         "duplicata_de": r["duplicata_de"],
-                        "facetas": " ".join(sorted(fac)),
+                        "facetas": " ".join(sorted(fac - {FACETA_EXCLUIDOS})),
                         "expressoes": " ".join(sorted(exprs)),
                         "ancoras_confirmadas": "sim" if b.ancoras <= fac else "não",
                         "recorte": r.get("recorte", ""),

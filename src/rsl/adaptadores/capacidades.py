@@ -42,6 +42,23 @@ def mensagem_sem_lastro(faltas, sigla):
     estratégia que a usa e a sondagem que a sustentaria."""
     partes = []
     for nome, estado, uso, elemento, sondagem in faltas:
+        if nome == "negacao":
+            if sondagem:
+                apoio = (f"a negação da base {sigla} deve ser declarada e verificada na "
+                         f"fonte oficial ou por sondagem: roteiro em `python3 -m rsl buscas "
+                         f"sondar --base {sigla} --sondagem {sondagem}`; registrar com "
+                         f"`python3 -m rsl buscas sondar --base {sigla} --sondagem {sondagem} "
+                         f"--retorno …`")
+            elif elemento:
+                apoio = (f"a negação da base {sigla} deve ser declarada e verificada na "
+                         f"fonte oficial ou por sondagem (sustentada por {elemento!r}, sem "
+                         f"sondagem)")
+            else:
+                apoio = (f"a negação da base {sigla} deve ser declarada e verificada na "
+                         f"fonte oficial ou por sondagem (não declarada no `[adaptador]`)")
+            partes.append(f"{uso} exige a capacidade {nome!r} medida ou documentada (estado "
+                          f"atual: {estado}; {apoio})")
+            continue
         apoio = (f"sustentada por {elemento!r}, cuja sondagem {sondagem} não tem resultado "
                  f"de medição — roteiro em `python3 -m rsl buscas sondar --base {sigla} "
                  f"--sondagem {sondagem}`; registrar com `python3 -m rsl buscas sondar "

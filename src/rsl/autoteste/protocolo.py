@@ -695,3 +695,177 @@ def parametro_fora_do_dominio(ctx, g):
         g.testa(f"com o esquema desligado, o caso falha: {nome}",
                 cod == Saida.OK or not all(x in " ".join(msgs) for x in trechos),
                 f"{cod.name} {msgs[:1]}")
+
+
+def excluidos(ctx, g):
+    """Seção `[excluidos]`: ausente aprova e lê listas vazias; idioma fora do quadro, termo
+    repetido, termo em caixa alta e termo que também consta de faceta no mesmo idioma
+    reprovam com PROTOCOLO_ILEGIVEL nomeando `[excluidos]`, o idioma, o termo e, no conflito,
+    a faceta. A leitura aceita devolve os excluídos fora de `d["tabelas"]`. Com a conferência
+    desligada, o conflito deixa de reprovar (o caso falharia)."""
+    from ..dominio import controle_terminologico as CT                # noqa: PLC0415
+    from ..markdown import normaliza_termo                            # noqa: PLC0415
+    D, d = dados(ctx), ctx.protocolo()
+    le = le_dados(ctx)
+    idiomas = list(d["idiomas"])
+    g.testa("`[excluidos]` ausente: a leitura aceita e não há termo excluído",
+            d["excluidos"] == {i: [] for i in idiomas}, repr(d.get("excluidos")))
+
+    usado = {normaliza_termo(t) for f in d["tabelas"] for i in idiomas
+             for t in f["termos"][i]}
+    livre = "termo excluido de ensaio"
+    n = 1
+    while normaliza_termo(livre) in usado:
+        n += 1
+        livre = f"termo excluido de ensaio {n}"
+
+    def com(m):
+        m["controle_terminologico"]["excluidos"] = {idiomas[0]: [livre]}
+
+    aceito = muta(D, com)
+    d2 = le(aceito)
+    g.testa("`[excluidos]` aceito: o termo é lido por idioma e fica fora de `d[\"tabelas\"]`",
+            d2["excluidos"][idiomas[0]] == [livre]
+            and all(livre not in f["termos"][idiomas[0]] for f in d2["tabelas"]),
+            repr(d2.get("excluidos")))
+
+    fid, idioma, termo = next((f["id"], i, t) for i in idiomas for f in d["tabelas"]
+                              for t in f["termos"][i] if t == t.lower())
+
+    def conflito(m):
+        m["controle_terminologico"]["excluidos"] = {idioma: [termo]}
+
+    mut_conflito = muta(D, conflito)
+    g.espera("termo em `[excluidos]` e em linha de faceta no mesmo idioma", mut_conflito, D,
+             le, P, ("[excluidos]", idioma, termo, fid))
+
+    def repetido(m):
+        m["controle_terminologico"]["excluidos"] = {idiomas[0]: [livre, livre]}
+
+    g.espera("termo repetido na mesma lista de `[excluidos]`", muta(D, repetido), D, le, P,
+             ("[excluidos]", idiomas[0], livre, "repetido"))
+
+    def caixa_alta(m):
+        m["controle_terminologico"]["excluidos"] = {idiomas[0]: [livre[:1].upper() + livre[1:]]}
+
+    g.espera("termo em caixa alta em `[excluidos]`", muta(D, caixa_alta), D, le, P,
+             ("[excluidos]", idiomas[0], livre[:1].upper() + livre[1:], "caixa alta"))
+
+    fora = "fr" if "fr" not in idiomas else "xx"
+    for nome, valor in (("idioma fora do quadro em `[excluidos]`", {fora: [livre]}),
+                        ("chave desconhecida em `[excluidos]`", {fora: [livre]})):
+        def muta_fora(m, valor=valor):
+            m["controle_terminologico"]["excluidos"] = valor
+        g.espera(nome, muta(D, muta_fora), D, le, P, ("[excluidos]", fora))
+
+    original = CT._excluidos_do_quadro
+    CT._excluidos_do_quadro = lambda dado, quadros, langs: {i: [] for i in langs}
+    try:
+        cod, msgs = resultado(lambda: le(mut_conflito))
+    finally:
+        CT._excluidos_do_quadro = original
+    g.testa("com a conferência de `[excluidos]` desligada, o conflito com a faceta deixa de "
+            "reprovar (o caso falharia)", cod == Saida.OK, f"{cod.name} {msgs[:1]}")
+
+
+def strx_e_exclusao(ctx, g):
+    """STRX e exclusão nas expressões: STRX sobrando com `[excluidos]` vazia reprova no
+    `protocolo validar --expressoes` nomeando a STRX a retirar, com a ação de regravar as
+    strings; termo em `[excluidos]` sem STRX também reprova; a composição que cita STRX
+    reprova PROTOCOLO_ILEGIVEL nomeando a expressão; `satisfaz_em` nega a pertinência com a
+    faceta de exclusão atingida; a leitura legível e o relato mostram `AND NOT (STRX)` junto
+    de cada expressão quando há exclusão."""
+    from types import SimpleNamespace                             # noqa: PLC0415
+    from ..coerencia import cmd_validar_protocolo                 # noqa: PLC0415
+    from ..dominio.expressoes import FACETA_EXCLUIDOS, ID_STR_EXCLUIDOS  # noqa: PLC0415
+    from ..dominio.termos import le_excecoes                      # noqa: PLC0415
+    from ..geracao import esperada_str, texto_str                 # noqa: PLC0415
+    from ..markdown import normaliza_termo                        # noqa: PLC0415
+    from ..relatorio import composicao_legivel, relatorio          # noqa: PLC0415
+    from . import acoes_de                                        # noqa: PLC0415
+
+    D, d = dados(ctx), ctx.protocolo()
+    idiomas = list(d["idiomas"])
+    idioma = "en" if "en" in idiomas else idiomas[0]
+    usado = {normaliza_termo(t) for f in d["tabelas"] for i in idiomas
+             for t in f["termos"][i]}
+    livre = "benchmark"
+    n = 1
+    while normaliza_termo(livre) in usado:
+        n += 1
+        livre = f"benchmark {n}"
+    declarada = (ctx.texto_termos.rstrip("\n") +
+                 '\n\n[[termos]]\nfaceta = "excluidos"\n'
+                 f'idioma = "{idioma}"\ntermo = "{livre}"\n'
+                 'contagem = "nao_contavel"\norigem = "autoteste"\n')
+    cx_t = ctx.com_termos(declarada)
+    d_base = cx_t.protocolo()
+    d_proj = {**d_base, "excluidos": {i: ([] if i != idioma else [livre])
+                                      for i in idiomas}}
+    termos_x, ind = esperada_str(d_proj, FACETA_EXCLUIDOS, le_excecoes(cx_t))
+    str_x = texto_str(termos_x)
+    g.testa("STRX esperada da seção [excluidos] sai sem indecidível para o termo do ensaio",
+            not ind and termos_x == [livre], f"{termos_x} {ind}")
+
+    def validar_expressoes(cx):
+        return acoes_de(lambda: cmd_validar_protocolo(
+            cx, SimpleNamespace(expressoes_atributo=True)))
+
+    def so_strx(m):
+        m["expressoes"]["strings"].append({"id": ID_STR_EXCLUIDOS,
+                                           "faceta": FACETA_EXCLUIDOS, "string": str_x})
+    cx_sobra = com_dados(cx_t, muta(D, so_strx))
+    cod, texto, acoes = validar_expressoes(cx_sobra)
+    g.testa("`[excluidos]` vazia com STRX gravada: `protocolo validar --expressoes` reprova "
+            "nomeando a STRX a retirar",
+            cod == R and "STRX" in texto and "a retirar" in texto,
+            f"{cod.name} {texto[-220:]!r}")
+    g.testa("STRX a retirar traz a ação de regravar as strings",
+            any("termos validar --gravar" in a for a in acoes), f"{acoes!r}")
+
+    def so_excluido(m):
+        m["controle_terminologico"]["excluidos"] = {idioma: [livre]}
+    cx_falta = com_dados(cx_t, muta(D, so_excluido))
+    cod, texto, _ = validar_expressoes(cx_falta)
+    g.testa("termo em `[excluidos]` sem STRX: `protocolo validar --expressoes` reprova "
+            "nomeando a STRX ausente",
+            cod == R and "STRX" in texto and "ausente" in texto,
+            f"{cod.name} {texto[-220:]!r}")
+
+    ident = d["executada"]
+    def cita_strx(m):
+        x = expressao(m, ident)
+        x["composicao"] = x["composicao"] + f" AND NOT {ID_STR_EXCLUIDOS}"
+    g.espera("composição que cita STRX",
+             muta(D, cita_strx), D, le_dados(ctx), P,
+             (ident, ID_STR_EXCLUIDOS, "exclusão é aplicada pela geração"))
+
+    faceta_0 = d["facetas"][0]["id"]
+    grupos = {ident: [[faceta_0]]}
+    g.testa("`satisfaz_em` nega a pertinência quando a faceta de exclusão é atingida",
+            DX.satisfaz_em(grupos, ident, {faceta_0})
+            and not DX.satisfaz_em(grupos, ident, {faceta_0, FACETA_EXCLUIDOS}),
+            f"{ident} {faceta_0}")
+
+    def com_exclusao(m):
+        m["controle_terminologico"]["excluidos"] = {idioma: [livre]}
+        so_strx(m)
+    D_ex = muta(D, com_exclusao)
+    cx_ex = com_dados(cx_t, D_ex)
+    d_ex = cx_ex.protocolo()
+    relato_legivel = cx_ex.texto_relato or ""
+    sufixo = f" AND NOT ({ID_STR_EXCLUIDOS})"
+    composicoes = [x["composicao"] for x in D_ex["expressoes"]["expressoes"]]
+    g.testa("a leitura legível mostra `AND NOT (STRX)` junto de cada expressão quando há "
+            "exclusão",
+            bool(composicoes)
+            and all(c + sufixo in relato_legivel for c in composicoes),
+            f"{[c for c in composicoes if c + sufixo not in relato_legivel][:1]}")
+    linha_rel = next((x for x in relatorio(cx_ex, d_ex).splitlines()
+                      if "expressões:" in x), "")
+    legiveis = {ident_: composicao_legivel(g_) + sufixo
+                for ident_, g_ in d_ex["expressoes"].items()}
+    g.testa("o relato mostra `AND NOT (STRX)` junto de cada expressão quando há exclusão",
+            bool(linha_rel)
+            and all(f"{ident_}={c}" in linha_rel for ident_, c in legiveis.items()),
+            linha_rel[-260:])

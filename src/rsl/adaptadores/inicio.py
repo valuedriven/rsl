@@ -1,6 +1,6 @@
 """`buscas iniciar`: a pasta de uma base nova, com os três arquivos editáveis."""
 
-from ..dominio.revocacao import CATEGORIAS
+from ..dominio.revocacao import CATEGORIAS_MINIMAS
 from . import esquema as A
 from ..arquivos import grava_pasta
 from ..erros import Uso
@@ -20,7 +20,7 @@ def textos_inicio(d, sigla):
     P = _toml_texto(A.PENDENTE)
     sintaxe = "\n".join(
         f"[[sintaxe]]\nelemento = {_toml_texto(c)}\ncategoria = {_toml_texto(c)}\n"
-        f"sondagem = {P}\n" for c in CATEGORIAS)
+        f"sondagem = {P}\n" for c in CATEGORIAS_MINIMAS)
     capacidades = "\n".join(f"[adaptador.{c}]\nelemento = {P}\n"
                             for c in A.CAPACIDADES)
     criterios = []

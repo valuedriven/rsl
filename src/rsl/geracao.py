@@ -19,7 +19,8 @@ import functools
 import re
 
 from . import arquivos as A
-from .dominio.expressoes import T_E_STRINGS
+from .dominio.expressoes import (FACETA_EXCLUIDOS, ID_STR_EXCLUIDOS, T_E_STRINGS,
+                                 exclusao_de)
 from . import adaptadores as AD
 from .erros import FonteMudou, ProtocoloInvalido
 from .dominio.termos import (Indecidivel, formas, formas_de_numero, le_excecoes,
@@ -108,8 +109,12 @@ def esperada_str(d, fid, excecoes):
     flexiona, e por isso o subsumido não entra pelo plural. O termo de plural indecidível sem
     contagem declarada fica sem forma e vai na lista, para reprovar a geração e a validação.
     """
-    base = nucleo(d, fid)
-    idiomas = idiomas_do_termo(d, fid)
+    if fid == FACETA_EXCLUIDOS:
+        idiomas = idiomas_do_termo(d, fid)
+        base = list(idiomas)
+    else:
+        base = nucleo(d, fid)
+        idiomas = idiomas_do_termo(d, fid)
     de_numero = formas_de_numero(base, lambda t: idiomas[t], excecoes)
     vistos, saida, indecidiveis = set(base), [], []
     for t in base:
@@ -160,6 +165,25 @@ def diferencas(d, excecoes):
                       "indecidiveis": indecidiveis,
                       "ordem": not a_mais and not a_menos and not duplicados
                       and not indecidiveis}
+    fid = FACETA_EXCLUIDOS
+    entrada = d["strings"].get(fid)
+    termos, indecidiveis = esperada_str(d, fid, excecoes)
+    atual = entrada["literais"] if entrada else []
+    duplicados = entrada.get("repetidos", {}) if entrada else {}
+    if entrada is None and (termos or indecidiveis) or (
+            entrada is not None and not (
+                atual == termos and not duplicados and not indecidiveis)):
+        a_mais = [t for t in atual if t not in termos]
+        a_menos = [t for t in termos if t not in atual]
+        saida[fid] = {
+            "esperada": termos, "subsumidos": {},
+            "acrescentar": a_menos, "retirar": a_mais, "duplicados": duplicados,
+            "indecidiveis": indecidiveis,
+            "ordem": not a_mais and not a_menos and not duplicados
+            and not indecidiveis,
+            "ausente": entrada is None,
+            "sobrando": entrada is not None and not termos,
+        }
     return saida
 
 
@@ -176,13 +200,25 @@ def indecidivel(fid, e):
 
 def descreve(fid, dif, d):
     """Linhas legíveis da diferença de uma faceta, com o motivo de cada retirada."""
-    sid = d["strings"][fid]["id"]
+    sid = (d["strings"].get(fid) or {}).get("id") or (
+        ID_STR_EXCLUIDOS if fid == FACETA_EXCLUIDOS else fid)
+    if dif.get("ausente"):
+        saida = [f"{sid} ({fid}): STR de exclusão ausente; "
+                 f"{len(dif['acrescentar'])} a acrescentar"]
+        for e in dif["indecidiveis"]:
+            saida.append(f"    ! {indecidivel(sid, e)}")
+        for t in dif["acrescentar"]:
+            saida.append(f"    + {t!r}")
+        return saida
+    if dif.get("sobrando"):
+        return [f"{sid} ({fid}): STR de exclusão a retirar "
+                f"({len(dif['retirar'])} termo(s)); a seção [excluidos] está vazia"]
     if dif["ordem"]:
         return [f"{sid} ({fid}): mesmos termos, ordem diferente da do quadro"]
     saida = [f"{sid} ({fid}): {len(dif['acrescentar'])} a acrescentar, "
              f"{len(dif['retirar'])} a retirar, {len(dif['duplicados'])} em duplicidade"]
     for e in dif["indecidiveis"]:
-        saida.append(f"    ! {indecidivel(fid, e)}")
+        saida.append(f"    ! {indecidivel(sid if fid == FACETA_EXCLUIDOS else fid, e)}")
     for t, n in dif["duplicados"].items():
         saida.append(f"    ! {duplicidade(t, n)}")
     for t in dif["acrescentar"]:
@@ -190,6 +226,8 @@ def descreve(fid, dif, d):
     for t in dif["retirar"]:
         if t in dif["subsumidos"]:
             motivo = f"subsumido por {dif['subsumidos'][t]!r}"
+        elif fid == FACETA_EXCLUIDOS:
+            motivo = "não consta da seção [excluidos]"
         else:
             motivo = "não consta do quadro da faceta"
         saida.append(f"    - {t!r} ({motivo})")
@@ -223,14 +261,35 @@ def problemas_str(d, excecoes):
     """Problemas de STR divergente da esperada, para `protocolo validar`."""
     saida = []
     for fid, dif in sorted(diferencas(d, excecoes).items()):
-        sid = d["strings"][fid]["id"]
-        saida += [f"{sid}: {indecidivel(fid, e)}" for e in dif["indecidiveis"]]
+        sid = (d["strings"].get(fid) or {}).get("id") or (
+            ID_STR_EXCLUIDOS if fid == FACETA_EXCLUIDOS else fid)
+        if fid == FACETA_EXCLUIDOS:
+            for e in dif["indecidiveis"]:
+                saida.append(f"{sid}: {indecidivel(sid, e)}")
+            if dif.get("ausente"):
+                saida.append(f"{sid}: STR de exclusão ausente, com termo em [excluidos] — "
+                             f"a menos: {', '.join(repr(t) for t in dif['acrescentar'])}; "
+                             f"corrigir com `termos validar --gravar` (detalhe em "
+                             f"`expressoes gerar`)")
+                continue
+            if dif.get("sobrando"):
+                saida.append(f"{sid}: STR de exclusão a retirar — a seção [excluidos] está "
+                             f"vazia; corrigir com `termos validar --gravar` (detalhe em "
+                             f"`expressoes gerar`)")
+                continue
+        else:
+            saida += [f"{sid}: {indecidivel(fid, e)}" for e in dif["indecidiveis"]]
         if not (dif["ordem"] or dif["duplicados"] or dif["retirar"] or dif["acrescentar"]):
             continue
         if dif["ordem"]:
-            saida.append(f"{sid}: mesmos termos da STR gerada, em ordem diferente da do "
-                         f"quadro; corrigir com `termos validar --gravar` (detalhe em "
-                         f"`expressoes gerar`)")
+            if fid == FACETA_EXCLUIDOS:
+                saida.append(f"{sid}: mesmos termos da STR de exclusão gerada da seção "
+                             f"[excluidos], em ordem diferente da da seção; corrigir com "
+                             f"`termos validar --gravar` (detalhe em `expressoes gerar`)")
+            else:
+                saida.append(f"{sid}: mesmos termos da STR gerada, em ordem diferente da do "
+                             f"quadro; corrigir com `termos validar --gravar` (detalhe em "
+                             f"`expressoes gerar`)")
             continue
         partes = [duplicidade(t, n) for t, n in dif["duplicados"].items()]
         if dif["retirar"]:
@@ -243,9 +302,14 @@ def problemas_str(d, excecoes):
             partes.append(f"a mais: {', '.join(itens)}")
         if dif["acrescentar"]:
             partes.append(f"a menos: {', '.join(repr(t) for t in dif['acrescentar'])}")
-        saida.append(f"{sid}: difere da STR gerada do quadro de {fid} — "
-                     f"{'; '.join(partes)}; corrigir com `termos validar --gravar` "
-                     f"(detalhe em `expressoes gerar`)")
+        if fid == FACETA_EXCLUIDOS:
+            saida.append(f"{sid}: difere da STR gerada da seção [excluidos] — "
+                         f"{'; '.join(partes)}; corrigir com `termos validar --gravar` "
+                         f"(detalhe em `expressoes gerar`)")
+        else:
+            saida.append(f"{sid}: difere da STR gerada do quadro de {fid} — "
+                         f"{'; '.join(partes)}; corrigir com `termos validar --gravar` "
+                         f"(detalhe em `expressoes gerar`)")
     return saida
 
 
@@ -283,7 +347,16 @@ MARCAS_DE_BASE = ("TS=", "TITLE-ABS-KEY", "abstract:", "title:", "descriptor:",
 
 
 def idiomas_do_termo(d, fid):
-    """{termo: [idiomas]} do quadro da faceta: o idioma de cada termo da STR."""
+    """{termo: [idiomas]} do quadro da faceta: o idioma de cada termo da STR. Para a faceta
+    de exclusão, os idiomas e a ordem vêm de `[excluidos]`."""
+    if fid == FACETA_EXCLUIDOS:
+        saida = {}
+        for i, termos in exclusao_de(d).items():
+            for t in termos:
+                saida.setdefault(t, [])
+                if i not in saida[t]:
+                    saida[t].append(i)
+        return saida
     f = next(x for x in d["tabelas"] if x["id"] == fid)
     saida = {}
     for i in d["idiomas"]:
@@ -463,12 +536,13 @@ def textos_genericos(d, padrao=True):
     """{fid: texto genérico} de cada faceta, para a composição genérica, a partir do núcleo
     do quadro (não da STR do protocolo)."""
     return {fid: texto_str([x["termo"] for x in string_generica(d, fid, padrao)])
-            for fid in d["strings"]}
+            for fid in d["strings"] if fid != FACETA_EXCLUIDOS}
 
 
 def composicao_generica(d, padrao=True):
     """{expressão: composição genérica}, sem campo, filtro nem sintaxe de base."""
-    fid_de = {s["id"]: fid for fid, s in d["strings"].items()}
+    fid_de = {s["id"]: fid for fid, s in d["strings"].items()
+              if fid != FACETA_EXCLUIDOS}
     textos = textos_genericos(d, padrao)
     saida = {}
     for ident, grupos in d["expressoes"].items():
@@ -510,6 +584,15 @@ def regrava_toml(texto, d, excecoes):
             raise ProtocoloInvalido(T_E_STRINGS, "; ".join(
                 indecidivel(f["id"], e) for e in indecidiveis))
         novas[f["id"]] = texto_str(termos)
+    termos_x, indec_x = esperada_str(d, FACETA_EXCLUIDOS, excecoes)
+    # A STRX com plural indecidível não é regravada aqui: `expressoes gerar --gravar` e
+    # `protocolo validar --expressoes` a reprovam até a contagem ser declarada, e
+    # `termos validar --gravar` ainda precisa criar a tabela que a recebe.
+    gerar_x = not indec_x
+    indice_x = next((i for i, item in enumerate(dado["strings"])
+                     if item["faceta"] == FACETA_EXCLUIDOS), None)
+    if gerar_x and indice_x is not None and termos_x:
+        novas[FACETA_EXCLUIDOS] = texto_str(termos_x)
     for i, item in enumerate(dado["strings"]):
         nova = novas.get(item["faceta"])
         if nova is None or item["string"].strip() == nova:
@@ -520,10 +603,53 @@ def regrava_toml(texto, d, excecoes):
         except A.EdicaoImpossivel as e:
             raise ProtocoloInvalido(T_E_STRINGS, f"{item['id']}: string não isolável para "
                                                    f"a gravação ({e})") from None
+    if gerar_x and indice_x is None and termos_x:
+        nova = texto_str(termos_x)
+        texto = _insere_str_excluidos(texto, nova)
+        esperado["strings"].append({"id": ID_STR_EXCLUIDOS,
+                                    "faceta": FACETA_EXCLUIDOS, "string": nova})
+    elif gerar_x and indice_x is not None and not termos_x:
+        texto = _retira_str_excluidos(texto, indice_x)
+        esperado["strings"].pop(indice_x)
     if not A.confere(texto, esperado):
         raise ProtocoloInvalido(T_E_STRINGS, "as STRs regravadas não se relêem como o "
                                                "esperado")
     return texto
+
+
+def _bloco_str_excluidos(nova):
+    """O bloco TOML de uma STRX nova, no formato de `[[strings]]`."""
+    return ("[[strings]]\n"
+            f"id = {A.valor(ID_STR_EXCLUIDOS)}\n"
+            f"faceta = {A.valor(FACETA_EXCLUIDOS)}\n"
+            f"string = {A.valor(nova)}\n")
+
+
+def _insere_str_excluidos(texto, nova):
+    """Acrescenta o bloco `[[strings]]` da STRX ao fim da seção de strings do texto."""
+    cab = A.cabecalhos(texto)
+    strs = [pos for p, pos in cab if len(p) == 2 and p[0] == "strings"]
+    corte = min((pos for p, pos in cab if pos > max(strs, default=-1)), default=len(texto))
+    antes = texto[:corte]
+    if not antes.endswith("\n\n"):
+        antes += "\n" if antes.endswith("\n") else "\n\n"
+    bloco = _bloco_str_excluidos(nova)
+    try:
+        return antes + bloco + ("\n" if corte < len(texto) else "") + texto[corte:]
+    except Exception as e:                                      # noqa: BLE001
+        raise ProtocoloInvalido(T_E_STRINGS, f"STRX não isolável para a gravação ({e})")
+
+
+def _retira_str_excluidos(texto, indice):
+    """Retira do texto o bloco `[[strings]]` do índice `indice` (a STRX)."""
+    cab = A.cabecalhos(texto)
+    alvo = next((pos for p, pos in cab if p == ("strings", indice)), None)
+    if alvo is None:
+        raise ProtocoloInvalido(T_E_STRINGS, "STRX: bloco não localizado para a retirada")
+    fim = min((pos for p, pos in cab if pos > alvo), default=len(texto))
+    if fim < len(texto):
+        return texto[:alvo] + texto[fim:]
+    return texto[:alvo].rstrip("\n") + "\n"
 
 
 # ------------------------------------------------------------------------ comando

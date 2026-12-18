@@ -11,9 +11,11 @@ from .fontes import S_FONTES
 P = "protocolo"
 
 # Categorias de `[[sintaxe]]` do adaptador: domínio também da escada de ajuste do protocolo.
-CATEGORIAS = ("campos", "operadores", "frase", "truncamento", "lematizacao", "proximidade",
-              "agrupamento", "limite_consulta", "limite_retorno", "limite_exportacao",
-              "filtros", "vocabulario_controlado", "idioma_indexacao", "exportacao")
+CATEGORIAS_MINIMAS = ("campos", "operadores", "frase", "truncamento", "lematizacao",
+                      "proximidade", "agrupamento", "limite_consulta", "limite_retorno",
+                      "limite_exportacao", "filtros", "vocabulario_controlado",
+                      "idioma_indexacao", "exportacao")
+CATEGORIAS = CATEGORIAS_MINIMAS + ("negacao",)
 
 # Orientação da busca: dimensões, orientação geral, escada de ajuste e regra de decisão.
 # Opcional; quando existe, vem antes de "Bases de dados". A escada é a única fonte dos

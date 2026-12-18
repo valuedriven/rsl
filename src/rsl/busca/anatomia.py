@@ -32,9 +32,17 @@ CAUSA_NAO_INDEXADA = "não indexada"
 CAUSA_FILTRO = "filtro"
 CAUSA_ANCORAS = "âncoras"
 CAUSA_PROXIMIDADE = "proximidade"
+CAUSA_EXCLUSAO = "exclusão"
 CAUSA_FACETA = "faceta não âncora"
 CAUSA_PRESENTE = "presente na executada"
-CAUSAS = (CAUSA_NAO_INDEXADA, CAUSA_FILTRO, CAUSA_ANCORAS, CAUSA_PROXIMIDADE, CAUSA_FACETA)
+CAUSAS = (CAUSA_NAO_INDEXADA, CAUSA_FILTRO, CAUSA_ANCORAS, CAUSA_PROXIMIDADE,
+          CAUSA_EXCLUSAO, CAUSA_FACETA)
+NIVEL_EXCLUSAO = "X"
+
+
+def _ordem_nivel(nivel):
+    """Chave de ordenação dos níveis: o `X` fica entre o 4 e o 5."""
+    return 4.5 if nivel == NIVEL_EXCLUSAO else float(nivel)
 
 
 def selecao(b, sigla, sementes=None, leitura=None):
@@ -92,19 +100,41 @@ def monta_niveis(b, sigla, sementes):
     niveis.append({"nivel": 2, "texto": texto2, "expressao": None,
                    "rotulo": "mais as cláusulas de filtro"})
 
+    tem_exclusao = bool(getattr(comp, "exclusao", None))
     controle = comp.texto_da_expressao(b.controle)
+    controle_sem = (comp.texto_da_expressao(b.controle, sem_exclusao=True)
+                    if tem_exclusao else controle)
     executada = comp.texto_da_expressao(b.executada)
     if fonte["proximidade"] is not None:
         sem = comp.texto_da_expressao(b.controle, sem_proximidade=True)
-        niveis.append({"nivel": 3, "texto": f"{dois} AND {sem}", "expressao": None,
-                       "rotulo": "mais as âncoras, sem proximidade"})
-        niveis.append({"nivel": 4, "texto": f"{dois} AND {controle}", "expressao": b.controle,
-                       "texto_expressao": controle, "rotulo": "mais a proximidade"})
+        sem_sem = (comp.texto_da_expressao(b.controle, sem_proximidade=True,
+                                           sem_exclusao=True)
+                   if tem_exclusao else sem)
+        niveis.append({"nivel": 3, "texto": f"{dois} AND {sem_sem}", "expressao": None,
+                       "rotulo": "mais as âncoras, sem proximidade"
+                                 + (" e sem exclusão" if tem_exclusao else "")})
+        nivel4 = {"nivel": 4, "texto": f"{dois} AND {controle_sem}", "expressao": None,
+                  "rotulo": "mais a proximidade"
+                            + (" sem exclusão" if tem_exclusao else "")}
+        if not tem_exclusao:
+            nivel4.update(expressao=b.controle, texto_expressao=controle)
+        niveis.append(nivel4)
+        if tem_exclusao:
+            niveis.append({"nivel": NIVEL_EXCLUSAO, "texto": f"{dois} AND {controle}",
+                           "expressao": b.controle, "texto_expressao": controle,
+                           "rotulo": "mais a exclusão"})
     else:
         # Sem proximidade, os níveis 3 e 4 coincidem: um só nível de âncoras.
-        niveis.append({"nivel": 3, "texto": f"{dois} AND {controle}", "expressao": b.controle,
-                       "texto_expressao": controle,
-                       "rotulo": "mais as âncoras (a base não declara proximidade)"})
+        nivel3 = {"nivel": 3, "texto": f"{dois} AND {controle_sem}", "expressao": None,
+                  "rotulo": "mais as âncoras (a base não declara proximidade)"
+                            + (" sem exclusão" if tem_exclusao else "")}
+        if not tem_exclusao:
+            nivel3.update(expressao=b.controle, texto_expressao=controle)
+        niveis.append(nivel3)
+        if tem_exclusao:
+            niveis.append({"nivel": NIVEL_EXCLUSAO, "texto": f"{dois} AND {controle}",
+                           "expressao": b.controle, "texto_expressao": controle,
+                           "rotulo": "mais a exclusão"})
     niveis.append({"nivel": 5, "texto": f"{dois} AND {executada}", "expressao": b.executada,
                    "texto_expressao": executada, "rotulo": "mais a executada"})
     return fonte, comp, niveis
@@ -185,7 +215,7 @@ def roteiro(b, sigla, fonte, niveis, lidos, teto, sementes, sem_doi, motivos=Non
 
 
 MAPA_CAUSA = {1: CAUSA_NAO_INDEXADA, 2: CAUSA_FILTRO, 3: CAUSA_ANCORAS,
-              4: CAUSA_PROXIMIDADE, 5: CAUSA_FACETA}
+              4: CAUSA_PROXIMIDADE, NIVEL_EXCLUSAO: CAUSA_EXCLUSAO, 5: CAUSA_FACETA}
 
 
 def _data(texto):
@@ -196,14 +226,22 @@ def _data(texto):
 
 
 def _pares(lista, nome, niveis):
-    """{nível: valor} de `--retorno`/`--exportacao N VALOR`; nível repetido ou inexistente
-    sai com USO."""
+    """{nível: valor} de `--retorno`/`--exportacao N VALOR`; o nível é inteiro ou `X`;
+    nível repetido ou inexistente sai com USO."""
     saida = {}
     for n, valor in lista:
-        try:
-            n = int(n)
-        except (TypeError, ValueError):
-            raise Uso(f"--{nome} {n}: o nível é um número inteiro") from None
+        if n != NIVEL_EXCLUSAO:
+            try:
+                n = int(n)
+            except (TypeError, ValueError):
+                raise Uso(f"--{nome} {n}: o nível é um número inteiro ou "
+                          f"{NIVEL_EXCLUSAO}") from None
+        if nome == "retorno":
+            try:
+                valor = int(valor)
+            except (TypeError, ValueError):
+                raise Uso(f"--{nome} {n} {valor!r}: o retorno é um número "
+                          f"inteiro") from None
         if n not in niveis:
             raise Uso(f"--{nome} {n}: só existem os níveis {niveis}")
         if n in saida:
@@ -282,7 +320,7 @@ def confere_coerencia(resultados, sementes, sigla=None):
     porque a consulta submetida não foi a montada."""
     diagnosticados = {normaliza(s.get("doi")) for s in sementes}
     anterior = None
-    for numero in sorted(resultados):
+    for numero in sorted(resultados, key=_ordem_nivel):
         dois = resultados[numero]["dois"]
         estranhos = sorted(dois - diagnosticados)
         if estranhos:
@@ -303,7 +341,7 @@ def confere_coerencia(resultados, sementes, sigla=None):
 
 def _registro_do_doi(resultados, doi):
     """O registro do nível 1 com o DOI, para ler ano, idioma e tipo documental."""
-    for r in resultados[min(resultados)]["registros"]:
+    for r in resultados[min(resultados, key=_ordem_nivel)]["registros"]:
         if normaliza(r.get("doi")) == doi:
             return r
     return {}
@@ -315,7 +353,7 @@ def atribui(resultados, sementes, quando, datas_lidas):
     A causa é o primeiro nível em que o DOI da semente desaparece; presente em todos, a
     semente já está na executada e o casamento por título da recuperação falhou.
     """
-    numeros = sorted(resultados)
+    numeros = sorted(resultados, key=_ordem_nivel)
     linhas = []
     for s in sementes:
         doi = normaliza(s.get("doi"))
@@ -336,6 +374,9 @@ def atribui(resultados, sementes, quando, datas_lidas):
                           if reg.get(k)]
                 obs = ("identificar o critério que a exclui — "
                        + (", ".join(partes) if partes else "exportação sem ano, idioma ou tipo"))
+            elif causa == CAUSA_EXCLUSAO:
+                obs = ("sugere rever os termos de `[excluidos]`: a exclusão retira a semente "
+                       "da consulta (o comando não os altera)")
             elif causa == CAUSA_PROXIMIDADE:
                 obs = ""
             elif causa == CAUSA_FACETA:
@@ -354,7 +395,7 @@ def atribui(resultados, sementes, quando, datas_lidas):
 
 def _grava(b, sigla, niveis, resultados, linhas):
     """Grava `[saidas] anatomia` e `[saidas] anatomia_consultas`."""
-    numeros = sorted(resultados)
+    numeros = sorted(resultados, key=_ordem_nivel)
     rel = b.config.saida("anatomia", base=sigla)
     buf = io.StringIO(newline="")
     w = csv.writer(buf, delimiter=";")

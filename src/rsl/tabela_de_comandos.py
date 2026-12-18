@@ -17,6 +17,18 @@ import importlib
 NAO_DECLARADO = object()
 
 
+def _nivel_ou_x(texto):
+    """Tipo de `--retorno NIVEL RETORNO`: o nível é inteiro ou `X` (a exclusão); o retorno,
+    inteiro."""
+    if texto == "X":
+        return texto
+    try:
+        return int(texto)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError(
+            f"{texto!r}: informe um número inteiro ou X") from None
+
+
 @dataclasses.dataclass(frozen=True)
 class Declaracao:
     """Regra de uma opção: nome exibido, forma de consumo, ajuda base e se grava."""
@@ -87,8 +99,8 @@ DECLARACOES = {
         "--retorno", metavar=("CONSULTA", "RETORNO"), nargs=2, tipo=int, acao="append",
         padrao=[], ajuda=""),
     "retorno_nivel": Declaracao(
-        "--retorno", metavar=("NIVEL", "RETORNO"), nargs=2, tipo=int, acao="append", padrao=[],
-        ajuda=""),
+        "--retorno", metavar=("NIVEL", "RETORNO"), nargs=2, tipo=_nivel_ou_x, acao="append",
+        padrao=[], ajuda=""),
     "leitura": Declaracao("--leitura", metavar="LEITURA", tipo=int, ajuda=""),
     "sondagem": Declaracao("--sondagem", metavar="SDn", ajuda=""),
     "folha": Declaracao("--folha", metavar="SDn", nargs="*", padrao=None, ajuda=""),

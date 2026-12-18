@@ -1,11 +1,13 @@
 """Recuperação das sementes, sobre as consultas registradas."""
 
 from ..dominio import comum as C
+from ..dominio.expressoes import exclusao_de
+from ..dominio.termos import FACETA_EXCLUIDOS
 from ..dados import CMD_IMPORTAR
 from ..erros import DadosInvalidos
 from ..markdown import normaliza
 from ..saida import Saida
-from ..adaptadores import arquivo as nome_do_arquivo
+from ..adaptadores import SEPARADOR_VALORES, arquivo as nome_do_arquivo
 from . import Busca
 from .copias import relata_status
 from .registro import (EXPURGADA, MOTIVO_CONFERENCIA, Leitura, exige_ativa,
@@ -174,6 +176,10 @@ def recuperacao(b):
     de sementes: ausência por falta de indexação não é falha da string, e `recuperacao
     diagnosticar` separa as causas de cada perda.
 
+    Com a STR de exclusão, a semente não recuperada cujo título, resumo ou palavras-chave
+    casam termo dela é apontada como indício de perda pela exclusão, com o termo casado,
+    sem mudar a contagem.
+
     A recuperação das sementes abaixo do limiar é relatada, sem reprovar; o conjunto vazio já
     reprova na leitura do arquivo de sementes.
     """
@@ -195,7 +201,32 @@ def recuperacao(b):
     print(f"\nRECUPERAÇÃO DAS SEMENTES — {len(sementes)} estudos, "
           f"{len(regs)} registros únicos na executada, {unicos_controle} (sementes: "
           f"{origem_das_sementes(z)})\n")
+    exclusao = exclusao_de(b.d)
+    vocabulos = {}
+
+    def _casa_exclusao(e):
+        """Termos da STRX que casam o título, o resumo ou as palavras-chave da semente."""
+        from .derivacao import carrega_facetas, segmentos_do                # noqa: PLC0415
+        kw = e.get("palavras_chave")
+        if isinstance(kw, (list, tuple)):
+            kw = SEPARADOR_VALORES.join(str(x) for x in kw)
+        trechos = segmentos_do({"titulo": e.get("titulo") or "",
+                                "resumo": e.get("resumo") or "",
+                                "palavras_chave": kw or ""})
+        casados = []
+        for sigla in e.get("bases") or []:
+            if sigla not in vocabulos:
+                vocabulos[sigla] = carrega_facetas(b, [sigla])[sigla]
+            grupo = vocabulos[sigla].get(FACETA_EXCLUIDOS)
+            if not grupo:
+                continue
+            for t, p in zip(grupo["termos"], grupo["padroes"]):
+                if t not in casados and any(p.search(tr) for tr in trechos):
+                    casados.append(t)
+        return casados
+
     recuperadas, indicios = set(), set()
+    indicios_exclusao = {}
     for e, via, registros, prefixo in recupera_sementes(sementes, regs):
         controle_txt = f"  │ controle: {_situacao_no_controle(no_controle.get(e['id']))}"
         if via:
@@ -212,6 +243,10 @@ def recuperacao(b):
         else:
             print(f"  [   ] {e['id']:>4}. {e['ano']} "
                   f"{e['titulo'][:48]:<50} esperado em: {', '.join(e['bases'])}{controle_txt}")
+        if not via and exclusao:
+            casados = _casa_exclusao(e)
+            if casados:
+                indicios_exclusao[e["id"]] = casados
 
     av = avalia_recuperacao(sementes, recuperadas, b.d["limiar"])
     print(f"\n  RECUPERAÇÃO DAS SEMENTES — {av['recuperadas']}/{av['total']} sementes "
@@ -237,6 +272,13 @@ def recuperacao(b):
         print(f"\n  INDÍCIO POR PREFIXO — {len(indicios)} semente(s) NÃO contabilizada(s): "
               f"{', '.join(sorted(indicios))}")
         print("    prefixo de título sem o DOI da semente não é acerto: conferir à mão.")
+    if indicios_exclusao:
+        print(f"\n  INDÍCIO DE PERDA PELA EXCLUSÃO — {len(indicios_exclusao)} semente(s) "
+              f"NÃO contabilizada(s):")
+        for sid in sorted(indicios_exclusao):
+            termos = ", ".join(f"{t!r}" for t in indicios_exclusao[sid])
+            print(f"    {sid}: título, resumo ou palavras-chave casam {termos} da STRX; "
+                  f"rever `[excluidos]` sem alterá-lo")
     print("\n  ATENÇÃO: a razão acima é sobre as sementes informadas. A indexação declarada de")
     print("  cada semente é o campo `bases` do arquivo de sementes; semente ausente por não ser")
     print("  indexada não conta contra a string. Cada ausência acima exige diagnóstico")

@@ -314,7 +314,9 @@ def _medida_cobertura_campo(ctx):
 def _medida_controle_terminologico(ctx):
     from ..termos import registro as R                              # noqa: PLC0415
     d = ctx.protocolo()
-    tabelas = R.sincroniza(d, R.le(ctx.texto_validacao, ctx.caminhos_termos))
+    from ..dominio.termos import FACETA_EXCLUIDOS                   # noqa: PLC0415
+    tabelas = [t for t in R.sincroniza(d, R.le(ctx.texto_validacao, ctx.caminhos_termos))
+               if t["faceta"] != FACETA_EXCLUIDOS]
     if not tabelas:
         raise SemDado("o protocolo não tem termo a validar")
     from ..termos import decisao as D                               # noqa: PLC0415

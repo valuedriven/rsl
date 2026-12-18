@@ -19,7 +19,7 @@ from ..dominio.comum import EXPRESSAO_CONTROLE
 from ..dominio.controle_terminologico import MARCADOR_DOI
 from ..dominio.expressoes import I_EB, I_STR, PAPEL_CONTROLE, PAPEL_EXECUTADA
 from ..dominio.questoes import I_FCT
-from ..dominio.revocacao import CATEGORIAS
+from ..dominio.revocacao import CATEGORIAS, CATEGORIAS_MINIMAS
 
 
 # ======================================================== fonte do procedimento de busca
@@ -211,7 +211,7 @@ T_ADAPTADOR = TabelaFonte(
     descricao="capacidades que o adaptador aplica; capacidade com elemento inexistente "
               "reprova")
 CAPACIDADES = ("campo", "frase", "truncamento", "numero", "vocabulario_controlado",
-               "filtros", "execucao", "particao", "stemming")
+               "filtros", "execucao", "particao", "stemming", "negacao")
 ESTADOS_ADAPTADOR = ("medido", "documentado", "nao_verificado", "inexistente")
 ESTADO_MEDIDO, ESTADO_DOCUMENTADO, ESTADO_NAO_VERIFICADO, ESTADO_INEXISTENTE = \
     ESTADOS_ADAPTADOR
@@ -230,6 +230,7 @@ USO_DA_CAPACIDADE = {
     "execucao": "`[[execucao.expressoes]]`",
     "particao": "`[execucao] forma = \"particionada\"` ou consulta acima do teto",
     "stemming": "—",
+    "negacao": "`[composicao] negacao` (com a STR de exclusão presente)",
 }
 T_ADAPTADOR_CAPACIDADES = {}
 for _cap in CAPACIDADES:
@@ -262,6 +263,11 @@ D_PROXIMIDADE = CampoFonte(T_COMPOSICAO, "proximidade", "texto ou tabela",
                            dominio=("nenhum",),
                            descricao="`nenhum` ou {operador = \"NEAR\", distancia = 5}; "
                                      "com proximidade, as âncoras ficam no mesmo campo")
+OPERADORES_NEGACAO = ("AND NOT", "NOT", "-")
+D_NEGACAO = CampoFonte(T_COMPOSICAO, "negacao", "texto ou tabela", OPCIONAL,
+                       dominio=("nenhum",),
+                       descricao="`nenhum` ou {operador, campo, forma}; operador em "
+                                 "`AND NOT`, `NOT` ou `-`, campo e forma como nas facetas")
 D_DISJUNCAO = CampoFonte(T_COMPOSICAO, "disjuncao", "texto",
                          dominio=("em_linha", "consultas_separadas"),
                          descricao="`consultas_separadas`: cada alternativa de um grupo "

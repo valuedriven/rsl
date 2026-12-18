@@ -43,7 +43,8 @@ do corpus; nada é apagado do acervo.
 import datetime
 
 from .. import achados
-from ..dominio.expressoes import (I_EB, PAPEL_CONTROLE, PAPEL_EXECUTADA, derivaveis,
+from ..dominio.expressoes import (FACETA_EXCLUIDOS, I_EB, PAPEL_CONTROLE, PAPEL_EXECUTADA,
+                                  derivaveis,
                                   grupos_em_facetas, prova_da_composicao)
 from .. import adaptadores as A
 from ..erros import ErroRSL, Reprovado, Uso
@@ -71,7 +72,8 @@ class Busca:
         # Memo das primitivas puras compartilhado pelas buscas do mesmo contexto; a chave de
         # cada entrada deriva do conteúdo, e o comando o descarta ao terminar.
         self.memo = getattr(ctx, "memo", None)
-        self.faceta_de = {v["id"]: fid for fid, v in d["strings"].items()}
+        self.faceta_de = {v["id"]: fid for fid, v in d["strings"].items()
+                          if fid != FACETA_EXCLUIDOS}
         self.grupos = grupos_em_facetas(d["expressoes"], self.faceta_de)
         self.executada = d[PAPEL_EXECUTADA]
         self.controle = d[PAPEL_CONTROLE]

@@ -127,7 +127,7 @@ def contrato():
     linhas.append(f"O {PROCEDIMENTO} de cada base ({E.arquivo('procedimento')}, na pasta da "
                   f"base) não tem grupo: é saída de `python3 -m rsl buscas gerar`, "
                   f"gerado da fonte, do protocolo e do arquivo de sementes; edita-se a fonte. "
-                  f"Categorias mínimas de [[sintaxe]]: {', '.join(E.CATEGORIAS)}.")
+                  f"Categorias mínimas de [[sintaxe]]: {', '.join(E.CATEGORIAS_MINIMAS)}.")
     linhas.append("Níveis: exigido — ausente ou fora da forma, PROTOCOLO_ILEGIVEL; opcional — "
                   "ausente, vale o padrão ou a conferência relata; presente e fora da forma, "
                   "PROTOCOLO_ILEGIVEL; calculado — a leitura o calcula, e declará-lo "

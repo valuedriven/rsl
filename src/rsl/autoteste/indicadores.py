@@ -26,6 +26,7 @@ from ..busca import indicadores as I
 from ..busca import registro as RG
 from ..busca import sensibilidade as S
 from ..dominio.expressoes import satisfaz_em
+from ..dominio.termos import FACETA_EXCLUIDOS
 from ..busca.derivacao import carrega_facetas, facetas_atingidas
 from ..contexto import Contexto
 from ..erros import DadosInvalidos, ErroRSL
@@ -34,9 +35,9 @@ from ..memo import Memo
 from ..adaptadores import da_base
 from ..saida import Saida
 from ..integracoes.zotero import copia as ZP
-from .busca import (_SemResposta, _cenario_sintetico, _em_cache, _ris, _ris_sim,
-                    _roda_analise)
-from .fontes import com_registro
+from .busca import (_SemResposta, _base_que_compoe, _cenario_sintetico, _em_cache,
+                    _ris, _ris_sim, _roda_analise)
+from .fontes import com_registro, contexto_com_exclusao_e_negacao
 from . import dado_protocolo as DP, resultado
 
 
@@ -689,6 +690,174 @@ def _sintetico(ctx, g):
 
 
 
+def _sintetico_exclusao(ctx, g):
+    """Relatório sintético com a STR de exclusão: o registro que casa todas as facetas e
+    traz o termo excluído é negado na calibração e no conjunto derivado da fidelidade, e a
+    faceta `excluidos` não entra nas contagens nem no relato. Sem STRX, o mesmo cenário
+    reproduz o resultado anterior."""
+    QUANTOS = 5
+    b0, sigla, motivos = _base_que_compoe(ctx)
+    termo_ex = "zzexclusionterm"
+    forma_ex = "zzexclusionterms"
+    cx_x, _ = contexto_com_exclusao_e_negacao(
+        ctx, termo=termo_ex, contagem="irregular", formas=(forma_ex,))
+    bx, sigla_x, motivos_x = _base_que_compoe(cx_x)
+    problema = None
+    if sigla is None or sigla_x is None or sigla_x != sigla:
+        problema = ("nenhuma base legível comum aos contextos sem e com STRX — "
+                    + "; ".join(motivos + motivos_x))
+    if problema is None:
+        exprs = I._expr_calibracao(bx)
+        derivaveis = sorted(set(bx.derivaveis) - ({exprs} if exprs else set()))
+        if exprs is None or exprs != I._expr_calibracao(b0):
+            problema = "a expressão de calibração não se leu com a STRX"
+        elif not derivaveis:
+            problema = "a base não tem expressão derivável de fidelidade"
+    if problema is None:
+        vocab_x = carrega_facetas(bx, [sigla])[sigla]
+        vocab_0 = carrega_facetas(b0, [sigla])[sigla]
+        titulo = _titulo_que_satisfaz(bx, sigla, exprs, vocab_x)
+        if titulo is None:
+            problema = f"a base {sigla} não tem termo em todos os grupos da calibração"
+    if problema is not None:
+        g.nao_executa(f"STRX sintético: {problema}", quantos=QUANTOS)
+        return
+
+    expr_fid = derivaveis[0]
+    ids_facetas = [f["id"] for f in b0.d["facetas"]]
+    ancoras = set(b0.ancoras)
+    ano = b0.ano_min
+    reg_ok = {"titulo": titulo, "ano": str(ano), "doi": "10.0000/strx.ok",
+              "palavras_chave": "", "resumo": ""}
+    reg_ex = {"titulo": titulo + " com o termo excluido", "ano": str(ano + 1),
+              "doi": "10.0000/strx.ex", "palavras_chave": "",
+              "resumo": f"contexto {termo_ex} no resumo"}
+
+    def linhas(regs):
+        return [(r["titulo"], r["ano"], r["doi"], r["palavras_chave"], r["resumo"])
+                for r in regs]
+
+    def cenario(cx_base, b_base, rotulo, diretos):
+        pasta = pathlib.Path(tmp) / rotulo
+        pasta.mkdir(parents=True, exist_ok=True)
+        (pasta / "exec.ris").write_text(_ris_sim(linhas([reg_ok, reg_ex])),
+                                        encoding="utf-8")
+        (pasta / "ctrl.ris").write_text(_ris_sim(linhas([reg_ok, reg_ex])),
+                                        encoding="utf-8")
+        (pasta / "fid.ris").write_text(_ris_sim(linhas(diretos)), encoding="utf-8")
+        registro = {"bases": {b_base.bd_de[sigla]: {"base": sigla, "execucoes": [
+            {"id": "EX1", "expressao": b_base.executada,
+             "arquivo": str(pasta / "exec.ris"), "filtros": {},
+             "data_hora": "2026-01-01T10:00", "retorno": 2,
+             "registros_lidos": 2, "colecao_zotero": "AUTOCOL1",
+             "duplicatas_removidas": 0, "status": "valida"},
+            {"id": "EX2", "expressao": b_base.controle,
+             "arquivo": str(pasta / "ctrl.ris"), "filtros": {},
+             "data_hora": "2026-01-01T10:01", "retorno": 2,
+             "registros_lidos": 2, "colecao_zotero": "AUTOCOL2",
+             "duplicatas_removidas": 0, "status": "valida"},
+            {"id": "EX3", "expressao": expr_fid,
+             "arquivo": str(pasta / "fid.ris"), "filtros": {},
+             "data_hora": "2026-01-01T10:02", "retorno": len(diretos),
+             "registros_lidos": len(diretos), "colecao_zotero": "AUTOCOL3",
+             "duplicatas_removidas": 0, "status": "valida"},
+        ]}}}
+        cfg = _em_cache(cx_base, registro, pasta)
+        doc_inst = json.loads(cx_base.config.caminho("temporarios.zotero").read_text(
+            encoding="utf-8"))
+        versao = int(doc_inst["versao"])
+        for e in registro["bases"][b_base.bd_de[sigla]]["execucoes"]:
+            copia = cfg.caminho("temporarios.execucoes") / sigla \
+                / f"{e['identificador']}.ris"
+            ZP.grava_marcador(copia, {
+                "biblioteca": cfg.biblioteca("zotero.search_library"),
+                "colecao": e["colecao_zotero"], "via": "web",
+                "versao_biblioteca": versao,
+                "lida_em": "2026-01-01T00:00:00-03:00",
+                "itens": {}, "colecao_chaves": [],
+                "versao_verificada": versao,
+                "verificada_em": "2026-01-01T00:00:00-03:00"})
+        rel = cfg.execucao("sensibilidade", base=sigla)
+        rel.parent.mkdir(parents=True, exist_ok=True)
+        amostra = [
+            {"elegivel": "no", "facetas": {fid: fid in ancoras for fid in ids_facetas},
+             "nota": "", "titulo": "Amostra da perda", "ano": ano,
+             "doi": "10.0000/strx.amostra1"},
+            {"elegivel": "yes", "facetas": {fid: True for fid in ids_facetas},
+             "nota": "", "titulo": "Amostra completa", "ano": ano,
+             "doi": "10.0000/strx.amostra2"},
+        ]
+        rel.write_text(S.texto_sensibilidade(
+            sigla, amostra, link=f"leitura_sensibilidade_{sigla.lower()}.md"),
+            encoding="utf-8")
+        base = Busca(com_registro(cx_base.com_config(cfg), registro))
+        return I.calcula(base), base
+
+    with tempfile.TemporaryDirectory() as tmp:
+        regs_x, base_x = cenario(cx_x, bx, "com", [reg_ok])
+        regs_0, base_0 = cenario(ctx, b0, "sem", [reg_ok, reg_ex])
+
+    fac_x = facetas_atingidas({**reg_ex, "base": sigla}, {sigla: vocab_x})
+    fac_0 = facetas_atingidas({**reg_ex, "base": sigla}, {sigla: vocab_0})
+    fac_ok = facetas_atingidas({**reg_ok, "base": sigla}, {sigla: vocab_x})
+    g.testa("STRX sintético: o grupo `excluidos` entra no vocabulário com o termo e a "
+            "forma de número, sem nome; sem STRX o grupo não existe",
+            FACETA_EXCLUIDOS in vocab_x
+            and vocab_x[FACETA_EXCLUIDOS]["nome"] == ""
+            and termo_ex in vocab_x[FACETA_EXCLUIDOS]["termos"]
+            and forma_ex in vocab_x[FACETA_EXCLUIDOS]["termos"]
+            and FACETA_EXCLUIDOS not in vocab_0,
+            str(vocab_x.get(FACETA_EXCLUIDOS)))
+    g.testa("STRX sintético: o registro que casa todas as facetas e traz o termo "
+            "excluído é negado por `satisfaz_em`; sem STRX ele satisfaz",
+            FACETA_EXCLUIDOS in fac_x
+            and satisfaz_em(bx.grupos, exprs, fac_ok)
+            and not satisfaz_em(bx.grupos, exprs, fac_x)
+            and not satisfaz_em(bx.grupos, expr_fid, fac_x)
+            and FACETA_EXCLUIDOS not in fac_0
+            and satisfaz_em(b0.grupos, exprs, fac_0),
+            f"{sorted(fac_x)} {sorted(fac_0)}")
+    cal_x = next((r for r in regs_x if r["indicador"] == "calibracao"
+                  and r["base"] == sigla), None)
+    cal_0 = next((r for r in regs_0 if r["indicador"] == "calibracao"
+                  and r["base"] == sigla), None)
+    g.testa("STRX sintético: calibração 1/2 (o registro com o termo excluído não conta); "
+            "sem STRX a calibração é 2/2",
+            cal_x is not None and cal_0 is not None
+            and (cal_x["numerador"], cal_x["denominador"]) == (1, 2)
+            and cal_x["valor"] == 0.5
+            and (cal_0["numerador"], cal_0["denominador"]) == (2, 2)
+            and cal_0["valor"] == 1.0,
+            f"{cal_x!r} / {cal_0!r}")
+
+    def fidel(regs):
+        return next((r for r in regs if r["indicador"] == "fidelidade"
+                     and r["base"] == sigla and f"({expr_fid})" in r["conjunto"]), None)
+
+    fid_x, fid_0 = fidel(regs_x), fidel(regs_0)
+    g.testa("STRX sintético: fidelidade sem divergência (0/1, o registro excluído fica "
+            "fora do derivado); sem STRX a direta é 2/2 e sem divergência",
+            fid_x is not None and fid_0 is not None
+            and (fid_x["numerador"], fid_x["denominador"]) == (0, 1)
+            and fid_x["valor"] == 0.0
+            and (fid_0["numerador"], fid_0["denominador"]) == (0, 2)
+            and fid_0["valor"] == 0.0,
+            f"{fid_x!r} / {fid_0!r}")
+    lac = next((r for r in regs_x if r["indicador"] == "lacuna_representacao"
+                and r["base"] == sigla), None)
+    relatorio = I.texto_relatorio(base_x, regs_x)
+    g.testa("STRX sintético: `excluidos` não aparece nas facetas contadas da lacuna, no "
+            "detalhe dos indicadores nem no relatório",
+            lac is not None and (lac["numerador"], lac["denominador"]) == (1, 2)
+            and FACETA_EXCLUIDOS not in lac["detalhe"]
+            and all(f"{fid}=" in lac["detalhe"] for fid in ids_facetas)
+            and FACETA_EXCLUIDOS not in relatorio
+            and all(FACETA_EXCLUIDOS not in (r.get("detalhe") or "")
+                    and FACETA_EXCLUIDOS not in (r.get("conjunto") or "")
+                    for r in regs_x),
+            f"{lac!r} {FACETA_EXCLUIDOS in relatorio}")
+
+
 def _volume(g):
     """`volume_filtragem`: registros únicos da união contra a capacidade, com a leitura da
     regra de decisão da escada e a origem da capacidade."""
@@ -794,6 +963,7 @@ def casos(ctx, g):
     g.testa("a guarda de gravação reprova uma gravação (o caso abaixo falharia)",
             guarda.tentativas == ["arquivo-do-autoteste"], repr(guarda.tentativas))
     _sintetico(ctx, g)
+    _sintetico_exclusao(ctx, g)
     chamadas_rede = []
     # Os casos seguintes usam os dados sintéticos: registro e cache das execuções na pasta do
     # caso, com as sementes sintéticas. O Zotero é o cliente em memória do contexto hermético:

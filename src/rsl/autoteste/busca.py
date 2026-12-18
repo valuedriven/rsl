@@ -28,8 +28,8 @@ from ..busca.recuperacao import (VIA_AMBOS, VIA_DOI, avalia_recuperacao, casa_se
                                  registros_unicos)
 from ..busca.anatomia import diagnosticar, monta_niveis, selecao
 from ..dominio.expressoes import grupos_em_facetas, papeis, prova_da_composicao, satisfaz_em
-from ..busca.derivacao import (carrega_facetas, derivar, facetas_atingidas, padrao,
-                               texto_do, vocabulario_da_base)
+from ..busca.derivacao import (carrega_facetas, derivar, expressoes_de, facetas_atingidas,
+                               padrao, texto_do, vocabulario_da_base)
 from ..busca.fidelidade import fidelidade
 from ..adaptadores.leitores import (SEPARADOR_VALORES, TIPOS_RIS, le_arquivo, le_ris,
                               le_wos_txt, ris_de)
@@ -41,14 +41,15 @@ from ..busca.simulacao import diagnostica, simula_base, valida_termos
 from ..busca.simulacao import candidatos as candidatos_da_amostra
 from ..config import Configuracao, DadoDeEnsaio, relativo
 from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Uso
-from ..dominio.termos import formas_de_numero
+from ..dominio.termos import FACETA_EXCLUIDOS, formas_de_numero
 from ..markdown import normaliza
 from ..memo import Memo
 from ..saida import Saida
 from ..adaptadores import da_base
 from ..geracao import idiomas_do_termo, nucleo
 from . import acoes_de, copia_da_entidade, temporarios_em
-from .fontes import com_fonte, com_registro, execucoes_gravadas, fonte_de
+from .fontes import (base_com, com_fonte, com_registro, contexto_com_exclusao,
+                     contexto_com_exclusao_e_negacao, execucoes_gravadas, fonte_de)
 from ..integracoes.zotero.copia import CMD_COPIAR as Z_CMD
 
 
@@ -103,6 +104,55 @@ def composicao(ctx, g):
     testa("expressão a mais fora da executada", m, "deriváveis de")
 
 
+    # Exclusão na composição: o grupo da STRX entra depois das facetas e antes das
+    # cláusulas, inteiro em cada consulta, e fica fora dos termos das facetas.
+    if "en" not in d["idiomas"]:
+        g.falha("mutação não aplicável: composição com exclusão — sem o idioma en")
+        return
+    cx_ex, d_ex = contexto_com_exclusao(ctx)
+    base_sc = base_com(cx_ex, d_ex, lambda x: any(
+        c.get("campo") == "TITLE-ABS-KEY" for c in x["composicao"]["facetas"]))
+    if base_sc is None:
+        base_sc = base_com(cx_ex, d_ex, lambda x: x["execucao"]["forma"] == "unica")
+    if base_sc is None:
+        g.falha("mutação não aplicada: base para a composição com exclusão")
+        return
+    dado = fonte_de(cx_ex, d_ex, base_sc)
+    dado["sintaxe"].append({
+        "elemento": "Negação por AND NOT no campo TITLE-ABS-KEY",
+        "categoria": "negacao", "situacao": "oficial", "fonte": "https://exemplo/autoteste"})
+    dado["composicao"]["negacao"] = {
+        "operador": "AND NOT", "campo": "TITLE-ABS-KEY", "forma": "envolve"}
+    comp = da_base(com_fonte(cx_ex, base_sc, dado), d_ex, base_sc).composicao
+    bloco = 'AND NOT TITLE-ABS-KEY("child rearing" OR "child rearings")'
+    cl = next((c["clausula"] for c in dado["criterios"] if c.get("clausula")), None)
+    cons = [c for k in (d_ex["executada"], d_ex["controle"])
+            for c in comp.expressoes[k]["consultas"]]
+    g.testa(f"composição da exclusão: grupo da STRX antes das cláusulas e fora dos termos "
+            f"das facetas [{base_sc}]",
+            comp.exclusao_termos == ["child rearing", "child rearings"]
+            and all(bloco in c["texto"] and (cl is None or
+                    c["texto"].index(bloco) < c["texto"].index(cl)) for c in cons)
+            and all("excluidos" not in (c.get("termos") or {}) for c in cons),
+            f"{cons[:1]} {comp.exclusao_termos}")
+    dado_ns = fonte_de(ctx, d, base_sc)
+    dado_ns["sintaxe"].append({
+        "elemento": "Negação por AND NOT no campo TITLE-ABS-KEY",
+        "categoria": "negacao", "situacao": "oficial", "fonte": "https://exemplo/autoteste"})
+    dado_ns["composicao"]["negacao"] = {
+        "operador": "AND NOT", "campo": "TITLE-ABS-KEY", "forma": "envolve"}
+    b_ns = da_base(com_fonte(ctx, base_sc, dado_ns), d, base_sc).composicao
+    b0 = da_base(ctx, d, base_sc).composicao
+    g.testa(f"sem STRX, a negação declarada não altera a composição [{base_sc}]",
+            all(c["texto"] == c0["texto"]
+                for k in (d["executada"], d["controle"])
+                for c, c0 in zip(b_ns.expressoes[k]["consultas"],
+                                 b0.expressoes[k]["consultas"]))
+            and all(bloco not in c["texto"] for k in (d["executada"], d["controle"])
+                    for c in b0.expressoes[k]["consultas"]),
+            f"{b0.expressoes[d['executada']]['consultas'][:1]}")
+
+
 def recuperacao(ctx, g):
     """Relato único sobre o conjunto, sem intervalo, com dados sintéticos."""
     idx = {chave_titulo("Um título completo para o teste"): [{"base": "x"}]}
@@ -147,6 +197,57 @@ def recuperacao(ctx, g):
             via["SX3"] == ("", True), str(via["SX3"]))
     g.testa("título exato e DOI: recuperada pelos dois",
             via["SX4"] == (VIA_AMBOS, False), str(via["SX4"]))
+
+    # STRX: a semente não recuperada cujo título, resumo ou palavras-chave casa o termo
+    # excluído sai como indício de perda pela exclusão, com o termo casado e sem mudar a
+    # contagem; sem STRX, a mesma exportação não aponta o indício.
+    from ..busca.recuperacao import recuperacao as roda_recuperacao        # noqa: PLC0415
+    from .sinteticos import sementes as sementes_do_zotero               # noqa: PLC0415
+    bx0, sigla_x, motivos_x = _base_que_compoe(ctx)
+    if sigla_x is None:
+        g.nao_executa("recuperação com STRX: nenhuma base com composição legível — "
+                      + "; ".join(motivos_x), quantos=2)
+    else:
+        doc = copy.deepcopy(sementes_do_zotero(ctx))
+        idx = next(k for k, e in enumerate(bx0.d["sementes"])
+                   if sigla_x in (e.get("bases") or []))
+        alvo = bx0.d["sementes"][idx]
+        doc["itens"][idx]["data"]["abstractNote"] = (
+            (doc["itens"][idx]["data"].get("abstractNote") or "") + " child rearing")
+        cx_m = ctx.com_zotero(doc)
+        cx_x, _ = contexto_com_exclusao_e_negacao(cx_m)
+        with tempfile.TemporaryDirectory() as tmp:
+            pasta = pathlib.Path(tmp)
+            (pasta / "exec.ris").write_text(
+                _ris([("Registro sintetico sem relacao", 2020, "10.0000/at.rec1")]),
+                encoding="utf-8")
+            saidas = {}
+            for rotulo, c in (("com", cx_x), ("sem", cx_m)):
+                registro = {"bases": {bx0.bd_de[sigla_x]: {"base": sigla_x, "execucoes": [
+                    {"id": "EX1", "expressao": bx0.executada,
+                     "arquivo": str(pasta / "exec.ris"), "registros_lidos": 1,
+                     "status": "valida"}]}}}
+                cfg = _em_cache(c, registro, pasta / rotulo)
+                bx_c = Busca(com_registro(c.com_config(cfg), registro))
+                saidas[rotulo] = _roda_analise(lambda: roda_recuperacao(bx_c))
+            cod, out, erro = saidas["com"]
+            total = len(bx0.d["sementes"])
+            g.testa("STRX: semente não recuperada com o termo excluído no resumo sai como "
+                    "indício de perda pela exclusão, com o termo casado e a contagem igual",
+                    cod == Saida.OK
+                    and "INDÍCIO DE PERDA PELA EXCLUSÃO — 1 semente(s) NÃO contabilizada(s):"
+                    in out
+                    and f"    {alvo['id']}: título, resumo ou palavras-chave casam "
+                        f"'child rearing' da STRX; rever `[excluidos]` sem alterá-lo" in out
+                    and f"RECUPERAÇÃO DAS SEMENTES — 0/{total} sementes recuperadas" in out,
+                    f"{cod.name} {erro[:80]} {out[-300:]}")
+            cod_s, out_s, erro_s = saidas["sem"]
+            g.testa("sem STRX: a mesma semente não recuperada não gera o indício de perda "
+                    "pela exclusão, e a contagem é a mesma",
+                    cod_s == Saida.OK
+                    and "INDÍCIO DE PERDA PELA EXCLUSÃO" not in out_s
+                    and f"RECUPERAÇÃO DAS SEMENTES — 0/{total} sementes recuperadas" in out_s,
+                    f"{cod_s.name} {erro_s[:80]} {out_s[-200:]}")
 
 
 # ------------------------------------------------------------- casamento e corpus
@@ -284,6 +385,105 @@ def casamento(ctx, g):
                                  "palavras_chave": "", "base": sigla}, vocab, memo=memo)
         g.testa(f"memo do casamento ({sigla}, {fid}, {termo!r}): registro alterado muda o "
                 f"resultado", fid in com and fid not in sem, f"{sorted(com)} × {sorted(sem)}")
+
+    # STRX: o grupo `excluidos` entra no vocabulário da base com as formas de número; o
+    # registro que o atinge é negado na avaliação local (`satisfaz_em`), e o grupo não é
+    # exibido como faceta. Sem STRX, o vocabulário e o casamento são os de antes.
+    cx_x, _ = contexto_com_exclusao_e_negacao(ctx)
+    bx_x, sigla_x, comp_x = _base_que_compoe(cx_x)
+    if sigla_x is None:
+        g.nao_executa("STRX: nenhuma base com composição legível — " + "; ".join(comp_x),
+                      quantos=6)
+        return
+    vocab_x = carrega_facetas(bx_x, [sigla_x])[sigla_x]
+    g.testa(f"STRX: grupo `excluidos` no vocabulário ({sigla_x}), com nome vazio e as "
+            "formas de número do termo",
+            vocab_x.get(FACETA_EXCLUIDOS, {}).get("nome") == ""
+            and vocab_x.get(FACETA_EXCLUIDOS, {}).get("termos")
+            == ["child rearing", "child rearings"],
+            str(vocab_x.get(FACETA_EXCLUIDOS)))
+    partes = [next(t for t in vocab_x[f["id"]]["termos"] if "*" not in t)
+              for f in bx_x.d["facetas"]]
+    reg = {"titulo": " ".join(partes), "resumo": "contexto child rearing",
+           "palavras_chave": "", "base": sigla_x}
+    fac = facetas_atingidas(reg, {sigla_x: vocab_x})
+    g.testa("STRX: registro com as facetas e o termo excluído no resumo é negado na "
+            "derivação local",
+            FACETA_EXCLUIDOS in fac and bx_x.ancoras <= fac
+            and not satisfaz_em(bx_x.grupos, "EB1", fac)
+            and expressoes_de(bx_x, fac) == [],
+            f"{sorted(fac)} {expressoes_de(bx_x, fac)}")
+    sem_ex = fac - {FACETA_EXCLUIDOS}
+    g.testa("STRX: sem o grupo `excluidos`, o mesmo registro satisfaz EB1 e compõe a "
+            "executada",
+            satisfaz_em(bx_x.grupos, "EB1", sem_ex)
+            and expressoes_de(bx_x, sem_ex) == ["EB1", "EB2", "EB3", "EB4"],
+            f"{sorted(sem_ex)} {expressoes_de(bx_x, sem_ex)}")
+    vocab_0 = carrega_facetas(b, [sigla_x])[sigla_x]
+    fac_0 = facetas_atingidas(reg, {sigla_x: vocab_0})
+    g.testa("sem STRX: sem `excluidos` no vocabulário, o registro casa as facetas e "
+            "satisfaz EB1 como antes",
+            FACETA_EXCLUIDOS not in vocab_0 and FACETA_EXCLUIDOS not in fac_0
+            and satisfaz_em(b.grupos, "EB1", fac_0)
+            and expressoes_de(b, fac_0) == ["EB1", "EB2", "EB3", "EB4"],
+            f"{sorted(fac_0)} {expressoes_de(b, fac_0)}")
+    termo_ex = vocab_x[FACETA_EXCLUIDOS]["termos"][0]
+    plural_ex = vocab_x[FACETA_EXCLUIDOS]["termos"][-1]
+    reg_unido = {"titulo": "", "resumo": "", "palavras_chave": termo_ex,
+                 "base": sigla_x}
+    reg_partido = {"titulo": "", "resumo": "",
+                   "palavras_chave": SEPARADOR_VALORES.join(termo_ex.split()),
+                   "base": sigla_x}
+    reg_plural = {"titulo": "", "resumo": plural_ex, "palavras_chave": "",
+                  "base": sigla_x}
+    g.testa("STRX: o casamento do grupo de exclusão respeita a fronteira entre trechos "
+            "e reconhece a forma de número",
+            FACETA_EXCLUIDOS in facetas_atingidas(reg_unido, {sigla_x: vocab_x})
+            and FACETA_EXCLUIDOS not in facetas_atingidas(reg_partido, {sigla_x: vocab_x})
+            and FACETA_EXCLUIDOS in facetas_atingidas(reg_plural, {sigla_x: vocab_x}),
+            f"{sorted(facetas_atingidas(reg_unido, {sigla_x: vocab_x}))} "
+            f"{sorted(facetas_atingidas(reg_partido, {sigla_x: vocab_x}))} "
+            f"{sorted(facetas_atingidas(reg_plural, {sigla_x: vocab_x}))}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = pathlib.Path(tmp)
+        (pasta / "exec.ris").write_text(_ris_sim([
+            (reg["titulo"], 2020, "10.0000/at.x1", "", "contexto child rearing"),
+            ("Registro generico sem casamento", 2021, "10.0000/at.x2", "", ""),
+        ]), encoding="utf-8")
+        facetas_esperadas = " ".join(sorted(f["id"] for f in bx_x.d["facetas"]))
+        for rotulo, c in (("com", bx_x), ("sem", b)):
+            registro = {"bases": {c.bd_de[sigla_x]: {"base": sigla_x, "execucoes": [
+                {"id": "EX1", "expressao": c.executada,
+                 "arquivo": str(pasta / "exec.ris"), "registros_lidos": 2,
+                 "status": "valida"}]}}}
+            cfg = _em_cache(c.ctx, registro, pasta / rotulo)
+            cr = com_registro(c.ctx.com_config(cfg), registro)
+            bx_c = Busca(cr)
+            with contextlib.redirect_stdout(io.StringIO()):
+                derivar(bx_c)
+            por_titulo = {x["titulo"]: x for x in _linhas_csv(cfg.saida("registros"))}
+            contagem = {x["expressao"]: x["registros"]
+                        for x in _linhas_csv(cfg.saida("contagens"))}
+            casado = por_titulo.get(reg["titulo"], {})
+            if rotulo == "com":
+                g.testa("STRX: derivação nega o registro casado, omite `excluidos` das "
+                        "facetas exibidas e não o conta em EB1–EB4",
+                        casado.get("facetas") == facetas_esperadas
+                        and casado.get("expressoes") == ""
+                        and all("excluidos" not in x["facetas"]
+                                for x in por_titulo.values())
+                        and [contagem.get(e) for e in ("EB1", "EB2", "EB3", "EB4")]
+                        == ["0", "0", "0", "1"],
+                        f"{casado!r} {contagem}")
+            else:
+                g.testa("sem STRX: derivação do registro casado compõe EB1–EB4 e as "
+                        "contagens são as de antes",
+                        casado.get("facetas") == facetas_esperadas
+                        and casado.get("expressoes") == "EB1 EB2 EB3 EB4"
+                        and [contagem.get(e) for e in ("EB1", "EB2", "EB3", "EB4")]
+                        == ["1", "1", "1", "2"],
+                        f"{casado!r} {contagem}")
 
 
 def _leitor_wos_txt(g):
@@ -1235,6 +1435,107 @@ def anatomia(ctx, g):
         g.testa("nada a diagnosticar informa e sai OK, sem gravar",
                 cod == Saida.OK and "Nenhuma perda" in texto and not rel.exists(),
                 f"{cod.name} {erro[:100]}")
+
+        # STRX: os níveis 3 e 4 ficam sem o grupo de exclusão; o X traz o controle com a
+        # exclusão, e o 5, a executada. Sem STRX, os níveis são os de antes. A semente que
+        # some no X sai como `exclusão`, e a presente na executada, como `presente na
+        # executada`.
+        cx_x, _ = contexto_com_exclusao_e_negacao(ctx)
+        px = pasta / "strx"
+        px.mkdir(parents=True, exist_ok=True)
+        achado_x = _base_com_proximidade(cx_x, Busca(cx_x))
+        if achado_x is None:
+            g.nao_executa("STRX: nenhuma base com proximidade na fonte com negação",
+                          quantos=5)
+        else:
+            sigla_x, dado00 = achado_x
+            dado_x = copy.deepcopy(dado00)
+            dado_x.setdefault("composicao", {})[A.C_DOI_MODELO.chave] = (
+                f"DOI({MARCADOR_DOI})")
+            defs_x = {"SX5": definicao["SX5"], "SX6": definicao["SX6"]}
+            sementes_x = [s for s in sementes if s["id"] in defs_x]
+            titulo_seed_x = {s["id"]: s["titulo"] for s in sementes_x}
+
+            def registros_x(ids):
+                return _ris_anat([(titulo_seed_x[k], defs_x[k][1], defs_x[k][0],
+                                   defs_x[k][2], defs_x[k][3]) for k in ids])
+
+            lx1, lx2, lx3, lx4 = [px / f"n{k}.ris" for k in (1, 2, 3, 4)]
+            for p_ in (lx1, lx2, lx3, lx4):
+                p_.write_text(registros_x(["SX5", "SX6"]), encoding="utf-8")
+            lx = px / "nx.ris"
+            lx.write_text(registros_x(["SX6"]), encoding="utf-8")
+            (px / "executada.ris").write_text(
+                _ris_anat([(titulo_exec, 2024, "10.0000/at.f", "eng", "JOUR")]),
+                encoding="utf-8")
+            _, comp_x, niveis_x = monta_niveis(
+                Busca(com_fonte(cx_x, sigla_x, dado_x)), sigla_x, sementes_x)
+            g.testa("STRX: níveis 1, 2, 3, 4, X e 5; 3 e 4 sem exclusão, X com o controle "
+                    "e 5 com a executada",
+                    [n["nivel"] for n in niveis_x] == [1, 2, 3, 4, "X", 5]
+                    and "AND NOT" not in niveis_x[2]["texto"]
+                    and "AND NOT" not in niveis_x[3]["texto"]
+                    and niveis_x[4]["expressao"] == b.controle
+                    and niveis_x[4]["texto_expressao"]
+                    == comp_x.texto_da_expressao(b.controle)
+                    and "AND NOT" in niveis_x[4]["texto"]
+                    and niveis_x[5]["expressao"] == b.executada
+                    and "AND NOT" in niveis_x[5]["texto"],
+                    str([(n["nivel"], n["expressao"]) for n in niveis_x]))
+
+            sem_prox_x = copy.deepcopy(dado_x)
+            sem_prox_x["composicao"]["proximidade"] = "nenhum"
+            for s_ in sem_prox_x.get("sondagens", []):
+                for c_ in s_["consultas"]:
+                    c_.pop("sem_proximidade", None)
+                    c_.pop("distancia", None)
+            _, comp_np, niveis_npx = monta_niveis(
+                Busca(com_fonte(cx_x, sigla_x, sem_prox_x)), sigla_x, sementes_x)
+            g.testa("STRX sem proximidade: níveis 1, 2, 3 sem exclusão, X e 5",
+                    [n["nivel"] for n in niveis_npx] == [1, 2, 3, "X", 5]
+                    and "AND NOT" not in niveis_npx[2]["texto"]
+                    and niveis_npx[3]["expressao"] == b.controle
+                    and niveis_npx[3]["texto_expressao"]
+                    == comp_np.texto_da_expressao(b.controle)
+                    and "AND NOT" in niveis_npx[3]["texto"],
+                    str([(n["nivel"], n["expressao"]) for n in niveis_npx]))
+
+            vigente_x = {n["expressao"]: n["texto_expressao"]
+                         for n in niveis_x if n["expressao"]}
+            registro_x = {"bases": {b.bd_de[sigla_x]: {"base": sigla_x, "execucoes": [
+                {"id": "EX2", "expressao": b.executada,
+                 "arquivo": str(px / "executada.ris"), "registros_lidos": 1,
+                 "status": "valida", "data_hora": "2026-11-25T10:00",
+                 "texto": vigente_x[b.executada]}]}}}
+            cfg_x = _em_cache(cx_x, registro_x, px)
+            bx_x = Busca(com_registro(com_fonte(cx_x, sigla_x, dado_x).com_config(cfg_x),
+                                      registro_x))
+            cod, texto, erro = _roda_anatomia(lambda: diagnosticar(
+                bx_x, sigla_x, [(1, 2), (2, 2), (3, 2), (4, 2), ("X", 1)],
+                [(1, lx1), (2, lx2), (3, lx3), (4, lx4), ("X", lx)],
+                "2026-11-25T10:00", sementes=sementes_x))
+            rel_x = cfg_x.saida("anatomia", base=sigla_x)
+            cons_x = cfg_x.saida("anatomia_consultas", base=sigla_x)
+            linhas_x = {x["semente"]: x for x in _linhas_csv(rel_x)} \
+                if rel_x.exists() else {}
+            g.testa("STRX: a semente que some no X sai como `exclusão` com a sugestão de "
+                    "rever `[excluidos]`, e a da executada, presente nela",
+                    cod == Saida.OK
+                    and linhas_x.get("SX5", {}).get("causa") == "exclusão"
+                    and linhas_x["SX5"]["observacao"]
+                    == "sugere rever os termos de `[excluidos]`: a exclusão retira a "
+                       "semente da consulta (o comando não os altera)"
+                    and linhas_x.get("SX6", {}).get("causa") == "presente na executada"
+                    and linhas_x["SX5"].get("nivel_X") == ""
+                    and linhas_x["SX6"].get("nivel_X") == "sim",
+                    f"{cod.name} {erro[:100]} {linhas_x}")
+            consultas_x = _linhas_csv(cons_x) if cons_x.exists() else []
+            g.testa("STRX: anatomia_consultas traz os níveis 1, 2, 3, 4, X e 5, com o 5 "
+                    "lido da execução registrada",
+                    [x["nivel"] for x in consultas_x] == ["1", "2", "3", "4", "X", "5"]
+                    and consultas_x[-1]["origem"].startswith("execução")
+                    and consultas_x[-2]["origem"] == "submetido",
+                    str(consultas_x[-2:]))
 
 
 
@@ -2280,6 +2581,163 @@ def sensibilidade_analise(ctx, g):
                 "e a base",
                 cod == Saida.DADOS and b.controle in erro and sigla in erro,
                 f"{cod.name} {erro[:160]}")
+
+        # STRX na análise de sensibilidade: o grupo `excluidos` entra no vocabulário e o
+        # casamento o reconhece, mas a análise não o exibe como faceta, não o usa como
+        # faceta não âncora para excluir candidato e mantém o relato e a sugestão iguais aos
+        # de antes. Sem STRX, o resultado é o mesmo.
+        termo_ex = "zzexcircle term"
+        forma_ex = "zzexcircle terms"
+        cx_x, _ = contexto_com_exclusao_e_negacao(
+            ctx, termo=termo_ex, contagem="irregular", formas=(forma_ex,))
+        bx_x0, sigla_x, motivos_x = _base_que_compoe(cx_x)
+        b_x0, sigla_0, motivos_0 = _base_que_compoe(ctx)
+        if sigla_x is None or sigla_0 is None or sigla_x != sigla_0:
+            g.nao_executa("STRX na sensibilidade: nenhuma base comum legível — "
+                          + "; ".join(motivos_x + motivos_0), quantos=4)
+        else:
+            vocab_x = carrega_facetas(bx_x0, [sigla_x])[sigla_x]
+            vocab_n = carrega_facetas(b_x0, [sigla_x])[sigla_x]
+            ids_x = [f["id"] for f in bx_x0.d["facetas"]]
+            fid_proto = next((fid for fid in ids_x
+                              if any("*" not in t for t in
+                                     vocab_x.get(fid, {}).get("termos", []))), None)
+            if (FACETA_EXCLUIDOS not in vocab_x
+                    or FACETA_EXCLUIDOS in vocab_n or fid_proto is None):
+                g.nao_executa("STRX na sensibilidade: vocabulário sem o grupo `excluidos` "
+                              "ou sem termo de faceta do protocolo", quantos=4)
+            else:
+                t_proto = next(t for t in vocab_x[fid_proto]["termos"] if "*" not in t)
+                executados_x = [
+                    ("Registro da executada E1 do ensaio STRX", 2020,
+                     "10.0000/simx.e1", "", "")]
+                perdidos_x = [
+                    (f"Zulu: registro perdido L1 com {t_proto}", 2020,
+                     "10.0000/simx.l1", termo_ex, ""),
+                    ("Yankee: registro perdido L2", 2021, "10.0000/simx.l2",
+                     "zzotherterm", ""),
+                    ("Xray: registro perdido L3", 2022, "10.0000/simx.l3",
+                     "zzotherterm", ""),
+                ]
+
+                def cenario_sens(cx_base, b_base, rotulo):
+                    p = pasta / f"strx_analise_{rotulo}"
+                    p.mkdir(parents=True, exist_ok=True)
+                    (p / "executada.ris").write_text(_ris_sim(executados_x),
+                                                     encoding="utf-8")
+                    (p / "controle.ris").write_text(_ris_sim(executados_x + perdidos_x),
+                                                    encoding="utf-8")
+                    registro_ = {"bases": {b_base.bd_de[sigla_x]: {
+                        "base": sigla_x, "execucoes": [
+                            {"id": "EX1", "expressao": b_base.executada,
+                             "arquivo": str(p / "executada.ris"),
+                             "registros_lidos": len(executados_x),
+                             "status": "valida"},
+                            {"id": "EX2", "expressao": b_base.controle,
+                             "arquivo": str(p / "controle.ris"),
+                             "registros_lidos": len(executados_x) + len(perdidos_x),
+                             "status": "valida"}]}}}
+                    cfg_ = _em_cache(cx_base, registro_, p)
+                    rel_ = cfg_.execucao("sensibilidade", base=sigla_x)
+                    rel_.parent.mkdir(parents=True, exist_ok=True)
+                    entradas_ = [{"doi": d, "titulo": t, "ano": a,
+                                  "palavras_chave": kw, "elegivel": el,
+                                  "facetas": {}, "nota": ""}
+                                 for (t, a, d, kw, _r), el in
+                                 zip(perdidos_x, ("yes", "yes", "no"))]
+                    rel_.write_text(S.texto_sensibilidade(
+                        sigla_x, entradas_,
+                        link=f"leitura_sensibilidade_{sigla_x.lower()}.md"),
+                        encoding="utf-8")
+                    bx_ = Busca(com_registro(
+                        _contexto_copia(cx_base, cfg_), registro_).com_zotero(None))
+                    return cfg_, rel_, bx_
+
+                from ..adaptadores import gera_base                     # noqa: PLC0415
+                proc_x = gera_base(cx_x, cx_x.protocolo(), sigla_x)[2]
+                cx_x = cx_x.com_procedimentos({sigla_x: proc_x})
+                cfg_c, rel_c, bx_c = cenario_sens(cx_x, bx_x0, "com")
+                cfg_s, rel_s, bx_s = cenario_sens(ctx, b_x0, "sem")
+                g.testa("STRX: o grupo `excluidos` no vocabulário reconhece o termo "
+                        "excluído inclusive no plural; sem STRX o grupo não existe",
+                        FACETA_EXCLUIDOS in facetas_atingidas(
+                            {"titulo": "", "resumo": "", "palavras_chave": termo_ex,
+                             "base": sigla_x}, {sigla_x: vocab_x})
+                        and FACETA_EXCLUIDOS in facetas_atingidas(
+                            {"titulo": "", "resumo": "", "palavras_chave": forma_ex,
+                             "base": sigla_x}, {sigla_x: vocab_x})
+                        and FACETA_EXCLUIDOS not in facetas_atingidas(
+                            {"titulo": "", "resumo": "", "palavras_chave": termo_ex,
+                             "base": sigla_x}, {sigla_x: vocab_n}),
+                        str(vocab_x.get(FACETA_EXCLUIDOS)))
+                cod_c, txt_c, err_c = _roda_analise(
+                    lambda: diagnostica(bx_c, sigla_x))
+                cod_s, txt_s, err_s = _roda_analise(
+                    lambda: diagnostica(bx_s, sigla_x))
+                cand_c = _linhas_csv(cfg_c.saida("candidatos", base=sigla_x))
+                cand_s = _linhas_csv(cfg_s.saida("candidatos", base=sigla_x))
+                secao = lambda t: (t.split("CASAMENTO LOCAL NA AMOSTRA", 1)[-1]
+                                   .split("TERMOS CANDIDATOS", 1)[0])
+                termo_norm = normaliza(termo_ex)
+                g.testa("STRX na sensibilidade: a análise não exibe `excluidos`, o termo "
+                        "excluído não é faceta não âncora que exclua candidato e a seção da "
+                        "amostra e os candidatos são os de antes",
+                        cod_c == Saida.OK and cod_s == Saida.OK
+                        and FACETA_EXCLUIDOS not in txt_c
+                        and any(x["termo"] == termo_norm for x in cand_c)
+                        and secao(txt_c) == secao(txt_s)
+                        and cand_c == cand_s,
+                        f"{cod_c.name}/{cod_s.name} {err_c[:80]} {err_s[:80]} "
+                        f"{[x['termo'] for x in cand_c[:4]]}")
+
+                nao_x = next((f["id"] for f in bx_x0.d["facetas"]
+                              if f["id"] not in bx_x0.ancoras), None)
+                if nao_x is None:
+                    g.nao_executa("STRX na simulação: base sem faceta não âncora", quantos=1)
+                else:
+                    cs, ts, es = _roda_analise(
+                        lambda: simula_base(bx_c, sigla_x, [(nao_x, termo_ex)]))
+                    cs0, ts0, es0 = _roda_analise(
+                        lambda: simula_base(bx_s, sigla_x, [(nao_x, termo_ex)]))
+                    g.testa("STRX na simulação da executada: o relato é OK, não menciona "
+                            "`excluidos` e é igual ao de antes",
+                            cs == Saida.OK and cs0 == Saida.OK and ts == ts0
+                            and FACETA_EXCLUIDOS not in ts,
+                            f"{cs.name}/{cs0.name} {es[:80]} {es0[:80]} "
+                            f"{ts[-160:]} × {ts0[-160:]}")
+
+                inc = {"doi": "10.0000/simx.l1", "titulo": perdidos_x[0][0],
+                       "ano": 2020, "palavras_chave": termo_ex, "elegivel": "",
+                       "facetas": {}, "nota": ""}
+                sugestoes = {}
+                for rotulo, cfg_, rel_, bx_ in (("com", cfg_c, rel_c, bx_c),
+                                                ("sem", cfg_s, rel_s, bx_s)):
+                    rel_.write_text(S.texto_sensibilidade(
+                        sigla_x, [inc],
+                        link=f"leitura_sensibilidade_{sigla_x.lower()}.md"),
+                        encoding="utf-8")
+                    codigo, _, err_ = _roda_analise(
+                        lambda: sensibilidade(bx_, sigla_x))
+                    texto_rel = rel_.read_text(encoding="utf-8")
+                    dado_rel = tomllib.loads(texto_rel)
+                    sugestoes[rotulo] = (
+                        codigo, err_,
+                        next((x for x in dado_rel["amostra"]
+                              if x.get("titulo") == perdidos_x[0][0]), {}),
+                        texto_rel)
+                cod_c2, err_c2, ent_c, raw_c = sugestoes["com"]
+                cod_s2, err_s2, ent_s, raw_s = sugestoes["sem"]
+                fac_c = ent_c.get("facetas") or {}
+                fac_s = ent_s.get("facetas") or {}
+                g.testa("STRX na sugestão da amostra: a faceta `excluidos` não é sugerida "
+                        "nem gravada, e as facetas sugeridas são as mesmas de antes",
+                        cod_c2 == Saida.OK and cod_s2 == Saida.OK
+                        and "facetas.excluidos" not in raw_c
+                        and FACETA_EXCLUIDOS not in fac_c
+                        and fid_proto in fac_c and fac_c.get(fid_proto)
+                        and fac_c == fac_s,
+                        f"{cod_c2.name}/{cod_s2.name} {err_c2[:80]} {err_s2[:80]} "
+                        f"{fac_c!r} × {fac_s!r}")
 
 @contextlib.contextmanager
 def _sem_zotero(chamadas, *buscas):

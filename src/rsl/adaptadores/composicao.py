@@ -11,12 +11,13 @@ import string
 
 from .. import achados
 from ..dominio.controle_terminologico import LINHAS, MARCADOR_DOI
-from ..dominio.expressoes import I_EB, PAPEL_CONTROLE, PAPEL_EXECUTADA
+from ..dominio.expressoes import (I_EB, PAPEL_CONTROLE, PAPEL_EXECUTADA, exclusao_de)
 from . import esquema as A
 from ..erros import ProtocoloInvalido, Reprovado
-from ..dominio.termos import Indecidivel, formas, formas_de_numero, le_excecoes
+from ..dominio.termos import (FACETA_EXCLUIDOS, Indecidivel, formas, formas_de_numero,
+                              le_excecoes)
 from ..geracao import idiomas_do_termo, nucleo, string_generica
-from .capacidades import _exige_capacidade, mensagem_sem_lastro
+from .capacidades import _exige_capacidade, mensagem_sem_lastro, sem_lastro
 
 def vigentes(fonte, d, fid):
     """Termos da STR da faceta nos idiomas que a fonte declara, em todas as linhas do QT, na
@@ -33,10 +34,15 @@ def flexiona(fonte, d, fid, termos, excecoes, flexao=True):
     """(termos com as formas de número logo depois de cada um, [(termo, forma, origem,
     idioma)], [Indecidivel]). Só nos idiomas da faceta com plural explícito."""
     idioma_de = idiomas_do_termo(d, fid)
-    da_faceta = fonte["dado"]["cobertura"]["idiomas"].get(fid, [])
+    if fid == FACETA_EXCLUIDOS:
+        da_faceta = list(fonte.get("idiomas_base") or [])
+        base = list(idioma_de)
+    else:
+        da_faceta = fonte["dado"]["cobertura"]["idiomas"].get(fid, [])
+        base = list(nucleo(d, fid))
     # Forma de número de outro termo da STR da faceta (`thesauri` de `thesaurus`) não se
     # flexiona de novo, ainda que o bloco (um subconjunto) traga só ela.
-    ja_flexionados = formas_de_numero(list(nucleo(d, fid)) + list(termos),
+    ja_flexionados = formas_de_numero(base + list(termos),
                                       lambda x: idioma_de.get(x, []), excecoes)
     saida, flexoes, indecidiveis = [], [], []
     for t in termos:
@@ -117,13 +123,25 @@ class Composicao:
         self.aspas = fonte["dado"]["composicao"]["aspas"]
         self.adaptador = fonte["dado"].get("adaptador") or {}
         self.classes = set(fonte["dado"]["cobertura"].get("derivacoes") or [])
+        self.lastro = lastro
+        self.negacao = fonte.get("negacao")
+        self.exclusao = exclusao_de(d)
         self.derivacoes = []
         self.flexoes, self.indecidiveis, self.problemas = [], [], []
-        self.faceta_de = {s["id"]: fid for fid, s in d["strings"].items()}
+        self.faceta_de = {s["id"]: fid for fid, s in d["strings"].items()
+                          if fid != FACETA_EXCLUIDOS}
         self.strings = {}          # fid → {"id", "termos", "campo", "forma"}
+        self.exclusao_termos = []
+        if self.exclusao:
+            termos, flex, indec = self._termos_da_faceta(FACETA_EXCLUIDOS, flexao)
+            self.exclusao_termos = termos
+            self.flexoes += [(FACETA_EXCLUIDOS,) + x for x in flex]
+            self.indecidiveis += indec
         self._verifica_capacidades()
         radical = {r["faceta"]: r for r in fonte["dado"].get("radical", [])}
         for fid in d["strings"]:
+            if fid == FACETA_EXCLUIDOS:
+                continue
             comp = fonte["composicao"][fid]
             if fid in radical:
                 r = radical[fid]
@@ -178,6 +196,11 @@ class Composicao:
         forma original entra sempre, tenha ou não padrão reconhecido. A flexão de número é
         do adaptador (classe `morfologia`) e vem logo depois de cada termo.
         """
+        if fid == FACETA_EXCLUIDOS:
+            termos = list(idiomas_do_termo(self.d, fid))
+            if A.DERIVACAO_MORFOLOGIA not in self.classes:
+                return termos, [], []
+            return flexiona(self.fonte, self.d, fid, termos, self.excecoes, flexao)
         vigentes_ = vigentes(self.fonte, self.d, fid)
         permitidos = set(vigentes_)
         idiomas_faceta = self.fonte["dado"]["cobertura"]["idiomas"].get(fid, [])
@@ -213,11 +236,15 @@ class Composicao:
         campos += [q["campo"] for q in dado.get("consultas_de_campo", []) if q["campo"]]
         campos += [s["campo"] for s in dado.get("subconjuntos", []) if s["campo"]]
         campos += [r["campo"] for r in dado.get("radical", []) if r["campo"]]
+        if self.negacao and self.negacao.get("campo"):
+            campos.append(self.negacao["campo"])
         if campos:
             self._usa("campo", U["campo"])
-        termos = [t for fid_ in self.d["strings"] for t in nucleo(self.d, fid_)]
+        termos = [t for fid_ in self.d["strings"] if fid_ != FACETA_EXCLUIDOS
+                  for t in nucleo(self.d, fid_)]
         termos += [t for s in dado.get("subconjuntos", []) for t in s["termos"]]
         termos += [t for r in dado.get("radical", []) for t in r["termos"]]
+        termos += list(self.exclusao_termos)
         if self.aspas == A.ASPAS_TODO_TERMO or any(re.search(r"[\s-]", t) for t in termos):
             self._usa("frase", U["frase"])
         if any("*" in t for t in termos) or any("*" in c["consulta"]
@@ -231,6 +258,29 @@ class Composicao:
             self._usa("execucao", U["execucao"])
         if dado["execucao"]["forma"] == "particionada":
             self._usa("particao", U["particao"])
+        if self.exclusao:
+            self._usa("negacao", U["negacao"])
+            if self.lastro:
+                falta = sem_lastro(self.fonte, "negacao", U["negacao"])
+                if falta is not None:
+                    detalhe = (f"{self.fonte['sigla']}: "
+                               f"{mensagem_sem_lastro([falta], self.fonte['sigla'])}")
+                elif self.negacao is None:
+                    detalhe = (f"{self.fonte['sigla']}: falta `[composicao] negacao`; a "
+                               f"negação da base {self.fonte['sigla']} deve ser declarada e "
+                               f"verificada na fonte oficial ou por sondagem")
+                else:
+                    detalhe = None
+                if detalhe:
+                    raise Reprovado(detalhe, acao=self._acao_negacao())
+
+    def _acao_negacao(self):
+        sigla = self.fonte["sigla"]
+        return (f"corrigir a estratégia da base {sigla} em "
+                f"`{achados._estrategia(self.cfg, [sigla])}`: a negação deve ser declarada "
+                f"em `[composicao] negacao` e no `[[sintaxe]]` de categoria `negacao` e "
+                f"verificada na fonte oficial ou por sondagem; executar "
+                f"`{achados.CMD} buscas gerar --base {sigla} --gravar`")
 
     # ---- estatuto e rótulos
     def estatuto(self, ident):
@@ -270,11 +320,11 @@ class Composicao:
         return [f"{a['campo']}(({ia}) {op} ({ib}))"]
 
     def _texto(self, ancoras, outros, sem_proximidade=False, distancia=None, restricao=None,
-               sementes=None):
+               sementes=None, sem_exclusao=False):
         """Texto de uma consulta: âncoras, demais grupos e cláusulas de filtro. `restricao`
         (termos fora do protocolo) entra como um grupo a mais, no campo da primeira âncora,
         antes dos filtros; `sementes` é o grupo dos DOIs, que entra depois da restrição e
-        antes dos filtros."""
+        antes dos filtros; `sem_exclusao` omite o grupo negado de `[excluidos]`."""
         partes = list(self._ancoras(ancoras, sem_proximidade, distancia))
         for g in outros:
             if len(g) == 1:
@@ -287,9 +337,38 @@ class Composicao:
             partes.append(grupo(restricao, a["campo"], a["forma"], self.aspas))
         if sementes:
             partes.append(sementes)
+        corpo = " AND ".join(partes)
+        con, bloco = (None, None) if sem_exclusao else self._negacao_bloco()
+        if bloco:
+            if corpo:
+                corpo = f"{corpo}{con}{bloco}"
+            elif con.strip() == "AND NOT":
+                corpo = f"NOT {bloco}"
+            elif con.strip() == "AND":
+                corpo = bloco
+            else:
+                corpo = f"{con.strip()} {bloco}"
         # O conector dos filtros sai daqui, não da `clausula`: a fonte recusa cláusula com
         # conector na borda, e o filtro nunca fica justaposto ao bloco.
-        return " AND ".join(partes + self.clausulas)
+        return " AND ".join(([corpo] if corpo else []) + self.clausulas)
+
+    def _negacao_bloco(self):
+        """(conector, bloco) da negação aplicada ao grupo de exclusão; (None, None) sem
+        exclusão ou sem `[composicao] negacao`."""
+        if not (self.exclusao_termos and self.negacao):
+            return None, None
+        neg = self.negacao
+        op, campo, forma = neg["operador"], neg["campo"], neg["forma"]
+        if op == "-":
+            itens = []
+            for t in self.exclusao_termos:
+                lit = literal(t, self.aspas)
+                if campo:
+                    lit = (campo + lit) if forma == A.FORMA_PREFIXA else \
+                        f"{campo}({lit})"
+                itens.append("-" + lit)
+            return " AND ", " AND ".join(itens)
+        return f" {op} ", grupo(self.exclusao_termos, campo, forma, self.aspas)
 
     def _grupo_das_sementes(self, sd, k):
         """(texto, incluídas, sem DOI) do grupo das sementes esperadas na base.
@@ -315,22 +394,56 @@ class Composicao:
 
     def _texto_com_grupo(self, ident, escolhida, grupo):
         """Texto da consulta `escolhida` de `ident` com o grupo das sementes antes dos
-        filtros. Compõe de novo a consulta única; nas demais (várias consultas ou curada),
-        insere o grupo no texto resolvido, antes das cláusulas."""
+        filtros e da negação. Compõe de novo a consulta única; nas demais (várias consultas
+        ou curada), insere o grupo no texto resolvido, antes da negação e das cláusulas."""
         combinacoes = [] if self._curada(ident) else self._combinacoes(ident)
         if len(combinacoes) == 1:
             _, _, ancoras, outros = combinacoes[0]
             return self._texto(ancoras, outros, sementes=grupo)
         texto = escolhida["texto"]
-        if not self.clausulas:
-            return f"{texto} AND {grupo}"
-        sufixo = " AND " + " AND ".join(self.clausulas)
-        if texto.endswith(sufixo):
-            return f"{texto[:-len(sufixo)]} AND {grupo}{sufixo}"
-        pos = min((texto.find(x) for x in self.clausulas if x in texto), default=None)
-        if pos is None:
-            return f"{texto} AND {grupo}"
-        return f"{texto[:pos]}{grupo} AND {texto[pos:]}"
+        if self.clausulas:
+            sufixo = " AND " + " AND ".join(self.clausulas)
+            if texto.endswith(sufixo):
+                corpo, cauda_cl = texto[:-len(sufixo)], sufixo
+            else:
+                pos = min((texto.find(x) for x in self.clausulas if x in texto),
+                          default=None)
+                if pos is None:
+                    corpo, cauda_cl = texto, ""
+                else:
+                    corpo, cauda_cl = texto[:pos], texto[pos:]
+                    if corpo.endswith(" AND "):
+                        corpo, cauda_cl = corpo[:-len(" AND ")], " AND " + cauda_cl
+                    else:
+                        cauda_cl = " AND " + cauda_cl
+        else:
+            corpo, cauda_cl = texto, ""
+        con, bloco = self._negacao_bloco()
+        cauda_neg = f"{con}{bloco}" if bloco else ""
+        if cauda_neg and corpo.endswith(cauda_neg):
+            corpo, cauda_neg = corpo[:-len(cauda_neg)], cauda_neg
+        elif cauda_neg:
+            cauda_neg = ""
+        juntado = f"{corpo} AND {grupo}" if corpo else grupo
+        return f"{juntado}{cauda_neg}{cauda_cl}"
+
+    def _com_negacao(self, texto):
+        """Texto literal da forma curada com a negação antes das cláusulas de filtro."""
+        con, bloco = self._negacao_bloco()
+        if not bloco:
+            return texto
+        cauda = f"{con}{bloco}"
+        if self.clausulas:
+            sufixo = " AND " + " AND ".join(self.clausulas)
+            if texto.endswith(sufixo):
+                return f"{texto[:-len(sufixo)]}{cauda}{sufixo}"
+            pos = min((texto.find(x) for x in self.clausulas if x in texto), default=None)
+            if pos is not None:
+                base = texto[:pos]
+                if base.endswith(" AND "):
+                    base = base[:-len(" AND ")]
+                return f"{base}{cauda} AND {texto[pos:]}"
+        return f"{texto}{cauda}"
 
     def _parte(self, fid, campo_q):
         """A string de uma faceta numa consulta: a da consulta de campo, se há."""
@@ -352,7 +465,8 @@ class Composicao:
             return {"id": ident, "estatuto": estatuto, "consultas": []}
         if self._curada(ident):
             consultas = [{"id": f"{n}", "rotulo": f"{c['grupo']} — consulta {n}",
-                          "texto": c["consulta"], "termos": None, "facetas": c["facetas"]}
+                          "texto": self._com_negacao(c["consulta"]), "termos": None,
+                          "facetas": c["facetas"]}
                          for n, c in enumerate(self.fonte["dado"]["curadas"], 1)]
             return {"id": ident, "estatuto": estatuto, "consultas": consultas}
         n = ident[len(I_EB.prefixo):]
@@ -554,7 +668,7 @@ class Composicao:
                                     self.fonte["doc"])
 
     def _transformada(self, ident, onde, sem_prox, metade, distancia=None, restricao=None,
-                      sementes=None):
+                      sementes=None, sem_exclusao=False):
         """Texto da consulta única de `ident` composto com a transformação: as âncoras por
         AND no lugar da proximidade e/ou só uma metade dos termos de uma faceta. Composição,
         não substituição no texto final: o operador ou um termo podem aparecer em mais de um
@@ -567,7 +681,8 @@ class Composicao:
                                                         f"única; {ident} não é", doc)
         _, _, ancoras, outros = combinacoes[0]
         # A transformação que não muda a consulta faria do controle uma cópia do teste.
-        if sem_prox and self._texto(ancoras, outros, True) == self._texto(ancoras, outros):
+        if sem_prox and self._texto(ancoras, outros, True, sem_exclusao=sem_exclusao) == \
+                self._texto(ancoras, outros, sem_exclusao=sem_exclusao):
             raise ProtocoloInvalido(A.C_SOND_SEM_PROXIMIDADE, f"{onde}: `sem_proximidade` "
                                                               f"não muda a consulta: {ident} "
                                                               f"não usa proximidade", doc)
@@ -591,21 +706,25 @@ class Composicao:
             ancoras = [corta(p) for p in ancoras]
             outros = [[corta(x) for x in g] for g in outros]
         if distancia is not None and \
-                self._texto(ancoras, outros, distancia=distancia) == self._texto(ancoras, outros):
+                self._texto(ancoras, outros, distancia=distancia,
+                            sem_exclusao=sem_exclusao) == \
+                self._texto(ancoras, outros, sem_exclusao=sem_exclusao):
             raise ProtocoloInvalido(A.C_SOND_DISTANCIA, f"{onde}: `distancia` não muda a "
                                                         f"consulta: {ident} não usa "
                                                         f"proximidade", doc)
-        return self._texto(ancoras, outros, sem_prox, distancia, restricao, sementes)
+        return self._texto(ancoras, outros, sem_prox, distancia, restricao, sementes,
+                           sem_exclusao)
 
     def consultas_executaveis(self):
         """[(expressão, id da consulta, rótulo, texto)] do que vai à base."""
         return [(e["id"], c["id"], c["rotulo"], c["texto"])
                 for e in self.expressoes.values() for c in e["consultas"]]
 
-    def texto_da_expressao(self, ident, sem_proximidade=False):
+    def texto_da_expressao(self, ident, sem_proximidade=False, sem_exclusao=False):
         """Texto da consulta única de `ident`; com `sem_proximidade`, as âncoras unidas por
-        AND no lugar do operador. Expressão sem consulta única reprova: o diagnóstico da
-        perda e a expressão de controle de sensibilidade leem uma consulta por nível."""
+        AND no lugar do operador; com `sem_exclusao`, sem o grupo negado de `[excluidos]`.
+        Expressão sem consulta única reprova: o diagnóstico da perda e a expressão de
+        controle de sensibilidade leem uma consulta por nível."""
         e = self.expressoes[ident]
         if len(e["consultas"]) != 1:
             raise Reprovado(
@@ -615,9 +734,10 @@ class Composicao:
                     self.cfg, self.fonte['sigla'], ident,
                     'a expressão tem mais de uma consulta e o diagnóstico da perda exige '
                     'consulta única: ajustar a composição para consulta única'))
-        if not sem_proximidade:
+        if not sem_proximidade and not sem_exclusao:
             return e["consultas"][0]["texto"]
-        return self._transformada(ident, ident, True, None)
+        return self._transformada(ident, ident, sem_proximidade, None,
+                                  sem_exclusao=sem_exclusao)
 
 
 def _milhar(n):

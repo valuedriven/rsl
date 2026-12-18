@@ -16,7 +16,10 @@ listagem e a sugestão de versão nas células pendentes, e `python3 -m rsl term
 etapa 2. `python3 -m rsl termos padronizar` aplica ao quadro o que o Bloco 1 tem de resposta
 única. A **etapa 1** é a do quadro completo: o quadro tem de estar consistente e com a
 versão de cada termo nativo nos demais idiomas. A **etapa 2** é a dos vocabulários
-controlados.
+controlados. A seção `[excluidos]` do controle terminológico declara os termos que a busca
+deve excluir, fora das facetas; esses termos recebem tabela própria no arquivo de termos, só
+com a identificação, a contagem e a nota, e ficam fora da consulta e da padronização
+(seção 3.1).
 
 | Etapa | Fase | O que faz | Grava? |
 | --- | --- | --- | --- |
@@ -242,6 +245,32 @@ base (`reducao`, `subconjuntos`) também se declara na tabela do termo, mas não
   reconsultar o termo.
 - Campo desconhecido, chave repetida e valor fora do domínio reprovam a leitura com DADOS. A regravação normaliza o arquivo e
   descarta comentários escritos à mão.
+
+### 3.1 Termos excluídos
+
+O termo que a busca deve excluir se declara em `[excluidos]` do arquivo de controle
+terminológico (`[protocolo] controle_terminologico`), fora de `[[quadros]]`, com uma lista
+opcional por idioma do quadro (`pt`, `en`, `es`). O termo segue a forma dos demais — forma
+base, caixa baixa, uma única vez por idioma — e não pode constar de faceta no mesmo idioma;
+idioma fora do quadro, chave desconhecida, repetição ou sobreposição com faceta reprovam a
+leitura com PROTOCOLO_ILEGIVEL.
+
+- **Registro.** Em `[protocolo] termos` o termo excluído tem uma tabela `[[termos]]` própria,
+  com `faceta = "excluidos"`, `idioma`, `termo`, só os campos de contagem (`contagem`,
+  `formas`, `origem`) e `nota_escopo`. Campo fora dessa lista (consulta, decisão, `equivale`,
+  `reducao`, `subconjuntos`) reprova a leitura. A sincronização por
+  `termos validar --gravar` cria e retira a tabela como as dos demais termos, sem consulta.
+- **Flexão de número.** A contagem do termo excluído segue a precedência termo → palavra
+  principal → regra do idioma, como as demais, e produz o plural da `STRX`.
+- **Sem consulta nem padronização.** `termos validar`, `termos padronizar` e `termos buscar`
+  não consultam instrumento, não propõem padronização, não sugerem versão noutro idioma, não
+  apontam duplicata e não pedem aceite para o termo excluído; a listagem os mostra à parte,
+  por idioma, sem estado de consulta. O único efeito desses comandos sobre ele é a
+  sincronização da tabela.
+- **Destino na busca.** O termo excluído compõe a STR de exclusão (`id = "STRX"`,
+  `faceta = "excluidos"`), gerada e conferida como as demais STRs por `expressoes gerar` e
+  `protocolo validar --expressoes`, e entra implicitamente em toda expressão como
+  `AND NOT (STRX)` (`elaborar-expressoes-de-busca`).
 
 ## 4. Os instrumentos e a busca
 

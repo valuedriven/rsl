@@ -24,7 +24,7 @@ alinhamento é juízo do pesquisador e não se copia do ensaio.
 """
 
 from .dominio import comum as C
-from .dominio.expressoes import PAPEL_CONTROLE, PAPEL_EXECUTADA
+from .dominio.expressoes import FACETA_EXCLUIDOS, PAPEL_CONTROLE, PAPEL_EXECUTADA
 from .markdown import normaliza
 from .saida import Saida
 
@@ -71,7 +71,8 @@ def alinhadas(e):
 
 def ensaio(d):
     """[(semente, {faceta: {termo: [marcas]}})], na ordem das sementes."""
-    por_faceta = {fid: v["termos"] for fid, v in d["strings"].items()}
+    por_faceta = {fid: v["termos"] for fid, v in d["strings"].items()
+                  if fid != FACETA_EXCLUIDOS}
     return [(e, {f: achados(e, ts) for f, ts in por_faceta.items()}) for e in d["sementes"]]
 
 
@@ -105,7 +106,8 @@ MARCA_DRY_RUN = "cobertura lexical (dry run)"
 
 def _grupos(d, nome):
     """Grupos de facetas da composição de `nome`, lidos do protocolo."""
-    faceta_de = {v["id"]: fid for fid, v in d["strings"].items()}
+    faceta_de = {v["id"]: fid for fid, v in d["strings"].items()
+                 if fid != FACETA_EXCLUIDOS}
     return [[faceta_de[x] for x in g] for g in d["expressoes"][nome]]
 
 

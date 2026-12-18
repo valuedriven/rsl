@@ -252,7 +252,7 @@ def carrega(ctx, com_zotero=True):
     dados = {c: le_arquivo(c, textos[c]) for c in DE.CHAVES_PROTOCOLO}
     params = {}
     pal = facetas(dados["questoes"])
-    tb, idiomas = quadro(dados["controle_terminologico"], pal)
+    tb, idiomas, excluidos = quadro(dados["controle_terminologico"], pal)
     C._estrutural(params, "idiomas", list(idiomas))
     ids_facetas = [f["id"] for f in pal]
     insts, insts_faceta = instrumentos_do_quadro(dados["controle_terminologico"], ids_facetas,
@@ -306,6 +306,7 @@ def carrega(ctx, com_zotero=True):
         "facetas": pal,
         "ancoras": anc,
         "idiomas": idiomas,
+        "excluidos": excluidos,
         "tabelas": tb,
         "instrumentos": insts,
         "instrumentos_por_faceta": insts_faceta,

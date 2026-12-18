@@ -14,6 +14,7 @@
 | `SRCTYPE()` com `j`, `b`, `k`, `p`, `r`, `d` | filtros | Verificado em fonte oficial | Elsevier, *Scopus Search API — search tips* | — |
 | `OPENACCESS(0` ou `1)` | filtros | Verificado em fonte oficial | Elsevier, *Scopus Search API — search tips* | — |
 | `AND`, `OR`, `AND NOT`; precedência `OR` → `AND` → `AND NOT` | operadores | Verificado em fonte oficial; a precedência muda em 2026 | Elsevier, *Scopus Search API — search tips* | — |
+| Negação por `AND NOT` antes de grupo entre parênteses | negacao | Verificado em fonte oficial | Elsevier, *Scopus Search API — search tips* | — |
 | Truncamento `*` e `?`, mínimo de 3 caracteres antes do curinga | truncamento | Verificado em fonte oficial | Elsevier, *Scopus Search API — search tips* | — |
 | Proximidade `W/n` e `PRE/n` | proximidade | Verificado em fonte oficial; `W/5` medido só entre os grupos inteiros das âncoras (BD2/sd2-2026-12-03) | Elsevier, *Scopus Search API — search tips* | — |
 | `W/5` entre os grupos inteiros das duas âncoras | proximidade | Verificado por medição (BD2/sd2-2026-12-03); recusa leva à variante "Redução por recusa da interface" | — | SD2 |
@@ -45,6 +46,7 @@ Todas as facetas vão entre parênteses explícitos; nenhuma expressão depende 
 | vocabulario_controlado | nao_verificado | Vocabulário controlado de assunto | — |
 | filtros | documentado | `PUBYEAR >`, `<`, `=` | — |
 | execucao | medido | Comprimento máximo da consulta | SD4 |
+| negacao | documentado | Negação por `AND NOT` antes de grupo entre parênteses | — |
 
 ---
 

@@ -102,7 +102,9 @@ def _percorre(d, pedidos, rede):
     for pedido in pedidos:
         fid, origem, termo = pedido[:3]
         restritos = pedido[3] if len(pedido) > 3 else None
-        f = next(x for x in d["tabelas"] if x["id"] == fid)
+        f = next((x for x in d["tabelas"] if x["id"] == fid), None)
+        if f is None:
+            continue                    # termo excluído ou faceta que não é do quadro
         alvos = [a for a in d["idiomas"] if a != origem and automaticos(d, fid, a)
                  and (restritos is None or a in restritos)]
         if not alvos:
