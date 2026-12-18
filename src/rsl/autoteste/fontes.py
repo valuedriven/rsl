@@ -7,6 +7,7 @@ injeta na cópia, que se divide de volta pelos arquivos que a gramática declara
 """
 
 import copy
+import tomllib
 
 from .. import adaptadores as A
 from ..adaptadores import le_bloco, selo_de
@@ -44,6 +45,33 @@ def fonte_de(ctx, d, sigla):
             else:
                 dado[chave] = valor
     return dado
+
+
+def contexto_com_exclusao(ctx, termo="child rearing", idioma="en",
+                          contagem="irregular", formas=("child rearings",)):
+    """(contexto, protocolo) com `termo` em `[excluidos]` e a STRX gerada em memória.
+
+    O termo entra no arquivo de termos e a STRX sai de `expressoes gerar --gravar` com o
+    destino em memória; nada é gravado no disco."""
+    from .. import geracao as G                                      # noqa: PLC0415
+    from . import dado_protocolo as DP                              # noqa: PLC0415
+    t = DP.textos(ctx)
+    D = {c: tomllib.loads(x) for c, x in t.items()}
+    D_ex = DP.muta(D, lambda m: m["controle_terminologico"].__setitem__(
+        "excluidos", {idioma: [termo]}))
+    t_ex = {**t, "controle_terminologico": documento(D_ex["controle_terminologico"])}
+    declarada = (ctx.texto_termos.rstrip("\n") +
+                 '\n\n[[termos]]\nfaceta = "excluidos"\n'
+                 f'idioma = "{idioma}"\ntermo = "{termo}"\n'
+                 f'contagem = "{contagem}"\n'
+                 f'formas = [' + ", ".join(f'"{x}"' for x in formas) + ']\n'
+                 'origem = "autoteste"\n')
+    cx_ex = DP.com_dados(ctx, t_ex).com_termos(declarada)
+    mem = cx_ex.com_destino_em_memoria()
+    G.gera(mem, gravar=True, saida=lambda *_: None)
+    depois = mem._destino[("protocolo", "expressoes")]
+    cx = cx_ex.com_arquivo("expressoes", depois)
+    return cx, cx.protocolo()
 
 
 def divide(dado):

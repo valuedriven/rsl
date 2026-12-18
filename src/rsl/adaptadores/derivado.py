@@ -23,7 +23,7 @@ MODO_CURADA = "curada"
 # (prosa, títulos) fica de fora: mudá-lo não muda o derivado e não deve invalidar o cache.
 _CHAVES_DERIVACAO = ("bases", "facetas", "strings", "tabelas", "expressoes", PAPEL_EXECUTADA,
                      PAPEL_CONTROLE, "papeis", "idiomas", "criterios", "ancoras", "sementes",
-                     "escada")
+                     "escada", "excluidos")
 
 
 

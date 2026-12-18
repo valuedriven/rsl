@@ -21,7 +21,7 @@ from . import esquema as A
 from ..arquivos import grava
 from ..erros import ProtocoloInvalido, Reprovado, Uso
 from ..dominio.sementes import autoria_exibida
-from ..dominio.termos import selo_do_quadro
+from ..dominio.termos import FACETA_EXCLUIDOS, selo_do_quadro
 from ..saida import Saida, mais_grave, reprova
 from ..sincronia import diferenca_das_listas
 from .composicao import Composicao, _cor, grupo
@@ -281,6 +281,14 @@ def texto_procedimento(ctx, d, fonte, comp):
             L += [f"### `{sub['id']}` — string `#{m}` —{_cor(fonte, fid)} {fid} — "
                   f"{sub['rotulo']}", "", "```",
                   grupo(sub["termos"], sub["campo"], sub["forma"], comp.aspas), "```", ""]
+    if comp.exclusao:
+        neg = comp.negacao or {}
+        campo = neg.get("campo", "")
+        forma = neg.get("forma", A.FORMA_ENVOLVE)
+        s_ex = d["strings"][FACETA_EXCLUIDOS]
+        n_ex = s_ex["id"][len(I_STR.prefixo):]
+        L += [f"### `{s_ex['id']}` — string `#{n_ex}` — {FACETA_EXCLUIDOS}", "", "```",
+              grupo(comp.exclusao_termos, campo, forma, comp.aspas), "```", ""]
     L += [E["separador"], ""]
 
     # §4 — expressões e consultas operacionais

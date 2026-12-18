@@ -18,12 +18,12 @@
 
 ## 3. Negação no adaptador e no procedimento
 
-- [ ] 3.1 `src/rsl/dominio/revocacao.py` (`CATEGORIAS`) e `src/rsl/adaptadores/esquema.py` (`CAPACIDADES`, `USO_DA_CAPACIDADE`, `[composicao] negacao` com operador, campo e forma): domínio do operador, com reprovação nomeando base e valor (decisão 6).
-- [ ] 3.2 `src/rsl/adaptadores/capacidades.py` e `src/rsl/adaptadores/pasta.py`: estado de `negacao` calculado do `[[sintaxe]]`; `composicao.py`, `_verifica_capacidades`: exigir só com exclusão, com a ação corretiva do delta.
-- [ ] 3.3 `src/rsl/adaptadores/composicao.py` (`_texto`, `_particiona`, `consultas_executaveis`): grupo de exclusão depois das facetas e antes das cláusulas, inteiro em cada partição e contado no teto; prefixo `-` por termo.
-- [ ] 3.4 `src/rsl/adaptadores/procedimento.py` (`_capacidades`, §3 strings): linha `negacao` e bloco de string da STRX.
-- [ ] 3.5 Autoteste `--grupo procedimentos` e `--grupo busca` (`composicao`): cenários dos deltas `adaptador-de-base` e `geracao-dos-procedimentos`, com prova de que a base sem negação reprova só quando há STRX.
-- [ ] 3.6 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
+- [x] 3.1 `src/rsl/dominio/revocacao.py` (`CATEGORIAS`) e `src/rsl/adaptadores/esquema.py` (`CAPACIDADES`, `USO_DA_CAPACIDADE`, `[composicao] negacao` com operador, campo e forma): domínio do operador, com reprovação nomeando base e valor (decisão 6).
+- [x] 3.2 `src/rsl/adaptadores/capacidades.py` e `src/rsl/adaptadores/pasta.py`: estado de `negacao` calculado do `[[sintaxe]]`; `composicao.py`, `_verifica_capacidades`: exigir só com exclusão, com a ação corretiva do delta.
+- [x] 3.3 `src/rsl/adaptadores/composicao.py` (`_texto`, `_particiona`, `consultas_executaveis`): grupo de exclusão depois das facetas e antes das cláusulas, inteiro em cada partição e contado no teto; prefixo `-` por termo.
+- [x] 3.4 `src/rsl/adaptadores/procedimento.py` (`_capacidades`, §3 strings): linha `negacao` e bloco de string da STRX.
+- [x] 3.5 Autoteste `--grupo procedimentos` e `--grupo busca` (`composicao`): cenários dos deltas `adaptador-de-base` e `geracao-dos-procedimentos`, com prova de que a base sem negação reprova só quando há STRX.
+- [x] 3.6 Rodar `python3 -m rsl projeto validar --autoteste` e commitar o bloco.
 
 ## 4. Avaliação local e anatomia da perda
 

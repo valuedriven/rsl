@@ -48,7 +48,8 @@ from ..saida import Saida
 from ..adaptadores import da_base
 from ..geracao import idiomas_do_termo, nucleo
 from . import acoes_de, copia_da_entidade, temporarios_em
-from .fontes import com_fonte, com_registro, execucoes_gravadas, fonte_de
+from .fontes import (base_com, com_fonte, com_registro, contexto_com_exclusao,
+                     execucoes_gravadas, fonte_de)
 from ..integracoes.zotero.copia import CMD_COPIAR as Z_CMD
 
 
@@ -101,6 +102,55 @@ def composicao(ctx, g):
     m = copy.deepcopy(d["expressoes"])
     m["MUT1"] = copy.deepcopy(ancoras)
     testa("expressão a mais fora da executada", m, "deriváveis de")
+
+
+    # Exclusão na composição: o grupo da STRX entra depois das facetas e antes das
+    # cláusulas, inteiro em cada consulta, e fica fora dos termos das facetas.
+    if "en" not in d["idiomas"]:
+        g.falha("mutação não aplicável: composição com exclusão — sem o idioma en")
+        return
+    cx_ex, d_ex = contexto_com_exclusao(ctx)
+    base_sc = base_com(cx_ex, d_ex, lambda x: any(
+        c.get("campo") == "TITLE-ABS-KEY" for c in x["composicao"]["facetas"]))
+    if base_sc is None:
+        base_sc = base_com(cx_ex, d_ex, lambda x: x["execucao"]["forma"] == "unica")
+    if base_sc is None:
+        g.falha("mutação não aplicada: base para a composição com exclusão")
+        return
+    dado = fonte_de(cx_ex, d_ex, base_sc)
+    dado["sintaxe"].append({
+        "elemento": "Negação por AND NOT no campo TITLE-ABS-KEY",
+        "categoria": "negacao", "situacao": "oficial", "fonte": "https://exemplo/autoteste"})
+    dado["composicao"]["negacao"] = {
+        "operador": "AND NOT", "campo": "TITLE-ABS-KEY", "forma": "envolve"}
+    comp = da_base(com_fonte(cx_ex, base_sc, dado), d_ex, base_sc).composicao
+    bloco = 'AND NOT TITLE-ABS-KEY("child rearing" OR "child rearings")'
+    cl = next((c["clausula"] for c in dado["criterios"] if c.get("clausula")), None)
+    cons = [c for k in (d_ex["executada"], d_ex["controle"])
+            for c in comp.expressoes[k]["consultas"]]
+    g.testa(f"composição da exclusão: grupo da STRX antes das cláusulas e fora dos termos "
+            f"das facetas [{base_sc}]",
+            comp.exclusao_termos == ["child rearing", "child rearings"]
+            and all(bloco in c["texto"] and (cl is None or
+                    c["texto"].index(bloco) < c["texto"].index(cl)) for c in cons)
+            and all("excluidos" not in (c.get("termos") or {}) for c in cons),
+            f"{cons[:1]} {comp.exclusao_termos}")
+    dado_ns = fonte_de(ctx, d, base_sc)
+    dado_ns["sintaxe"].append({
+        "elemento": "Negação por AND NOT no campo TITLE-ABS-KEY",
+        "categoria": "negacao", "situacao": "oficial", "fonte": "https://exemplo/autoteste"})
+    dado_ns["composicao"]["negacao"] = {
+        "operador": "AND NOT", "campo": "TITLE-ABS-KEY", "forma": "envolve"}
+    b_ns = da_base(com_fonte(ctx, base_sc, dado_ns), d, base_sc).composicao
+    b0 = da_base(ctx, d, base_sc).composicao
+    g.testa(f"sem STRX, a negação declarada não altera a composição [{base_sc}]",
+            all(c["texto"] == c0["texto"]
+                for k in (d["executada"], d["controle"])
+                for c, c0 in zip(b_ns.expressoes[k]["consultas"],
+                                 b0.expressoes[k]["consultas"]))
+            and all(bloco not in c["texto"] for k in (d["executada"], d["controle"])
+                    for c in b0.expressoes[k]["consultas"]),
+            f"{b0.expressoes[d['executada']]['consultas'][:1]}")
 
 
 def recuperacao(ctx, g):

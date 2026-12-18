@@ -26,7 +26,7 @@ from ..dominio.criterios import I_CE
 from ..dominio.esquema import FONTE, SONDAGEM, valida_esquema
 from ..dominio.expressoes import I_EB, I_STR
 from ..dominio.fontes import T_F_BASES
-from ..dominio.revocacao import CATEGORIAS
+from ..dominio.revocacao import CATEGORIAS_MINIMAS
 from . import esquema as A
 from ..dominio import esquema as DE
 from ..erros import BlocoInvalido, ProtocoloInvalido
@@ -596,7 +596,7 @@ def _valida_prosa(prosa, sementes, sigla, doc):
 
 def _categorias_minimas(sintaxe, doc):
     """Cada categoria mínima da gramática tem ao menos um elemento em `[[sintaxe]]`."""
-    sem_categoria = [c for c in CATEGORIAS if not any(s["categoria"] == c
+    sem_categoria = [c for c in CATEGORIAS_MINIMAS if not any(s["categoria"] == c
                                                         for s in sintaxe)]
     if sem_categoria:
         raise ProtocoloInvalido(A.D_CATEGORIA, f"categoria mínima sem elemento: "
@@ -830,6 +830,13 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
     _categorias_minimas(sintaxe, doc)
     regras = dado.get("regras_de_montagem", [])
     nomes_regras = [r["texto"] for r in regras]
+    adaptador = {cap: dict(item) for cap, item in (dado.get("adaptador") or {}).items()}
+    if "negacao" not in adaptador:
+        negacao_sintaxe = next((s for s in sintaxe if s["categoria"] == "negacao"), None)
+        if negacao_sintaxe is not None:
+            adaptador["negacao"] = {"elemento": negacao_sintaxe["elemento"]}
+    if "adaptador" in dado or adaptador:
+        dado = dict(dado, adaptador=adaptador)
     _valida_adaptador(dado, set(nomes) | set(nomes_regras), doc)
     sondagens = _valida_sondagens(dado.get("sondagens", []), set(nomes) | set(nomes_regras),
                                   doc)
@@ -896,6 +903,21 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
             or not isinstance(prox["distancia"], int):
         raise ProtocoloInvalido(A.D_PROXIMIDADE, f"proximidade {prox!r}: exige `operador` "
                                                  f"(texto) e `distancia` (inteiro)", doc)
+    neg = comp.get("negacao")
+    if neg is None or neg == "nenhum":
+        neg = None
+    elif not isinstance(neg, dict) or set(neg) != {"operador", "campo", "forma"} \
+            or not all(isinstance(neg[k], str) for k in ("operador", "campo", "forma")):
+        raise ProtocoloInvalido(A.D_NEGACAO, f"{sigla}: [composicao] negacao {neg!r}: exige "
+                                             f"`operador`, `campo` e `forma` (texto)", doc)
+    elif neg["operador"] not in A.OPERADORES_NEGACAO:
+        raise ProtocoloInvalido(A.D_NEGACAO, f"{sigla}: [composicao] negacao com operador "
+                                             f"{neg['operador']!r} fora do domínio "
+                                             f"{list(A.OPERADORES_NEGACAO)}", doc)
+    elif neg["forma"] not in A.D_FORMA_CAMPO.dominio:
+        raise ProtocoloInvalido(A.D_NEGACAO, f"{sigla}: [composicao] negacao com forma "
+                                             f"{neg['forma']!r} fora do domínio "
+                                             f"{list(A.D_FORMA_CAMPO.dominio)}", doc)
     _valida_consultas_de_sondagem(sondagens, d, por_faceta, prox, doc)
     extras = {}
     for tab, decl in (("subconjuntos", A.T_SUBCONJUNTOS), ("radical", A.T_RADICAL)):
@@ -954,7 +976,7 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
             "resultados": vigentes, "resultados_registrados": resultados,
             "capacidades": capacidades,
             "plural": plural, "teto": teto, "idiomas_base": idiomas_base,
-            "proximidade": prox, "composicao": por_faceta, "extras": extras,
+            "proximidade": prox, "negacao": neg, "composicao": por_faceta, "extras": extras,
             "doi": modelo_doi, "pendentes": marcas,
             "doi_para_id": {normaliza(s["doi"]): s["id"] for s in d["sementes"]
                             if s.get("doi")}}
