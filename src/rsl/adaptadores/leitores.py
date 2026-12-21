@@ -120,8 +120,8 @@ def le_nbib(texto):
     """Exportação MEDLINE (`.nbib`) do ERIC: tag de duas a quatro letras, hífen e valor; a
     linha indentada continua o valor anterior; o registro começa em `OWN` ou depois de linha
     em branco. `OT` são as palavras-chave, um valor por tag; o DOI sai de `AID` sem o
-    prefixo de URL, e o valor que não é DOI não conta; o ano são os quatro primeiros dígitos
-    de `DP`; o tipo é o canônico de `PT` (`_tipo_nbib`)."""
+    prefixo de URL, e o valor que não é DOI não conta; o ano é o último de quatro dígitos
+    (19xx ou 20xx) de `DP`; o tipo é o canônico de `PT` (`_tipo_nbib`)."""
     mapa = {"TI": "titulo", "AB": "resumo", "OT": "palavras_chave", "AU": "autores",
             "DP": "ano", "JT": "fonte", "AID": "doi", "OID": "id_base", "LA": "idioma"}
     regs, atual, tipos, campo = [], vazio(), [], None
@@ -158,8 +158,10 @@ def le_nbib(texto):
                 continue
             val = _PREFIXO_DOI.sub("", val)
         elif campo == "ano":
-            ano = re.search(r"\d{4}", val)
-            val = ano.group(0) if ano else ""
+            # O ERIC põe às vezes o número do artigo antes do ano (`e12809 2024`): vale o
+            # último ano de quatro dígitos isolado, não os primeiros dígitos.
+            anos = re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", val)
+            val = anos[-1] if anos else ""
         if atual[campo] and campo in PRIMEIRO_VALOR | {"ano"}:
             campo = None
             continue

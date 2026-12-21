@@ -2956,6 +2956,14 @@ def leitor_nbib(ctx, g):
     rel = regs[1] if len(regs) > 1 else {}
     g.testa("nbib: relatório sem artigo sai RPRT, e o AID que não é DOI não conta",
             rel.get("tipo") == "RPRT" and rel.get("doi") == "", f"{rel}")
+    anos = [x["ano"] for x in le_nbib(
+        "OWN - ERIC\nTI  - A\nDP  - e12809 2024\n\nOWN - ERIC\nTI  - B\n"
+        "DP  - Article 1263006 2017\n\nOWN - ERIC\nTI  - C\nDP  - 0\n")]
+    g.testa("nbib: o ano é o último de quatro dígitos do DP, depois do número do artigo, e "
+            "vazio sem ano",
+            anos == ["2024", "2017", ""], f"{anos}")
+    g.testa("controle do ano: os quatro primeiros dígitos dariam o número do artigo",
+            re.search(r"\d{4}", "e12809 2024").group(0) == "1280", "a regra antiga daria o ano")
     b = Busca(ctx)
     sigla = b.d["bases"][0]["sigla"]
     with tempfile.TemporaryDirectory() as tmp:

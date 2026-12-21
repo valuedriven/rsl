@@ -520,7 +520,7 @@ Cada tag SHALL alimentar o campo que os demais leitores alimentam:
 | `AB` | resumo |
 | `OT` | palavras-chave, um valor por tag |
 | `AU` | autores |
-| `DP` | ano, os quatro primeiros dígitos |
+| `DP` | ano: o último número de quatro dígitos entre 1900 e 2099 do valor; sem ele, vazio |
 | `JT` | veículo |
 | `AID` | DOI, sem prefixo de URL; o valor que não é DOI não conta |
 | `OID` | identificador da base |
@@ -553,3 +553,11 @@ vazio. `buscas importar` SHALL conferir o retorno declarado contra os registros 
 - **WHEN** `buscas importar --base eric --expressao EB4 --arquivo eric_4b.nbib --retorno 62`
   é executado sobre um `.nbib` com 62 registros
 - **THEN** a conferência do retorno aprova, como com a mesma exportação em RIS
+
+#### Scenario: Ano depois do número do artigo
+- **WHEN** o `DP` de um registro é `e12809 2024`, e o de outro é `Article 1263006 2017`
+- **THEN** os anos são `2024` e `2017`
+
+#### Scenario: Data sem ano
+- **WHEN** o `DP` de um registro é `0`
+- **THEN** o ano fica vazio
