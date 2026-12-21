@@ -31,8 +31,8 @@ from ..dominio.expressoes import grupos_em_facetas, papeis, prova_da_composicao,
 from ..busca.derivacao import (carrega_facetas, derivar, expressoes_de, facetas_atingidas,
                                padrao, texto_do, vocabulario_da_base)
 from ..busca.fidelidade import fidelidade
-from ..adaptadores.leitores import (SEPARADOR_VALORES, TIPOS_RIS, le_arquivo, le_ris,
-                              le_wos_txt, ris_de)
+from ..adaptadores.leitores import (SEPARADOR_VALORES, TIPOS_RIS, le_arquivo, le_nbib,
+                                    le_ris, le_wos_txt, ris_de)
 from ..busca.registro import (caminho_do_cache, caminho_do_registro,
                               chave_dedup, identificador_execucao, le_texto,
                               problemas_registro, texto_do_registro)
@@ -2923,6 +2923,65 @@ def leitor_ris(ctx, g):
                 len(antes) == 1 and len(depois) == 2, f"{len(antes)} × {len(depois)}")
         g.testa("memo da exportação: sem memo, a leitura é sempre nova",
                 len(le_arquivo(caminho)) == 2, f"{len(le_arquivo(caminho))}")
+
+
+_NBIB = ("OWN - ERIC\r\nTI  - Registro sintetico do ERIC\r\nAU  - Autora Um\r\n"
+         + "".join(f"OT  - Descritor {k}\r\n" for k in range(10))
+         + "JT  - Revista do Autoteste\r\nSO  - v31 n10 p1-2 2023\r\n"
+         "AID - http://dx.doi.org/10.1080/10494820.2022.2039947\r\nOID - EJ1406645\r\n"
+         "DP  - 2023\r\nAB  - Resumo da primeira linha\r\n      e da continuacao\r\n"
+         "LA  - English\r\nPT  - Reports - Research\r\nPT  - Journal Articles\r\n\r\n"
+         "OWN - ERIC\r\nTI  - Relatorio sintetico do ERIC\r\nDP  - 2021\r\n"
+         "AID - ED612345\r\nPT  - Reports - Descriptive\r\n\r\n"
+         "OWN - ERIC\r\nAB  - Registro sem titulo\r\n")
+
+
+def leitor_nbib(ctx, g):
+    """Leitura MEDLINE (`.nbib`) do ERIC: campos pelo mapa das tags, CRLF, continuação,
+    tipo canônico com o artigo prioritário, registro sem título fora; e a conferência do
+    retorno de `buscas importar` sobre o arquivo, com o controle do despacho pela extensão."""
+    regs = le_nbib(_NBIB)
+    r = regs[0] if regs else {}
+    g.testa("nbib: registro com CRLF lido com título, dez palavras-chave, ano, DOI sem "
+            "prefixo, identificador e tipo JOUR",
+            len(regs) == 2 and r["titulo"] == "Registro sintetico do ERIC"
+            and r["palavras_chave"].split(SEPARADOR_VALORES)
+            == [f"Descritor {k}" for k in range(10)]
+            and r["ano"] == "2023" and r["doi"] == "10.1080/10494820.2022.2039947"
+            and r["id_base"] == "EJ1406645" and r["tipo"] == "JOUR"
+            and r["fonte"] == "Revista do Autoteste" and r["idioma"] == "English",
+            f"{regs[:1]}")
+    g.testa("nbib: valor continuado em linha indentada se une com espaço",
+            r.get("resumo") == "Resumo da primeira linha e da continuacao", r.get("resumo"))
+    rel = regs[1] if len(regs) > 1 else {}
+    g.testa("nbib: relatório sem artigo sai RPRT, e o AID que não é DOI não conta",
+            rel.get("tipo") == "RPRT" and rel.get("doi") == "", f"{rel}")
+    b = Busca(ctx)
+    sigla = b.d["bases"][0]["sigla"]
+    with tempfile.TemporaryDirectory() as tmp:
+        arq = pathlib.Path(tmp) / "eric_4b.nbib"
+        arq.write_bytes(_NBIB.encode("utf-8"))
+        como_ris = pathlib.Path(tmp) / "eric_4b.ris"
+        como_ris.write_bytes(_NBIB.encode("utf-8"))
+        g.testa("controle do despacho: o mesmo conteúdo lido como RIS não dá os dois "
+                "registros (o caso falharia sem o despacho do `.nbib`)",
+                len(le_arquivo(arq)) == 2 and len(le_arquivo(como_ris)) != 2,
+                f"{len(le_arquivo(arq))} × {len(le_arquivo(como_ris))}")
+
+        def prepara(retorno):
+            try:
+                return E.prepara(b, sigla, b.executada, arq, retorno,
+                                 data_hora="2026-01-01T10:00:00-03:00",
+                                 filtros={"ano": "2017-2026"}), ""
+            except Exception as e:                                   # noqa: BLE001
+                return None, str(e)
+        aceita, erro = prepara(2)
+        recusa, erro_div = prepara(3)
+        g.testa(f"nbib: `buscas importar` confere o retorno contra os registros lidos "
+                f"[{sigla}]",
+                aceita is not None and aceita["lidos"] == 2 and aceita["status"] == "valida"
+                and recusa is None and "declarou 3 registros" in erro_div,
+                f"{erro[:160]} | {erro_div[:160]}")
 
 
 def identificador(ctx, g):

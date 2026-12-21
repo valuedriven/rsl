@@ -1,4 +1,5 @@
-"""Leitores das exportações das bases: RIS, texto plano da Web of Science, CSV e TSV."""
+"""Leitores das exportações das bases: RIS, texto plano da Web of Science, MEDLINE (`.nbib`,
+do ERIC), CSV e TSV."""
 
 import csv
 import pathlib
@@ -97,6 +98,76 @@ def le_wos_txt(texto):
     return regs
 
 
+# Tipo documental do ERIC (`PT`) na forma canônica do RIS: o artigo vale sobre qualquer outro
+# `PT` do registro; senão, o primeiro reconhecido, pelo prefixo.
+PT_ARTIGO = "Journal Articles"
+PT_TIPOS = (("Speeches/Meeting Papers", "CPAPER"), ("Collected Works - Proceedings", "CPAPER"),
+            ("Books", "BOOK"), ("Dissertations/Theses", "THES"), ("Reports", "RPRT"))
+_PREFIXO_DOI = re.compile(r"^(?:https?://)?(?:dx\.)?(?:doi\.org/)", re.I)
+
+
+def _tipo_nbib(tipos):
+    if PT_ARTIGO in tipos:
+        return "JOUR"
+    for pt in tipos:
+        for prefixo, tipo in PT_TIPOS:
+            if pt == prefixo or pt.startswith(prefixo + " "):
+                return tipo
+    return ""
+
+
+def le_nbib(texto):
+    """Exportação MEDLINE (`.nbib`) do ERIC: tag de duas a quatro letras, hífen e valor; a
+    linha indentada continua o valor anterior; o registro começa em `OWN` ou depois de linha
+    em branco. `OT` são as palavras-chave, um valor por tag; o DOI sai de `AID` sem o
+    prefixo de URL, e o valor que não é DOI não conta; o ano são os quatro primeiros dígitos
+    de `DP`; o tipo é o canônico de `PT` (`_tipo_nbib`)."""
+    mapa = {"TI": "titulo", "AB": "resumo", "OT": "palavras_chave", "AU": "autores",
+            "DP": "ano", "JT": "fonte", "AID": "doi", "OID": "id_base", "LA": "idioma"}
+    regs, atual, tipos, campo = [], vazio(), [], None
+
+    def fecha():
+        if atual["titulo"]:
+            atual["tipo"] = _tipo_nbib(tipos)
+            regs.append(atual)
+
+    for linha in texto.lstrip("\ufeff").splitlines():
+        if not linha.strip():
+            fecha()
+            atual, tipos, campo = vazio(), [], None
+            continue
+        m = re.match(r"^([A-Z]{2,4})\s*-\s?(.*)$", linha)
+        if m is None:
+            if linha[:1].isspace() and campo:
+                atual[campo] = (atual[campo] + " " + linha.strip()).strip()
+            continue
+        tag, val = m.group(1), m.group(2).strip()
+        if tag == "OWN" and (atual["titulo"] or tipos):
+            fecha()
+            atual, tipos = vazio(), []
+        campo = None
+        if tag == "PT":
+            tipos.append(val)
+            continue
+        if tag not in mapa:
+            continue
+        campo = mapa[tag]
+        if campo == "doi":
+            if not _PREFIXO_DOI.match(val) and not val.startswith("10."):
+                campo = None
+                continue
+            val = _PREFIXO_DOI.sub("", val)
+        elif campo == "ano":
+            ano = re.search(r"\d{4}", val)
+            val = ano.group(0) if ano else ""
+        if atual[campo] and campo in PRIMEIRO_VALOR | {"ano"}:
+            campo = None
+            continue
+        atual[campo] = atual[campo] + SEPARADOR_VALORES + val if atual[campo] else val
+    fecha()
+    return regs
+
+
 ALIAS = {
     "titulo": ("title", "article title", "titulo", "título", "ti"),
     "resumo": ("abstract", "resumo", "ab"),
@@ -178,6 +249,8 @@ def _le_arquivo(caminho):
     ext = caminho.suffix.lower()
     if ext == ".ris":
         return le_ris(caminho.read_text(encoding="utf-8", errors="replace"))
+    if ext == ".nbib":
+        return le_nbib(caminho.read_text(encoding="utf-8", errors="replace"))
     if ext == ".csv":
         return le_tabela(caminho, ",")
     if ext in (".tsv", ".tab"):
