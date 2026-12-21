@@ -705,6 +705,8 @@ def excluidos(ctx, g):
     desligada, o conflito deixa de reprovar (o caso falharia)."""
     from ..dominio import controle_terminologico as CT                # noqa: PLC0415
     from ..markdown import normaliza_termo                            # noqa: PLC0415
+    from .dado_protocolo import sem_exclusao                          # noqa: PLC0415
+    ctx = sem_exclusao(ctx)
     D, d = dados(ctx), ctx.protocolo()
     le = le_dados(ctx)
     idiomas = list(d["idiomas"])
@@ -783,7 +785,9 @@ def strx_e_exclusao(ctx, g):
     from ..markdown import normaliza_termo                        # noqa: PLC0415
     from ..relatorio import composicao_legivel, relatorio          # noqa: PLC0415
     from . import acoes_de                                        # noqa: PLC0415
+    from .dado_protocolo import sem_exclusao                      # noqa: PLC0415
 
+    ctx = sem_exclusao(ctx)
     D, d = dados(ctx), ctx.protocolo()
     idiomas = list(d["idiomas"])
     idioma = "en" if "en" in idiomas else idiomas[0]

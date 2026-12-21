@@ -223,6 +223,20 @@ class Contexto:
         arquivo = self.config.raiz / caminho
         return arquivo.read_text(encoding="utf-8") if arquivo.exists() else None
 
+    def grava_procedimento(self, sigla, caminho, texto):
+        """Grava o procedimento de busca de uma base (saída de geração) e devolve o texto
+        relido. Com destino em memória (`com_destino_em_memoria`), grava no dict, sob
+        `("procedimento", sigla)`, e na cópia em memória que `procedimento` lê: nada vai ao
+        disco, como na gravação das fontes."""
+        if self._destino is not None:
+            self._destino[("procedimento", sigla)] = texto
+            self._procedimentos[sigla] = texto
+            return self.procedimento(sigla, caminho)
+        arquivo = self.config.raiz / caminho
+        arquivo.parent.mkdir(parents=True, exist_ok=True)
+        arquivos.grava(arquivo, texto)
+        return arquivo.read_text(encoding="utf-8")
+
     def fonte_bruta(self, sigla, pasta):
         """A pasta de uma base, sem validar: {"arquivos": {papel: texto, dict já lido ou None
         quando o arquivo não existe}, "estranhos": [caminhos de arquivo ou subpasta fora dos

@@ -39,6 +39,13 @@ from . import dado_protocolo as DP
 DATA = "2026-01-01T00:00:00-03:00"
 
 
+
+def _consultavel(t):
+    """A tabela é de termo consultável: o termo excluído não se consulta, e a tabela dele não
+    admite os campos da consulta (`CAMPOS_EXCLUIDOS`)."""
+    from ..dominio.termos import FACETA_EXCLUIDOS                   # noqa: PLC0415
+    return t["faceta"] != FACETA_EXCLUIDOS
+
 def preferido(rotulo, ident=1):
     return {"result": {str(ident): {"term_id": ident, "string": rotulo,
                                     "no_term_string": False}}}
@@ -1210,7 +1217,9 @@ def forma_dos_blocos(ctx, g):
     for sigla, rs in por_sigla.items():
         bloco = bloco_da_base(sigla)
         texto_ = texto_das_linhas(bloco)
-        completa = len(rs) == len(d["strings"]) and all(
+        # A cobertura é por faceta da questão; a STRX não tem relato de cobertura.
+        facetas_da_questao = [k for k in d["strings"] if _consultavel({"faceta": k})]
+        completa = len(rs) == len(facetas_da_questao) and all(
             r.dados["descobertos"] == 0 and r.dados["cobertos"] == r.dados["esperados"]
             and all(v["fora"] == 0 for v in r.dados["classes"].values()) for r in rs)
         facetas = [r.dados["faceta"] for r in rs]
@@ -1506,7 +1515,9 @@ def relato_da_classificacao(ctx, g):
     g.testa("Sugestão tratada como descritor: com `sugestão` tratada como `descritor`, a linha "
             "seria imposta (o caso falharia)", tratada is not None, f"{tratada}")
 
-    tudo = escreve([{**ident_t, "aceite_ReT": True, "consultado_em": DATA, "origem_da_consulta": R.ORIGEM_AUTOMATICA}
+    tudo = escreve([{**ident_t, **({"aceite_ReT": True, "consultado_em": DATA,
+                                    "origem_da_consulta": R.ORIGEM_AUTOMATICA}
+                                   if _consultavel(ident_t) else {})}
                       for ident_t in ({"faceta": t["faceta"], "idioma": t["idioma"],
                                        "termo_informado": t["termo_informado"]}
                                       for t in base)])
@@ -2149,7 +2160,7 @@ def comando(ctx, g):
     # --gravar: registro com alguns termos aguardando consulta e um termo excedente.
     base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
     for t in base:
-        if not R.consultado(t):
+        if not R.consultado(t) and _consultavel(t):
             t.update({"consultado_em": DATA, "origem_da_consulta": R.ORIGEM_AUTOMATICA})
     aguardando = [t for t in base if automaticos(d, t["faceta"], t["idioma"])][:3]
     for t in aguardando:
@@ -3239,7 +3250,7 @@ def fases(ctx, g):
 
     # Pelo comando: o registro e o protocolo ficam sem os candidatos.
     base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
-    for t in base:
+    for t in filter(_consultavel, base):
         t.setdefault("consultado_em", DATA)
         t.setdefault("origem_da_consulta", R.ORIGEM_AUTOMATICA)
     alvo_t = next(t for t in base if R.chave_de(t) == R.chave(f["id"], origem, termo))
@@ -3689,12 +3700,17 @@ def excluidos(ctx, g):
                 and t_relido[0].get("nota_escopo") == "fora da busca",
                 repr(t_relido))
         tabs_sem = R.sincroniza(ctx.protocolo(), lidas_child)
+        # O protocolo corrente pode ter os seus próprios excluídos: o caso confere a tabela
+        # de "child", que saiu de `[excluidos]`, e não a ausência de qualquer excluído.
+        def de_child(tabs):
+            return any(t["faceta"] == FACETA_EXCLUIDOS and t["termo_informado"] == "child"
+                       for t in tabs)
         g.testa("`sincroniza` retira a tabela do excluído que saiu de `[excluidos]`",
-                not any(t["faceta"] == FACETA_EXCLUIDOS for t in tabs_sem))
+                de_child(lidas_child) and not de_child(tabs_sem))
         escrito_sem = R.escreve(tabs_sem, R.Textos(texto_child))
         relido_sem = R.le(escrito_sem, "teste")
         g.testa("`escreve` retira do texto a tabela do excluído que saiu do quadro",
-                not any(t["faceta"] == FACETA_EXCLUIDOS for t in relido_sem)
+                not de_child(relido_sem)
                 and 'termo = "child"' not in (escrito_sem.termos or ""))
 
     # --- 1.3: listagem, sem requisição, e funções que ignorem o excluído

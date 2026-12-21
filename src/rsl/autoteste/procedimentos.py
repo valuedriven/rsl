@@ -40,9 +40,10 @@ from ..adaptadores import inicio as IN
 from ..adaptadores import procedimento as PR
 from .. import sondagens as SO
 from ..sondagens import registra, problemas_sondagens_registradas
-from .fontes import (base_com, com_arquivos, com_fonte, contexto_com_exclusao, divide,
-                     fonte_de, registro_com_sondagem, resultado_sintetico, selado,
-                     textos_de)
+from .dado_protocolo import sem_exclusao
+from .fontes import (base_com, com_arquivos, com_fonte, contexto_com_exclusao,
+                     contexto_com_exclusao_e_negacao, divide, fonte_de, registro_com_sondagem,
+                     resultado_sintetico, selado, sem_negacao, textos_de)
 
 P, U, DADOS = Saida.PROTOCOLO_ILEGIVEL, Saida.USO, Saida.DADOS
 
@@ -529,11 +530,12 @@ def fonte(ctx, g):
 
 
     # Negação é capacidade declarada na sintaxe, com operador, campo e forma na composição.
-    base_neg = base_com(ctx, d, lambda x: "negacao" not in (x.get("adaptador") or {}))
+    # A base sem negação é construída (`sem_negacao`), e não procurada no projeto.
+    base_neg = base_com(ctx, d, lambda x: True)
     if base_neg is None:
-        g.falha("mutação não aplicada: base sem negação declarada")
+        g.falha("mutação não aplicada: nenhuma base com fonte")
     else:
-        dado_n = fonte_de(ctx, d, base_neg)
+        dado_n = sem_negacao(fonte_de(ctx, d, base_neg))
         el_neg = "Negação por AND NOT no campo TITLE-ABS-KEY"
         neg_of = {"operador": "AND NOT", "campo": "TITLE-ABS-KEY", "forma": "envolve"}
 
@@ -1024,6 +1026,22 @@ def geracao(ctx, g):
                 arq.read_text(encoding="utf-8") == prosa)
 
 
+    # Destino em memória: a gravação do procedimento vai ao dict, nunca ao disco. O
+    # procedimento antigo em memória força a diferença, e portanto a gravação.
+    alvo_m = d["bases"][0]["sigla"]
+    caminho_m = ctx.config.raiz / ctx.config.procedimento(alvo_m)
+    disco_antes = caminho_m.read_bytes() if caminho_m.exists() else None
+    mem_p = ctx.com_procedimentos({alvo_m: "procedimento antigo do autoteste\n"}) \
+        .com_destino_em_memoria()
+    cod, texto = _codigo(lambda: gera(mem_p, [alvo_m], gravar=True, saida=lambda *_: None))
+    disco_depois = caminho_m.read_bytes() if caminho_m.exists() else None
+    g.testa(f"destino em memória: a gravação do procedimento vai ao dict e não toca o disco "
+            f"[{alvo_m}]",
+            ("procedimento", alvo_m) in mem_p._destino and disco_depois == disco_antes
+            and mem_p.procedimento(alvo_m, ctx.config.procedimento(alvo_m))
+            == mem_p._destino[("procedimento", alvo_m)],
+            f"{cod.name} {texto[-160:]}")
+
     # STRX, negação e partição: os cenários de `geracao-dos-procedimentos` sobre cópias em
     # memória do protocolo e da fonte. Sem STRX, a capacidade não é exigida nem aplicada.
     if "en" not in d["idiomas"]:
@@ -1031,6 +1049,9 @@ def geracao(ctx, g):
     else:
         excluido = "child rearing"
         cx_ex, d_ex = contexto_com_exclusao(ctx)
+        # O cenário sem exclusão é construído, e não suposto do projeto.
+        ctx0 = sem_exclusao(ctx)
+        d0 = ctx0.protocolo()
         bloco_not = f'AND NOT TITLE-ABS-KEY("{excluido}" OR "child rearings")'
 
         def clausula_de(dado):
@@ -1057,12 +1078,12 @@ def geracao(ctx, g):
                                              "forma": forma}
             return el
 
-        base_sem = base_com(cx_ex, d_ex, lambda x: "negacao" not in
-                            (x.get("adaptador") or {}) and x["execucao"]["forma"] == "unica")
+        base_sem = base_com(cx_ex, d_ex, lambda x: x["execucao"]["forma"] == "unica")
         if base_sem is None:
-            g.falha("mutação não aplicada: base sem negação declarada")
+            g.falha("mutação não aplicada: base de execução única")
         else:
-            mem_ex = cx_ex.com_destino_em_memoria()
+            mem_ex = com_fonte(cx_ex, base_sem, sem_negacao(fonte_de(cx_ex, d_ex, base_sem))) \
+                .com_destino_em_memoria()
             antes = dict(mem_ex._destino)
             cod, texto, acoes = acoes_de(lambda: gera(
                 mem_ex, [base_sem], gravar=True, saida=lambda *_: None))
@@ -1071,7 +1092,8 @@ def geracao(ctx, g):
                     and any(f"base {base_sem}" in a and "negação" in a
                             and "verificada" in a for a in acoes),
                     f"{cod.name} {acoes!r} {texto[-160:]}")
-            cod, texto, _ = acoes_de(lambda: gera_base(ctx, d, base_sem))
+            cx_0sem = com_fonte(ctx0, base_sem, sem_negacao(fonte_de(ctx0, d0, base_sem)))
+            cod, texto, _ = acoes_de(lambda: gera_base(cx_0sem, d0, base_sem))
             g.testa(f"sem STRX, base sem negação não reprova [{base_sem}]",
                     cod == Saida.OK, f"{cod.name} {texto[-120:]}")
 
@@ -1109,15 +1131,15 @@ def geracao(ctx, g):
                     f"{linha_neg!r} — {grupo_s3!r}")
 
             # Sem STRX, a negação declarada não altera as consultas geradas.
-            dado_ns = fonte_de(ctx, d, base_sc)
+            dado_ns = fonte_de(ctx0, d0, base_sc)
             declara_negacao(dado_ns)
-            _, comp_ns, _ = gera_base(com_fonte(ctx, base_sc, dado_ns), d, base_sc)
-            _, comp_sem, _ = gera_base(ctx, d, base_sc)
+            _, comp_ns, _ = gera_base(com_fonte(ctx0, base_sc, dado_ns), d0, base_sc)
+            _, comp_sem, _ = gera_base(ctx0, d0, base_sc)
             g.testa(f"sem termo excluído, as consultas ficam idênticas e sem negação "
                     f"[{base_sc}]",
                     all(c["texto"] == c0["texto"] and bloco_not not in c0["texto"]
                         and " NOT " not in c0["texto"]
-                        for k in (executada, d["controle"])
+                        for k in (executada, d0["controle"])
                         for c, c0 in zip(comp_ns.expressoes[k]["consultas"],
                                          comp_sem.expressoes[k]["consultas"])),
                     f"{comp_ns.expressoes[executada]['consultas'][:1]}")
@@ -1163,7 +1185,7 @@ def geracao(ctx, g):
             g.nao_executa("negação não medida: nenhuma base com sondagens", quantos=1)
         else:
             el_nv = "Negação por prefixo - no ERIC"
-            dado_r = fonte_de(cx_ex, d_ex, base_sd)
+            dado_r = sem_negacao(fonte_de(cx_ex, d_ex, base_sd))
             sds = dado_r.get("sondagens") or []
             if not sds:
                 g.nao_executa("negação não medida: base sem sondagens", quantos=1)
@@ -2876,10 +2898,26 @@ def restricao_as_sementes(ctx, g):
     g.testa(f"controle só com as sementes: o grupo sozinho com os filtros da base [{sigla}]",
             r2["texto"] == esperado2
             and f"restrição às sementes" in (r2["origem"] or ""),
-            r2["texto"][-100:])
+            f"obtido {r2['texto'][len(grupo0):][:300]!r}; esperado depois do grupo "
+            f"{esperado2[len(grupo0):][:300]!r}")
     r2_sem = compoe(sigla, dado2, classe=SemGrupo).sondagens[sd0][k2]
     g.testa(f"com o grupo das sementes desligado, o caso do controle falharia [{sigla}]",
             r2_sem["texto"] != esperado2, r2_sem["texto"][-100:])
+
+    # Com exclusão, injetada aqui seja qual for a do projeto: o controle só com as sementes
+    # não tem termo do protocolo, e por isso nem o grupo negado de `[excluidos]`.
+    cx_x, d_x = contexto_com_exclusao_e_negacao(ctx)
+    dado_x = fonte_de(cx_x, d_x, sigla)
+    dado_x["sondagens"][i0]["consultas"].append(
+        {"papel": "controle", "onde": "autoteste", "sementes": True})
+    cx_xs = com_fonte(cx_x, sigla, dado_x)
+    comp_x = PC.Composicao(cx_xs, d_x, le_fonte(cx_xs, d_x, sigla), lastro=False)
+    r_x = comp_x.sondagens[sd0][len(dado_x["sondagens"][i0]["consultas"]) - 1]
+    g.testa(f"controle só com as sementes, com termo excluído: o grupo sozinho, sem a "
+            f"negação da exclusão [{sigla}]",
+            r_x["texto"] == " AND ".join([grupo0] + list(comp_x.clausulas))
+            and "child rearing" not in r_x["texto"],
+            r_x["texto"][len(grupo0):][:200])
 
     # Semente esperada sem DOI: fica fora do grupo e é listada como tal na origem. A semente
     # escolhida não é citada pela fonte (nem na tabela, nem no marcador): a semente sem DOI é

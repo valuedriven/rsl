@@ -695,6 +695,8 @@ def _sintetico_exclusao(ctx, g):
     traz o termo excluído é negado na calibração e no conjunto derivado da fidelidade, e a
     faceta `excluidos` não entra nas contagens nem no relato. Sem STRX, o mesmo cenário
     reproduz o resultado anterior."""
+    from .dado_protocolo import sem_exclusao                          # noqa: PLC0415
+    ctx = sem_exclusao(ctx)
     QUANTOS = 5
     b0, sigla, motivos = _base_que_compoe(ctx)
     termo_ex = "zzexclusionterm"

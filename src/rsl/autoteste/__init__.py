@@ -72,7 +72,8 @@ class Grupo:
         if condicao:
             self.ok(nome)
         else:
-            self.falha(f"{nome}{' — ' + detalhe if detalhe else ''}")
+            # O detalhe sai como texto, seja qual for o tipo: a falha nunca vira exceção.
+            self.falha(f"{nome}{' — ' + str(detalhe) if detalhe else ''}")
 
     def nao_executa(self, motivo, *, quantos=None):
         """Casos que não rodam, com o motivo.
@@ -254,10 +255,14 @@ def registro_coerente(d, extras=(), atuais=None, caminhos=None):
     for fid, idioma, termo, c in extras:
         tabelas.append({"faceta": fid, "idioma": idioma, "termo_informado": termo})
         linha_de[R.chave(fid, idioma, termo)] = c
-    for t in tabelas:
+    from ..dominio.termos import FACETA_EXCLUIDOS                   # noqa: PLC0415
+    # O termo excluído não é consultado nem padronizado: o esquema dele (`CAMPOS_EXCLUIDOS`)
+    # não admite os campos da consulta e da decisão, que por isso não se sintetizam nele.
+    consultaveis = [t for t in tabelas if t["faceta"] != FACETA_EXCLUIDOS]
+    for t in consultaveis:
         if R.chave_de(t) in com_proposta:
             t["recusa_padronizacao"] = "autoteste: proposta do quadro corrente"
-    for t in tabelas:
+    for t in consultaveis:
         r = rec.get(linha_de.get(R.chave_de(t)))
         t.update({"consultado_em": "2026-01-01T00:00:00-03:00",
                   "origem_da_consulta": R.ORIGEM_AUTOMATICA, "aceite_ReT": True,

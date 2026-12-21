@@ -590,7 +590,9 @@ class Composicao:
         if "expressao" not in c:
             if grupo is None:
                 return {"texto": c["texto"], "origem": None}
-            texto = self._texto([], [], sementes=grupo)
+            # O controle só com as sementes não tem termo do protocolo, e por isso nem o grupo
+            # negado de `[excluidos]`: é o teto do que a base devolve pelo DOI.
+            texto = self._texto([], [], sementes=grupo, sem_exclusao=True)
             origem = ["restrição às sementes: " + _ids(incluidas)]
             if sem_doi:
                 origem.append("fora do grupo (sem DOI): " + _ids(sem_doi))

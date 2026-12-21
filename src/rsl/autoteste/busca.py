@@ -155,6 +155,10 @@ def composicao(ctx, g):
 
 def recuperacao(ctx, g):
     """Relato único sobre o conjunto, sem intervalo, com dados sintéticos."""
+    # O cenário sem exclusão é construído, e não suposto do projeto: o termo que o
+    # pesquisador exclui não altera o que o caso prova.
+    from .dado_protocolo import sem_exclusao                      # noqa: PLC0415
+    ctx = sem_exclusao(ctx)
     idx = {chave_titulo("Um título completo para o teste"): [{"base": "x"}]}
     exatas, prefixo = casa_titulo(idx, chave_titulo("Um título completo para o teste"))
     g.testa("título exato é recuperação", bool(exatas) and not prefixo)
@@ -321,6 +325,10 @@ def casamento(ctx, g):
     reconhecido pelo vocabulário da base e não pelo casamento antigo sobre os termos do
     protocolo; nenhum sufixo aproximado volta; a base que lematiza casa a forma de número
     que a string dela não traz; e cada registro se casa com os termos da sua base."""
+    # O cenário sem exclusão é construído, e não suposto do projeto: o termo que o
+    # pesquisador exclui não altera o que o caso prova.
+    from .dado_protocolo import sem_exclusao                      # noqa: PLC0415
+    ctx = sem_exclusao(ctx)
     b, sigla, comp = _base_que_compoe(ctx)
     if sigla is None:
         g.nao_executa("nenhuma base com composição legível — " + "; ".join(comp))
@@ -329,8 +337,10 @@ def casamento(ctx, g):
     # O casamento antigo partia dos termos do protocolo sem o plural que a STR agora traz (o
     # núcleo do quadro): com a STR, `thesauri` seria termo do protocolo e o caso perderia a
     # premissa de uma forma de número fora do alcance do sufixo.
-    antigos = {fid: [_padrao_com_sufixo(t) for t in nucleo(b.d, fid)] for fid in b.d["strings"]}
-    do_protocolo = {fid: {t.lower() for t in nucleo(b.d, fid)} for fid in b.d["strings"]}
+    from ..dominio.termos import FACETA_EXCLUIDOS                   # noqa: PLC0415
+    facetas = [fid for fid in b.d["strings"] if fid != FACETA_EXCLUIDOS]
+    antigos = {fid: [_padrao_com_sufixo(t) for t in nucleo(b.d, fid)] for fid in facetas}
+    do_protocolo = {fid: {t.lower() for t in nucleo(b.d, fid)} for fid in facetas}
     achado = None
     for fid in comp.strings:
         for forma in _formas_da_composicao(b.d, comp, fid):
@@ -1145,6 +1155,10 @@ def anatomia(ctx, g):
     abaixo reprovariam. A conferência de subconjunto é provada pelo caso do DOI que
     reaparece: desligada, ele deixaria de reprovar.
     """
+    # O cenário sem exclusão é construído, e não suposto do projeto: o termo que o
+    # pesquisador exclui não altera o que o caso prova.
+    from .dado_protocolo import sem_exclusao                      # noqa: PLC0415
+    ctx = sem_exclusao(ctx)
     b = Busca(ctx)
     achado = _base_com_proximidade(ctx, b)
     if achado is None:
@@ -1392,9 +1406,14 @@ def anatomia(ctx, g):
         sem_doi = copy.deepcopy(dado0)
         sem_doi.get("composicao", {}).pop("doi", None)
         # A consulta de sondagem com `sementes` resolveria o grupo antes do diagnóstico e
-        # reprovaria por outro motivo; o caso mede a recusa do diagnóstico sem o modelo.
-        sem_doi["sondagens"] = [s for s in sem_doi.get("sondagens", [])
-                                if not any(c.get("sementes") for c in s["consultas"])]
+        # reprovaria por outro motivo; o caso mede a recusa do diagnóstico sem o modelo. A
+        # marca sai da consulta, e não a sondagem do roteiro: retirar a sondagem abriria um
+        # buraco na sequência SDn sempre que ela não fosse a última.
+        # A consulta que era só as sementes passa a ser a expressão de controle.
+        for s in sem_doi.get("sondagens", []):
+            for c in s["consultas"]:
+                if c.pop("sementes", None) and not (c.get("texto") or c.get("expressao")):
+                    c["expressao"] = b.controle
         cx2 = com_registro(com_fonte(ctx, sigla, sem_doi).com_config(cfg), registro)
         cod, texto_nd, acoes_nd = acoes_de(lambda: diagnosticar(
             Busca(cx2), sigla, sementes=sementes))
@@ -1404,7 +1423,7 @@ def anatomia(ctx, g):
                 and "composicao" in texto_nd and len(acoes_nd) == 1
                 and "corrigir a fonte da base" in acoes_nd[0]
                 and f"buscas gerar --base {sigla} --gravar" in acoes_nd[0],
-                f"{cod.name} {texto_nd[:120]} {acoes_nd!r}")
+                f"{cod.name} {texto_nd[:600]} {acoes_nd!r}")
 
         sem = copy.deepcopy(sementes)
         sem[0].pop("doi")
@@ -2591,7 +2610,9 @@ def sensibilidade_analise(ctx, g):
         cx_x, _ = contexto_com_exclusao_e_negacao(
             ctx, termo=termo_ex, contagem="irregular", formas=(forma_ex,))
         bx_x0, sigla_x, motivos_x = _base_que_compoe(cx_x)
-        b_x0, sigla_0, motivos_0 = _base_que_compoe(ctx)
+        # O cenário sem STRX é construído, e não suposto do projeto.
+        from .dado_protocolo import sem_exclusao                      # noqa: PLC0415
+        b_x0, sigla_0, motivos_0 = _base_que_compoe(sem_exclusao(ctx))
         if sigla_x is None or sigla_0 is None or sigla_x != sigla_0:
             g.nao_executa("STRX na sensibilidade: nenhuma base comum legível — "
                           + "; ".join(motivos_x + motivos_0), quantos=4)

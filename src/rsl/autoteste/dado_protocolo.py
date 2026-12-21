@@ -237,3 +237,21 @@ def prosa(ctx):
                 junta(x)
     junta(dados(ctx))
     return "\n".join(saida)
+
+
+def sem_exclusao(ctx):
+    """Cópia de `ctx` sem exclusão, seja qual for o estado do projeto: sem a seção
+    `[excluidos]`, sem a STRX nas strings e sem as tabelas de termo excluído no arquivo de
+    termos. É a base dos casos que provam o comportamento sem termo excluído, ou que injetam o
+    seu próprio: o termo que o pesquisador exclui no projeto não altera o que eles provam."""
+    from ..dominio.termos import FACETA_EXCLUIDOS                   # noqa: PLC0415
+    from ..termos import registro as R                              # noqa: PLC0415
+    D = dados(ctx)
+    D["controle_terminologico"].pop("excluidos", None)
+    strings = D["expressoes"].get("strings") or []
+    D["expressoes"]["strings"] = [s for s in strings if s.get("faceta") != FACETA_EXCLUIDOS]
+    preambulo, blocos = R._blocos_do_texto(ctx.texto_termos)
+    mantidos = [b for tp, b in blocos
+                if tp != "termos" or (R._chave_do_bloco(b)[1] or {}).get("faceta")
+                != FACETA_EXCLUIDOS]
+    return com_dados(ctx.com_termos(preambulo + "".join(mantidos)), D)

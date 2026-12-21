@@ -55,6 +55,8 @@ def contexto_com_exclusao(ctx, termo="child rearing", idioma="en",
     destino em memória; nada é gravado no disco."""
     from .. import geracao as G                                      # noqa: PLC0415
     from . import dado_protocolo as DP                              # noqa: PLC0415
+    # Parte do projeto sem exclusão: o termo do caso é o único excluído.
+    ctx = DP.sem_exclusao(ctx)
     t = DP.textos(ctx)
     D = {c: tomllib.loads(x) for c, x in t.items()}
     D_ex = DP.muta(D, lambda m: m["controle_terminologico"].__setitem__(
@@ -99,6 +101,22 @@ def contexto_com_exclusao_e_negacao(ctx, termo="child rearing", idioma="en",
         comp["negacao"] = {"operador": "AND NOT", "campo": campo, "forma": "envolve"}
         fontes[sigla] = {"arquivos": divide(dado), "estranhos": []}
     return cx.com_fontes(fontes), d
+
+
+def sem_negacao(dado):
+    """O dado unido de `fonte_de` sem a capacidade `negacao`: sem a declaração no
+    `[adaptador]`, sem os elementos da sintaxe da categoria (e sem eles nas sondagens que os
+    medem) e sem `[composicao] negacao`. É a base dos casos que provam a base sem negação, ou
+    que declaram a sua própria: a negação que o pesquisador apura na base não altera o que
+    eles provam. Altera e devolve `dado`."""
+    (dado.get("adaptador") or {}).pop("negacao", None)
+    elementos = {x["elemento"] for x in dado.get("sintaxe") or []
+                 if x.get("categoria") == "negacao"}
+    dado["sintaxe"] = [x for x in dado.get("sintaxe") or [] if x["elemento"] not in elementos]
+    for s in dado.get("sondagens") or []:
+        s["elementos"] = [e for e in s.get("elementos") or [] if e not in elementos]
+    (dado.get("composicao") or {}).pop("negacao", None)
+    return dado
 
 
 def divide(dado):

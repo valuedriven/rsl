@@ -9,7 +9,6 @@ da gramática; o que difere de base para base vem da fonte.
 
 import difflib
 import itertools
-import os
 import pathlib
 import re
 import string
@@ -18,7 +17,6 @@ from ..dominio.comum import normaliza
 from ..dominio.expressoes import I_STR, PAPEL_CONTROLE, PAPEL_EXECUTADA
 from ..dominio.revocacao import TITULO_OBJETIVOS
 from . import esquema as A
-from ..arquivos import grava
 from ..erros import ProtocoloInvalido, Reprovado, Uso
 from ..dominio.sementes import autoria_exibida
 from ..dominio.termos import FACETA_EXCLUIDOS, selo_do_quadro
@@ -519,7 +517,6 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
             saida(linha)
         for linha in _ensaio_flexoes(comp):
             saida(linha)
-        caminho = ctx.config.raiz / b["procedimento"]
         atual = ctx.procedimento(sigla, b["procedimento"])
         for linha in diferenca_das_listas(sigla, comp, atual, novo):
             saida(linha)
@@ -542,9 +539,7 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
                 f"(`{ctx.config.fonte(sigla)}/`) e repetir `python3 -m rsl buscas gerar "
                 f"--base {sigla} --gravar`"))
             continue
-        os.makedirs(caminho.parent, exist_ok=True)
-        grava(caminho, novo)
-        relido = caminho.read_text(encoding="utf-8")
+        relido = ctx.grava_procedimento(sigla, b["procedimento"], novo)
         if relido != novo:
             raise Reprovado(
                 f"{sigla}: o arquivo relido difere do gerado",

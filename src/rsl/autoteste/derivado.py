@@ -185,7 +185,8 @@ def plural_da_str(ctx, g, primeira, dado_lematiza):
 
     # Composição de cada base: a mesma com e sem o plural na STR.
     sem_plural = DP.textos(ctx)
-    for fx in d["strings"]:
+    from ..dominio.termos import FACETA_EXCLUIDOS                   # noqa: PLC0415
+    for fx in (x for x in d["strings"] if x != FACETA_EXCLUIDOS):
         sem_plural = DP.troca_string(sem_plural, fx, lambda c, fx=fx: texto_str(nucleo(d, fx)))
     cx_sem = DP.com_dados(ctx, sem_plural)
     d_sem = cx_sem.protocolo()
@@ -217,8 +218,9 @@ def plural_na_cobertura(ctx, g, primeira, dado_lematiza):
     lematização medida, não reprova pela ausência delas. A contraprova liga a cobertura à STR
     do protocolo, e a ausência passa a ser apontada."""
     d = ctx.protocolo()
-    formas_str = [x for fid in sorted(d["strings"]) for x in d["strings"][fid]["literais"]
-                  if x not in nucleo(d, fid)]
+    from ..dominio.termos import FACETA_EXCLUIDOS                   # noqa: PLC0415
+    formas_str = [x for fid in sorted(d["strings"]) if fid != FACETA_EXCLUIDOS
+                  for x in d["strings"][fid]["literais"] if x not in nucleo(d, fid)]
     if not formas_str:
         g.falha("mutação não aplicável: plural da STR na cobertura — a STR do protocolo não "
                 "traz forma de plural")
@@ -250,6 +252,10 @@ def forma_pt_en(dado, fid, forma, termo, d):
 
 
 def casos(ctx, g):
+    # A cobertura é por faceta da questão: o cenário sem exclusão é construído, e não suposto
+    # do projeto.
+    from .dado_protocolo import sem_exclusao                          # noqa: PLC0415
+    ctx = sem_exclusao(ctx)
     d = ctx.protocolo()
     siglas = [b["sigla"] for b in d["bases"]]
     executada = d["executada"]

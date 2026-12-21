@@ -232,7 +232,10 @@ def _casos(dados):
         d["strings"][0]["id"] = "STR99"
 
     def e_string_faltando(d):
-        d["strings"].pop()
+        # A última string de faceta, não a STRX: sem a STRX, a faceta continua com a sua.
+        from ..dominio.expressoes import ID_STR_EXCLUIDOS            # noqa: PLC0415
+        d["strings"].pop(max(k for k, x in enumerate(d["strings"])
+                             if x.get("id") != ID_STR_EXCLUIDOS))
 
     def e_composicao_com_mais(d):
         d["expressoes"][0]["composicao"] = "STR1 + STR2"

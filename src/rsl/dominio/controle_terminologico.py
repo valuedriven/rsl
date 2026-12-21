@@ -160,7 +160,11 @@ def endereco(instrumento, idioma):
 
 def instrumentos_do_termo(d, fid, idioma):
     """Instrumentos em que se valida um termo da faceta `fid` no `idioma`, cada um com o
-    endereço resolvido para esse idioma (`endereco`)."""
+    endereço resolvido para esse idioma (`endereco`). O termo excluído não se consulta em
+    instrumento nenhum: aqui, ponto único do planejamento, e não em cada chamador."""
+    from .termos import FACETA_EXCLUIDOS                           # noqa: PLC0415
+    if fid == FACETA_EXCLUIDOS:
+        return []
     return [{**i, "endereco": endereco(i, idioma)}
             for i in d["instrumentos_por_faceta"][fid] if idioma in i["idiomas"]]
 
