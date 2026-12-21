@@ -62,7 +62,8 @@ insumo daquela.
 
 ## Exportação
 
-Exportar em RIS ou CSV, com todos os campos que a base oferecer. Onde houver API pública de
+Exportar em RIS ou CSV, com todos os campos que a base oferecer; o leitor também aceita o texto
+plano da WoS (`.txt`) e o MEDLINE do ERIC (`.nbib`). Onde houver API pública de
 exportação, preferi-la à exportação pela interface, conferindo os parâmetros na documentação
 vigente e registrando-os. Conferir que a exportação traz o que se espera **antes** de a tratar
 como corpus:

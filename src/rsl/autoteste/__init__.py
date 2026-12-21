@@ -369,6 +369,7 @@ def grupos():
         ("exportação do cache, sem consultar o Zotero", "busca",
          busca.exportacao_do_cache),
         ("leitura RIS do original e da reexportação do Zotero", "busca", busca.leitor_ris),
+        ("leitura MEDLINE (.nbib) do ERIC", "busca", busca.leitor_nbib),
         ("identificador da execução", "busca", busca.identificador),
         ("plano de duplicatas", "busca", busca.plano_de_duplicatas),
         ("registro, importação e deduplicação", "busca", busca.registro_e_dedup),
