@@ -22,19 +22,19 @@ em `depende_de` também MUST reprovar.
 - **THEN** a leitura reprova, nomeando as duas sondagens
 
 ### Requirement: Consulta por referência a uma expressão
-Uma consulta de sondagem SHALL poder declarar `expressao = "EBn"` no lugar de `texto`. O
+Uma consulta de sondagem SHALL poder declarar `expressao`, com o identificador de uma expressão do protocolo, no lugar de `texto`. O
 texto da consulta é então o da expressão na composição corrente da base, o mesmo da seção 4.
 Quando a expressão tem mais de uma consulta, `consulta` SHALL dizer qual: o identificador
 dela ou `mais_longa`. Com uma só, `consulta` é dispensável.
 
 #### Scenario: Expressão de consulta única
-- **WHEN** a SD5 da WoS declara `expressao = "EB4"`, e EB4 tem uma só consulta
-- **THEN** o roteiro traz, no bloco da consulta, o mesmo texto do bloco de EB4 da seção 4
+- **WHEN** a SD5 da WoS declara `expressao` com a geral, e a geral tem uma só consulta
+- **THEN** o roteiro traz, no bloco da consulta, o mesmo texto do bloco da geral da seção 4
 
 #### Scenario: Expressão particionada
-- **WHEN** a SD12 da ERIC declara `expressao = "EB4"` e `consulta = "mais_longa"`, e EB4 tem
+- **WHEN** a SD12 da ERIC declara `expressao` com a geral e `consulta = "mais_longa"`, e a geral tem
   várias consultas
-- **THEN** o roteiro traz o texto da consulta de EB4 com mais caracteres e o identificador
+- **THEN** o roteiro traz o texto da consulta da geral com mais caracteres e o identificador
   dela
 
 ### Requirement: Transformações declaradas da referência
@@ -54,27 +54,27 @@ origem da consulta SHALL nomear cada transformação, e os termos de `restricao`
 listados com a marca "fora do protocolo".
 
 #### Scenario: Controle sem proximidade
-- **WHEN** a SD2 da Scopus declara, no controle, `expressao = "EB5"` e
+- **WHEN** a SD2 da Scopus declara, no controle, `expressao` com a geral e
   `sem_proximidade = true`
-- **THEN** o controle é o texto de EB5 com `AND` entre os grupos das âncoras, e o teste
-  com `expressao = "EB5"` é o texto de EB5 com `W/5`; os dois diferem só nesse operador
+- **THEN** o controle é o texto da geral com `AND` entre os grupos das âncoras, e o teste
+  com `expressao` com a geral é o texto dela com `W/5`; os dois diferem só nesse operador
 
 #### Scenario: Metades de uma faceta
-- **WHEN** a SD4 da BRAPCI declara dois controles com `expressao = "EB5"` e `metade` da
+- **WHEN** a SD4 da BRAPCI declara dois controles com `expressao` com a geral e `metade` da
   faceta 🟦, partes 1 e 2
-- **THEN** cada controle traz EB5 com metade dos termos da faceta 🟦, e a união dos termos
+- **THEN** cada controle traz a geral com metade dos termos da faceta 🟦, e a união dos termos
   das duas metades, na ordem, é a string inteira da faceta
 
 #### Scenario: Outra distância de proximidade
-- **WHEN** uma consulta da WoS declara `expressao = "EB5"` e `distancia = 15`, e a base
+- **WHEN** uma consulta da WoS declara `expressao` com a geral e `distancia = 15`, e a base
   declara `NEAR` com distância 5
-- **THEN** o texto é o de EB5 com `NEAR/15` entre os grupos das âncoras, e difere do texto
-  de EB5 só nesse operador
+- **THEN** o texto é o da geral com `NEAR/15` entre os grupos das âncoras, e difere do texto
+  da geral só nesse operador
 
 #### Scenario: Grupo de restrição
-- **WHEN** uma consulta da WoS declara `expressao = "EB5"`, `sem_proximidade = true` e
+- **WHEN** uma consulta da WoS declara `expressao` com a geral, `sem_proximidade = true` e
   `restricao = { termos = ["machine learning", "deep learning"] }`
-- **THEN** o texto é o de EB5 com `AND` entre as âncoras e com
+- **THEN** o texto é o da geral com `AND` entre as âncoras e com
   `AND TS=("machine learning" OR "deep learning")` antes das cláusulas de filtro, e o roteiro
   lista os dois termos como fora do protocolo
 
@@ -94,8 +94,8 @@ nomeando a sondagem e a consulta, quando a consulta:
 - declara `restricao` com lista vazia.
 
 #### Scenario: Expressão inexistente
-- **WHEN** a SD5 da WoS declara `expressao = "EB9"`
-- **THEN** a leitura da WoS reprova, nomeando SD5, a consulta 1 e EB9
+- **WHEN** a SD5 da WoS declara `expressao` com um identificador que o protocolo não declara
+- **THEN** a leitura da WoS reprova, nomeando SD5, a consulta 1 e o identificador
 
 #### Scenario: Sem proximidade na base que não a usa
 - **WHEN** uma consulta da BRAPCI declara `sem_proximidade = true`, e a BRAPCI não declara
@@ -117,13 +117,13 @@ nomeando a sondagem e a consulta, quando a consulta:
 
 ### Requirement: Consulta literal sem marca de referência
 O `texto` de uma consulta de sondagem MUST NOT conter marca de referência a outro trecho do
-procedimento: identificador de expressão, string ou faceta (`EBn`, `STRn`, `FCTn`), a cor de
+procedimento: identificador de expressão, de string ou de faceta (`STRn`, `FCTn`), a cor de
 uma faceta ou "procedimento gerado". Isso reprova a base com PROTOCOLO_ILEGIVEL, nomeando a
 sondagem, a consulta e a marca, e indicando o uso de `expressao`.
 
 #### Scenario: Consulta em prosa
-- **WHEN** a SD4 da Scopus declara `texto = "o bloco de EB4 no procedimento gerado"`
-- **THEN** a leitura da Scopus reprova, nomeando SD4, a consulta 1 e a marca `EB4`, e
+- **WHEN** a SD4 da Scopus declara em `texto` o identificador da geral seguido de "no procedimento gerado"
+- **THEN** a leitura da Scopus reprova, nomeando SD4, a consulta 1 e a marca (o identificador), e
   indica `expressao`
 
 #### Scenario: Consulta literal comum
@@ -209,13 +209,13 @@ O roteiro MUST NOT pedir evidência a guardar em arquivo: o que se registra é o
   coluna "Sondagem"
 
 #### Scenario: Consulta por referência no roteiro
-- **WHEN** a SD5 da WoS declara `expressao = "EB4"`
-- **THEN** a linha que precede o bloco diz que a consulta é EB4 e o seu número de
-  caracteres, e o bloco contém só o texto de EB4
+- **WHEN** a SD5 da WoS declara `expressao` com a geral
+- **THEN** a linha que precede o bloco diz que a consulta é a geral e o seu número de
+  caracteres, e o bloco contém só o texto da geral
 
 #### Scenario: Strings alteradas
 - **WHEN** o quadro terminológico muda, as strings e o procedimento da WoS são regenerados
-- **THEN** o bloco da SD5 acompanha o novo texto de EB4 sem edição da fonte, e o
+- **THEN** o bloco da SD5 acompanha o novo texto da geral sem edição da fonte, e o
   procedimento não gerado de novo reprova em `buscas validar`
 
 #### Scenario: Resultado registrado no roteiro
@@ -286,8 +286,8 @@ ele sustenta, a situação e o estado calculados. O comando MUST NOT alterar o r
   com a situação da leitura 2
 
 #### Scenario: Registro de consulta por referência
-- **WHEN** se registra a SD5 da WoS, cuja consulta declara `expressao = "EB4"`
-- **THEN** o texto gravado da consulta é o literal de EB4 naquele momento, não a referência
+- **WHEN** se registra a SD5 da WoS, cuja consulta declara `expressao` com a geral
+- **THEN** o texto gravado da consulta é o literal da geral naquele momento, não a referência
 
 #### Scenario: Leitura lida da fonte
 - **WHEN** o resultado `sd3-2026-11-12` aponta a leitura 2 e a leitura 2 do roteiro da ERIC
@@ -536,10 +536,10 @@ depois das demais transformações e antes das cláusulas de filtro, e SHALL com
 `sem_proximidade`, `distancia`, `metade` e `restricao`.
 
 #### Scenario: Expressão com distância e sementes
-- **WHEN** uma consulta da Scopus declara `expressao = "EB4"`, `distancia = 3` e
+- **WHEN** uma consulta da Scopus declara `expressao` com a geral, `distancia = 3` e
   `sementes = true`, a fonte declara `doi = "DOI({doi})"`, e o arquivo de sementes espera na
   Scopus SE2 e SE9, ambas com DOI
-- **THEN** o texto é o de EB4 com `W/3` entre as âncoras e com
+- **THEN** o texto é o da geral com `W/3` entre as âncoras e com
   `AND (DOI(<doi de SE2>) OR DOI(<doi de SE9>))` antes das cláusulas de filtro
 
 ### Requirement: Controle só com as sementes
@@ -559,7 +559,7 @@ listar os identificadores das sementes do grupo; as esperadas na base sem DOI SH
 listadas como fora do grupo.
 
 #### Scenario: Origem com as sementes
-- **WHEN** a consulta de EB4 com `distancia = 3` e `sementes = true` da Scopus inclui SE2 e
+- **WHEN** a consulta da geral com `distancia = 3` e `sementes = true` da Scopus inclui SE2 e
   SE9, e a Scopus espera também SE5, sem DOI
 - **THEN** a origem nomeia a distância, a restrição às sementes, SE2 e SE9, e lista SE5 como
   fora do grupo

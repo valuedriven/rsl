@@ -2,34 +2,11 @@
 
 ## Purpose
 
-Derivar localmente as expressões não executadas e montar o instrumento de recuperação das
-sementes a partir do que o protocolo e a configuração declaram, sem composição, papéis nem
-bases fixados no código.
+Derivar localmente as complementares sobre a exportação da geral e montar o instrumento de
+recuperação das sementes a partir do que o protocolo e a configuração declaram, sem composição,
+papéis nem bases fixados no código.
 
 ## Requirements
-
-### Requirement: Prova da composição pelas relações do protocolo
-A prova da composição da derivação SHALL verificar, sobre todas as combinações de facetas,
-as relações lidas do protocolo: a executada é a união das específicas, a expressão de controle contém toda
-expressão, e a expressão geral está contida em cada específica. Os identificadores das
-expressões MUST NOT ser fixados no código.
-
-#### Scenario: Protocolo atual
-- **WHEN** a derivação roda com a composição atual do protocolo
-- **THEN** a prova não reporta problema e as expressões derivadas são as que não são
-  executada nem expressão de controle
-
-#### Scenario: Executada que não é a união das específicas
-- **WHEN** a composição lida tem a executada diferente da união das específicas
-- **THEN** a prova reporta a combinação de facetas em que a relação falha
-
-### Requirement: Expressões deriváveis vêm dos papéis
-As expressões deriváveis SHALL ser todas as da composição exceto a executada e a expressão de controle
-identificadas pelo leitor a partir da composição e das âncoras.
-
-#### Scenario: Papéis lidos
-- **WHEN** a composição identifica EB4 como executada e EB5 como expressão de controle
-- **THEN** as deriváveis são as demais expressões da composição
 
 ### Requirement: Bases vêm do protocolo
 As bases usadas na derivação e no instrumento de recuperação das sementes — sigla e identificador `BDn` —
@@ -74,52 +51,9 @@ de título ou pelo DOI.
   semente
 - **THEN** a semente conta como recuperada, pelo DOI
 
-### Requirement: Recuperação das sementes relatada sobre o conjunto
-A recuperação das sementes SHALL relatar a recuperação do conjunto-semente com um único numerador e
-denominador e SHALL compará-la ao limiar de recuperação das sementes, identificando-a como a que decide a
-passagem. `indicadores medir --recuperacao` SHALL relatar também, à parte, a recuperação do conjunto-semente na expressão de controle,
-com o mesmo casamento, numerador e denominador, identificada como informativa; ela MUST NOT decidir a
-passagem nem alterar o código de saída.
-
-#### Scenario: Relato único
-- **WHEN** há 10 sementes, das quais 8 recuperadas
-- **THEN** o relato mostra 8/10, comparado ao limiar, como a recuperação das sementes que decide a
-  passagem
-
-#### Scenario: Abaixo do limiar
-- **WHEN** a recuperação do conjunto fica abaixo do limiar
-- **THEN** o relato declara a recuperação das sementes abaixo do limiar
-
-#### Scenario: Recuperação informativa da expressão de controle
-- **WHEN** há 10 sementes, 8 recuperadas na executada e 9 na expressão de controle
-- **THEN** o relato mostra 8/10 como a que decide a passagem e 9/10 como recuperação
-  informativa da expressão de controle, e o código de saída é o mesmo que sem a expressão de controle
-
-#### Scenario: Expressão de controle sem execução registrada
-- **WHEN** nenhuma execução da expressão de controle está registrada
-- **THEN** o relato declara a recuperação da expressão de controle não medida, sem número, e a da executada é
-  relatada e decide a passagem como antes
-
-### Requirement: Recuperação das sementes na execução mais recente
-`indicadores medir --recuperacao` SHALL ler, em cada base e para cada expressão (executada e expressão de controle), só a
-execução mais recente: as execuções registradas e ativas com a maior data e hora, que formam
-as partes de uma mesma execução. As execuções ativas da mesma base e expressão com data e
-hora anterior MUST NOT entrar na medição e SHALL aparecer no relato como deixadas de fora,
-com o motivo "anterior à execução mais recente". O relato SHALL trazer a data e hora
-de cada execução lida e deixada de fora.
-
-#### Scenario: Reexecução da executada
-- **WHEN** a WoS tem a EB4 registrada e ativa em 2026-12-03T22:00 e em 2026-12-04T19:52
-- **THEN** só a de 2026-12-04T19:52 entra na recuperação, e a de 2026-12-03T22:00 aparece
-  deixada de fora como anterior à execução mais recente, com a sua data e hora
-
-#### Scenario: Execução em partes
-- **WHEN** a EB5 da ERIC está registrada em nove partes com a mesma data e hora
-- **THEN** as nove partes entram na recuperação da expressão de controle, cada uma listada com a data e hora
-
 ### Requirement: Data e hora das execuções da recuperação das sementes
 `indicadores medir --recuperacao` SHALL comparar as datas e horas como instantes, tomando o fuso local para a
-que não o declara. Execução ativa da executada ou da expressão de controle sem data e hora legível MUST
+que não o declara. Execução ativa da geral sem data e hora legível MUST
 reprovar com DADOS, nomeando a execução.
 
 #### Scenario: Data e hora com e sem fuso
@@ -129,7 +63,7 @@ reprovar com DADOS, nomeando a execução.
   de instante posterior
 
 #### Scenario: Data e hora ilegível
-- **WHEN** uma execução ativa da executada ou da expressão de controle não tem data e hora legível
+- **WHEN** uma execução ativa da geral não tem data e hora legível
 - **THEN** o comando sai com DADOS, nomeando a execução
 
 ### Requirement: Uma ação por saída da derivação
@@ -168,7 +102,7 @@ subcomando MUST sair com USO antes de ler qualquer arquivo, e nada é registrado
 (`-h`) SHALL apresentar `--retorno` como obrigatório.
 
 #### Scenario: Sem retorno
-- **WHEN** `buscas importar --base wos --expressao EB4 --arquivo exportacao.txt` é executado sem `--retorno`
+- **WHEN** `buscas importar --base wos --expressao <id da geral> --arquivo exportacao.txt` é executado sem `--retorno`
 - **THEN** o subcomando sai com USO, nomeia `--retorno` como argumento exigido, e o
   registro das execuções não muda
 
@@ -198,7 +132,7 @@ por aproximação. O `*` casa qualquer continuação da palavra.
 
 #### Scenario: Plural irregular gerado para a base
 - **WHEN** a STR da faceta traz `"learning activity"`, a string da base traz também
-  `"learning activities"` e um registro da executada tem `learning activities` no resumo
+  `"learning activities"` e um registro da geral tem `learning activities` no resumo
 - **THEN** o casamento local reconhece a faceta nesse registro
 
 #### Scenario: Base que lematiza
@@ -216,77 +150,15 @@ por aproximação. O `*` casa qualquer continuação da palavra.
 - **WHEN** duas bases recebem strings diferentes da mesma faceta
 - **THEN** os registros de cada base se casam com os termos da sua própria base
 
-### Requirement: Corpus da derivação é a executada
-`expressoes contar`, o conjunto derivado de `indicadores medir --fidelidade` e `indicadores medir --recuperacao` SHALL
-ler só as execuções registradas da expressão executada. As execuções da expressão de controle e das
-expressões de conferência MUST NOT entrar nos registros, nas contagens, na ordem de
-triagem nem na recuperação das sementes que decide a passagem. `indicadores medir --recuperacao` SHALL
-ler, à parte, as execuções da expressão de controle para a recuperação informativa da expressão de controle.
-`indicadores medir --sensibilidade` SHALL continuar lendo a executada e a expressão de controle.
-
-#### Scenario: Registro só da expressão de controle
-- **WHEN** a base tem EB4 e EB5 registradas, e um registro está só na exportação da EB5
-- **THEN** esse registro não aparece em `registros.csv` nem em `ordem_filtragem.csv`, e a
-  contagem da executada em `contagens_busca.csv` é igual ao número de registros únicos da
-  EB4
-
-#### Scenario: Semente só na expressão de controle
-- **WHEN** uma semente aparece só na exportação da EB5
-- **THEN** `indicadores medir --recuperacao` não a conta como recuperada na recuperação da executada, que
-  decide a passagem, e a conta como recuperada na recuperação informativa da expressão de controle
-
-#### Scenario: Execução direta da expressão de conferência
-- **WHEN** a EB2 está registrada com exportação própria
-- **THEN** `expressoes contar` não lê essa exportação, e as contagens brutas não a somam;
-  `indicadores medir --fidelidade --base <base> --expressao EB2 --arquivo <arquivo>` lê o arquivo como execução direta e compara
-  com o conjunto derivado da EB4 da mesma base
-
-#### Scenario: Sensibilidade inalterada
-- **WHEN** a base tem EB4 e EB5 registradas
-- **THEN** `indicadores medir --sensibilidade` mede a perda da EB5 para a EB4 como antes
-
 ### Requirement: Relato das execuções lidas
 `expressoes contar`, `indicadores medir --fidelidade` e `indicadores medir --recuperacao` SHALL relatar, antes do
 resultado, as execuções lidas e as registradas que deixaram de fora, cada uma com a
 expressão e o motivo.
 
 #### Scenario: Execuções deixadas de fora
-- **WHEN** a base tem EB2, EB3, EB4 e EB5 registradas e se executa `expressoes contar`
-- **THEN** o relato lista a EB4 como lida, e a EB2, a EB3 e a EB5 como deixadas de fora,
-  a EB5 como expressão de controle e as outras como execução direta de conferência
-
-### Requirement: Autoteste prova o casamento e o corpus
-O autoteste SHALL provar, com registros sintéticos e termos lidos da composição, que o
-casamento local reconhece um plural que o sufixo `s`/`es` não alcança, e que um registro só
-da expressão de controle fica fora das contagens, da ordem de triagem e da recuperação das sementes.
-
-#### Scenario: Volta do sufixo aproximado
-- **WHEN** o casamento local volta a usar os termos do protocolo com sufixo `s`/`es`
-- **THEN** o autoteste falha no caso do plural irregular
-
-#### Scenario: Expressão de controle de volta ao corpus
-- **WHEN** a derivação volta a ler todas as execuções registradas
-- **THEN** o autoteste falha no caso do registro só da expressão de controle
-
-### Requirement: Fidelidade por base
-`indicadores medir --fidelidade` SHALL receber a base e SHALL derivar o conjunto só das exportações
-da executada dessa base, com o vocabulário dela. A execução direta SHALL ser o arquivo
-dado ou, sem ele, as exportações registradas da expressão na base. Base sem a executada
-registrada, ou sem execução direta registrada quando não se dá arquivo, MUST sair com
-DADOS e nomear o registro que falta. A executada e a expressão de controle MUST ser recusadas com USO.
-
-#### Scenario: Corpus de outra base
-- **WHEN** a WoS e a Scopus têm a EB4 registrada, e um registro só da EB4 da Scopus
-  satisfaz a EB2
-- **THEN** `indicadores medir --fidelidade --base wos --expressao EB2` não o conta no conjunto derivado
-
-#### Scenario: Execução direta registrada
-- **WHEN** a EB2 da WoS está registrada e se executa `indicadores medir --fidelidade --base wos --expressao EB2`
-- **THEN** a execução direta são as exportações registradas da EB2 na WoS
-
-#### Scenario: Sem execução direta
-- **WHEN** a base não tem a EB2 registrada e não se dá arquivo
-- **THEN** o subcomando sai com DADOS e mostra o `buscas importar` que falta
+- **WHEN** a base tem a geral e duas complementares registradas e se executa `expressoes contar`
+- **THEN** o relato lista a geral como lida, e as complementares como deixadas de fora, com o
+  motivo "execução direta de complementar"
 
 ### Requirement: Casamento local respeita a fronteira entre trechos
 O casamento local SHALL procurar cada termo no título, no resumo e em cada palavra-chave,
@@ -310,7 +182,7 @@ usam ao unir esses valores.
 
 ### Requirement: Autoteste prova a fidelidade por base e a fronteira
 O autoteste SHALL provar, com registros sintéticos e termos lidos do vocabulário das bases,
-que a fidelidade de uma base não conta o registro da executada de outra base, que sem
+que a fidelidade de uma base não conta o registro da geral de outra base, que sem
 arquivo ela lê a execução direta registrada, e que um termo partido entre palavras-chave
 ou entre título e resumo não é reconhecido.
 
@@ -324,7 +196,7 @@ ou entre título e resumo não é reconhecido.
 
 ### Requirement: Recuperação da semente pelo DOI
 `indicadores medir --recuperacao` SHALL contar como recuperada a semente cujo DOI, comparado em caixa baixa
-e sem prefixo de URL, aparece num registro da exportação da executada, e SHALL relatar se a
+e sem prefixo de URL, aparece num registro da exportação da geral, e SHALL relatar se a
 semente foi recuperada pelo título, pelo DOI ou pelos dois.
 
 #### Scenario: Título divergente, mesmo DOI
@@ -350,70 +222,6 @@ canônica, com `CONF` igual a `CPAPER` e o rótulo de capítulo da Scopus igual 
 - **WHEN** um registro traz `DO  - 10.1/a.ch1` e `DO  - 10.1/a`
 - **THEN** o DOI é `10.1/a.ch1`, e a chave de deduplicação é `doi:10.1/a.ch1`
 
-### Requirement: Fidelidade recusa execução defasada
-`indicadores medir --fidelidade` MUST recusar com REPROVADO, antes de gravar as divergências, quando
-alguma execução lida está defasada: as da executada que formam o conjunto derivado e, sem
-ARQUIVO, as da execução direta. Defasada é a execução com texto registrado diferente do
-texto vigente da expressão na fonte da base, ou sem texto registrado. A recusa SHALL nomear
-base, expressão, execução e motivo.
-
-#### Scenario: Executada defasada
-- **WHEN** a EB4 da WoS está registrada com o texto de antes da mudança das STRs e se
-  executa `indicadores medir --fidelidade --base wos --expressao EB2`
-- **THEN** o comando sai com REPROVADO, nomeia a EB4 da WoS e o motivo, e não imprime a
-  divergência nem grava a saída de `[saidas] fidelidade` da WoS e da EB2
-
-#### Scenario: Execução direta defasada
-- **WHEN** a EB4 da WoS está vigente, a EB2 registrada não, e não se dá arquivo
-- **THEN** o comando sai com REPROVADO, nomeando a EB2 da WoS
-
-#### Scenario: Arquivo explícito
-- **WHEN** se dá ARQUIVO e a EB4 da base está vigente
-- **THEN** o arquivo é lido como execução direta sem conferência de texto, e a fidelidade é
-  medida como antes da mudança
-
-#### Scenario: Arquivo explícito com a executada defasada
-- **WHEN** se dá ARQUIVO e a EB4 da base está defasada
-- **THEN** o comando sai com REPROVADO, nomeando a EB4
-
-### Requirement: Autoteste prova a recusa da defasagem na fidelidade
-O autoteste SHALL provar, com exportações sintéticas, que `indicadores medir --fidelidade` recusa a
-executada defasada e a execução direta defasada sem gravar, e aceita as vigentes; cada caso
-MUST falhar com a guarda desligada.
-
-#### Scenario: Guarda desligada
-- **WHEN** a guarda da defasagem é desligada
-- **THEN** o caso da executada com texto diferente do vigente falha, porque o comando grava o
-  arquivo de divergências
-
-### Requirement: Recorte local na leitura das exportações
-Na base que declara o recorte temporal com `destino = "local"`, toda leitura das exportações
-registradas da base SHALL retirar os registros com ano fora do intervalo do protocolo antes do
-uso, em `expressoes contar`, `indicadores medir --recuperacao`, `indicadores diagnosticar --recuperacao`,
-`indicadores medir --fidelidade`, `indicadores medir --sensibilidade`, `indicadores diagnosticar --sensibilidade`,
-`indicadores simular --sensibilidade` e `indicadores gerar`.
-Registro sem ano legível MUST ser mantido e marcado, como na regra geral. Nas demais bases, a
-leitura não muda.
-
-#### Scenario: Perda da expressão de controle sem registros antigos
-- **WHEN** a EB5 da ERIC exportada sem filtro de data traz registros de 2005 que a EB4 não
-  traz
-- **THEN** `indicadores medir --sensibilidade --base eric` não os conta na perda nem os põe na amostra
-
-#### Scenario: Aderência com recorte local
-- **WHEN** uma semente esperada na ERIC está na exportação da EB4 com ano 2019
-- **THEN** `indicadores medir --recuperacao` a conta como recuperada, e registro de 2010 da mesma exportação
-  não entra no corpus da derivação
-
-#### Scenario: Ano ilegível
-- **WHEN** um registro da exportação da ERIC não tem ano legível
-- **THEN** ele é mantido e marcado `ano ausente`, como nas demais bases
-
-#### Scenario: Base com filtro na busca
-- **WHEN** a WoS declara CE1 com `destino = "consulta"`
-- **THEN** a leitura das exportações da WoS não retira registro, e registro fora do intervalo
-  segue relatado pela conferência do recorte
-
 ### Requirement: Recorte local relatado à parte da conferência
 `expressoes contar` SHALL relatar, por base, os registros retirados pelo recorte local, separados
 da linha de conferência do recorte, que nas bases com filtro na busca continua esperando zero
@@ -436,7 +244,7 @@ MUST falhar com o recorte local desligado.
 
 #### Scenario: Recorte local desligado
 - **WHEN** o recorte local é desligado
-- **THEN** o caso da perda da expressão de controle com registro anterior ao intervalo falha
+- **THEN** o caso da perda da restrição com registro anterior ao intervalo falha
 
 ### Requirement: Arquivos de entrada e de saída da derivação lidos da configuração
 A derivação, a recuperação das sementes, a fidelidade, a sensibilidade e o instrumento de recuperação das sementes
@@ -482,31 +290,6 @@ Zotero vivo pela via de `[zotero] acesso`, e não do arquivo de `[temporarios] z
 - **WHEN** `[temporarios] zotero` aponta outro arquivo e se executa uma análise com `--copia`
 - **THEN** as sementes são lidas desse arquivo, sem acesso ao Zotero
 
-### Requirement: Exclusão no casamento local
-Com a STR de exclusão presente, a avaliação local de toda expressão (derivação, fidelidade, calibração, análise da
-sensibilidade e simulação da executada) SHALL negar o registro que casa algum termo do
-grupo de exclusão da base. O casamento do grupo de exclusão SHALL seguir as regras do casamento
-das facetas (requisitos "Casamento local pelos termos da base" e "Casamento local respeita a
-fronteira entre trechos"), nos campos da negação declarada. O relato da recuperação das
-sementes SHALL apontar, como indício, a semente não recuperada cujo título, resumo ou
-palavras-chave casam termo da STRX, com o termo casado.
-
-#### Scenario: EB1 derivada com exclusão
-- **WHEN** um registro da exportação da EB4 casa as quatro facetas e traz `child rearing` no
-  resumo, e a STRX contém `"child rearing"`
-- **THEN** o registro não entra na EB1 derivada localmente
-
-#### Scenario: Semente negada pela exclusão
-- **WHEN** a semente SE3 não está na exportação da EB4, e o seu título traz `child rearing`,
-  termo da STRX
-- **THEN** a recuperação das sementes relata SE3 como indício de perda pela exclusão, com o
-  termo casado, sem alterar a contagem
-
-#### Scenario: Sem termo excluído
-- **WHEN** não há STRX
-- **THEN** o casamento local e a recuperação das sementes dão o mesmo resultado de antes desta
-  capacidade
-
 ### Requirement: Leitura MEDLINE da exportação do ERIC
 O arquivo de exportação com extensão `.nbib` SHALL ser lido no formato MEDLINE: cada linha
 traz uma tag de duas a quatro letras, um hífen e o valor; a linha indentada continua o valor
@@ -550,7 +333,7 @@ vazio. `buscas importar` SHALL conferir o retorno declarado contra os registros 
 - **THEN** o resumo é a união das duas linhas, com espaço
 
 #### Scenario: Importação conferida
-- **WHEN** `buscas importar --base eric --expressao EB4 --arquivo eric_4b.nbib --retorno 62`
+- **WHEN** `buscas importar --base eric --expressao <id da geral> --arquivo eric_4b.nbib --retorno 62`
   é executado sobre um `.nbib` com 62 registros
 - **THEN** a conferência do retorno aprova, como com a mesma exportação em RIS
 
@@ -561,3 +344,209 @@ vazio. `buscas importar` SHALL conferir o retorno declarado contra os registros 
 #### Scenario: Data sem ano
 - **WHEN** o `DP` de um registro é `0`
 - **THEN** o ano fica vazio
+
+### Requirement: Prova da composição pela contenção na geral
+A prova da composição da derivação SHALL verificar, sobre todas as combinações de facetas, que
+cada complementar está contida na geral e que toda expressão é satisfeita por ao menos uma
+combinação. A complementar não contida na geral MUST ser reportada com a combinação de facetas
+em que a contenção falha. Os identificadores e o número das expressões MUST NOT ser fixados no
+código.
+
+#### Scenario: Protocolo com complementares contidas
+- **WHEN** a derivação roda com a composição atual do protocolo
+- **THEN** a prova não reporta problema, e as expressões derivadas são as complementares
+
+#### Scenario: Complementar fora da geral
+- **WHEN** uma cópia declara complementar uma expressão que a geral não contém
+- **THEN** a prova reporta a complementar e a combinação de facetas em que a contenção falha
+
+#### Scenario: Número de complementares variável
+- **WHEN** uma cópia declara uma complementar a mais, contida na geral
+- **THEN** a prova não reporta problema, e a nova complementar entra nas deriváveis, sem
+  alteração de código
+
+### Requirement: Deriváveis são as complementares
+As expressões deriváveis SHALL ser as complementares declaradas, calculadas localmente sobre a
+exportação da geral. Nenhuma complementar MUST compor o portfólio.
+
+#### Scenario: Deriváveis pela classe
+- **WHEN** o protocolo declara uma geral e três complementares
+- **THEN** as deriváveis são as três complementares
+
+### Requirement: Recuperação das sementes relatada sobre a geral
+A recuperação das sementes SHALL relatar a recuperação do conjunto-semente na geral com um
+único numerador e denominador e SHALL compará-la ao limiar de recuperação das sementes,
+identificando-a como a que decide a passagem. O relato MUST NOT trazer recuperação de outra
+expressão.
+
+#### Scenario: Relato único da geral
+- **WHEN** há 10 sementes, das quais 8 recuperadas na geral
+- **THEN** o relato mostra 8/10, comparado ao limiar, como a recuperação que decide a passagem,
+  e não traz outra recuperação
+
+#### Scenario: Geral abaixo do limiar
+- **WHEN** a recuperação do conjunto na geral fica abaixo do limiar
+- **THEN** o relato declara a recuperação das sementes abaixo do limiar
+
+### Requirement: Corpus da derivação é só a geral
+`expressoes contar`, o conjunto derivado de `indicadores medir --fidelidade`,
+`indicadores medir --recuperacao` e a perda da restrição de `indicadores medir --sensibilidade`
+SHALL ler só as execuções registradas da geral. As execuções diretas das complementares MUST
+NOT entrar nos registros, nas contagens, na ordem de triagem, na recuperação das sementes nem
+na perda da restrição.
+
+#### Scenario: Execução direta de complementar fora do corpus
+- **WHEN** uma complementar está registrada com exportação própria
+- **THEN** `expressoes contar` não lê essa exportação, e as contagens brutas não a somam;
+  `indicadores medir --fidelidade` lê a exportação como execução direta e a compara com o
+  conjunto derivado da geral da mesma base
+
+#### Scenario: Semente só na execução direta
+- **WHEN** uma semente aparece só na exportação de uma complementar
+- **THEN** `indicadores medir --recuperacao` não a conta como recuperada
+
+### Requirement: Autoteste prova o casamento e o corpus da geral
+O autoteste SHALL provar, com registros sintéticos e termos e identificadores lidos da
+composição, que o casamento local reconhece um plural que o sufixo `s`/`es` não alcança, e que
+um registro só da execução direta de uma complementar fica fora das contagens, da ordem de
+triagem, da recuperação das sementes e da perda da restrição.
+
+#### Scenario: Plural irregular sem o sufixo aproximado
+- **WHEN** o casamento local volta a usar os termos do protocolo com sufixo `s`/`es`
+- **THEN** o autoteste falha no caso do plural irregular
+
+#### Scenario: Complementar de volta ao corpus
+- **WHEN** a derivação volta a ler todas as execuções registradas
+- **THEN** o autoteste falha no caso do registro só da execução direta da complementar
+
+### Requirement: Recorte local nas exportações registradas
+Na base que declara o recorte temporal com `destino = "local"`, toda leitura das exportações
+registradas da base SHALL retirar os registros com ano fora do intervalo do protocolo antes do
+uso, em todos os comandos que leem as exportações. Registro sem ano legível MUST ser mantido e
+marcado, como na regra geral. Nas demais bases, a leitura não muda.
+
+#### Scenario: Perda da restrição sem registros antigos
+- **WHEN** a geral da ERIC, exportada sem filtro de data, traz registros de 2005 fora das
+  complementares
+- **THEN** `indicadores medir --sensibilidade --base eric` não os conta na perda nem os põe na amostra
+
+#### Scenario: Semente recuperada com recorte local
+- **WHEN** uma semente esperada na ERIC está na exportação da geral com ano 2019
+- **THEN** `indicadores medir --recuperacao` a conta como recuperada, e registro de 2010 da mesma
+  exportação não entra no corpus da derivação
+
+#### Scenario: Ano ilegível no recorte local
+- **WHEN** um registro da exportação da ERIC não tem ano legível
+- **THEN** ele é mantido e marcado `ano ausente`, como nas demais bases
+
+#### Scenario: Base com filtro na consulta
+- **WHEN** a WoS declara CE1 com `destino = "consulta"`
+- **THEN** a leitura das exportações da WoS não retira registro, e registro fora do intervalo
+  segue relatado pela conferência do recorte
+
+### Requirement: Fidelidade por base e por complementar
+`indicadores medir --fidelidade` SHALL receber a base e uma complementar, e SHALL derivar o
+conjunto só das exportações da geral dessa base, com o vocabulário dela. A execução direta SHALL
+ser o arquivo dado ou, sem ele, as exportações registradas da complementar na base. Base sem a
+geral registrada, ou sem execução direta registrada quando não se dá arquivo, MUST sair com
+DADOS e nomear o registro que falta. A geral MUST ser recusada com USO.
+
+#### Scenario: Corpus de outra base
+- **WHEN** a WoS e a Scopus têm a geral registrada, e um registro só da geral da Scopus
+  satisfaz uma complementar
+- **THEN** a fidelidade dessa complementar na WoS não o conta no conjunto derivado
+
+#### Scenario: Execução direta registrada
+- **WHEN** uma complementar está registrada na WoS e se mede a sua fidelidade na WoS
+- **THEN** a execução direta são as exportações registradas dessa complementar na WoS
+
+#### Scenario: Sem execução direta
+- **WHEN** a base não tem a complementar registrada e não se dá arquivo
+- **THEN** o subcomando sai com DADOS e mostra o `buscas importar` que falta
+
+#### Scenario: Geral recusada
+- **WHEN** se pede a fidelidade da geral
+- **THEN** o subcomando sai com USO, nomeando as complementares
+
+### Requirement: Fidelidade lê a geral e a complementar e relata a defasagem
+`indicadores medir --fidelidade` SHALL ler as execuções da geral que formam o conjunto derivado e,
+sem ARQUIVO, as da execução direta da complementar, e MUST NOT se interromper quando alguma
+estiver defasada, conforme "Defasagem registrada sem interrupção" de `vigencia-das-execucoes`.
+Defasada é a execução com texto registrado diferente do texto vigente da expressão na fonte da
+base, ou sem texto registrado. O comando SHALL prosseguir, medir com o que há, gravar as
+divergências e relatar cada elo defasado — base, expressão, execução e motivo — saindo com OK.
+
+#### Scenario: Geral defasada
+- **WHEN** a geral da WoS está registrada com o texto de antes da mudança das STRs e se
+  executa `indicadores medir --fidelidade --base wos --expressao <complementar>`
+- **THEN** o comando mede sobre a execução disponível, nomeia no relato a geral da WoS e o
+  motivo, grava a saída de `[saidas] fidelidade` da WoS e sai com OK
+
+#### Scenario: Execução direta defasada
+- **WHEN** a geral da WoS está vigente, a complementar registrada não, e não se dá arquivo
+- **THEN** o comando mede, nomeia no relato a complementar da WoS como defasada e sai com OK
+
+#### Scenario: Arquivo explícito
+- **WHEN** se dá ARQUIVO e a geral da base está vigente
+- **THEN** o arquivo é lido como execução direta sem conferência de texto, e a fidelidade é
+  medida como antes da mudança
+
+#### Scenario: Arquivo explícito com a geral defasada
+- **WHEN** se dá ARQUIVO e a geral da base está defasada
+- **THEN** o comando mede com o arquivo, nomeia a geral como defasada no relato e prossegue
+
+### Requirement: Autoteste prova que a fidelidade prossegue com a defasagem
+O autoteste SHALL provar, com exportações sintéticas, que `indicadores medir --fidelidade` com a
+geral defasada, com a execução direta defasada e com ARQUIVO sobre a geral defasada prossegue, mede,
+grava as divergências, relata o elo defasado e sai sem interrupção, e que com as execuções
+vigentes mede sem relato de defasagem; cada caso MUST falhar se o comando passar a interromper.
+
+#### Scenario: Interrupção reintroduzida
+- **WHEN** o comando volta a recusar a execução defasada
+- **THEN** o caso da geral com texto diferente do vigente falha, porque o comando não grava o
+  arquivo de divergências nem relata o elo
+
+#### Scenario: Relato do elo omitido
+- **WHEN** o comando mede sobre a execução defasada sem nomear o elo no relato
+- **THEN** o caso falha, porque o relato não traz a execução nem o motivo
+
+### Requirement: Exclusão no casamento local da derivação
+Com a STR de exclusão presente, a avaliação local de toda expressão (derivação, fidelidade, calibração, análise da
+sensibilidade e simulação da geral) SHALL negar o registro que casa algum termo do
+grupo de exclusão da base. O casamento do grupo de exclusão SHALL seguir as regras do casamento
+das facetas (requisitos "Casamento local pelos termos da base" e "Casamento local respeita a
+fronteira entre trechos"), nos campos da negação declarada. O relato da recuperação das
+sementes SHALL apontar, como indício, a semente não recuperada cujo título, resumo ou
+palavras-chave casam termo da STRX, com o termo casado.
+
+#### Scenario: Complementar derivada com exclusão
+- **WHEN** um registro da exportação da geral casa as facetas de uma complementar e traz `child rearing` no
+  resumo, e a STRX contém `"child rearing"`
+- **THEN** o registro não entra nessa complementar derivada localmente
+
+#### Scenario: Semente negada pela exclusão
+- **WHEN** a semente SE3 não está na exportação da geral, e o seu título traz `child rearing`,
+  termo da STRX
+- **THEN** a recuperação das sementes relata SE3 como indício de perda pela exclusão, com o
+  termo casado, sem alterar a contagem
+
+#### Scenario: Sem termo excluído
+- **WHEN** não há STRX
+- **THEN** o casamento local e a recuperação das sementes dão o mesmo resultado de antes desta
+  capacidade
+
+### Requirement: Recuperação das sementes na execução mais recente da geral
+`indicadores medir --recuperacao` SHALL ler, em cada base, só a execução mais recente da geral:
+as execuções registradas e ativas com a maior data e hora, que formam as partes de uma mesma
+execução. As execuções ativas da mesma base e expressão com data e hora anterior MUST NOT entrar
+na medição e SHALL aparecer no relato como deixadas de fora, com o motivo "anterior à execução
+mais recente". O relato SHALL trazer a data e hora de cada execução lida e deixada de fora.
+
+#### Scenario: Reexecução da geral
+- **WHEN** a WoS tem a geral registrada e ativa em 2026-12-03T22:00 e em 2026-12-04T19:52
+- **THEN** só a de 2026-12-04T19:52 entra na recuperação, e a de 2026-12-03T22:00 aparece
+  deixada de fora como anterior à execução mais recente, com a sua data e hora
+
+#### Scenario: Execução em partes
+- **WHEN** a geral da ERIC está registrada em nove partes com a mesma data e hora
+- **THEN** as nove partes entram na recuperação, cada uma listada com a data e hora

@@ -47,7 +47,7 @@ partir das strings genéricas das facetas. A composição genérica MUST NOT apl
 filtro ou sintaxe de base.
 
 #### Scenario: Composição genérica
-- **WHEN** o protocolo declara `EB4 = STR1 AND STR2 AND (STR3 OR STR4)`
+- **WHEN** o protocolo declara uma expressão com a composição `STR1 AND STR2 AND (STR3 OR STR4)`
 - **THEN** o engine produz a composição genérica correspondente, com as strings genéricas no
   lugar das STRs e sem sintaxe de base
 

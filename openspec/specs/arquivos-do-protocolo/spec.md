@@ -59,7 +59,7 @@ parâmetros de qualidade citam o parâmetro pelo nome, sem repetir o valor. Camp
 opcional ausente MUST NOT reprovar.
 
 #### Scenario: Notas operacionais com percentual
-- **WHEN** a nota operacional da EB4 traz "15%"
+- **WHEN** a nota operacional da expressão geral traz "15%"
 - **THEN** nenhum parâmetro é lido da nota, e a conferência dos trechos que remetem aos
   parâmetros reprova, como hoje
 
@@ -109,3 +109,17 @@ arquivos pelo esquema, inclusive os que ele não usa.
 #### Scenario: Conferência do esquema desligada
 - **WHEN** a conferência de `[protocolo] geral` pelo esquema é desligada no autoteste
 - **THEN** o caso do campo desconhecido falha
+
+### Requirement: Classe obrigatória das expressões
+Cada expressão de `[protocolo] expressoes` SHALL trazer `classe`, com o valor `geral` ou
+`complementar`. Expressão sem `classe`, ou com valor fora desse domínio, MUST reprovar a leitura
+com PROTOCOLO_ILEGIVEL, nomeando a expressão e o domínio. `projeto mostrar --gramatica` SHALL
+exibir o campo e o seu domínio no grupo de `[protocolo] expressoes`.
+
+#### Scenario: Expressão sem classe
+- **WHEN** uma expressão de `[protocolo] expressoes` não traz `classe`
+- **THEN** a leitura reprova, nomeando a expressão e os valores `geral` e `complementar`
+
+#### Scenario: Classe fora do domínio
+- **WHEN** uma expressão traz `classe = "controle"`
+- **THEN** a leitura reprova, nomeando a expressão, o valor e o domínio

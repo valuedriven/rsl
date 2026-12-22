@@ -30,7 +30,7 @@ Docstrings e mensagens MUST NOT descrever a composição, as siglas ou os valore
 como se fossem do código.
 
 #### Scenario: Busca por valor fixado
-- **WHEN** se procura em `src/` por constante de parâmetro (ex.: `0.80`, `2017`, `"EB4"`,
+- **WHEN** se procura em `src/` por constante de parâmetro (ex.: `0.80`, `2017`,
   `"tbci"`, `"wos"`, `"pt"`, `"SE10"`, `"consulta_bases.json"`)
 - **THEN** não há ocorrência, inclusive no autoteste
 
@@ -124,12 +124,10 @@ procedimento de busca da base ou padrão da configuração).
 `protocolo validar` SHALL reprovar contradições internas: termo de STR ausente das linhas do QT que
 compõem a STR da faceta (regra de `geracao-das-strings`); STR diferente da STR esperada
 calculada do quadro ("STR é a união do quadro da faceta", em `geracao-das-strings`); termo do
-quadro em mais de uma faceta; expressão sem as âncoras; executada que não seja a união das
-específicas; semente sem base ou com base fora da tabela de bases; dimensão de critério em
-uso não declarada no protocolo. A expressão de controle ser a conjunção das âncoras é garantida pela
-identificação ("Executada e expressão de controle identificadas pela composição") e não é conferida de novo.
-Os parâmetros de qualidade são validados na leitura da tabela "Parâmetros de qualidade da
-busca" e, no padrão, na leitura de `config.toml`, não na coerência do protocolo.
+quadro em mais de uma faceta; expressão sem as âncoras; complementar não contida na geral;
+semente sem base ou com base fora da tabela de bases; dimensão de critério em uso não declarada
+no protocolo. Os parâmetros de qualidade são validados na leitura da tabela "Parâmetros de
+qualidade da busca" e, no padrão, na leitura de `config.toml`, não na coerência do protocolo.
 
 #### Scenario: Termo da string fora do quadro
 - **WHEN** uma STR contém um termo que não consta das linhas do QT que compõem a STR da sua
@@ -207,13 +205,13 @@ protocolo; o histórico de versões vive no histórico do controle de versão.
 - **THEN** não há ocorrência
 
 ### Requirement: Papéis das expressões expostos uma única vez
-O leitor SHALL expor os papéis das expressões — âncoras, específicas, gerais, executada e
-expressão de controle — calculados a partir da composição e das âncoras lidas, e a conferência de coerência
+O leitor SHALL expor os papéis das expressões, calculados uma única vez a partir da classe
+declarada e das âncoras lidas: âncoras, a geral e as complementares. A conferência de coerência
 e a derivação MUST usar esse mesmo cálculo.
 
 #### Scenario: Papéis do protocolo atual
 - **WHEN** o protocolo atual é lido
-- **THEN** as específicas são EB2 e EB3, a geral é EB1, a executada é EB4 e a expressão de controle é EB5
+- **THEN** a geral e as complementares são as que a classe declara, sem outro papel
 
 ### Requirement: Resumo do autoteste distingue caso não executado
 O resumo do autoteste SHALL informar à parte os casos não executados e o motivo, e MUST NOT
@@ -321,30 +319,6 @@ faceta ou a tabela.
 #### Scenario: Nenhuma âncora
 - **WHEN** todas as facetas têm `ancora = false`
 - **THEN** a leitura reprova, nomeando a tabela de facetas
-
-### Requirement: Executada e expressão de controle identificadas pela composição
-O leitor SHALL identificar a executada e a expressão de controle a partir da composição lida e das
-âncoras, sem texto da tabela e sem padrão do `config.toml`:
-
-- a executada é a única expressão com um grupo de mais de uma STR;
-- a expressão de controle é a única expressão cujos grupos são exatamente as STR das facetas-âncora.
-
-Nenhum candidato, ou mais de um, MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a tabela
-de expressões e os candidatos. `projeto mostrar --configuracao` SHALL exibir a executada e a expressão de controle com origem
-"protocolo (composição)".
-
-#### Scenario: Protocolo atual
-- **WHEN** a composição é EB1 a EB5, com EB4 = `STR1 AND STR2 AND (STR3 OR STR4)` e
-  EB5 = `STR1 AND STR2`, e as âncoras são FCT1 e FCT2
-- **THEN** a executada é EB4 e a expressão de controle é EB5
-
-#### Scenario: Duas expressões com OR
-- **WHEN** EB1 passa a `STR1 AND (STR2 OR STR3)`
-- **THEN** a leitura reprova, nomeando EB1 e EB4 como candidatas a executada
-
-#### Scenario: Duas expressões de controle
-- **WHEN** uma cópia acrescenta EB6 = `STR1 AND STR2`
-- **THEN** a leitura reprova, nomeando EB5 e EB6 como candidatas a expressão de controle
 
 ### Requirement: Referência exibida a partir dos campos
 `projeto mostrar --configuracao` SHALL exibir cada semente como referência legível, montada dos campos na ordem
@@ -758,31 +732,6 @@ PROTOCOLO_ILEGIVEL, sem cair no padrão.
 - **WHEN** a tabela traz `capacidade_filtragem` com o valor `15%`
 - **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando o parâmetro e a forma exigida
 
-### Requirement: Limiares só na tabela
-Os parâmetros de qualidade SHALL ser lidos só da tabela "Parâmetros de qualidade da busca" ou
-do padrão. Os trechos do protocolo que aplicam esses parâmetros SHALL remeter à tabela sem
-repetir o valor: a regra de ajuste da seção "Conjunto-semente", a coluna "Uso dos resultados"
-da EB4 e da EB5 e a nota operacional da EB4. Percentual nesses trechos MUST reprovar com
-PROTOCOLO_ILEGIVEL, nomeando o trecho e a linha da tabela, porque seria segunda fonte do
-mesmo parâmetro.
-
-#### Scenario: Valor repetido na regra de ajuste
-- **WHEN** a regra de ajuste diz "recuperação inferior a 80% na união" e a tabela declara 80%
-- **THEN** a leitura reprova, nomeando a linha da regra de ajuste e a tabela
-
-#### Scenario: Regra que remete à tabela
-- **WHEN** a regra de ajuste diz "recuperação inferior ao limiar de recuperação das sementes" e a tabela
-  declara 80%
-- **THEN** a leitura aprova, e o limiar em uso é 80%, com origem `protocolo`
-
-#### Scenario: Faixa repetida no uso da EB4
-- **WHEN** a coluna "Uso dos resultados" da EB4 diz "abaixo de 5%, manter"
-- **THEN** a leitura reprova, nomeando a célula da EB4 e a linha `sensibilidade` da tabela
-
-#### Scenario: Faixa repetida na nota da EB4
-- **WHEN** a nota operacional da EB4 traz "entre 5% e 15%, inconclusivo"
-- **THEN** a leitura reprova, nomeando a nota da EB4 e a linha `sensibilidade` da tabela
-
 ### Requirement: Orientação lida do protocolo
 A leitura SHALL exigir, em `[protocolo] revocacao`, as cinco dimensões `A` a `E`, cada uma uma
 vez, com `Orientação` no domínio, e a orientação geral, presente e não vazia. A escada de
@@ -952,3 +901,52 @@ controle terminológico.
 #### Scenario: Chave fora do esquema de [conferencia]
 - **WHEN** `config.toml` traz, em `[conferencia]`, chave que o esquema não declara
 - **THEN** a configuração reprova com CONFIGURACAO, nomeando a chave como desconhecida
+
+### Requirement: Expressão geral declarada pela classe
+O leitor SHALL ler a classe de cada expressão do campo `classe` da tabela de expressões:
+`geral`, a que compõe o portfólio, ou `complementar`, a que não o compõe e serve às métricas.
+O protocolo MUST declarar exatamente uma expressão geral. Nenhuma, ou mais de uma, MUST
+reprovar com PROTOCOLO_ILEGIVEL, nomeando a tabela e as expressões declaradas gerais. O papel
+MUST NOT ser deduzido da composição. `projeto mostrar --configuracao` SHALL exibir a geral, com
+origem "protocolo (classe)".
+
+#### Scenario: Uma geral declarada
+- **WHEN** uma única expressão traz `classe = "geral"` e as demais `classe = "complementar"`
+- **THEN** a leitura aprova, e a geral é a expressão declarada
+
+#### Scenario: Duas gerais
+- **WHEN** duas expressões trazem `classe = "geral"`
+- **THEN** a leitura reprova, nomeando as duas
+
+#### Scenario: Nenhuma geral
+- **WHEN** todas as expressões trazem `classe = "complementar"`
+- **THEN** a leitura reprova, dizendo que falta a expressão geral
+
+#### Scenario: Classe independente da composição
+- **WHEN** a expressão declarada geral tem um grupo de mais de uma STR
+- **THEN** a leitura aprova, e essa expressão é a geral
+
+### Requirement: Limiares só na tabela, nos trechos da geral
+Os parâmetros de qualidade SHALL ser lidos só da tabela "Parâmetros de qualidade da busca" ou
+do padrão. Os trechos do protocolo que aplicam esses parâmetros SHALL remeter à tabela sem
+repetir o valor: a regra de ajuste da seção "Conjunto-semente", a coluna "Uso dos resultados"
+da geral e a nota operacional da geral. Percentual nesses trechos MUST reprovar com
+PROTOCOLO_ILEGIVEL, nomeando o trecho e a linha da tabela, porque seria segunda fonte do
+mesmo parâmetro.
+
+#### Scenario: Valor repetido na regra de ajuste
+- **WHEN** a regra de ajuste diz "recuperação inferior a 80% na união" e a tabela declara 80%
+- **THEN** a leitura reprova, nomeando a linha da regra de ajuste e a tabela
+
+#### Scenario: Regra que remete à tabela
+- **WHEN** a regra de ajuste diz "recuperação inferior ao limiar de recuperação das sementes" e a tabela
+  declara 80%
+- **THEN** a leitura aprova, e o limiar em uso é 80%, com origem `protocolo`
+
+#### Scenario: Faixa repetida no uso da geral
+- **WHEN** a coluna "Uso dos resultados" da geral diz "abaixo de 5%, manter"
+- **THEN** a leitura reprova, nomeando a célula da geral e a linha `sensibilidade` da tabela
+
+#### Scenario: Faixa repetida na nota da geral
+- **WHEN** a nota operacional da geral traz "entre 5% e 15%, inconclusivo"
+- **THEN** a leitura reprova, nomeando a nota da geral e a linha `sensibilidade` da tabela

@@ -75,9 +75,9 @@ de n" das partições é a única exceção.
 - **THEN** o procedimento da Scopus não tem a subseção "Estratégia de proximidade"
 
 #### Scenario: Linha condicionada ao estatuto
-- **WHEN** uma fonte declara as expressões específicas como derivadas que não se executam
-- **THEN** o procedimento não traz a linha de fidelidade, e traz a de sensibilidade, porque a
-  expressão de controle se executa
+- **WHEN** uma fonte declara as complementares como derivadas que não se executam
+- **THEN** o procedimento não traz a linha de fidelidade, que só existe quando alguma
+  expressão do estatuto de fidelidade se executa
 
 ### Requirement: Composição dos blocos de expressão
 O bloco de cada expressão que se executa SHALL ser a composição do protocolo, com:
@@ -90,12 +90,12 @@ Expressão derivada que não se executa MUST NOT ter bloco.
 #### Scenario: Filtros da seção 2
 - **WHEN** a fonte da WoS declara CE1 com `destino = "consulta"` e `clausula =
   "PY=(2017-2026)"`, e um critério com `destino = "variante"`
-- **THEN** os blocos de EB2 a EB5 trazem `AND PY=(2017-2026)`, com o `AND` posto pela
+- **THEN** os blocos das expressões que se executam trazem `AND PY=(2017-2026)`, com o `AND` posto pela
   composição, e a cláusula da variante não entra em bloco nenhum
 
 #### Scenario: Derivada sem bloco
-- **WHEN** EB1 é derivada localmente
-- **THEN** a subseção de EB1 não tem bloco cercado
+- **WHEN** uma complementar é derivada localmente
+- **THEN** a subseção dela não tem bloco cercado
 
 ### Requirement: Consultas de campo e subconjuntos
 Com `[[consultas_de_campo]]`, cada expressão executada SHALL ser escrita como uma consulta
@@ -107,12 +107,12 @@ nem é subsumido por termo dela, MUST reprovar a base.
 #### Scenario: Duas consultas de campo
 - **WHEN** a fonte da ERIC declara `a` = STR1 em `title` e `b` = STR1b em `abstract`, com
   `disjuncao = "em_linha"`
-- **THEN** EB4 é escrita nas consultas `4a…` e `4b…`, com a faceta FCT2 idêntica em todas
+- **THEN** a geral é escrita nas consultas `<n>a…` e `<n>b…`, com a faceta FCT2 idêntica em todas
 
 #### Scenario: Disjunção em consultas separadas
 - **WHEN** a fonte da ERIC declara as consultas de campo `a` e `b` e `[composicao] disjuncao
-  = "consultas_separadas"`, e a EB4 é `STR1 AND STR2 AND (STR3 OR STR4)`
-- **THEN** EB4 é escrita nas consultas `4a`, `4b`, `4c` e `4d`, uma por par de consulta de
+  = "consultas_separadas"`, e a expressão é `STR1 AND STR2 AND (STR3 OR STR4)`
+- **THEN** a expressão é escrita nas consultas `<n>a`, `<n>b`, `<n>c` e `<n>d`, uma por par de consulta de
   campo e alternativa da disjunção, rotuladas "<rótulo da consulta de campo> × <rótulo da
   faceta>"; a disjunção não aparece dentro de nenhuma consulta
 
@@ -171,7 +171,7 @@ cujo arquivo gravado difere. A reprovação nomeia a base, a primeira linha dive
 `buscas gerar --base <base> --gravar` como correção. As demais bases não são afetadas.
 
 #### Scenario: Termo acrescentado à mão
-- **WHEN** alguém acrescenta à mão um termo ao bloco de EB4 do procedimento da Scopus
+- **WHEN** alguém acrescenta à mão um termo ao bloco da geral do procedimento da Scopus
 - **THEN** `buscas validar` reprova a Scopus, nomeando a linha e `buscas gerar --base scopus --gravar`; as demais bases passam
 
 #### Scenario: Prosa editada no procedimento
@@ -363,11 +363,11 @@ cada consulta, e MUST NOT ser partida. O procedimento SHALL ter um bloco de stri
 #### Scenario: Scopus com exclusão
 - **WHEN** a STRX traz `"child rearing"` e a Scopus declara negação `AND NOT` em
   `TITLE-ABS-KEY`
-- **THEN** o bloco de EB4 termina com `AND NOT TITLE-ABS-KEY("child rearing" OR "child
-  rearings")`, antes das cláusulas de critério, e o de EB5 também
+- **THEN** o bloco da geral termina com `AND NOT TITLE-ABS-KEY("child rearing" OR "child
+  rearings")`, antes das cláusulas de critério, e o de cada complementar que se executa também
 
 #### Scenario: Partição com exclusão
-- **WHEN** a EB4 de uma base é partida em duas consultas pelo teto de caracteres
+- **WHEN** a geral de uma base é partida em duas consultas pelo teto de caracteres
 - **THEN** as duas consultas trazem o grupo de exclusão inteiro, e o teto conta os caracteres
   dele
 

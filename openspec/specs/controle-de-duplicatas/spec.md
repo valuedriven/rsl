@@ -40,25 +40,6 @@ MUST NOT ser agrupado com outro; fica como registro distinto e é relatado.
 - **WHEN** um registro não tem DOI nem título
 - **THEN** ele não é agrupado com outro registro e o relato o nomeia
 
-### Requirement: Corpus da deduplicação
-O corpus da deduplicação SHALL ser o mesmo da derivação: só as execuções da versão ativa de
-cada par base e expressão que o protocolo declara executada, com status válido e estado não
-excluído. As execuções vencidas e expurgadas MUST NOT ser lidas, movidas nem contadas, e o
-relato SHALL nomeá-las como deixadas de fora.
-
-#### Scenario: Expressão de controle fora do corpus
-- **WHEN** o mesmo estudo aparece na execução da executada e na da expressão de controle
-- **THEN** a expressão de controle não é lida nem tocada no Zotero, o item da executada permanece, e os
-  registros lidos da expressão de controle não entram na contagem dos únicos
-
-#### Scenario: Versão vencida fora do corpus
-- **WHEN** um par tem uma execução vencida e uma ativa, e o mesmo estudo aparece nas duas
-- **THEN** a execução vencida não é lida nem tocada, e o relato a nomeia como deixada de fora
-
-#### Scenario: Versão expurgada fora do corpus
-- **WHEN** um par tem uma execução expurgada e uma ativa
-- **THEN** a execução expurgada não é lida nem tocada, e o relato a nomeia como deixada de fora
-
 ### Requirement: Primeira ocorrência permanece
 A ordem do corpus SHALL ser a das bases na tabela do protocolo e, dentro de cada base, a das
 execuções no registro. Em cada grupo de registros com a mesma chave, a primeira ocorrência
@@ -70,7 +51,7 @@ duplicatas.
 - **THEN** o item da WoS permanece e o da Scopus é movido
 
 #### Scenario: Duas execuções da mesma base
-- **WHEN** o mesmo estudo aparece em duas execuções da executada na WoS
+- **WHEN** o mesmo estudo aparece em duas execuções da geral na WoS
 - **THEN** o da execução registrada primeiro permanece e o da outra é movido
 
 ### Requirement: Duplicata movida, nunca apagada
@@ -185,3 +166,22 @@ falharia.
 #### Scenario: Normalização desligada
 - **WHEN** o autoteste troca a normalização da chave por caixa baixa apenas
 - **THEN** o caso do mesmo DOI com e sem prefixo falha
+
+### Requirement: Corpus da deduplicação é só a geral
+O corpus da deduplicação SHALL ser o mesmo da derivação: só as execuções da versão ativa de
+cada par base e expressão que o protocolo declara como geral, com status válido e estado não
+excluído. As execuções vencidas e expurgadas MUST NOT ser lidas, movidas nem contadas, e o
+relato SHALL nomeá-las como deixadas de fora.
+
+#### Scenario: Complementar fora do corpus
+- **WHEN** o mesmo estudo aparece na execução da geral e na de uma complementar
+- **THEN** a complementar não é lida nem tocada no Zotero, o item da geral permanece, e os
+  registros lidos da complementar não entram na contagem dos únicos
+
+#### Scenario: Versão vencida fora do corpus
+- **WHEN** um par tem uma execução vencida e uma ativa, e o mesmo estudo aparece nas duas
+- **THEN** a execução vencida não é lida nem tocada, e o relato a nomeia como deixada de fora
+
+#### Scenario: Versão expurgada fora do corpus
+- **WHEN** um par tem uma execução expurgada e uma ativa
+- **THEN** a execução expurgada não é lida nem tocada, e o relato a nomeia como deixada de fora

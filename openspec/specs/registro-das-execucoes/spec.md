@@ -106,7 +106,7 @@ bases; não há dispensa.
 
 #### Scenario: STR defasada
 - **WHEN** a STR3 do protocolo traz um termo que não consta do quadro da FCT3 e se executa
-  `buscas importar --base wos --expressao EB4 --arquivo exportacao.ris --retorno 183`
+  `buscas importar --base wos --expressao <id da geral> --arquivo exportacao.ris --retorno 183`
 - **THEN** a saída nomeia a STR3 e a correção por `termos validar --gravar`, termina com
   REPROVADO, o Zotero não é acessado, e o registro das execuções não muda
 
@@ -218,7 +218,7 @@ opções da importação individual. O comando SHALL:
   segunda pula as duas, listando-as, e importa as restantes
 
 #### Scenario: Lote com argumento individual
-- **WHEN** se executa `buscas importar --lote manifesto.toml --base wos --expressao EB4 --arquivo arquivo.ris`
+- **WHEN** se executa `buscas importar --lote manifesto.toml --base wos --expressao <id da geral> --arquivo arquivo.ris`
 - **THEN** a saída tem o código USO, e nada é importado
 
 #### Scenario: Entrada de retorno zero no manifesto
@@ -239,16 +239,16 @@ arquivo. Sem ARQUIVO e com retorno diferente de zero, MUST sair com USO; com ARQ
 regras da importação com arquivo.
 
 #### Scenario: Consulta sem resultados registrada
-- **WHEN** se executa `buscas importar --base eric --expressao EB4 --retorno 0 --filtro ano=… --texto "…"`
+- **WHEN** se executa `buscas importar --base eric --expressao <id da geral> --retorno 0 --filtro ano=… --texto "…"`
 - **THEN** a saída é OK, o registro das execuções ganha a entrada com `retorno` e
   `registros_lidos` zero e `colecao_zotero` vazio, e o Zotero não é acessado
 
 #### Scenario: Sem arquivo e retorno positivo
-- **WHEN** se executa `buscas importar --base eric --expressao EB4 --retorno 12 --filtro ano=…` sem ARQUIVO
+- **WHEN** se executa `buscas importar --base eric --expressao <id da geral> --retorno 12 --filtro ano=…` sem ARQUIVO
 - **THEN** a saída tem o código USO, e o registro das execuções não muda
 
 #### Scenario: Arquivo vazio continua recusado
-- **WHEN** se executa `buscas importar --base eric --expressao EB4 --arquivo vazio.ris --retorno 0 --filtro ano=…` com um
+- **WHEN** se executa `buscas importar --base eric --expressao <id da geral> --arquivo vazio.ris --retorno 0 --filtro ano=…` com um
   arquivo sem registro legível
 - **THEN** a saída tem o código DADOS, e nada é registrado
 
@@ -258,7 +258,7 @@ mesma base e na mesma data e hora, que tenham textos submetidos diferentes. O id
 das execuções com registros MUST NOT mudar.
 
 #### Scenario: Duas consultas vazias da mesma expressão
-- **WHEN** duas consultas da EB4 com textos diferentes são registradas com retorno zero e a
+- **WHEN** duas consultas da geral com textos diferentes são registradas com retorno zero e a
   mesma data e hora
 - **THEN** cada uma recebe identificador próprio, e as duas ficam registradas
 
@@ -268,7 +268,7 @@ sem exigir cache e sem sair com DADOS por cache ausente. `buscas obter` sobre el
 com OK, informando que a execução não tem exportação, sem acessar o Zotero.
 
 #### Scenario: Derivação com execução vazia
-- **WHEN** `expressoes contar` roda com uma execução da EB4 de retorno zero registrada, sem cache
+- **WHEN** `expressoes contar` roda com uma execução da geral de retorno zero registrada, sem cache
 - **THEN** a saída não é DADOS, e as contagens listam a execução com zero registros
 
 #### Scenario: Reobtenção de execução vazia
@@ -344,7 +344,7 @@ soma de `registros_lidos` difere do retorno. Execução única no grupo MUST NOT
 esta regra. Consultas diferentes de uma expressão particionada são grupos distintos.
 
 #### Scenario: Retorno divergente entre lotes
-- **WHEN** a EB5 da WoS tem seis lotes ativos com o mesmo texto, um com retorno 3 848 e 50
+- **WHEN** uma expressão da WoS tem seis lotes ativos com o mesmo texto, um com retorno 3 848 e 50
   registros lidos e cinco com retorno 4 798 e registros lidos que somam 4 798
 - **THEN** `buscas validar` reprova com DADOS, nomeia o grupo e as execuções, e diz que os
   registros lidos somam 4 848 para o retorno de 4 798
@@ -355,7 +355,7 @@ esta regra. Consultas diferentes de uma expressão particionada são grupos dist
 - **THEN** `buscas validar` não reprova o grupo
 
 #### Scenario: Expressão particionada
-- **WHEN** a EB4 da ERIC tem quatro execuções ativas com textos diferentes e retornos 67, 10,
+- **WHEN** a geral da ERIC tem quatro execuções ativas, particionada, com textos diferentes e retornos 67, 10,
   7 e 0
 - **THEN** cada execução é um grupo próprio, e nenhuma é reprovada por esta regra
 
@@ -389,7 +389,7 @@ salvo na execução com `registros_lidos` zero, em que SHALL ser vazio; na execu
 execução registrada SHALL não ter `execucoes.toml`, e a ausência não reprova.
 
 #### Scenario: Execução registrada
-- **WHEN** `buscas importar` conclui uma execução da WoS para a EB4
+- **WHEN** `buscas importar` conclui uma execução da WoS para a geral
 - **THEN** o `execucoes.toml` da pasta `wos` de `[execucao] buscas` traz a execução em
   `[[execucoes]]` com os campos exigidos, e `estado` igual a `ativa`
 
@@ -464,3 +464,22 @@ obtenção, pela exigência "Exportação ausente é defasagem, nunca DADOS" de
 - **WHEN** uma análise precisa de uma execução cujo cache não existe e o Zotero não responde
 - **THEN** a análise prossegue sem os registros dessa execução, registra a defasagem nomeando
   a execução e a obtenção, e não sai com DADOS por isso
+
+### Requirement: Expressão registrada declarada no protocolo
+A `expressao` de toda execução registrada, em qualquer `estado`, SHALL ser uma expressão
+declarada na tabela de expressões do protocolo. Execução de expressão ausente do protocolo MUST
+reprovar `buscas validar` com DADOS, nomeando a base, a execução e a expressão, e remetendo à
+migração do registro. `buscas importar` MUST recusar com USO a expressão ausente do protocolo,
+sem gravar.
+
+#### Scenario: Execução de expressão retirada
+- **WHEN** o `execucoes.toml` da WoS tem uma execução cuja `expressao` o protocolo não declara
+- **THEN** `buscas validar` reprova com DADOS, nomeando a WoS, a execução e a expressão
+
+#### Scenario: Importação de expressão ausente
+- **WHEN** se executa `buscas importar` na WoS com uma expressão que o protocolo não declara
+- **THEN** o comando sai com USO, nomeando as expressões do protocolo, e nada é gravado
+
+#### Scenario: Registro migrado
+- **WHEN** toda execução registrada nomeia uma expressão declarada no protocolo
+- **THEN** `buscas validar` não reprova por expressão
