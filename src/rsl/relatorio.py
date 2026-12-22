@@ -6,8 +6,8 @@ from . import config as _config
 from . import contrato as CT
 from .dominio.controle_terminologico import MODO_MANUAL, endereco
 from .dominio.criterios import ACAO_EXCLUIR, ACAO_INCLUIR, ACAO_NAO_APLICAVEL
-from .dominio.expressoes import (ID_STR_EXCLUIDOS, I_STR, PAPEL_CONTROLE,
-                                 PAPEL_EXECUTADA, exclusao_de)
+from .dominio.expressoes import (ID_STR_EXCLUIDOS, I_STR, PAPEL_COMPLEMENTARES,
+                                 PAPEL_GERAL, exclusao_de)
 from .integracoes.zotero.copia import origem_das_sementes
 from .config import rotulo
 from .erros import ProtocoloInvalido
@@ -132,7 +132,7 @@ def relatorio(ctx, d):
     L.append("  expressões: " + ", ".join(
         f"{n}=" + composicao_legivel(c) + sufixo
         for n, c in sorted(d["expressoes"].items())) +
-        f"   {PAPEL_EXECUTADA}: {d[PAPEL_EXECUTADA]}   {PAPEL_CONTROLE}: {d[PAPEL_CONTROLE]}")
+        f"   {PAPEL_GERAL}: {d[PAPEL_GERAL]}   {PAPEL_COMPLEMENTARES}: {d[PAPEL_COMPLEMENTARES]}")
     recorte = (f"{d['recorte']['ano_min']} a {d['recorte']['ano_max']}"
                if d["recorte"]["ano_max"]
                else f"{d['recorte']['ano_min']} até a data de execução")

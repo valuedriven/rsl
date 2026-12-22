@@ -66,7 +66,7 @@ obrigatória: sem ele não há conjunto onde comparar.
   de termo é teto do que se pode descartar por essa via, não estimativa de
   irrelevância.
 - **Medida sobre par mínimo é limite inferior**, não estimativa. Está medido neste
-  projeto: a expressão de controle deu 11,0% onde as facetas completas deram 15,4% e 18,1%.
+  projeto: o par mínimo deu 11,0% onde as facetas completas deram 15,4% e 18,1%.
 
 Toda afirmação quantitativa da síntese diz **sobre que conjunto** foi medida.
 

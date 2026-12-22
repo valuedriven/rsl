@@ -19,8 +19,8 @@ triagem com os campos que ela lê e com a origem de cada valor rastreável.
 mais de um, MUST sair com USO.
 
 #### Scenario: Execuções de uma base
-- **WHEN** se executa `corpus complementar --base wos --expressao EB4`
-- **THEN** o plano cobre os itens das coleções das execuções válidas da EB4 da WoS, e as
+- **WHEN** se executa `corpus complementar --base wos --expressao <id da geral>`
+- **THEN** o plano cobre os itens das coleções das execuções válidas da geral da WoS, e as
   execuções vencidas aparecem como excluídas
 
 #### Scenario: Coleção do Zotero
@@ -88,7 +88,7 @@ de versão SHALL interromper o comando sem nova tentativa e sem outra fonte, nom
 já foi gravado. A consulta MUST NOT enviar identificação pessoal do pesquisador.
 
 #### Scenario: Plano sem gravar
-- **WHEN** se executa `corpus complementar --base wos --expressao EB4` sem `--gravar`
+- **WHEN** se executa `corpus complementar --base wos --expressao <id da geral>` sem `--gravar`
 - **THEN** a saída mostra o plano, nenhum pedido vai à OpenAlex nem ao Crossref, e nada é
   gravado no Zotero
 

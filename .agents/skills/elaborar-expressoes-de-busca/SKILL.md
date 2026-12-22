@@ -13,57 +13,54 @@ lógica que a governa.
 
 ### Composição e contenção
 
-Com duas facetas-âncora (1 e 2) e duas temáticas (3 e 4):
+Com duas facetas-âncora (1 e 2) e duas temáticas (3 e 4), a **geral** é a conjunção das
+âncoras, e as **complementares** acrescentam a ela facetas temáticas:
 
 ```
-EB1 = 1 AND 2 AND 3 AND 4     EB2 = 1 AND 2 AND 3     EB3 = 1 AND 2 AND 4
-EB4 = 1 AND 2 AND (3 OR 4)                            EB5 = 1 AND 2
-EB1 ⊆ EB2 ⊆ EB4     EB1 ⊆ EB3 ⊆ EB4     EB4 = EB2 ∪ EB3     EB5 ⊃ EB4
+geral = 1 AND 2
+complementares: 1 AND 2 AND 3     1 AND 2 AND 4     1 AND 2 AND 3 AND 4
 ```
 
-Logo `|EB1| ≤ min(|EB2|, |EB3|) ≤ |EB4| ≤ |EB5|`. A contenção não é observação: é
-**consequência da composição**, e é por isso que serve de conferência. A união das
-específicas é igual à de cobertura porque o grupo temático é uma disjunção — é a
-álgebra que faz a derivação local valer a execução.
+Cada complementar está contida na geral, e a que exige mais facetas está contida na que exige
+menos. A contenção não é observação: é **consequência da composição**, e é por isso que serve
+de conferência. É ela que faz a derivação local valer a execução: o que a geral exporta
+contém o que cada complementar casaria. A **perda da restrição** é a geral menos a união das
+complementares: o que se deixaria de ler se a busca se restringisse a elas.
 
 ### Termos excluídos
 
 O que a busca deve excluir não se declara na faceta: vai em `[excluidos]` do controle
 terminológico (`[protocolo] controle_terminologico`), que o leva à STR de exclusão (`STRX`,
-`id = "STRX"`, `faceta = "excluidos"`). Com a `STRX` presente, toda expressão — inclusive a
-de controle — vale como a sua composição seguida de `AND NOT (STRX)`; a exclusão é implícita,
+`id = "STRX"`, `faceta = "excluidos"`). Com a `STRX` presente, toda expressão vale como a sua composição seguida de `AND NOT (STRX)`; a exclusão é implícita,
 e a `composicao` gravada não cita a `STRX` (citá-la reprova com PROTOCOLO_ILEGIVEL). Com a
 seção vazia não há `STRX` e as expressões ficam como estavam. A forma da base muda só como a
 negação se escreve (`[composicao] negacao`), nunca quais termos ficam excluídos.
 
-**"Geral" nomeia a composição, não o alcance.** EB1 exige as quatro facetas e é a mais
-restritiva — o menor dos cinco conjuntos. Serve de expressão de controle de precisão máxima, nunca
-de critério de exclusão.
+**"Geral" nomeia a composição, não a restrição.** A complementar que exige as quatro facetas é a
+mais restritiva — o menor dos conjuntos. Serve à calibração e à caracterização da interseção,
+nunca de critério de exclusão.
 
 ### Os três estados de execução
 
 Dizer que uma expressão "não se executa" é ambíguo, e o parecer externo apanhou isso.
 São três estados, e o quadro terminológico do protocolo (`[protocolo] controle_terminologico`) os distingue:
 
-1. **Busca definitiva nas bases** — a execução cujo retorno compõe o corpus. Só EB4.
-2. **Execução experimental de aferição** — execução direta na base só para medir a
-   fidelidade da derivação; o retorno é descartado após a comparação. EB2 e EB3, no
-   teste de fidelidade.
-3. **Expressão de controle de sensibilidade** — EB5 vai à base uma vez, fora do corpus, para medir
-   quanto a restrição de EB4 custa em alcance. A fração elegível da perda decide.
-4. **Pertinência calculada localmente** — a expressão não vai à base; a contagem sai
+1. **Busca definitiva nas bases** — a execução cujo retorno compõe o corpus. Só a geral.
+2. **Execução experimental de aferição** — execução direta de uma complementar na base só
+   para medir a fidelidade da derivação; o retorno é descartado após a comparação.
+3. **Pertinência calculada localmente** — a expressão não vai à base; a contagem sai
    da aplicação dos seus termos aos registros já exportados, por
    `expressoes contar` (`src/rsl/busca/`).
 
-### Por que só EB4 vai à base
+### Por que só a geral vai à base
 
-EB4 é a expressão de **cobertura**: a mais larga da busca definitiva, e a única cujo
-retorno é o corpus. As demais derivam-se dela localmente, o que poupa execuções e
-torna a contagem reprodutível. O preço é que a derivação precisa ser aferida — ver
-`avaliar-busca` —, e a decisão de restringir EB5 a EB4 se mede pela expressão de controle.
+A geral é a expressão de **cobertura**: a mais larga, e a única cujo retorno é o corpus. As
+complementares derivam-se dela localmente, o que poupa execuções e torna a contagem
+reprodutível. O preço é que a derivação precisa ser aferida — ver `avaliar-busca` —, e a
+decisão de restringir a busca às complementares se mede pela perda da restrição.
 
-O preço de EB4 ser larga se mede, não se presume. A medida é a fração dos registros únicos da
-executada sem termo algum das facetas temáticas em título, resumo ou palavras-chave. Uma
+O preço de a geral ser larga se mede, não se presume. A medida é a fração dos registros únicos
+da geral sem termo algum das facetas temáticas em título, resumo ou palavras-chave. Uma
 medida anterior deste projeto deu mais da metade, mas não tem execução registrada no
 repositório: refazê-la na primeira execução e citar a execução. É essa fração que justifica
 exigir, já na 1ª filtragem, pelo menos uma das duas dimensões.
@@ -106,7 +103,7 @@ integral, com redução termo a termo ou por radicais; **morfologia**, sobre ter
 **negação** — operador (`AND NOT`, `NOT` ou prefixo `-`), campo e forma do grupo de exclusão
 (`[composicao] negacao`), medidos na base;
 **forma de execução**, uma consulta, várias de campo único unidas por deduplicação, ou lista
-curada executada consulta a consulta.
+curada, consulta a consulta.
 
 **O que a forma não pode mudar:**
 
@@ -160,11 +157,11 @@ afirmação:
 - **comportamento medido** com grupos grandes de cada lado, com frase entre aspas,
   truncamento e restrição de campo. Há base que recusa ou zera a consulta sem aviso, e
   documentação não substitui sondagem;
-- **o preço em recall**: sementes que a proximidade exclui e a anatomia da perda da expressão de controle.
+- **o preço em recall**: sementes que a proximidade exclui e a anatomia da perda delas.
   Esse é o disparo da forma sem proximidade, que fica nas variantes (`[[variantes]]`, no
   degrau de proximidade da escada de revocação do protocolo);
 - **simetria e derivação**: a mesma cláusula em todas as expressões, ou em nenhuma. O teste
-  de fidelidade diz se a derivação local reproduz a expressão executada com proximidade;
+  de fidelidade diz se a derivação local reproduz a execução direta da complementar com proximidade;
 - **o que fica para o pesquisador**: usar ou não a proximidade, e com que distância. O
   agente propõe com a medida e o custo esperado.
 
@@ -174,7 +171,8 @@ Três regras que saíram de defeito real:
   registros do ano seguinte sob filtro que se supunha fechado: a cláusula tinha só o
   limite inferior.
 - **Simetria entre expressões.** Operador de proximidade e filtro de tipo de documento
-  aplicados a EB4 e não a EB2 produziram `EB2 > EB4`, que é impossível. Era defeito do
+  aplicados à geral e não a uma complementar produziram uma complementar maior que a geral,
+  que é impossível. Era defeito do
   procedimento de busca, não do motor; o gerador hoje compõe todas as expressões com a
   mesma cláusula.
 - **Partição por teto tem de ser exata**: âncoras idênticas em todas as partes, termos

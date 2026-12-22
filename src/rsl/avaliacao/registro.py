@@ -244,7 +244,7 @@ def _medida_fidelidade(ctx):
 
 def _medida_sensibilidade(ctx):
     """A verificação `sensibilidade` do dossiê é a fração elegível da amostra (critério B03);
-    a perda bruta da expressão de controle é o indicador `sensibilidade` do relatório, que não entra na
+    a perda bruta da restrição às complementares é o indicador `sensibilidade` do relatório, que não entra na
     rubrica."""
     from ..busca import Busca                                      # noqa: PLC0415
     from ..busca.indicadores import calcula                        # noqa: PLC0415
@@ -283,7 +283,7 @@ def _medida_calibracao(ctx):
     detalhe = "; ".join(f"{r['base']}: {r['numerador']}/{r['denominador']} = "
                         f"{r['valor']:.1%}" for r in registros)
     return Medida(valor=pior["valor"], limiar=None,
-                  origem="casamento local sobre a exportação da executada; descritiva, "
+                  origem="casamento local sobre a exportação da geral; descritiva, "
                          "sem limiar",
                   data=_datas_de(registros), estado=pior["estado"], detalhe=detalhe)
 
@@ -384,7 +384,7 @@ def _medida_contagens(ctx):
         raise SemDado("nenhuma execução registrada")
     ativas, _, _, _ = versao_ativa(b.registro.consultas())
     defasadas = _defasadas(b, [c for c in ativas
-                               if c.get("expressao") == b.executada])
+                               if c.get("expressao") == b.geral])
     detalhe = "; ".join(f"{k}: {v['identificados']} identificados, "
                         f"{v['unicos']} únicos" for k, v in por_base.items())
     if defasadas:
@@ -466,10 +466,10 @@ MEDIDAS = {
                               "Divergência simétrica do teste de fidelidade",
                               executa=_medida_fidelidade),
     "sensibilidade": Verificacao("sensibilidade", "medida",
-                                 f"Amostra da {C.EXPRESSAO_CONTROLE} classificada e fração elegível",
+                                 f"Amostra da {C.PERDA_DA_RESTRICAO} classificada e fração elegível",
                                  executa=_medida_sensibilidade),
     "calibracao": Verificacao("calibracao", "medida",
-                              "Registros da executada reconhecidos na EB1 (descritiva)",
+                              "Registros da geral reconhecidos na expressão de calibração (descritiva)",
                               executa=_medida_calibracao),
     "cobertura_campo": Verificacao("cobertura_campo", "medida",
                                    "Cobertura dos termos do protocolo nos blocos da base",

@@ -14,7 +14,7 @@ import re
 import string
 
 from ..dominio.comum import normaliza
-from ..dominio.expressoes import I_STR, PAPEL_CONTROLE, PAPEL_EXECUTADA
+from ..dominio.expressoes import I_STR, PAPEL_GERAL
 from ..dominio.revocacao import TITULO_OBJETIVOS
 from . import esquema as A
 from ..erros import ProtocoloInvalido, Reprovado, Uso
@@ -223,7 +223,7 @@ def _capacidades(fonte):
 def texto_procedimento(ctx, d, fonte, comp):
     """O procedimento inteiro, como texto, nas sete seções da gramática."""
     E, T, dado = A.ESQUELETO, A.TEXTO_FIXO, fonte["dado"]
-    sigla, executada, controle = fonte["sigla"], d[PAPEL_EXECUTADA], d[PAPEL_CONTROLE]
+    sigla, executada = fonte["sigla"], d[PAPEL_GERAL]
     L = [E["titulo"].format(nome=fonte["nome"]), "",
          T["aviso"].format(sigla=sigla, fonte=f"{fonte['pasta']}/",
                            selo=selo_do_quadro(ctx, d)), ""]
@@ -296,8 +296,7 @@ def texto_procedimento(ctx, d, fonte, comp):
         partes = [f"#{g[0][3:]}" if len(g) == 1 else
                   "(" + " OR ".join(f"#{x[3:]}" for x in g) + ")" for g in grupos]
         linhas.append((f"{ident} = {' AND '.join(partes)}",
-                       A.ESTATUTO_PAPEL.get(PAPEL_EXECUTADA if ident == executada else
-                                            PAPEL_CONTROLE if ident == controle else "", "")))
+                       A.ESTATUTO_PAPEL.get(PAPEL_GERAL if ident == executada else "", "")))
     largura = max(len(a) for a, _ in linhas) + 5
     L += [(a.ljust(largura) + b).rstrip() for a, b in linhas] + ["```", ""]
     por_estatuto = {}
@@ -345,9 +344,7 @@ def texto_procedimento(ctx, d, fonte, comp):
     L.append(f"{A.LINHA_EXECUCAO} {A.FORMA_EXECUCAO_TEXTO[dado['execucao']['forma']]}")
     if "fidelidade" in por_estatuto:
         L.append(T["fidelidade"].format(expressoes="/".join(por_estatuto["fidelidade"])))
-    if comp.estatuto(controle) == PAPEL_CONTROLE:
-        L.append(T["sensibilidade"].format(controle=controle, executada=executada))
-    L.append(T["retorno_zero"].format(controle=controle, executada=executada))
+    L.append(T["retorno_zero"].format(executada=executada))
     L.append("")
     L += _prosa(fonte, "notas_execucao")
     L += [E["s6_como"], ""] + _prosa(fonte, "como_executar")

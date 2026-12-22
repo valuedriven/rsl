@@ -32,7 +32,7 @@ clausula = "(DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))"
 ids = ["CE6"]
 rotulo = "Adequação temática — regra de inclusão"
 destino = "aproximado"
-como = "EB4 exige termo de prática (STR3) ou de fator situacional (STR4); a formalização se decide na triagem"
+como = "EB4 é a conjunção das âncoras e não exige termo de prática (STR3) nem de fator situacional (STR4); a formalização e a presença de práticas ou fatores se decidem na triagem"
 
 [[criterios]]
 ids = ["CE6"]
@@ -113,11 +113,7 @@ titulo = "artefatos que formalizam os fatores situacionais do domínio educacion
 
 [[execucao.expressoes]]
 id = "EB4"
-titulo = "de cobertura restrita — artefatos de representação no domínio educacional que mencionam prática ou fator situacional"
-
-[[execucao.expressoes]]
-id = "EB5"
-titulo = "verificação de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional"
+titulo = "geral — as duas âncoras, sem exigir prática nem fator situacional"
 
 # ------------------------------------------------------------------ §5 sementes
 
@@ -132,7 +128,7 @@ como_executar = '''
 3. Submeter sempre a partir de arquivo, nunca recuperando o texto da interface.
 4. Exportar em RIS, com todos os campos.
 5. Conferir o retorno da exportação contra o da tela e o recorte temporal dentro do arquivo.
-6. Importar EB4 e EB5: `python3 -m rsl buscas importar --base scopus --expressao EB4 --arquivo <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `expressoes contar` e `indicadores medir --sensibilidade`.
+6. Importar EB4: `python3 -m rsl buscas importar --base scopus --expressao EB4 --arquivo <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado; rodar `expressoes contar` e `indicadores medir --sensibilidade`.
 7. Medir a recuperação das sementes (seção 5). Semente esperada não recuperada: diagnosticar a causa com `python3 -m rsl indicadores diagnosticar --recuperacao --base scopus`.
 8. Na primeira execução, conferir se o retorno de EB4 tem a mesma ordem de grandeza do da Web of Science; discrepância indica problema de agrupamento.
 '''

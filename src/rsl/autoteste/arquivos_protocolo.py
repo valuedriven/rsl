@@ -24,7 +24,7 @@ from ..dominio.controle_terminologico import (M_SEM_EQUIVALENTE, SEM_EQUIVALENTE
 from ..dominio.criterios import T_C_CRITERIOS
 from ..dominio.esquema import CHAVES_PROTOCOLO, DOC
 from ..dominio.expressoes import (D_PARAMETRO, F_STRING, I_STR, PARAMETROS_QUALIDADE,
-                                  TRECHO_NOTA_EB4, TRECHO_USO_EB5, T_E_STRINGS)
+                                  TRECHO_NOTA_GERAL, TRECHO_USO_GERAL, T_E_STRINGS)
 from ..dominio.fontes import F_ORDEM, TRECHO_REGRA, T_F_BASES
 from ..dominio.instrumentos import I_FERR, I_INSTR, T_I_FERRAMENTAS, T_I_INSTRUMENTOS
 from ..dominio.procedimentos import I_PROC, T_P_PROCEDIMENTOS
@@ -162,7 +162,7 @@ def _casos(dados):
     nat, outro = _nativo(dados), _outro_idioma(dados)
     pesos = PARAMETROS_QUALIDADE
     pe = next(iter(pesos))
-    eb4 = next(x for x in E["expressoes"] if x["id"] == "EB4")
+    geral = next(x["id"] for x in E["expressoes"] if x["classe"] == "geral")
 
     def q_geral_vazia(d):
         d["questao_geral"] = "  "
@@ -256,12 +256,12 @@ def _casos(dados):
 
     def e_percentual_na_nota(d):
         for n in d["notas"]:
-            if n["item"] == "EB4":
+            if n["item"] == geral:
                 n["regra"] += " Limite de 15%."
 
     def e_percentual_no_uso(d):
         for x in d["expressoes"]:
-            if x["id"] == "EB5":
+            if x["id"] == geral:
                 x["uso_resultados"] += " Acima de 15%."
 
     def e_sem_notas(d):
@@ -401,10 +401,10 @@ def _casos(dados):
               _sem_o_elemento(D_PARAMETRO)),
         _caso("parâmetro de qualidade desconhecido", e, e_parametro_desconhecido,
               ("peso", "domínio"), nada(DE, "valida_esquema")),
-        _caso("percentual na nota operacional da EB4", e, e_percentual_na_nota,
-              ("percentual", TRECHO_NOTA_EB4.texto), nada(D, "trechos_de_prosa")),
-        _caso("percentual no uso dos resultados da EB5", e, e_percentual_no_uso,
-              ("percentual", TRECHO_USO_EB5.texto), nada(D, "trechos_de_prosa")),
+        _caso("percentual na nota operacional da expressão geral", e, e_percentual_na_nota,
+              ("percentual", TRECHO_NOTA_GERAL.texto), nada(D, "trechos_de_prosa")),
+        _caso("percentual no uso dos resultados da expressão geral", e, e_percentual_no_uso,
+              ("percentual", TRECHO_USO_GERAL.texto), nada(D, "trechos_de_prosa")),
         _caso("critério com campo fora do esquema", c, c_campo_a_mais, ("peso",),
               nada(DE, "valida_esquema")),
         _caso("ação do critério fora do domínio", c, c_acao_fora, ("Talvez",),

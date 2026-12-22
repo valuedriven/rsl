@@ -3,10 +3,10 @@ via_de_acesso = "Web of Science (Core Collection) e Scopus pelo Portal de Perió
 acervos_especiais = "Não se aplica como fonte autônoma de inclusão. Especificação técnica publicada fora de periódico e de anais pode não estar indexada em nenhuma das quatro bases e só chega ao portfólio se um estudo incluído a citar: a ausência de busca direta nos repositórios dessas especificações é LIMITAÇÃO METODOLÓGICA declarada no relato, e o backward search de uma geração é mitigação parcial."
 acervos_pessoais = "Não se aplica como fonte autônoma de inclusão. Os itens de acervo pessoal — biblioteca Zotero do grupo de pesquisa e referências citadas no projeto — são empregados na composição do conjunto-semente do teste de recuperação das sementes (Módulo 3, Etapa 2, medição da recuperação das expressões de busca), cuja função é estimar a taxa observada de recuperação das expressões de busca, e não ampliar o portfólio."
 conjunto_semente = '''
-O conjunto-semente será utilizado para verificar se a EB4 recupera referências previamente identificadas como elegíveis e indexadas nas bases.
+O conjunto-semente será utilizado para verificar se a expressão geral recupera referências previamente identificadas como elegíveis e indexadas nas bases.
 
 - **Taxa por base:** sementes recuperadas / sementes elegíveis e indexadas na base × 100.
-- **Taxa da união:** referências únicas elegíveis e indexadas em pelo menos uma base, recuperadas pela EB4 em pelo menos uma base.
+- **Taxa da união:** referências únicas elegíveis e indexadas em pelo menos uma base, recuperadas pela expressão geral em pelo menos uma base.
 - Sementes não indexadas em uma base não integram o denominador daquela base. As não indexadas em nenhuma base não integram o denominador da união.
 - Confirmar a correspondência por identificadores bibliográficos e metadados; registrar as verificações.
 - Apresentar taxas observadas por base e para a união, sem interpretá-las como recall absoluto.

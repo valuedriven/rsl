@@ -198,9 +198,9 @@ def registro(ctx):
     Devolve `(bases, copias)`: `bases` é {BDn: {"base": sigla, "execucoes": [...]}}, o conteúdo
     de cada `execucoes.toml`; `copias` é {identificador: {"sigla", "texto", "marcador"}}, a
     exportação de cada execução e o marcador que a acompanha. Por base há a execução ativa da
-    executada, a ativa da expressão de controle e uma vencida, mais antiga. Cada exportação
-    traz parte das sementes da base (pelo DOI) e registros de preenchimento; a da expressão de
-    controle traz também um registro perdido, para a sensibilidade ter numerador e denominador.
+    geral e uma vencida, mais antiga: só a geral se exporta. A exportação traz parte das
+    sementes da base (pelo DOI), registros de preenchimento e um registro que nenhuma
+    complementar alcança, para a perda da restrição ter numerador e denominador.
 
     As mesmas funções de leitura do cache real validam o que se gera: o identificador sai das
     chaves dos registros lidos, o texto do registro é relido pelo `le_texto` e o registro
@@ -211,8 +211,7 @@ def registro(ctx):
                         entrada_do_registro)
 
     d = ctx.protocolo()
-    execu = d["executada"]
-    controle = d["controle"]
+    execu = d["expressao_geral"]
     colecao = ctx.config.valor("zotero.search_collection")
     bases, copias = {}, {}
     for base in d["bases"]:
@@ -221,16 +220,14 @@ def registro(ctx):
                     if sigla in (e.get("bases") or []) and e.get("titulo") and e.get("doi")]
         # Parte das sementes: a recuperação mede numerador e denominador sem recuperar todas.
         recuperadas = [e for k, e in enumerate(sementes) if k % 2 == 0]
-        executada = _linhas_das_sementes(recuperadas) + _preenchimento(sigla)
-        perda = executada + [_perdida(sigla)]
+        executada = (_linhas_das_sementes(recuperadas) + _preenchimento(sigla)
+                     + [_perdida(sigla)])
         vencida = [_vencida(sigla)]
         texto_exec = _texto_vigente(ctx, sigla, execu)
-        texto_controle = _texto_vigente(ctx, sigla, controle)
         execucoes = []
         for ident, expr, quando, linhas, texto in (
                 ("EX1", execu, QUANDO_ATIVA, executada, texto_exec),
-                ("EX2", controle, QUANDO_ATIVA, perda, texto_controle),
-                ("EX3", execu, QUANDO_VENCIDA, vencida, texto_exec)):
+                ("EX2", execu, QUANDO_VENCIDA, vencida, texto_exec)):
             ris = _ris_sim(linhas)
             lidos = le_ris(ris)
             ident_exec = identificador_execucao(sigla, expr, quando, lidos)
@@ -284,9 +281,9 @@ def _preenchimento(sigla):
 
 
 def _perdida(sigla):
-    return (f"Registro perdido da expressão de controle em {sigla}", 2022,
+    return (f"Registro perdido da restrição em {sigla}", 2022,
             f"10.0000/autoteste.{sigla.lower()}.perdido", "autoteste",
-            "registro que só a expressão de controle recupera")
+            "registro que nenhuma complementar alcança")
 
 
 def _vencida(sigla):
@@ -311,12 +308,12 @@ def _confere_registro(ctx, bases):
         texto = texto_do_registro(base["execucoes"])
         _, erro = le_texto(texto, caminho_do_registro(ctx.config, base["base"]))
         if erro:
-            raise ProtocoloInvalido(f"registro sintético de {base['base']}: {erro}")
+            raise ProtocoloInvalido("registro sintético", f"{base['base']}: {erro}")
     problemas = problemas_registro(
         ctx, {bd: {"execucoes": b["execucoes"]} for bd, b in bases.items()},
         ctx.protocolo()["bases"])
     if problemas:
-        raise ProtocoloInvalido("registro sintético incoerente: " + "; ".join(problemas))
+        raise ProtocoloInvalido("registro sintético", "incoerente: " + "; ".join(problemas))
 
 
 # Idioma e palavras-chave atribuídos pela OpenAlex nas respostas sintéticas. O conjunto é o

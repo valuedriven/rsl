@@ -32,10 +32,10 @@ base, sem reprovar.
 
 ### Requirement: Composição da base segue o protocolo
 As facetas de cada expressão no procedimento de busca SHALL ser as que a composição lida do protocolo
-determina, e a expressão executada pela base SHALL ser a que o protocolo declara executada.
+determina, e a expressão executada pela base SHALL ser a geral que o protocolo declara.
 
 #### Scenario: Base executa outra expressão
-- **WHEN** o procedimento de busca executa uma expressão diferente da declarada executada no protocolo
+- **WHEN** o procedimento de busca executa uma expressão diferente da geral declarada no protocolo
 - **THEN** a conferência daquela base reprova, nomeando as duas
 
 ### Requirement: Reprovação é por base
@@ -57,7 +57,7 @@ reprove.
   faz o autoteste falhar
 
 #### Scenario: Conjunto devolvido ao bloco
-- **WHEN** o autoteste troca o bloco da EB4 de uma base por um bloco que referencia `#n`
+- **WHEN** o autoteste troca o bloco da geral de uma base por um bloco que referencia `#n`
 - **THEN** a conferência daquela base reprova e as das demais passam
 
 #### Scenario: Bloco defasado em uma base
@@ -89,22 +89,22 @@ Na forma curada do procedimento de busca, a faceta de cada consulta SHALL ser id
 - **THEN** a consulta é lida sem faceta atribuída
 
 ### Requirement: Expressão executada é bloco literal
-Os blocos das expressões que se executam — a executada, as de fidelidade e a expressão de controle — SHALL
+Os blocos das expressões que se executam — a geral e as complementares com execução direta — SHALL
 ser submetidos como estão. Nenhum desses blocos SHALL referenciar conjunto de busca `#n`;
 referência MUST reprovar a conferência daquela base, nomeando base e expressão.
 
 #### Scenario: Bloco composto por conjuntos
-- **WHEN** o bloco da EB4 da WoS é `#5 AND (#3 OR #4) AND PY=(2017-2026)`
-- **THEN** a conferência da WoS reprova, nomeando a EB4 e a referência a conjunto, e as
+- **WHEN** o bloco da geral da WoS é `#5 AND (#3 OR #4) AND PY=(2017-2026)`
+- **THEN** a conferência da WoS reprova, nomeando a geral e a referência a conjunto, e as
   demais bases não são afetadas
 
 #### Scenario: Bloco literal
-- **WHEN** todos os blocos das expressões executadas, de fidelidade e de expressão de controle se submetem
+- **WHEN** todos os blocos das expressões que se executam se submetem
   como estão, sem `#n`
 - **THEN** essa dimensão não reprova nenhuma base
 
 #### Scenario: Expressão derivada sem bloco
-- **WHEN** a EB1, derivada localmente, não tem bloco no procedimento de busca
+- **WHEN** uma complementar derivada localmente não tem bloco no procedimento de busca
 - **THEN** a ausência não reprova, porque a expressão não se executa
 
 ### Requirement: Expressão derivada não leva bloco
@@ -113,18 +113,18 @@ MUST reprovar a conferência daquela base, nomeando a expressão derivada. A for
 declarada é representação não executada e não entra nessa conferência.
 
 #### Scenario: Bloco em expressão derivada
-- **WHEN** a EB1, derivada localmente, traz um bloco cercado na forma padrão
+- **WHEN** uma complementar derivada localmente traz um bloco cercado na forma padrão
 - **THEN** a conferência daquela base reprova, nomeando a expressão derivada, e as demais
   não são afetadas
 
 ### Requirement: Termos do bloco conferem com as facetas declaradas
-O conjunto de termos de cada bloco executado, de fidelidade e de expressão de controle SHALL ser o das
+O conjunto de termos de cada bloco de expressão que se executa SHALL ser o das
 strings das facetas que a expressão declara. Operador, campo e valor de filtro MUST NOT
 contar como termo. Termo ausente ou termo estranho MUST reprovar a conferência daquela
 base, nomeando expressão e termo.
 
 #### Scenario: Bloco defasado por emenda na seção 3
-- **WHEN** um termo da STR3 é alterado e o bloco da EB4 mantém o termo anterior
+- **WHEN** um termo da STR3 é alterado e o bloco da geral mantém o termo anterior
 - **THEN** a conferência daquela base reprova, nomeando o termo ausente e o termo que
   deixou de ser vigente
 
@@ -169,7 +169,7 @@ campo ou a linha e a referência, nestes casos:
   não são afetadas
 
 #### Scenario: Base trocada na citação
-- **WHEN** a prosa da ERIC cita `BD1/expressão de controle-near`
+- **WHEN** a prosa da ERIC cita `BD1/EX2-near`
 - **THEN** `buscas validar` reprova a ERIC, nomeando a citação de outra base
 
 #### Scenario: Citação de sondagem registrada
@@ -179,12 +179,12 @@ campo ou a linha e a referência, nestes casos:
   resultado
 
 #### Scenario: Execução citada inexistente
-- **WHEN** a prosa da Scopus cita `BD2/expressão de controle-w5` e o registro das execuções não tem esse
+- **WHEN** a prosa da Scopus cita `BD2/EX3-w5` e o registro das execuções não tem esse
   `id` em BD2
 - **THEN** `buscas validar` reprova a Scopus, nomeando a referência ausente
 
 #### Scenario: Execução citada só no arquivo de sondagens
-- **WHEN** a prosa da Scopus cita `BD2/expressão de controle-w5`, o bloco de resultados da Scopus tem um
+- **WHEN** a prosa da Scopus cita `BD2/EX3-w5`, o bloco de resultados da Scopus tem um
   resultado com esse `id` e o registro das execuções não
 - **THEN** `buscas validar` reprova a Scopus: a citação de execução não resolve no bloco de
   sondagens
@@ -198,7 +198,7 @@ campo ou a linha e a referência, nestes casos:
 - **THEN** essa dimensão não reprova
 
 #### Scenario: Citação válida
-- **WHEN** a prosa da WoS cita `BD1/expressão de controle-near` e o `execucoes.toml` da base
+- **WHEN** a prosa da WoS cita `BD1/EX2-near` e o `execucoes.toml` da base
   tem esse `id` em `[[execucoes]]`
 - **THEN** essa dimensão não reprova
 
@@ -289,9 +289,9 @@ não há elemento medido com citação.
 
 #### Scenario: Lematização medida
 - **WHEN** a fonte declara `plural = "pela lematização"` e o elemento de `lematizacao`, sem
-  `idioma`, é `medicao` com `citacao = "BD3/expressão de controle-plural"`
+  `idioma`, é `medicao` com `citacao = "BD3/EX4-plural"`
 - **THEN** essa dimensão não reprova em `buscas validar`, porque a medição vale para
-  todos os idiomas, e a existência de `BD3/expressão de controle-plural` é conferida por `buscas validar`
+  todos os idiomas, e a existência de `BD3/EX4-plural` é conferida por `buscas validar`
 
 #### Scenario: Lematização medida num idioma só
 - **WHEN** a fonte da WoS declara en `pela lematização`, e o elemento de `lematizacao` com
@@ -367,7 +367,7 @@ aparecer só quando difere do número da expressão.
 #### Scenario: Consulta acima do teto
 - **WHEN** o procedimento de busca da ERIC declara `teto de caracteres | 1400` e a consulta 4a2 tem 1.450
   caracteres
-- **THEN** `buscas validar` reprova a ERIC, nomeando EB4, a consulta 4a2, 1450 e 1400; as demais
+- **THEN** `buscas validar` reprova a ERIC, nomeando a geral, a consulta `<n>a2`, 1450 e 1400; as demais
   bases não são afetadas
 
 #### Scenario: Consulta no limite
@@ -380,8 +380,8 @@ aparecer só quando difere do número da expressão.
   muda por esse relato
 
 #### Scenario: Rótulo igual ao número da expressão
-- **WHEN** a maior consulta da WoS é o bloco de rótulo `4` de EB4
-- **THEN** o relato nomeia EB4 e o comprimento, e não traz o rótulo `4`
+- **WHEN** a maior consulta da WoS é o bloco da geral, de rótulo igual ao número dela
+- **THEN** o relato nomeia a geral e o comprimento, e não traz o rótulo
 
 ### Requirement: Estratégia de proximidade não é forma executável
 O campo `[prosa] estrategia_de_proximidade` da fonte SHALL ser texto de discussão. Bloco
@@ -425,7 +425,7 @@ e de `[[criterios]]`, e MUST NOT ser reconhecidos pelo texto do bloco.
 - **THEN** a conferência trata FCT1 da ERIC como campo `title`, sem ler o prefixo do bloco
 
 #### Scenario: Invariante protege contra gerador errado
-- **WHEN** o autoteste faz o compositor omitir um termo da STR3 no bloco de EB4 de uma base
+- **WHEN** o autoteste faz o compositor omitir um termo da STR3 no bloco da geral de uma base
 - **THEN** a conferência "Termos do bloco conferem com as facetas declaradas" reprova só
   aquela base
 

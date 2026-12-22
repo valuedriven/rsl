@@ -8,8 +8,13 @@ from ..markdown import normaliza_termo
 
 ORIGEM_PROTOCOLO = "protocolo"
 
-# Nome por extenso do papel da expressão de controle, usado na ajuda e nos relatórios.
-EXPRESSAO_CONTROLE = "expressão de controle"
+# Classe declarada de cada expressão (`classe` em `[protocolo] expressoes`): o domínio, o nome
+# por extenso de cada uma, usado na ajuda e nos relatórios, e o nome da perda da restrição.
+CLASSE_GERAL = "geral"
+CLASSE_COMPLEMENTAR = "complementar"
+CLASSES = (CLASSE_GERAL, CLASSE_COMPLEMENTAR)
+NOME_DA_CLASSE = {CLASSE_GERAL: "expressão geral", CLASSE_COMPLEMENTAR: "expressão complementar"}
+PERDA_DA_RESTRICAO = "perda da restrição"
 
 # ------------------------------------------------------------------------- DOI
 # Um só lugar para a normalização: a junção do arquivo de sementes com a cópia da coleção do

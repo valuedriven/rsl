@@ -92,7 +92,7 @@ Cada consulta do roteiro sai pronta para colar. Quando a sondagem mede a própri
 busca (o comprimento máximo, a proximidade entre grupos), o roteiro aponta a expressão em
 vez de copiar o texto, e o gerador escreve o texto igual ao da seção 4: copiado à mão, ele
 divergiria na alteração seguinte do quadro terminológico. Consulta descrita em prosa ("o
-bloco de EB4") não é consulta: quem a executa teria de montá-la à mão, e a fonte reprova.
+bloco da geral") não é consulta: quem a executa teria de montá-la à mão, e a fonte reprova.
 
 O roteiro de uma sondagem sai impresso, pronto para a sessão do pesquisador, por
 `python3 -m rsl buscas sondar <sigla> SDn`, sem `--retorno`: nada se grava. O roteiro se

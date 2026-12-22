@@ -219,12 +219,12 @@ def casos(ctx, g):
         base.setdefault("execucoes", []).append(entrada)
         c[bd] = base
         sigla_bd = next(b["sigla"] for b in bases if b["id"] == bd)
-        BR.Registro(cx, bases, c).recalcula(sigla_bd, d["executada"])
+        BR.Registro(cx, bases, c).recalcula(sigla_bd, d["expressao_geral"])
 
     def execucao_extra(cache, lidos, **extra):
         return lambda c: acrescenta(c, {
             "id": "EX-autoteste", "identificador": "autoteste0000",
-            "expressao": d["executada"], "texto": "T", "filtros": {"ano": "2020"},
+            "expressao": d["expressao_geral"], "texto": "T", "filtros": {"ano": "2020"},
             "data_hora": "2026-01-01T00:00", "retorno": lidos,
             "registros_lidos": lidos, "colecao_zotero": "COL",
             "duplicatas_removidas": 0, "duplicatas": [],
@@ -241,7 +241,7 @@ def casos(ctx, g):
 
     def execucao_sem(campo):
         return lambda c: acrescenta(c, {
-            "id": "EX-sem", "expressao": d["executada"], **{
+            "id": "EX-sem", "expressao": d["expressao_geral"], **{
                 k: v for k, v in {
                     "identificador": "autoteste0001", "texto": "T",
                     "filtros": {"ano": "2020"}, "data_hora": "2026-01-01T00:00",

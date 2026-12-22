@@ -21,6 +21,7 @@ from .. import tabela_de_comandos as T
 from ..erros import Reprovado
 from ..saida import ACAO_NAO_DECLARADA, bloco_acoes, le_bloco_acoes, reprova
 from ..saida import Saida
+from . import ident_eb
 from . import Grupo, _acoes_das_falhas, conclusao, executa_grupos, relatorio, seleciona
 
 
@@ -168,7 +169,7 @@ def _acoes_declaradas(ctx):
         for siglas in ([], ["wos"]):
             acoes.append(fn(siglas, ctx.config))
     medida = types.SimpleNamespace(
-        valor=0.5, limiar=0.8, defasagens=(("wos", "EB4", "texto antigo"),),
+        valor=0.5, limiar=0.8, defasagens=(("wos", ident_eb(4), "texto antigo"),),
         direcao="maior_melhor", estado="defasado")
     for situacoes in R.ACOES_MEDIDA.values():
         for fn in situacoes.values():

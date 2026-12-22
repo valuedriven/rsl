@@ -7,7 +7,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Título da revisão | Representação do conhecimento sobre práticas educacionais e seus fatores situacionais: revisão sistemática de modelos conceituais, ontologias e outros sistemas de organização do conhecimento |
+| Título da revisão | Representação do conhecimento do domínio educacional, com ênfase nas práticas educacionais e nos seus fatores situacionais: revisão sistemática de modelos conceituais, ontologias e outros sistemas de organização do conhecimento |
 | Vínculo institucional | Programa de Pós-Graduação em Gestão & Organização do Conhecimento (PPGGOC) — Escola de Ciência da Informação (ECI), Universidade Federal de Minas Gerais (UFMG) |
 | Agência(s) de fomento | Não aplicável. |
 | Projeto de pesquisa | Um framework informacional fundamentado na Organização do Conhecimento e na Engenharia de Ontologias para representar formalmente as práticas que influenciam a efetividade do processo de ensino-aprendizagem (PEA). Esta revisão atende aos Objetivos Específicos OE1 (parcial), OE2 e OE3, e subsidia o OE4. |
@@ -44,11 +44,11 @@
 
 #### Especificação da temática da revisão
 
-A representação formal do conhecimento sobre práticas do processo de ensino-aprendizagem e sobre os fatores situacionais que condicionam a sua aplicação, examinada sob a perspectiva da Organização do Conhecimento e da Engenharia de Ontologias.
+A representação formal do conhecimento do domínio educacional, com ênfase nas práticas do processo de ensino-aprendizagem e nos fatores situacionais que condicionam a sua aplicação, examinada sob a perspectiva da Organização do Conhecimento e da Engenharia de Ontologias.
 
 #### Delimitação da abordagem sobre a temática
 
-O recorte recai sobre a capacidade representacional dos artefatos de representação do conhecimento aplicados ao domínio educacional — isto é, sobre os conceitos, categorias, relações semânticas, atributos, restrições e axiomas que formalizam:
+O recorte recai sobre a capacidade representacional dos artefatos de representação do conhecimento aplicados ao domínio educacional — isto é, sobre os conceitos, categorias, relações semânticas, atributos, restrições e axiomas que formalizam o domínio educacional, em recorte geral, e, como ênfase:
 - (a) as práticas do processo de ensino-aprendizagem; e
 - (b) os fatores situacionais que condicionam a sua aplicação.
 
@@ -70,13 +70,13 @@ Os modelos conceituais, as ontologias (de topo, de domínio e de aplicação) e 
 
 #### Questão geral de revisão
 
-- QGR: Como os modelos conceituais, as ontologias e os demais sistemas de organização do conhecimento (P) estruturam, representam e integram as práticas do processo de ensino-aprendizagem e/ou os fatores situacionais associados (C) no domínio educacional (C)?
+- QGR: Como os modelos conceituais, as ontologias e os demais sistemas de organização do conhecimento (P) estruturam e representam o domínio educacional (C) e, nele, as práticas do processo de ensino-aprendizagem e os fatores situacionais associados (C)?
 
-A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto), por se tratar de uma revisão sistemática de natureza descritiva e conceitual — sem intervenção experimental ou grupo de comparação: População (P): Artefatos de representação do conhecimento (modelos conceituais, ontologias e demais sistemas de organização do conhecimento); Conceito (C): Estruturação, representação e integração das práticas de ensino-aprendizagem e/ou dos fatores situacionais associados; Contexto (C): Domínio educacional.
+A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto), por se tratar de uma revisão sistemática de natureza descritiva e conceitual — sem intervenção experimental ou grupo de comparação: População (P): Artefatos de representação do conhecimento (modelos conceituais, ontologias e demais sistemas de organização do conhecimento); Conceito (C): Estruturação e representação do domínio educacional, com ênfase nas práticas do processo de ensino-aprendizagem e nos fatores situacionais associados; Contexto (C): Domínio educacional.
 
 #### Questões específicas de revisão
 
-- QER1: Que tipos de artefatos de representação são propostos, especificados, aplicados ou avaliados para representar práticas educacionais e/ou fatores situacionais, e quais são sua cobertura conceitual (escopo), granularidade e grau de formalização?
+- QER1: Que tipos de artefatos de representação são propostos, especificados, aplicados ou avaliados para representar o domínio educacional e quais são a cobertura conceitual (escopo), granularidade e grau de formalização?
 - QER2: Como os artefatos representam as práticas do processo de ensino-aprendizagem, como distinguem e relacionam entre si prática, estratégia, método, técnica, atividade, intervenção e abordagem pedagógica, e que definições adotam para cada uma?
 - QER3: Que fatores situacionais do domínio educacional são formalizados e de que modo se vinculam às práticas, inclusive sob a forma de regras, dependências e restrições?
 - QER4: Quais limitações, lacunas, incompatibilidades e insuficiências de integração entre práticas educacionais e fatores situacionais são identificadas nos artefatos?
@@ -147,26 +147,24 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 
 | ID | Expressão | Finalidade | Modo de execução | Uso dos resultados |
 | --- | --- | --- | --- | --- |
-| EB1 | STR1 AND STR2 AND STR3 AND STR4 AND NOT (STRX) | Calibração e caracterização da maior interseção; expressão de controle de precisão, nunca de exclusão. | Calculada localmente sobre a exportação da EB4, a partir das strings das quatro facetas. | Calibração inicial e caracterização da interseção; documentada como calibração, não como avaliação independente da confiabilidade dos critérios. |
-| EB2 | STR1 AND STR2 AND STR3 AND NOT (STRX) | Análise de sensibilidade e fidelidade da derivação local, sem a FCT4. | Subconjunto da EB4 calculado localmente; executada na base apenas no procedimento-piloto de fidelidade, fora do corpus. | Comparação de conjuntos, identificadores e diferenças com a EB4; divergências por stemming, expansão automática, indexação ou sintaxe são registradas. |
-| EB3 | STR1 AND STR2 AND STR4 AND NOT (STRX) | Análise de sensibilidade e fidelidade da derivação local, sem a FCT3. | Subconjunto da EB4 calculado localmente; executada na base apenas no procedimento-piloto de fidelidade, fora do corpus. | Comparação de conjuntos, identificadores e diferenças com a EB4; divergências por stemming, expansão automática, indexação ou sintaxe são registradas. |
-| EB4 | STR1 AND STR2 AND (STR3 OR STR4) AND NOT (STRX) | Busca definitiva para definição do corpus; exige termo de prática ou de fator situacional. | Única expressão executada como busca definitiva nas bases; equivale a EB2 ∪ EB3. | Define o corpus; a decisão sobre mantê-la usa a diferença EB5 − EB4 e a regra da linha `sensibilidade` da tabela "Parâmetros de qualidade da busca". |
-| EB5 | STR1 AND STR2 AND NOT (STRX) | Controle de sensibilidade relativa, de recall e de elegibilidade. | Executada uma única vez na mesma base e data da EB4, fora do corpus, com os mesmos campos, filtros, intervalo, idiomas e parâmetros, alterando só a exigência de STR3 ou STR4. | A diferença EB5 − EB4, após deduplicação na base e sem os registros já recuperados pela EB4, mede a fração elegível; os limiares e a regra de decisão estão na tabela "Parâmetros de qualidade da busca". |
+| EB1 | STR1 AND STR2 AND STR3 AND STR4 AND NOT (STRX) | Calibração e caracterização da maior interseção: exige as quatro facetas; controle de precisão, nunca de exclusão. | Calculada localmente sobre a exportação da EB4, a partir das strings das quatro facetas; a execução direta é opcional e serve à fidelidade. | Calibração inicial e caracterização da interseção; documentada como calibração, não como avaliação independente da confiabilidade dos critérios. |
+| EB2 | STR1 AND STR2 AND STR3 AND NOT (STRX) | Complementar que acrescenta à geral a exigência de prática de ensino (FCT3); serve à perda da restrição e à fidelidade da derivação local. | Calculada localmente sobre a exportação da EB4; a execução direta na base é opcional, restrita ao procedimento-piloto de fidelidade, fora do corpus. | Comparação de conjuntos, identificadores e diferenças com o derivado da EB4; divergências por stemming, expansão automática, indexação ou sintaxe são registradas. |
+| EB3 | STR1 AND STR2 AND STR4 AND NOT (STRX) | Complementar que acrescenta à geral a exigência de fator situacional (FCT4); serve à perda da restrição e à fidelidade da derivação local. | Calculada localmente sobre a exportação da EB4; a execução direta na base é opcional, restrita ao procedimento-piloto de fidelidade, fora do corpus. | Comparação de conjuntos, identificadores e diferenças com o derivado da EB4; divergências por stemming, expansão automática, indexação ou sintaxe são registradas. |
+| EB4 | STR1 AND STR2 AND NOT (STRX) | Busca definitiva que compõe o portfólio: conjunção das facetas âncora, sem exigir prática de ensino nem fator situacional. | Única expressão executada como busca definitiva nas bases; as complementares são calculadas localmente sobre a sua exportação. | Define o corpus; a decisão sobre restringi-la às complementares usa a perda da restrição (a geral menos a união das complementares) e a regra da linha `sensibilidade` da tabela "Parâmetros de qualidade da busca". |
 
 #### Notas operacionais
 
 | Item | Regra operacional |
 | --- | --- |
-| EB1–EB3 | EB1 é calibração, não exclusão. EB2 e EB3 são subconjuntos da EB4 e só se executam na base no procedimento-piloto de fidelidade, com a EB5, fora do corpus. A comparação deve envolver conjuntos, identificadores e diferenças, não apenas contagens; divergências por stemming, expansão automática, indexação ou sintaxe devem ser registradas. |
-| EB4 | É a única busca definitiva e equivale a EB2 ∪ EB3. A decisão sobre mantê-la usa a diferença EB5 − EB4: abaixo do limite inferior da faixa `sensibilidade`, manter; acima do limite superior, reconsiderar e, se necessário, emendar; entre os dois, inconclusivo, com análise qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão. Os limites são parâmetros do projeto, na tabela "Parâmetros de qualidade da busca", não normas universais. |
-| EB5 | Executada uma única vez, na mesma base e data da EB4, fora do corpus, com os mesmos campos, filtros, intervalo temporal, idiomas e demais parâmetros, alterando-se somente a exigência de STR3 ou STR4. A diferença examinada é EB5 − EB4, após deduplicação dentro da base; registros já recuperados por EB4 não entram no denominador. A elegibilidade é avaliação humana; a IA pode apoiar a organização, mas não decidir. A proporção é elegíveis na diferença ÷ registros efetivamente avaliados na diferença × 100, informando numerador, denominador e, se houver amostragem, método e incerteza. Sempre que viável, examinar toda a diferença; se inviável, usar amostra aleatória documentada, nunca amostra de conveniência. A mesma amostra se classifica também por faceta, por avaliação humana: para cada faceta, se o registro a trata. A lacuna de representação é a proporção de registros que tratam todas as facetas âncora e nenhuma faceta não âncora — sistema de organização do conhecimento do domínio educacional sem práticas nem fatores situacionais — sobre os registros com todas as facetas avaliadas; a proporção se relata com numerador e denominador e sustenta a lacuna de representação como medida sobre a literatura alcançada, não como inferência por ausência; esses registros não entram no corpus. |
+| EB1–EB3 | São complementares: não compõem o portfólio e são calculadas localmente sobre a exportação da EB4. A EB1 é calibração, não exclusão. A execução direta é opcional e só se faz no procedimento-piloto de fidelidade, fora do corpus. A comparação deve envolver conjuntos, identificadores e diferenças, não apenas contagens; divergências por stemming, expansão automática, indexação ou sintaxe devem ser registradas. |
+| EB4 | É a expressão geral e a única busca definitiva. A perda da restrição é o conjunto de registros únicos da EB4, após deduplicação na base, que o casamento local não põe em nenhuma complementar; é calculada sobre a exportação da geral, sem execução própria. A elegibilidade da perda é avaliação humana; a IA pode apoiar a organização, mas não decidir. A fração elegível é elegíveis na perda ÷ registros efetivamente avaliados na perda × 100, com numerador, denominador e, se houver amostragem, método e incerteza. Sempre que viável, examinar toda a perda; se inviável, usar amostra aleatória documentada, nunca amostra de conveniência. A mesma amostra se classifica também por faceta, por avaliação humana: para cada faceta, se o registro a trata. A lacuna de representação é a proporção de registros que tratam todas as facetas âncora e nenhuma faceta não âncora, sobre os registros com todas as facetas avaliadas; sustenta a lacuna como medida sobre a literatura alcançada, não como inferência por ausência, e se constata dentro do corpus. A leitura da estimativa usa a faixa `sensibilidade` da tabela "Parâmetros de qualidade da busca": abaixo do limite inferior, a restrição é admissível; acima do superior, manter a geral; dentro da faixa, inconclusivo, com análise qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão. A regra só se aplica com o volume acima da `capacidade_filtragem`. Os limites são parâmetros do projeto, não normas universais. |
 
 #### Parâmetros de qualidade da busca
 
 | Parâmetro | Valor | Uso |
 | --- | --- | --- |
-| `limiar_recuperacao_sementes` | 80% | Recuperação das sementes da união abaixo deste limiar exige revisão da estratégia antes da busca definitiva e registro de emenda. |
-| `sensibilidade` | 5% a 15% | Fração elegível da diferença EB5 − EB4: abaixo do limite inferior, manter a EB4; acima do superior, reconsiderar e, se necessário, emendar; entre os dois, inconclusivo, com análise qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão. |
+| `limiar_recuperacao_sementes` | 80% | Recuperação das sementes da geral abaixo deste limiar exige revisão da estratégia antes da busca definitiva e registro de emenda. |
+| `sensibilidade` | 5% a 15% | Fração elegível da perda da restrição: abaixo do limite inferior, a restrição é admissível; acima do superior, manter a geral; entre os dois, inconclusivo, com análise qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão. |
 | `divergencia_fidelidade` | 10% | Divergência simétrica acima deste limite reprova a derivação local no teste de fidelidade. |
 | `fracao_cega` | 15% | Proporção de registros da exportação sem resumo e sem palavras-chave acima deste limite indica casamento além do título pouco sustentado; a classificação manual considera título e texto completo. |
 | `capacidade_filtragem` | 2000 | Registros únicos da EB4 na união, após a primeira passagem de deduplicação, que é o que a 1ª filtragem recebe. Volume acima deste valor, com a recuperação das sementes aprovada, indica a escada de precisão; com a recuperação reprovada, conflito a decidir por emenda (regra de decisão da subseção "Objetivos da pesquisa e nível de revocação"). |
@@ -180,7 +178,7 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 | CE3 | Idioma | Incluir | Documentos publicados nos idiomas português, inglês e espanhol. | idiomas de domínio da equipe de revisão, que cobrem a produção internacional dominante do campo e a produção nacional e ibero-americana em Ciência da Informação e em Informática na Educação, dispensando tradução automática e o risco de erro interpretativo dela decorrente. |
 | CE4 | Tipo documental | Incluir | Artigos de periódicos revisados por pares; trabalhos completos em anais de eventos; teses e dissertações; capítulos de livro; relatórios técnicos e especificações de ontologias e vocabulários que constituam fontes primárias de descrição ou formalização do artefato e atendam aos demais critérios. | A condição de literatura cinzenta não exclui, por si só, uma fonte primária elegível. Outras publicações de literatura cinzenta serão tratadas como material suplementar. |
 | CE5 | Tipo documental | Excluir | Revisões sistemáticas e de escopo. | Decisão de projeto: revisões anteriores são elegíveis como fonte de backward search, não como evidência primária. São contadas no conjunto suplementar, com contagem própria, e não integram o portfólio de evidência primária. |
-| CE6 | Adequação temática | Incluir | Estudos que propõem, especificam, aplicam ou avaliam modelos conceituais, ontologias ou demais sistemas de organização do conhecimento destinados a estruturar, representar ou integrar conceitos, relações ou propriedades relativos às práticas do processo de ensino-aprendizagem e/ou aos fatores situacionais associados à sua aplicação no domínio educacional. | Regra única de inclusão temática, derivada diretamente dos componentes População (P) e Conceito (C) da QGR no protocolo PCC. Sem prática educacional nem fator situacional, o estudo não responde a QER2 nem a QER3; a disjunção "e/ou" é decisão de projeto, pois é da comparação entre soluções parciais que se enunciam as lacunas de integração (QER4). Como formalização entende-se qualquer modelo conceitual, ontologia ou SOC que descreva práticas e/ou fatores. O CE6 basta para o contra-escopo (`[gestao] escopo`, 2.2): instanciação e operacionalização computacional, evidências e proveniência, e apoio à decisão docente não têm critério de exclusão próprio; o estudo desses temas que não atende ao CE6 é excluído por ele. |
+| CE6 | Adequação temática | Incluir | Estudos que propõem, especificam, aplicam ou avaliam modelos conceituais, ontologias ou demais sistemas de organização do conhecimento destinados a estruturar, representar ou integrar conceitos, relações ou propriedades do domínio educacional, tratem ou não das práticas do processo de ensino-aprendizagem e dos fatores situacionais associados à sua aplicação. | Regra única de inclusão temática, derivada diretamente dos componentes População (P) e Conceito (C) da QGR no protocolo PCC. A QER1 se responde sobre todo o corpus; a QER2 e a QER3, sobre o subconjunto que trata de práticas ou de fatores situacionais. O estudo que não trata de nenhum dos dois permanece no corpus e é evidência direta da lacuna (QER4), constatada por comparação entre as soluções do domínio. Como formalização entende-se qualquer modelo conceitual, ontologia ou SOC que descreva práticas e/ou fatores. O CE6 basta para o contra-escopo (`[gestao] escopo`, 2.2): instanciação e operacionalização computacional, evidências e proveniência, e apoio à decisão docente não têm critério de exclusão próprio; o estudo desses temas que não atende ao CE6 é excluído por ele. |
 | CE7 | Domínio de aplicação | Incluir | Artefatos propostos para, aplicados a ou avaliados no domínio educacional, em qualquer nível ou modalidade de ensino — educação básica, superior, profissional e tecnológica, educação a distância e aprendizagem em ambientes digitais. | Operacionaliza o componente Contexto (C) do protocolo PCC. As lacunas a serem enunciadas ao final (QER4) endereçam esse domínio e precisam ser constatadas por comparação entre as soluções nele existentes, e não inferidas por ausência. |
 | CE8 | Domínio de aplicação | Excluir | Artefatos de domínios diversos do educacional. | Preserva-se a densidade probatória do portfólio e a comensurabilidade entre os itens analisados. Soluções de outros domínios, quando citadas pelos estudos incluídos como modelos reutilizados, alinhados ou estendidos, são registradas no fichamento como referência de reuso, sem integrar o portfólio. |
 | CE9 | Outros critérios | Excluir | Editoriais, cartas, erratas, resenhas, apresentações de dossiê, resumos simples e expandidos sem texto completo, e versões preliminares quando houver versão posterior do mesmo trabalho — mantém-se a mais completa. | Documentos sem conteúdo analítico suficiente para o fichamento. |
@@ -212,6 +210,7 @@ Orientação geral: Revocação.
 | P2 | precisão | Restringir o campo de uma faceta âncora. | `campos` | Retira o registro em que a âncora só aparece em campo periférico. |
 | P3 | precisão | Restringir por categoria ou área, com *backward search* compensatório. | `filtros` | Retira o registro de área alheia; arrisca o estudo mal classificado, compensado pelo *backward search*. |
 | P4 | precisão | Negar o ruído com `NOT`. | `operadores` | Retira todo registro que traz o termo negado, inclusive o elegível que o menciona; é o degrau de maior risco à recuperação. |
+| P5 | precisão | Exigir a composição de alguma complementar. | `operadores` | Restringe a geral aos registros que satisfazem alguma complementar; retira o estudo do domínio sem prática nem fator situacional, que é evidência direta da lacuna (QER4), e o que a classificação local por faceta não reconhece. Adotá-lo é emenda de escopo. |
 
 Ordem: na revocação, do acréscimo mais controlado (termo autorizado) ao mais ruidoso (radical polissêmico); R5 por último, porque só corrige erro de indexação do filtro. Na precisão, do ajuste que preserva os termos ao que exclui registros por um termo.
 
@@ -240,10 +239,10 @@ Não se aplica como fonte autônoma de inclusão. Os itens de acervo pessoal —
 
 ##### Conjunto-semente
 
-O conjunto-semente será utilizado para verificar se a EB4 recupera referências previamente identificadas como elegíveis e indexadas nas bases.
+O conjunto-semente será utilizado para verificar se a expressão geral recupera referências previamente identificadas como elegíveis e indexadas nas bases.
 
 - **Taxa por base:** sementes recuperadas / sementes elegíveis e indexadas na base × 100.
-- **Taxa da união:** referências únicas elegíveis e indexadas em pelo menos uma base, recuperadas pela EB4 em pelo menos uma base.
+- **Taxa da união:** referências únicas elegíveis e indexadas em pelo menos uma base, recuperadas pela expressão geral em pelo menos uma base.
 - Sementes não indexadas em uma base não integram o denominador daquela base. As não indexadas em nenhuma base não integram o denominador da união.
 - Confirmar a correspondência por identificadores bibliográficos e metadados; registrar as verificações.
 - Apresentar taxas observadas por base e para a união, sem interpretá-las como recall absoluto.
@@ -311,7 +310,7 @@ Para cada avaliação, registrar método, avaliadores, contexto, critérios, res
 
 ### Limitações e lacunas
 
-Registrar, quando identificadas, lacunas relativas a conceitos, relações, fatores situacionais, granularidade, formalização, compatibilidade entre modelos e avaliação.
+Registrar, quando identificadas, lacunas relativas a conceitos do domínio educacional, relações, práticas, fatores situacionais, granularidade, formalização, compatibilidade entre modelos e avaliação.
 
 ### Síntese
 
@@ -335,7 +334,7 @@ Relatar o fluxo da revisão conforme PRISMA 2020, distinguindo registros, relat�
 
 #### Cobertura conceitual
 
-Examinar a representação de práticas, técnicas, intervenções, fatores situacionais e relações entre esses elementos. Registrar conceitos, categorias, propriedades e relações identificados. As dimensões não constituem uma taxonomia obrigatória. A não identificação de métodos pelo artefato — sem distinguir método de prática, estratégia, técnica, atividade, intervenção e abordagem — é registrada como achado ou lacuna (QER2).
+Examinar a representação do domínio educacional e, nele, de práticas, técnicas, intervenções, fatores situacionais e relações entre esses elementos. Registrar conceitos, categorias, propriedades e relações identificados. As dimensões não constituem uma taxonomia obrigatória. A não identificação de métodos pelo artefato — sem distinguir método de prática, estratégia, técnica, atividade, intervenção e abordagem — é registrada como achado ou lacuna (QER2).
 
 #### Granularidade
 

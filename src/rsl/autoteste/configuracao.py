@@ -660,7 +660,7 @@ def _independencia_do_estado_local(ctx, g):
             cx = ctx.com_config(C.Configuracao(dado, cfg.arquivo))
             if not adulterar:
                 return cx
-            executada = cx.protocolo()["executada"]
+            executada = cx.protocolo()["expressao_geral"]
             fontes = {}
             for x in cx.protocolo()["bases"]:
                 bruta = cx.fonte_bruta(x["sigla"], cx.config.fonte(x["sigla"])) or {}

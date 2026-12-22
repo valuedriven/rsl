@@ -2,7 +2,7 @@
 # bibliotecas, estudos inicialmente consultados e a delimitação da temática (Etapas 1 e 2).
 # Esquema em `python3 -m rsl projeto mostrar --gramatica`.
 
-titulo = "Representação do conhecimento sobre práticas educacionais e seus fatores situacionais: revisão sistemática de modelos conceituais, ontologias e outros sistemas de organização do conhecimento"
+titulo = "Representação do conhecimento do domínio educacional, com ênfase nas práticas educacionais e nos seus fatores situacionais: revisão sistemática de modelos conceituais, ontologias e outros sistemas de organização do conhecimento"
 vinculo_institucional = "Programa de Pós-Graduação em Gestão & Organização do Conhecimento (PPGGOC) — Escola de Ciência da Informação (ECI), Universidade Federal de Minas Gerais (UFMG)"
 agencias_fomento = "Não aplicável."
 projeto_pesquisa = "Um framework informacional fundamentado na Organização do Conhecimento e na Engenharia de Ontologias para representar formalmente as práticas que influenciam a efetividade do processo de ensino-aprendizagem (PEA). Esta revisão atende aos Objetivos Específicos OE1 (parcial), OE2 e OE3, e subsidia o OE4."
@@ -12,9 +12,9 @@ equipe_executiva = 'ReT — Junilson Pereira Souza (proponente, doutorando PPGGO
 # Etapa 2 — Delimitação do assunto. As chaves da Etapa 2 ficam no nível do arquivo, antes
 # das tabelas da Etapa 1: em TOML, uma chave solta depois de uma tabela [[...]] cairia no
 # último item dela, e não na raiz. O dado lido não depende da ordem no arquivo.
-tematica = "A representação formal do conhecimento sobre práticas do processo de ensino-aprendizagem e sobre os fatores situacionais que condicionam a sua aplicação, examinada sob a perspectiva da Organização do Conhecimento e da Engenharia de Ontologias."
+tematica = "A representação formal do conhecimento do domínio educacional, com ênfase nas práticas do processo de ensino-aprendizagem e nos fatores situacionais que condicionam a sua aplicação, examinada sob a perspectiva da Organização do Conhecimento e da Engenharia de Ontologias."
 
-abordagem = """O recorte recai sobre a capacidade representacional dos artefatos de representação do conhecimento aplicados ao domínio educacional — isto é, sobre os conceitos, categorias, relações semânticas, atributos, restrições e axiomas que formalizam:
+abordagem = """O recorte recai sobre a capacidade representacional dos artefatos de representação do conhecimento aplicados ao domínio educacional — isto é, sobre os conceitos, categorias, relações semânticas, atributos, restrições e axiomas que formalizam o domínio educacional, em recorte geral, e, como ênfase:
 - (a) as práticas do processo de ensino-aprendizagem; e
 - (b) os fatores situacionais que condicionam a sua aplicação.
 

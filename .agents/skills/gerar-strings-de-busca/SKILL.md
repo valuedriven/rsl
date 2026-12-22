@@ -74,11 +74,11 @@ conjunto-semente, tabela de emendas, pendências de verificação e entregáveis
 
 ### Arquitetura — o que cada faceta pode conter
 
-**4. Atribuição única.** Cada termo pertence a uma faceta só. Em protocolo que calcula pertinência localmente, termo em duas facetas faz uma implicar a outra e a expressão deixa de discriminar: uma "expressão de controle de precisão máxima" passa a medir a si mesma. A regra incide sobre o termo, não sobre a cadeia de caracteres — que `"educational setting"` contenha `educa` não a torna termo da faceta de domínio.
+**4. Atribuição única.** Cada termo pertence a uma faceta só. Em protocolo que calcula pertinência localmente, termo em duas facetas faz uma implicar a outra e a expressão deixa de discriminar: a complementar de precisão máxima passa a medir a si mesma. A regra incide sobre o termo, não sobre a cadeia de caracteres — que `"educational setting"` contenha `educa` não a torna termo da faceta de domínio.
 
 **5. Distinção entre termo de recuperação e variável de extração.** Nível de ensino, modalidade, instituição, população-alvo, recurso disponível não são termos de busca: são coisas que se extraem do estudo incluído. Todo documento do recorte as satisfaz trivialmente, logo não discriminam. Migram para o instrumento de fichamento.
 
-**6. Correspondência faceta ↔ questão.** Cada questão específica precisa de vocabulário que a sustente. Conferir uma a uma. Questões sobre avaliação, reúso, manutenção, granularidade ou grau de formalização costumam ficar sem faceta alguma. A solução é **faceta auxiliar de uso exclusivamente local**, que não entra em expressão executada: ordena a fila da leitura integral e alimenta a extração, sem alterar o conjunto recuperado — e por isso pode conter termos ambíguos sem custo, já que nunca filtra nada.
+**6. Correspondência faceta ↔ questão.** Cada questão específica precisa de vocabulário que a sustente. Conferir uma a uma. Questões sobre avaliação, reúso, manutenção, granularidade ou grau de formalização costumam ficar sem faceta alguma. A solução é **faceta auxiliar de uso exclusivamente local**, que não entra em expressão que vai à base: ordena a fila da leitura integral e alimenta a extração, sem alterar o conjunto recuperado — e por isso pode conter termos ambíguos sem custo, já que nunca filtra nada.
 
 ### Rendimento — o que cada termo faz na prática
 
@@ -104,6 +104,6 @@ expressão é de `elaborar-expressoes-de-busca`.
 
 ## Regras duras
 
-- **Nunca retirar termo da expressão executada para reduzir volume.** É a forma mais comum de perder sensibilidade sem registro. Ordem para tratar excesso: filtros de elegibilidade na interface; refinamento reversível por categoria temática da base, com contagem antes e depois; expressão de contingência mais restrita, com revalidação pelo conjunto-semente e reversão obrigatória em caso de perda. Não há quarto passo.
+- **Nunca retirar termo da geral para reduzir volume.** É a forma mais comum de perder sensibilidade sem registro. Ordem para tratar excesso: filtros de elegibilidade na interface; refinamento reversível por categoria temática da base, com contagem antes e depois; expressão de contingência mais restrita, com revalidação pelo conjunto-semente e reversão obrigatória em caso de perda. Não há quarto passo.
 - **Termo que resgata semente sozinho fica**, qualquer que seja o volume que traga.
 - **Conjunto-semente usado para construir as strings é medida não independente**: o conjunto se compõe antes da busca, por caminho independente dela, e todo ele é de validação, sem sementes de desenvolvimento à parte (`definir-conjunto-semente`, §1 e §7). A ampliação do conjunto segue `definir-conjunto-semente`, por procedimento independente da string; o forward search não se usa, e a busca por citação do protocolo é só o backward de uma geração sobre os estudos incluídos (P11).

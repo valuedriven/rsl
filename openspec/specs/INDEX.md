@@ -9,7 +9,7 @@ medidos nos arquivos em 2026-12-12 (KB = 1.000 bytes); a autoridade é sempre a 
 | --- | --- | ---: | ---: | ---: |
 | `acesso-ao-zotero` | Acesso único ao Zotero, fonte das referências, por via local ou web escolhida na configuração. | 20 | 66 | 25,9 |
 | `adaptador-de-base` | Traduzir a string genérica na string executável de cada base, com capacidades declaradas e sem levar regra de uma base para outra. | 7 | 18 | 5,7 |
-| `analise-da-sensibilidade` | Explicar a perda da expressão de controle de sensibilidade: o que a amostra alcança, quais termos a alcançariam e quanto custaria ampliar o vocabulário. | 22 | 73 | 30,1 |
+| `analise-da-sensibilidade` | Explicar a perda da restrição às complementares: o que a amostra alcança, quais termos a alcançariam e quanto custaria ampliar o vocabulário. | 22 | 73 | 30,1 |
 | `anatomia-da-perda` | Atribuir a cada semente não recuperada a causa da perda, por consultas de nível e pelas exportações obtidas no navegador. | 10 | 28 | 9,9 |
 | `arquivos-do-protocolo` | Guardar o protocolo de busca em arquivos TOML por entidade, cada um com esquema declarado na gramática. | 6 | 12 | 5,2 |
 | `avaliacao-do-projeto` | Dossiê de avaliação do projeto, com índice de consistência por seção, a partir de rubrica declarada. | 11 | 37 | 11,2 |
@@ -18,7 +18,7 @@ medidos nos arquivos em 2026-12-12 (KB = 1.000 bytes); a autoridade é sempre a 
 | `cobertura-por-base` | Conferir a string de cada procedimento contra o vocabulário vigente: termo retirado não volta, termo vigente não falta sem redução declarada. | 25 | 70 | 26,9 |
 | `complemento-dos-registros` | Completar resumo, palavras-chave e idioma vazios dos itens do Zotero por fontes abertas, com a origem registrada no item. | 5 | 13 | 5,5 |
 | `controle-de-duplicatas` | Decidir o que é o mesmo estudo, separar as repetições e fornecer a contagem de duplicatas do PRISMA. | 10 | 25 | 8,4 |
-| `derivacao-das-expressoes` | Derivar localmente as expressões não executadas e montar o instrumento de recuperação das sementes do que o protocolo e a configuração declaram. | 26 | 68 | 26,7 |
+| `derivacao-das-expressoes` | Derivar localmente as complementares sobre a exportação da geral e montar o instrumento de recuperação das sementes do que o protocolo e a configuração declaram. | 26 | 68 | 26,7 |
 | `engine-de-derivacao` | Transformar a STR visual na string genérica independente de base, com as derivações de forma que qualquer adaptador usa. | 6 | 13 | 4,5 |
 | `estado-calculado-da-sintaxe` | Calcular a situação de cada elemento de sintaxe e o estado de cada capacidade a partir das sondagens e das fontes documentais. | 6 | 17 | 6,6 |
 | `flexao-dos-termos` | Dar a cada termo as formas de número por regra regular de pt, en e es, e por exceção declarada. | 6 | 16 | 6,5 |

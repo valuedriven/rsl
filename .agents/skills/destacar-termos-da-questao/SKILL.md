@@ -21,10 +21,10 @@ Nesta revisão são quatro, e a sua natureza decide a arquitetura de busca:
 | 4 | Fatores situacionais | temática |
 
 **Âncora é obrigatória em toda expressão.** As temáticas compõem as demais. Daí a
-arquitetura de contenção `EB1 ⊆ EB2 ⊆ EB4`, `EB1 ⊆ EB3 ⊆ EB4` e `EB4 ⊆ EB5` — exigir
-mais facetas restringe. "Geral" nomeia a composição, não o alcance: a expressão das
-quatro facetas é a **mais restritiva**, e serve de expressão de controle de precisão, nunca de critério
-de exclusão.
+arquitetura de contenção: cada complementar está contida na geral, e a que exige mais facetas,
+na que exige menos — exigir mais facetas restringe. "Geral" nomeia a composição, não a
+restrição: a complementar das quatro facetas é a **mais restritiva**, e serve à calibração,
+nunca de critério de exclusão.
 
 ## 2. Três linhas pela natureza do termo, três idiomas
 
@@ -105,9 +105,9 @@ Tratar ampliação como desdobramento é alterar o recorte sem registrar.
   Todo acréscimo pergunta: existe regra de qualificação que devia alcançar esta
   forma e não alcança?
 - **A redução ao singular é de EXIBIÇÃO, e vem depois da qualificação.** A string
-  executada conserva os plurais, porque base que não lematiza perde registro se o
+  que vai à base conserva os plurais, porque base que não lematiza perde registro se o
   plural sair. Inverter a ordem produziu lacuna de 84 termos entre quadro e strings.
-- **Lista curada não lê as facetas.** Na base executada por consultas curadas uma a uma,
+- **Lista curada não lê as facetas.** Na base cujo procedimento é de consultas curadas uma a uma,
   todo acréscimo ao quadro exige revisitar aquela lista à mão: a regeração das STRs não a
   alcança.
 - **Ensaio seco silencioso não é ensaio reprovado.** Um acréscimo conceitual pode não

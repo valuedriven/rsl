@@ -10,7 +10,8 @@ import copy
 import tomllib
 
 from .. import adaptadores as A
-from ..adaptadores import le_bloco, selo_de
+from ..adaptadores import gera_base, le_bloco, selo_de
+from ..erros import ProtocoloInvalido, Reprovado
 from ..arquivos import documento, le_toml
 from ..sondagens import texto_com_bloco
 
@@ -269,3 +270,82 @@ def registro_com_sondagem(ctx, d):
              if x["estado"] == A.SITUACAO_NAO_VERIFICADO)
     dado.setdefault(A.TABELA_RESULTADOS, []).append(resultado_sintetico(s, k))
     return sigla, dado
+
+
+def com_piloto_de_fidelidade(ctx, d, siglas=None, conserva_registro=False):
+    """Contexto em que cada base de `siglas` (todas, se omitido) declara `estatuto =
+    "fidelidade"` na primeira expressão complementar do protocolo, e a consulta dela entra no
+    procedimento. O projeto real não declara piloto de fidelidade (decisão do pesquisador):
+    o caso que precisa de complementar com consulta a declara só na cópia em memória, sem
+    tocar a pasta da base. Com `conserva_registro`, o `execucoes.toml` que o contexto já traz
+    fica na fonte (para o contexto de um cenário que já gravou o registro); sem ele, a fonte
+    nasce só com os arquivos editáveis, e o cenário que parte do contexto grava o seu.
+    Devolve (contexto, {sigla: id da complementar})."""
+    from ..dominio.expressoes import PAPEL_COMPLEMENTARES       # noqa: PLC0415
+    complementares = d.get(PAPEL_COMPLEMENTARES) or []
+    if not complementares:
+        return ctx, {}
+    fontes, pilotos = {}, {}
+    for b in d["bases"]:
+        sigla = b["sigla"]
+        if siglas is not None and sigla not in siglas:
+            continue
+        try:
+            dado = fonte_de(ctx, d, sigla)
+        except LookupError:
+            continue
+        declarada = next((e for e in dado["execucao"]["expressoes"]
+                          if e["id"] == complementares[0]), None)
+        if declarada is None:
+            continue
+        declarada["estatuto"] = "fidelidade"
+        bruta = (ctx.fonte_bruta(sigla, ctx.config.fonte(sigla)) or {}) \
+            if conserva_registro else {}
+        fontes[sigla] = {**bruta, "arquivos": {**(bruta.get("arquivos") or {}),
+                                               **divide(dado)},
+                         "estranhos": bruta.get("estranhos") or []}
+        pilotos[sigla] = complementares[0]
+    cx = ctx.com_fontes(fontes)
+    # O procedimento da cópia se regenera da fonte alterada, como o `procedimento gerar` faria.
+    procedimentos = {}
+    for sigla in list(pilotos):
+        try:
+            procedimentos[sigla] = gera_base(cx, d, sigla)[2]
+        except (ProtocoloInvalido, Reprovado):
+            del pilotos[sigla]
+    return (cx.com_procedimentos(procedimentos) if procedimentos else cx), pilotos
+
+
+def piloto_de_fidelidade_na_pasta(ctx, d):
+    """Como `com_piloto_de_fidelidade`, para o cenário cuja configuração aponta para a CÓPIA
+    da pasta de execução em diretório temporário: o estatuto `fidelidade` entra no
+    `estrategia.toml` da cópia e o `procedimento.md` da cópia é regenerado, com o registro das
+    execuções ainda lido do disco. Nada fora da cópia é tocado. Devolve (contexto novo,
+    {sigla: id da complementar})."""
+    from ..dominio.expressoes import PAPEL_COMPLEMENTARES       # noqa: PLC0415
+    complementares = d.get(PAPEL_COMPLEMENTARES) or []
+    pilotos = {}
+    if not complementares:
+        return ctx, pilotos
+    raiz = ctx.config.raiz
+    for b in d["bases"]:
+        sigla = b["sigla"]
+        arq = raiz / ctx.config.arquivo_da_base(sigla, "estrategia")
+        if not arq.is_file():
+            continue
+        cab = f'[[execucao.expressoes]]\nid = "{complementares[0]}"\n'
+        texto = arq.read_text(encoding="utf-8")
+        if cab not in texto or "estatuto" in texto.split(cab, 1)[1].split("[[", 1)[0]:
+            continue
+        arq.write_text(texto.replace(cab, cab + 'estatuto = "fidelidade"\n', 1),
+                       encoding="utf-8")
+        pilotos[sigla] = complementares[0]
+    cx = ctx._copia(lidos={})
+    for sigla in list(pilotos):
+        try:
+            texto = gera_base(cx, d, sigla)[2]
+        except (ProtocoloInvalido, Reprovado):
+            del pilotos[sigla]
+            continue
+        (raiz / cx.config.procedimento(sigla)).write_text(texto, encoding="utf-8")
+    return cx._copia(lidos={}), pilotos

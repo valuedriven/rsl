@@ -30,11 +30,8 @@ from .fidelidade import mede_divergencia
 from .registro import (ELO_EXECUCAO, Leitura, chave_dedup, defasagens_da_leitura,
                        elos_das_execucoes, exige_ativa, relata_defasagens, une_defasagens,
                        versao_ativa)
-from .sensibilidade import (conta_lacuna, elegivel_de, le_arquivo_sensibilidade)
-
-# Nome com que o registro de integridade descreve cada relação.
-EXECUTADA_CONTIDA_CONTROLE = "executada ⊆ controle"
-
+from .sensibilidade import (conta_lacuna, elegivel_de, le_arquivo_sensibilidade,
+                            perda_da_restricao)
 
 def _quieto(*_):
     """Saída silenciosa: o cálculo não imprime; o relatório imprime."""
@@ -107,6 +104,17 @@ def _sem_exportacao(b, consultas):
     return {"estado": "defasado" if texto else "nao_medido", "motivo": motivo}
 
 
+def _alcance_fracao():
+    return (f"vale dentro da geral: estima a fração elegível da {C.PERDA_DA_RESTRICAO}, isto é, "
+            "o custo em elegíveis de restringir a geral à união das complementares, e não mede "
+            "elegíveis fora da geral")
+
+
+def _alcance_lacuna():
+    return (f"vale dentro da {C.PERDA_DA_RESTRICAO} e da literatura alcançada e não mede "
+            "registros fora da geral")
+
+
 def _origem(b, chave):
     return b.d["parametros"][chave]["origem"]
 
@@ -132,7 +140,7 @@ def _nao_medido(base, indicador, conjunto, motivo, execucoes=()):
 
 
 def _expr_calibracao(b):
-    """A expressão que exige todas as facetas (a EB1 do protocolo), ou None."""
+    """A complementar que exige todas as facetas, identificada pela composição, ou None."""
     ids = set(b.faceta_de.values())
     candidatas = []
     for nome, grupos in b.grupos.items():
@@ -143,11 +151,11 @@ def _expr_calibracao(b):
 
 def _recuperacao_base(b, sigla, validas):
     sementes = [e for e in b.d["sementes"] if sigla in e["bases"]]
-    consultas = _consultas(validas, sigla, b.executada)
+    consultas = _consultas(validas, sigla, b.geral)
     conjunto = f"sementes indexadas em {sigla} ({len(sementes)})"
     if not consultas:
         return [_nao_medido(sigla, "recuperacao_sementes", conjunto,
-                            f"sem execução de {b.executada} registrada em {sigla}")]
+                            f"sem execução de {b.geral} registrada em {sigla}")]
     if not sementes:
         return [_nao_medido(sigla, "recuperacao_sementes", conjunto,
                             "nenhuma semente indexada na base")]
@@ -155,7 +163,7 @@ def _recuperacao_base(b, sigla, validas):
     if sem:
         return [_registro(sigla, "recuperacao_sementes", conjunto, _execucoes(consultas),
                           estado=sem["estado"], motivo=sem["motivo"])]
-    regs = _registros_unicos(b, sigla, b.executada, validas) or []
+    regs = _registros_unicos(b, sigla, b.geral, validas) or []
     recuperadas = {e["id"] for e, via, _, _ in recupera_sementes(sementes, regs) if via}
     av = avalia_recuperacao(sementes, recuperadas, b.d["limiar"])
     defas = defasadas(b, consultas)
@@ -179,7 +187,7 @@ def _recuperacao_uniao(b, regs_por_base, execucoes, faltam, consultas):
     conjunto = f"sementes com ao menos uma base ({len(sementes)})"
     if not consultas:
         return [_nao_medido(None, "recuperacao_sementes", conjunto,
-                            "nenhuma execução da executada registrada")]
+                            "nenhuma execução da geral registrada")]
     sem = _sem_exportacao(b, consultas)
     if sem:
         return [_registro(None, "recuperacao_sementes", conjunto, execucoes,
@@ -230,13 +238,13 @@ def leitura_volume(excede, recuperacao_aprovada):
 
 
 def _volume_uniao(b, regs_por_base, execucoes, faltam, consultas, rec_uniao):
-    """Registros únicos da executada na união (a chave da primeira passagem de deduplicação)
+    """Registros únicos da geral na união (a chave da primeira passagem de deduplicação)
     contra `capacidade_filtragem`. Registro sem DOI e sem título não se agrupa: conta um."""
-    conjunto = ("registros únicos da executada na união, após a primeira passagem de "
+    conjunto = ("registros únicos da geral na união, após a primeira passagem de "
                 "deduplicação")
     if not consultas:
         return [_nao_medido(None, "volume_filtragem", conjunto,
-                            "nenhuma execução da executada registrada")]
+                            "nenhuma execução da geral registrada")]
     sem = _sem_exportacao(b, consultas)
     if sem:
         return [_registro(None, "volume_filtragem", conjunto, execucoes,
@@ -276,11 +284,11 @@ def _volume_uniao(b, regs_por_base, execucoes, faltam, consultas, rec_uniao):
 
 
 def _calibracao(b, sigla, validas):
-    conjunto = f"registros únicos da executada em {sigla}"
-    consultas = _consultas(validas, sigla, b.executada)
+    conjunto = f"registros únicos da geral em {sigla}"
+    consultas = _consultas(validas, sigla, b.geral)
     if not consultas:
         return [_nao_medido(sigla, "calibracao", conjunto,
-                            f"sem execução de {b.executada} registrada em {sigla}")]
+                            f"sem execução de {b.geral} registrada em {sigla}")]
     expr = _expr_calibracao(b)
     if expr is None:
         return [_nao_medido(sigla, "calibracao", conjunto,
@@ -289,10 +297,10 @@ def _calibracao(b, sigla, validas):
     if sem:
         return [_registro(sigla, "calibracao", conjunto, _execucoes(consultas),
                           estado=sem["estado"], motivo=sem["motivo"])]
-    regs = _registros_unicos(b, sigla, b.executada, validas)
+    regs = _registros_unicos(b, sigla, b.geral, validas)
     if not regs:
         return [_nao_medido(sigla, "calibracao", conjunto,
-                            "exportação da executada sem registros")]
+                            "exportação da geral sem registros")]
     for r in regs:
         r["base"] = sigla
     try:
@@ -309,8 +317,8 @@ def _calibracao(b, sigla, validas):
         sigla, "calibracao", conjunto, _execucoes(consultas), numerador=casam,
         denominador=len(regs), valor=(casam / len(regs)) if regs else None,
         estado="defasado" if defas else "medido",
-        leitura=(f"descritiva: registros da executada que o casamento local reconhece em "
-                 f"{expr}; a EB1 é caracterização da interseção, nunca exclusão, e o "
+        leitura=(f"descritiva: registros da geral que o casamento local reconhece em "
+                 f"{expr}; a expressão de calibração é caracterização da interseção, nunca exclusão, e o "
                  f"casamento local só aproxima a base"),
         detalhe="; ".join(f"{s} {e} ({m})" for s, e, m in defas) if defas else "",
         defasagens=defas)]
@@ -375,41 +383,39 @@ def _estado_das_exportacoes(consultas):
 
 
 def _sensibilidade(b, sigla, validas):
-    conjunto = f"registros únicos da {C.EXPRESSAO_CONTROLE} em {sigla}"
-    consultas = _consultas(validas, sigla, b.controle)
+    """Perda da restrição ÷ registros únicos da geral, sobre a exportação da geral, sem
+    execução própria: a perda é o que o casamento local não põe em nenhuma complementar."""
+    conjunto = f"registros únicos da {C.PERDA_DA_RESTRICAO} em {sigla}"
+    consultas = _consultas(validas, sigla, b.geral)
     if not consultas:
         return [_nao_medido(sigla, "sensibilidade", conjunto,
-                            f"sem execução de {b.controle} registrada em {sigla}")]
-    lidas = _consultas(validas, sigla, b.executada) + consultas
-    sem = _sem_exportacao(b, lidas)
+                            f"sem execução de {b.geral} registrada em {sigla}")]
+    if not b.complementares:
+        return [_nao_medido(sigla, "sensibilidade", conjunto,
+                            "o protocolo não declara complementar: sem complementar não há "
+                            "restrição nem perda")]
+    sem = _sem_exportacao(b, consultas)
     if sem:
-        return [_registro(sigla, "sensibilidade", conjunto, _execucoes(lidas),
+        return [_registro(sigla, "sensibilidade", conjunto, _execucoes(consultas),
                           estado=sem["estado"], motivo=sem["motivo"])]
-    exec_regs = _registros_unicos(b, sigla, b.executada, validas)
-    controle_regs = _registros_unicos(b, sigla, b.controle, validas)
-    if exec_regs is None or controle_regs is None:
+    geral_regs = _registros_unicos(b, sigla, b.geral, validas)
+    if not geral_regs:
         return [_nao_medido(sigla, "sensibilidade", conjunto,
-                            f"a {C.EXPRESSAO_CONTROLE} exige {b.executada} e {b.controle} registradas")]
-    exec_chaves = _conjunto(exec_regs)
-    controle = _unicos(controle_regs)
-    if not controle:
-        return [_nao_medido(sigla, "sensibilidade", conjunto,
-                            f"exportação da {C.EXPRESSAO_CONTROLE} sem registros")]
-    perdidos = [r for r in controle if chave_dedup(r) not in exec_chaves]
-    defas = defasadas(b, _consultas(validas, sigla, b.executada) + consultas)
+                            f"exportação de {b.geral} sem registros")]
+    perdidos = perda_da_restricao(b, sigla, geral_regs)
+    defas = defasadas(b, consultas)
     return [_registro(
-        sigla, "sensibilidade", conjunto,
-        _execucoes(_consultas(validas, sigla, b.executada) + consultas),
-        numerador=len(perdidos), denominador=len(controle),
-        valor=(len(perdidos) / len(controle)) if controle else None,
+        sigla, "sensibilidade", conjunto, _execucoes(consultas),
+        numerador=len(perdidos), denominador=len(geral_regs),
+        valor=len(perdidos) / len(geral_regs),
         estado="defasado" if defas else "medido",
-        leitura=f"sem limiar: mede o tamanho da perda da {C.EXPRESSAO_CONTROLE}, não a fração elegível",
+        leitura=f"sem limiar: mede o tamanho da perda da {C.PERDA_DA_RESTRICAO}, não a fração elegível",
         detalhe="; ".join(f"{s} {e} ({m})" for s, e, m in defas) if defas else "",
         defasagens=defas)]
 
 
 def _fracao_elegivel(b, sigla, validas):
-    conjunto = "elegíveis ÷ registros classificados da amostra da diferença EB5 − EB4"
+    conjunto = f"elegíveis ÷ registros classificados da amostra da {C.PERDA_DA_RESTRICAO}"
     rel = b.config.execucao("sensibilidade", base=sigla)
     if not rel.exists():
         return [_nao_medido(sigla, "fracao_elegivel", conjunto,
@@ -422,12 +428,9 @@ def _fracao_elegivel(b, sigla, validas):
     total = len(amostra)
     classificados = sum(1 for x in amostra if (x.get("elegivel") or "").strip())
     sim = sum(1 for x in amostra if elegivel_de(x))
-    consultas = (_consultas(validas, sigla, b.executada)
-                 + _consultas(validas, sigla, b.controle))
+    consultas = _consultas(validas, sigla, b.geral)
     defas = defasadas(b, consultas)
-    detalhe = (f"a medida vale dentro da {C.EXPRESSAO_CONTROLE}: estima a fração elegível da perda EB5 − "
-               "EB4 e não mede a perda de elegíveis fora de STR1 AND STR2; para a perda "
-               "total, é no máximo um limite inferior; amostragem sistemática sobre a perda "
+    detalhe = (f"{_alcance_fracao()}; amostragem sistemática sobre a perda "
                f"ordenada por título; {classificados}/{total} classificados")
     if defas:
         detalhe += "; " + "; ".join(f"{s} {e} ({m})" for s, e, m in defas)
@@ -457,7 +460,7 @@ def _lacuna(b, sigla, validas):
 
     Descritiva: entradas com todas as âncoras `true` e todas as não âncoras `false` sobre as
     entradas com todas as facetas classificadas, com a contagem de `true` por faceta. Não tem
-    limiar nem leitura de regra; o alcance é a expressão de controle e a literatura alcançada.
+    limiar nem leitura de regra; o alcance é a perda da restrição e a literatura alcançada.
     """
     conjunto = (f"registros da amostra da diferença com todas as facetas classificadas em "
                 f"{sigla}")
@@ -471,11 +474,9 @@ def _lacuna(b, sigla, validas):
         return [_nao_medido(sigla, "lacuna_representacao", conjunto,
                             "amostra da sensibilidade vazia")]
     lacuna, classificadas, total, por_faceta, ids = conta_lacuna(b, amostra)
-    consultas = (_consultas(validas, sigla, b.executada)
-                 + _consultas(validas, sigla, b.controle))
+    consultas = _consultas(validas, sigla, b.geral)
     defas = defasadas(b, consultas)
-    detalhe = (f"a medida vale dentro da {C.EXPRESSAO_CONTROLE} e da literatura alcançada; não mede registros "
-               f"fora da {C.EXPRESSAO_CONTROLE}; amostragem sistemática sobre a perda ordenada por "
+    detalhe = (f"{_alcance_lacuna()}; amostragem sistemática sobre a perda ordenada por "
                f"título; {classificadas}/{total} com todas as facetas classificadas; true "
                "por faceta: " + ", ".join(f"{fid}={por_faceta[fid]}" for fid in ids))
     if defas:
@@ -490,7 +491,7 @@ def _lacuna(b, sigla, validas):
     else:
         estado = "medido"
         leitura = ("descritivo: sem limiar e sem leitura de regra; mede a lacuna dentro da "
-                   f"{C.EXPRESSAO_CONTROLE}")
+                   f"{C.PERDA_DA_RESTRICAO}")
     return [_registro(
         sigla, "lacuna_representacao", conjunto, _execucoes(consultas),
         numerador=lacuna, denominador=classificadas,
@@ -510,7 +511,7 @@ def _fidelidade(b, sigla, validas):
                 sigla, "fidelidade", f"{conjunto} ({expr})",
                 "sem piloto de fidelidade: derivada localmente"))
             continue
-        consultas = diretas + _consultas(validas, sigla, b.executada)
+        consultas = diretas + _consultas(validas, sigla, b.geral)
         sem = _sem_exportacao(b, consultas)
         if sem:
             registros.append(_registro(sigla, "fidelidade", f"{conjunto} ({expr})",
@@ -543,11 +544,11 @@ def _fidelidade(b, sigla, validas):
 
 
 def _fracao_cega(b, sigla, validas):
-    conjunto = f"registros da exportação da executada em {sigla}"
-    consultas = _consultas(validas, sigla, b.executada)
+    conjunto = f"registros da exportação da geral em {sigla}"
+    consultas = _consultas(validas, sigla, b.geral)
     if not consultas:
         return [_nao_medido(sigla, "fracao_cega", conjunto,
-                            f"sem execução de {b.executada} registrada em {sigla}")]
+                            f"sem execução de {b.geral} registrada em {sigla}")]
     sem = _sem_exportacao(b, consultas)
     if sem:
         return [_registro(sigla, "fracao_cega", conjunto, _execucoes(consultas),
@@ -555,7 +556,7 @@ def _fracao_cega(b, sigla, validas):
     regs = _unicos(_leitura_de(b, consultas).registros(saida=_quieto))
     if not regs:
         return [_nao_medido(sigla, "fracao_cega", conjunto,
-                            "exportação da executada sem registros")]
+                            "exportação da geral sem registros")]
     sem_resumo = [r for r in regs if not (r.get("resumo") or "").strip()]
     sem_palavras = [r for r in regs if not (r.get("palavras_chave") or "").strip()]
     cegos = [r for r in regs if not (r.get("resumo") or "").strip()
@@ -612,48 +613,25 @@ def _integridade(b, sigla, validas):
                      else "retorno diverge dos registros lidos"),
             detalhe=detalhe))
 
-    exec_regs = _registros_unicos(b, sigla, b.executada, validas)
-    controle_regs = _registros_unicos(b, sigla, b.controle, validas)
-    if exec_regs is None:
-        registros.append(_nao_medido(
-            sigla, "integridade", f"{EXECUTADA_CONTIDA_CONTROLE} em {sigla}",
-            f"sem execução de {b.executada} registrada"))
-    elif controle_regs is None:
-        registros.append(_nao_medido(
-            sigla, "integridade", f"{EXECUTADA_CONTIDA_CONTROLE} em {sigla}",
-            f"sem execução de {b.controle} registrada"))
-    else:
-        exec_chaves, controle_chaves = _conjunto(exec_regs), _conjunto(controle_regs)
-        fora = sorted(exec_chaves - controle_chaves)
-        registros.append(_registro(
-            sigla, "integridade", f"{EXECUTADA_CONTIDA_CONTROLE} em {sigla}",
-            _execucoes(_consultas(validas, sigla, b.executada)
-                       + _consultas(validas, sigla, b.controle)),
-            numerador=len(exec_chaves) - len(fora), denominador=len(exec_chaves),
-            valor=((len(exec_chaves) - len(fora)) / len(exec_chaves))
-            if exec_chaves else None, estado="medido",
-            leitura=("relação verificada" if not fora else
-                     f"relação violada: {len(fora)} registro(s) fora, {fora[:5]}"),
-            detalhe="; ".join(fora)))
-
+    exec_regs = _registros_unicos(b, sigla, b.geral, validas)
     for expr in sorted(b.derivaveis):
         diretas = _consultas(validas, sigla, expr)
         if not diretas or exec_regs is None:
             registros.append(_nao_medido(
-                sigla, "integridade", f"{expr} ⊆ {b.executada} em {sigla}",
+                sigla, "integridade", f"{expr} ⊆ {b.geral} em {sigla}",
                 "derivada localmente"))
             continue
         diretos = _conjunto(_registros_unicos(b, sigla, expr, validas) or [])
         if not diretos:
             registros.append(_nao_medido(
-                sigla, "integridade", f"{expr} ⊆ {b.executada} em {sigla}",
+                sigla, "integridade", f"{expr} ⊆ {b.geral} em {sigla}",
                 f"exportação direta de {expr} sem registros"))
             continue
         exec_chaves = _conjunto(exec_regs)
         fora = sorted(diretos - exec_chaves)
         registros.append(_registro(
-            sigla, "integridade", f"{expr} ⊆ {b.executada} em {sigla}",
-            _execucoes(diretas + _consultas(validas, sigla, b.executada)),
+            sigla, "integridade", f"{expr} ⊆ {b.geral} em {sigla}",
+            _execucoes(diretas + _consultas(validas, sigla, b.geral)),
             numerador=len(diretos) - len(fora), denominador=len(diretos),
             valor=(len(diretos) - len(fora)) / len(diretos), estado="medido",
             leitura=("relação verificada" if not fora else
@@ -698,9 +676,9 @@ def calcula(b, sigla=None, apenas=None):
     for base in bases:
         s = base["sigla"]
         if da_uniao:
-            consultas = _consultas(validas, s, b.executada)
+            consultas = _consultas(validas, s, b.geral)
             if consultas:
-                regs_por_base[s] = (_registros_unicos(b, s, b.executada, validas)
+                regs_por_base[s] = (_registros_unicos(b, s, b.geral, validas)
                                     or [])
                 execucoes += _execucoes(consultas)
                 consultas_uniao += consultas
@@ -723,18 +701,19 @@ def calcula(b, sigla=None, apenas=None):
 def leitura_faixa(valor, baixo, alto):
     """A leitura da faixa de sensibilidade pela estimativa, sem intervalo.
 
-    Abaixo do limite inferior, manter; acima do superior, reconsiderar; dentro, inconclusivo.
-    A comparação é estrita: o valor no limite fica inconclusivo.
+    Abaixo do limite inferior, a restrição é admissível; acima do superior, mantém-se a geral;
+    dentro, inconclusivo. A comparação é estrita: o valor no limite fica inconclusivo.
     """
     if valor is None:
         return "não medido: amostra vazia"
     if valor < baixo:
-        return f"a regra indica manter a EB4 ({valor:.1%} < {baixo:.0%})"
+        return (f"restrição admissível: a regra admite restringir a geral às complementares "
+                f"como degrau de precisão ({valor:.1%} < {baixo:.0%})")
     if valor > alto:
-        return f"a regra indica reconsiderar a EB4 ({valor:.1%} > {alto:.0%})"
+        return f"manter a geral: a regra indica manter a geral ({valor:.1%} > {alto:.0%})"
     return (f"inconclusivo: {valor:.1%} na faixa {baixo:.0%}–{alto:.0%}; requer análise "
             f"qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de "
-            f"ampliar a EB4")
+            f"ampliar a restrição")
 
 
 def _pct(valor):
@@ -819,26 +798,23 @@ def texto_relatorio(b, registros):
         onde = r["base"] or "união"
         linhas.append(f"- {onde} — {r['indicador']} — {r['conjunto']}: "
                       f"{r['motivo'] or 'sem dado'}")
-    linhas += ["", f"A fração elegível vale dentro da {C.EXPRESSAO_CONTROLE}: estima a fração elegível da "
-                   "perda EB5 − EB4 e não mede a perda de elegíveis fora de STR1 AND STR2; "
-                   "para a perda total, é no máximo um limite inferior.",
-               f"A lacuna de representação vale dentro da {C.EXPRESSAO_CONTROLE} e da literatura alcançada: "
-               f"mede a amostra classificada e não registros fora da {C.EXPRESSAO_CONTROLE}.", "",
+    linhas += ["", f"A fração elegível {_alcance_fracao()}.",
+               f"A lacuna de representação {_alcance_lacuna()}: mede a amostra classificada.", "",
                "O relatório não decide: repete a leitura da regra do protocolo. A "
                "decisão é do pesquisador.", ""]
     return "\n".join(linhas)
 
 
 def _leituras_do_relatorio(b, sigla=None):
-    """As `Leitura` das expressões que o relatório lê: a executada, a expressão de controle e
-    as deriváveis, em cada base (ou só na `sigla`)."""
+    """As `Leitura` das expressões que o relatório lê: a geral e as complementares, em cada
+    base (ou só na `sigla`)."""
     leituras = []
     for base in b.d["bases"]:
         s = base["sigla"]
         if sigla is not None and s != sigla:
             continue
         vistos = set()
-        for expr in (b.executada, b.controle, *sorted(b.derivaveis)):
+        for expr in (b.geral, *sorted(b.derivaveis)):
             if expr in vistos:
                 continue
             vistos.add(expr)

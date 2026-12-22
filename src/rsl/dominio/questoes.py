@@ -3,7 +3,6 @@
 
 from . import comum as C
 from . import esquema as DE
-from .comum import EXPRESSAO_CONTROLE
 from .esquema import (DOC, PROSA, CampoFonte, Identificador, Secao, TabelaFonte, _campo)
 
 # ======================================================================== protocolo
@@ -65,7 +64,7 @@ def questoes(dado):
 
 def facetas(dado):
     """Nome e papel de cada faceta. O nome é o texto inteiro, hífen incluído; a âncora é
-    booleana; sem nenhuma âncora a expressão de controle não seria identificável."""
+    booleana; sem nenhuma âncora a expressão geral não teria o que conjugar."""
     c, T = "questoes", T_Q_FACETAS
     saida = []
     for item in dado["facetas"]:
@@ -78,8 +77,8 @@ def facetas(dado):
         saida.append({"id": ident, "nome": nome, "ancora": item["ancora"]})
     C.numeracao([f["id"] for f in saida], I_FCT, "facetas", DOC[c])
     if not any(f["ancora"] for f in saida):
-        DE._recusa(c, T, f"nenhuma faceta marcada como âncora: a {EXPRESSAO_CONTROLE} não "
-                f"seria identificável")
+        DE._recusa(c, T, "nenhuma faceta marcada como âncora: a expressão geral não "
+                "teria o que conjugar")
     return saida
 
 

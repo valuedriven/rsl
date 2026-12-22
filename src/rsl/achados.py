@@ -196,6 +196,10 @@ class Problema(Achado):
                              f"ou `acao`: {texto}")
         return obj
 
+    def __getnewargs__(self):
+        """Cópia e serialização refazem o problema com o código e a ação que ele tem."""
+        return (str(self), self.codigo, self.tipo, self.sigla, self.acao)
+
 
 class Resultado(list):
     """Lista de problemas; vazia = documento coerente. `codigo`: o mais grave."""

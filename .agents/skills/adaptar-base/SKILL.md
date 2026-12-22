@@ -134,7 +134,7 @@ desde a última leitura, e essa edição é o ponto de partida:
 1. `README.md` — mapa, nomes de arquivo e precedência; `[guia] fluxo` — comandos;
    `python3 -m rsl projeto mostrar --configuracao` — limiares em uso e a origem de cada um.
 2. O protocolo de estratégia: questão, facetas e âncoras, controle terminológico por linha e
-   idioma, strings, expressões (a executada e a expressão de controle, identificadas pela composição) e as
+   idioma, strings, expressões (a geral e as complementares, pela `classe` declarada) e as
    suas notas, critérios de elegibilidade e fontes; o conjunto-semente vem do arquivo de
    sementes (`[protocolo] sementes`). **É a fonte do vocabulário**; nada dele se reescreve
    de memória.
@@ -256,9 +256,9 @@ esperado em recall, e pede a decisão.
 
 ## Parte 4 — expressões, forma de execução e variantes
 
-- As **cinco expressões** mantêm a composição e a contenção do protocolo
+- As **expressões** (a geral e as complementares) mantêm a composição e a contenção do protocolo
   (`elaborar-expressoes-de-busca`). `[[execucao.expressoes]]` dá o título de cada uma e, só quando difere do papel lido do
-  protocolo, o `estatuto` (executada, fidelidade, derivada, expressão de controle). Expressão derivada não
+  protocolo, o `estatuto` (geral, fidelidade, derivada). Expressão derivada não
   leva bloco.
 - **Forma de execução** (`[execucao] forma`): `unica`, `particionada` (o gerador parte pelo
   teto, com as mesmas âncoras em todas as partes) ou `curada`, com as consultas escritas à
@@ -430,7 +430,7 @@ provar com o autoteste, não algo a contornar no procedimento.
      suposição do leitor, a medir em cada base;
    - **as variantes, a contingência e as camadas** — os campos de `[prosa]` são prosa, e a
      conferência não lê os termos deles. Usam só termos da STR do protocolo, sem termo que
-     só conste do quadro? A relação que afirmam com a forma executada (subconjunto, partição exata)
+     só conste do quadro? A relação que afirmam com a consulta da geral (subconjunto, partição exata)
      vale de fato, pela lógica da consulta?
    - **número escrito em prosa** — quantos termos, quantas palavras-raiz, quantas
      consultas — não deveria existir em `[prosa]`; se for indispensável, recalcula-se a

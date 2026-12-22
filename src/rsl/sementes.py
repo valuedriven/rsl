@@ -4,8 +4,8 @@ resumo de cada semente entregam às facetas.
 O ensaio só imprime: não grava arquivo. Para cada semente e faceta, imprime os termos da STR
 da faceta, com as formas de plural que ela traz, encontrados, cada um marcado com o campo onde apareceu (T título, P
 palavras-chave, R resumo), por frase inteira e sem distinguir acento nem caixa. Relata
-quantas sementes satisfazem a composição da executada e a da expressão de controle, cada uma declarada no
-protocolo, só pelo título e pelos três campos juntos, com as sementes que não a satisfazem, e
+quantas sementes satisfazem a composição da geral e a da restrição às complementares (a união
+delas), cada uma declarada no protocolo, só pelo título e pelos três campos juntos, com as sementes que não a satisfazem, e
 lista a faceta alinhada à semente (`alinhamento_facetas`) sem termo em campo nenhum, como
 indício de lacuna de vocabulário. Campo que a cópia da coleção não traz é "campo ausente", e
 não "sem termo".
@@ -24,7 +24,7 @@ alinhamento é juízo do pesquisador e não se copia do ensaio.
 """
 
 from .dominio import comum as C
-from .dominio.expressoes import FACETA_EXCLUIDOS, PAPEL_CONTROLE, PAPEL_EXECUTADA
+from .dominio.expressoes import FACETA_EXCLUIDOS, PAPEL_COMPLEMENTARES, PAPEL_GERAL
 from .markdown import normaliza
 from .saida import Saida
 
@@ -121,28 +121,33 @@ def _sem_termo(pf, grupos):
     return sem
 
 
-def _falham(ens, grupos):
-    """Sementes que não satisfazem a composição, com as facetas sem termo."""
-    itens = []
-    for e, pf in ens:
-        if satisfaz(pf, grupos, False):
-            continue
-        sem = _sem_termo(pf, grupos)
-        itens.append(f"{e['id']} (sem termo: {', '.join(sem)})" if sem else e["id"])
-    return itens
+def satisfaz_alguma(pf, composicoes, so_titulo):
+    """A semente satisfaz a união: alguma das composições."""
+    return any(satisfaz(pf, grupos, so_titulo) for grupos in composicoes)
 
 
-def composicao(d, ens, nome):
-    """(linhas, ids satisfeitos) da composição de `nome`, lida do protocolo."""
-    grupos = _grupos(d, nome)
+def _falha_da_uniao(e, pf, comps):
+    """A semente que não satisfaz: as facetas sem termo na composição (a primeira, se houver
+    várias)."""
+    sem = _sem_termo(pf, comps[0])
+    return f"{e['id']} (sem termo: {', '.join(sem)})" if sem else e["id"]
+
+
+def composicao(d, ens, nomes):
+    """(linhas, ids satisfeitos) da composição de `nomes`, lida do protocolo. Um nome só é a
+    expressão; vários são a união (a restrição às complementares)."""
+    nomes = [nomes] if isinstance(nomes, str) else list(nomes)
+    comps = [_grupos(d, x) for x in nomes]
+    rotulo = nomes[0] if len(nomes) == 1 else "a restrição às complementares (" + ", ".join(nomes) + ")"
     n = len(ens)
-    tres = [e for e, pf in ens if satisfaz(pf, grupos, False)]
-    titulo = [e for e, pf in ens if satisfaz(pf, grupos, True)]
-    L = [f"Composição de {nome}: {len(titulo)} de {n} sementes a satisfazem só pelo título; "
+    tres = [e for e, pf in ens if satisfaz_alguma(pf, comps, False)]
+    titulo = [e for e, pf in ens if satisfaz_alguma(pf, comps, True)]
+    L = [f"Composição de {rotulo}: {len(titulo)} de {n} sementes a satisfazem só pelo título; "
          f"{len(tres)} de {n}, pelos três campos juntos."]
-    falham = _falham(ens, grupos)
+    falham = [e for e, pf in ens if not satisfaz_alguma(pf, comps, False)]
     if falham:
-        L.append("  não a satisfazem: " + "; ".join(falham))
+        L.append("  não a satisfazem: " + "; ".join(
+            _falha_da_uniao(e, pf, comps) for e, pf in ens if e in falham))
     return L, {e["id"] for e in tres}
 
 
@@ -195,19 +200,22 @@ def relata(d):
             L.append(f"         alinhada sem termo em campo nenhum (indício de lacuna de "
                      f"vocabulário): {', '.join(lacuna)}")
     L.append("")
-    L_exec, satisfeitas_exec = composicao(d, ens, d[PAPEL_EXECUTADA])
+    L_exec, satisfeitas_geral = composicao(d, ens, d[PAPEL_GERAL])
     L += L_exec
-    if d.get(PAPEL_CONTROLE) and d[PAPEL_CONTROLE] != d[PAPEL_EXECUTADA]:
-        L_controle, satisfeitas_controle = composicao(d, ens, d[PAPEL_CONTROLE])
-        L += L_controle
-        grupos_exec = _grupos(d, d[PAPEL_EXECUTADA])
-        so_controle = [(e, pf) for e, pf in ens
-                    if e["id"] in satisfeitas_controle and e["id"] not in satisfeitas_exec]
-        if so_controle:
-            L.append(f"Sementes que só a {C.EXPRESSAO_CONTROLE} ({d[PAPEL_CONTROLE]}) alcança:")
-            for e, pf in so_controle:
-                sem = _sem_termo(pf, grupos_exec)
-                L.append(f"  {e['id']} — facetas da executada sem termo: "
+    complementares = list(d.get(PAPEL_COMPLEMENTARES) or [])
+    if complementares:
+        L_rest, satisfeitas_rest = composicao(d, ens, complementares)
+        L += L_rest
+        grupos_geral = _grupos(d, d[PAPEL_GERAL])
+        perdidas = [(e, pf) for e, pf in ens
+                    if e["id"] in satisfeitas_geral and e["id"] not in satisfeitas_rest]
+        if perdidas:
+            L.append(f"Sementes que a {C.PERDA_DA_RESTRICAO} perderia (a geral as alcança, "
+                     "nenhuma complementar):")
+            ancoras = set(d.get("ancoras") or [])
+            for e, pf in perdidas:
+                sem = [f for f in _sem_termo(pf, grupos_geral) if f not in ancoras]
+                L.append(f"  {e['id']} — facetas não âncora sem termo: "
                          f"{', '.join(sem) if sem else '—'}")
     L += [""] + cobertura(d, ens)
     L += ["",

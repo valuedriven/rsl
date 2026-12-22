@@ -14,7 +14,7 @@ import re
 from . import config as _config
 from .dominio.controle_terminologico import LINHAS_CT
 from .dominio.criterios import COLUNA_JUSTIFICATIVA
-from .dominio.expressoes import FACETA_EXCLUIDOS, PAPEL_EXECUTADA
+from .dominio.expressoes import FACETA_EXCLUIDOS, grupos_em_facetas, prova_da_composicao
 from . import adaptadores as AD
 from . import achados as A
 from .achados import Problema, Relato, Resultado
@@ -31,10 +31,11 @@ from .saida import Saida, imprime_json
 
 
 def coerencia_expressoes(d):
-    """Relações entre as expressões, sem valor esperado: âncoras e executada."""
+    """Relações entre as expressões, sem valor esperado: âncoras em toda expressão e cada
+    complementar contida na geral."""
     problemas = []
     p = d["papeis"]
-    comp, exec_ = d["expressoes"], p[PAPEL_EXECUTADA]
+    comp = d["expressoes"]
     existentes = {s["id"] for s in d["strings"].values()}
     if p["ancoras_sem_string"]:
         return [f"âncoras {p['ancoras_sem_string']} não são facetas com string no protocolo"]
@@ -47,15 +48,10 @@ def coerencia_expressoes(d):
         for g in ancora:
             if g not in grupos:
                 problemas.append(f"{ident}: falta a âncora obrigatória {g[0]}")
-    # A expressão de controle ser a conjunção das âncoras é garantido pela identificação (leitura).
-    resto = [g for g in comp.get(exec_, []) if g not in ancora]
-    especificas = p["especificas"]
-    uniao = sorted(set(especificas.values()))
-    if len(resto) != 1 or not uniao or sorted(resto[0]) != uniao:
-        problemas.append(f"a executada {exec_} não é a união das específicas "
-                         f"{sorted(especificas)}: além das âncoras tem {resto}, "
-                         f"esperado [{uniao}]")
-    return problemas
+    if problemas:
+        return problemas
+    faceta_de = {v["id"]: fid for fid, v in d["strings"].items() if fid != FACETA_EXCLUIDOS}
+    return prova_da_composicao(grupos_em_facetas(comp, faceta_de), p, faceta_de)
 
 
 def problemas_bases(ctx, d, igualdade=True):

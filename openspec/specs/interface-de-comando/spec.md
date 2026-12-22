@@ -138,16 +138,16 @@ regras:
 - `snake_case`, em português e sem acento;
 - o nome é o substantivo do conteúdo;
 - quando há um arquivo por chave (expressão, base), o sufixo é a chave em minúsculas, e
-  com duas chaves, a base antes da expressão (`fidelidade_wos_eb2.csv`,
+  com duas chaves, a base antes da expressão (`fidelidade_wos_<expressão>.csv`,
   `sensibilidade_wos.toml`).
 
 O nome de cada arquivo de entrada e de saída SHALL vir do `config.toml`: o das saídas
 regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de `[execucao] sensibilidade`.
 
 #### Scenario: Saída por expressão
-- **WHEN** `indicadores medir --fidelidade --base wos --expressao EB2 --arquivo e.ris` confere a
-  EB2 na WoS
-- **THEN** a saída gravada se chama `fidelidade_wos_eb2.csv`
+- **WHEN** `indicadores medir --fidelidade --base wos --expressao <complementar> --arquivo e.ris` confere essa
+  complementar na WoS
+- **THEN** a saída gravada se chama `fidelidade_wos_<id da complementar em minúsculas>.csv`
 
 #### Scenario: Planilha de validação
 - **WHEN** a configuração é a do projeto
@@ -256,7 +256,7 @@ comando; o manifesto declara `sem_filtro = true` na entrada.
 ### Requirement: Ajuda do ensaio seco com cobertura lexical
 A ajuda de `termos ensaiar` SHALL nomear o comando como cobertura lexical em dry run, sobre
 as sementes lidas do Zotero (a coleção viva por padrão, o instantâneo com `--copia`), e as
-composições que ele relata (facetas âncora, executada e expressão de controle), e SHALL
+composições que ele relata (facetas âncora, geral e restrição às complementares), e SHALL
 dizer que o dry run é distinto da recuperação das sementes de `indicadores medir --recuperacao`, a única que
 se compara ao limiar, e que o comando não grava arquivo.
 
@@ -346,28 +346,6 @@ não é placeholder. Placeholder novo exige incluí-lo nesta lista e no parser.
 - **WHEN** se compara a ajuda de `buscas obter` com a de `corpus complementar`
 - **THEN** as duas mostram `--execucao ID`
 
-### Requirement: Papel da expressão de controle nas saídas
-A expressão formada exatamente pelas facetas âncora SHALL ser nomeada "expressão de controle"
-na ajuda, nas mensagens, nos relatórios, nos arquivos gravados e nos cabeçalhos que os
-comandos escrevem, e `controle` nas chaves de saída legível por máquina (`--json`). Nenhuma
-saída de comando MUST usar "sonda" para designar esse papel. "Sondagem" continua designando
-só a sondagem de sintaxe da base.
-
-#### Scenario: Configuração exibida
-- **WHEN** se executa `python3 -m rsl projeto mostrar --configuracao`
-- **THEN** a saída traz `controle: EB5` ao lado de `executada: EB4`, com a origem
-  `protocolo (composição)`, e não traz `sonda`
-
-#### Scenario: Relatório de indicadores
-- **WHEN** se executa `python3 -m rsl indicadores gerar`
-- **THEN** o relatório nomeia a EB5 como expressão de controle, e a palavra "sonda" não
-  aparece nele
-
-#### Scenario: Prova por construção
-- **WHEN** o autoteste troca, numa cópia, o nome declarado do papel
-- **THEN** a ajuda e o relatório sintético passam a exibir o nome trocado, o que prova que
-  nenhum literal do papel está repetido fora da declaração
-
 ### Requirement: Versões das execuções
 `buscas versionar [--base BASE] [--expressao EXPRESSAO]` SHALL listar, por par, as execuções ativas, vencidas e
 expurgadas, com data e identificador, e as divergências entre o estado gravado e a versão
@@ -390,8 +368,8 @@ OK. Com `--gravar`, SHALL gravar `estado`, mover as coleções vencidas para `ob
   estão em `obsoletas`
 
 #### Scenario: Filtro por base e expressão
-- **WHEN** se executa `buscas versionar --base wos --expressao EB4`
-- **THEN** a saída trata só do par formado pela base `wos` e pela expressão `EB4`
+- **WHEN** se executa `buscas versionar --base wos --expressao <id da geral>`
+- **THEN** a saída trata só do par formado pela base `wos` e pela geral
 
 #### Scenario: Versão impossível de gravar
 - **WHEN** um par não tem versão ativa porque a execução mais recente tem status inválido
@@ -484,7 +462,7 @@ em todo subcomando que a aceita. `--data-hora DATA_HORA` MUST ser obrigatória e
 registro e MUST NOT ter padrão.
 
 #### Scenario: Importação sem data e hora
-- **WHEN** se executa `buscas importar --base wos --expressao EB4 --arquivo e.ris
+- **WHEN** se executa `buscas importar --base wos --expressao <id da geral> --arquivo e.ris
   --retorno 98 --sem-filtro --gravar` sem `--data-hora`
 - **THEN** a saída tem o código USO, nada é importado no Zotero e o registro das execuções
   não muda
@@ -884,3 +862,27 @@ REPROVADO sem declarar ação, e SHALL provar que essa conferência reprova o de
 #### Scenario: Reprovação sem ação
 - **WHEN** o autoteste injeta um comando que termina REPROVADO sem ação
 - **THEN** o caso acusa o defeito; com a conferência desligada, o caso falha
+
+### Requirement: Papel da geral e perda da restrição nas saídas
+A expressão de classe `geral` SHALL ser nomeada "geral", e as de classe `complementar`,
+"complementar", na ajuda, nas
+mensagens, nos relatórios, nos arquivos gravados e nos cabeçalhos que os comandos escrevem, e
+`geral` nas chaves de saída legível por máquina (`--json`). O conjunto dos registros da
+geral fora da união das complementares SHALL ser nomeado "perda da restrição". Nenhuma saída
+de comando MUST nomear um papel de controle nem usar "sonda" para designar papel de expressão.
+"Sondagem" continua designando só a sondagem de sintaxe da base.
+
+#### Scenario: Configuração com a geral
+- **WHEN** se executa `python3 -m rsl projeto mostrar --configuracao`
+- **THEN** a saída traz a geral e as complementares declaradas, com a origem `protocolo (classe)`, e não traz
+  `controle` nem `sonda`
+
+#### Scenario: Relatório com a perda da restrição
+- **WHEN** se executa `python3 -m rsl indicadores gerar`
+- **THEN** o relatório nomeia a perda da restrição da geral às complementares, e as palavras "sonda" e
+  "expressão de controle" não aparecem nele
+
+#### Scenario: Nome da perda por construção
+- **WHEN** o autoteste troca, numa cópia, o nome declarado da perda da restrição
+- **THEN** a ajuda e o relatório sintético passam a exibir o nome trocado, o que prova que
+  nenhum literal está repetido fora da declaração

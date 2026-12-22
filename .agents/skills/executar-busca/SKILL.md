@@ -26,9 +26,9 @@ arquivos editáveis da pasta da base) e regenerar; só a mudança que altere a r
 emenda e vai à mensagem do commit. Base cujo procedimento não se gera por capacidade sem lastro não
 se executa até a sondagem que a sustenta ter resultado.
 
-Só **EB4** é busca definitiva nas bases. EB1 tem a pertinência calculada localmente sobre os
-registros exportados; EB2 e EB3 vão à base apenas no teste de fidelidade da derivação; e
-**EB5** roda uma única vez como expressão de controle de sensibilidade, fora do corpus.
+Só a **geral** é busca definitiva nas bases. As complementares têm a pertinência calculada
+localmente sobre os registros exportados da geral e só vão à base, por execução direta
+opcional, no teste de fidelidade da derivação, fora do corpus.
 
 **Recorte local.** A base cujo procedimento declara o critério de intervalo temporal com
 `destino = "local"` executa a consulta e a página **sem filtro de data**: o recorte se aplica
@@ -141,4 +141,4 @@ registro, estado, histórico nem justificativa de decisão.
 
 Medida nova que entre em documento é **calculada a partir dos dados**, nunca transcrita da
 conversa — ver `AGENTS.md` §7. Retenção de proximidade medida em par mínimo é **limite inferior**:
-11,0% na expressão de controle contra 15,4% e 18,1% nas facetas completas.
+11,0% no par mínimo contra 15,4% e 18,1% nas facetas completas.

@@ -173,7 +173,7 @@ questão):
 - termo genérico que satisfaz a faceta quase sempre;
 - conceito da questão sem termo na string;
 - operador que muda a definição operacional entre bases;
-- expressão de controle que não mede o que declara medir.
+- perda da restrição ou complementar que não mede o que declara medir.
 
 ## 6. Conjunto-semente
 
@@ -193,9 +193,9 @@ julgamento da seção das STRs de `termos validar` e do detalhe de `expressoes g
 
 ### Extrair a arquitetura antes de olhar os termos
 
-Ler o protocolo e registrar: quantas facetas; quais são âncoras obrigatórias; qual expressão é de fato executada em base e quais são calculadas localmente ou por derivação; quais bases, em que ordem; qual o conjunto-semente; qual a regra de ajuste. Essa arquitetura decide o que cada critério pode e não pode mudar.
+Ler o protocolo e registrar: quantas facetas; quais são âncoras obrigatórias; qual expressão é a geral, a única que vai à base, e quais são as complementares, calculadas localmente por derivação; quais bases, em que ordem; qual o conjunto-semente; qual a regra de ajuste. Essa arquitetura decide o que cada critério pode e não pode mudar.
 
-Atenção particular a protocolos que **executam uma expressão e derivam as outras localmente**. Neles, a qualidade das facetas não executadas afeta a classificação, não a recuperação — e por isso erros ali passam despercebidos e são os mais graves.
+Atenção particular a protocolos que **executam a geral e derivam as complementares localmente**. Neles, a qualidade das facetas que só as complementares exigem afeta a classificação, não a recuperação — e por isso erros ali passam despercebidos e são os mais graves.
 
 ### Conferir contra o conjunto-semente, termo a termo
 
@@ -218,7 +218,7 @@ Listar as pendências de verificação na execução, com o que fazer em cada re
 3. Saída de `termos validar` (com a seção das STRs; `expressoes gerar` para o detalhe) e de `protocolo validar`, antes e depois.
 4. Lista de pendências de verificação na execução.
 
-Perguntar antes de produzir só se a arquitetura do protocolo for ambígua quanto a **qual expressão é executada em base**, porque disso depende todo o resto. As demais dúvidas resolvem-se propondo com a justificativa à vista e marcando o ponto para decisão.
+Perguntar antes de produzir só se a arquitetura do protocolo for ambígua quanto a **qual expressão é a geral, a que vai à base**, porque disso depende todo o resto. As demais dúvidas resolvem-se propondo com a justificativa à vista e marcando o ponto para decisão.
 
 Se for pedida versão enxuta, retirar a camada de justificativa — preâmbulo de versão, marcadores de alteração, linhas explicativas acrescentadas às tabelas, tabelas comparativas, teste de mesa e anexo de emendas — e preservar as otimizações no texto. Dizer depois, na resposta, o que a fidelidade ao layout original obrigou a descartar.
 

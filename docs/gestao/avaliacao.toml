@@ -156,17 +156,10 @@ ancora = "EB3"
 
 [[componentes]]
 id = "EB4"
-nome = "Expressão executada"
+nome = "Expressão geral (executada)"
 fonte = "protocolo"
 ancora = "EB4"
 
-[[componentes]]
-id = "EB5"
-nome = "Sonda de sensibilidade"
-fonte = "protocolo"
-ancora = "EB5"
-
-# --------------------------------------------------------------------- componentes de código
 [[componentes]]
 id = "ENG"
 nome = "Engine de derivação (da STR visual às formas da base)"
@@ -404,13 +397,6 @@ verificacao = "coerencia_expressoes"
 acao = "regenerar"
 
 [[arestas]]
-de = "STR1"
-para = "EB5"
-tipo = "construcao"
-verificacao = "coerencia_expressoes"
-acao = "regenerar"
-
-[[arestas]]
 de = "STR2"
 para = "EB1"
 tipo = "construcao"
@@ -439,13 +425,6 @@ verificacao = "coerencia_expressoes"
 acao = "regenerar"
 
 [[arestas]]
-de = "STR2"
-para = "EB5"
-tipo = "construcao"
-verificacao = "coerencia_expressoes"
-acao = "regenerar"
-
-[[arestas]]
 de = "STR3"
 para = "EB1"
 tipo = "construcao"
@@ -460,13 +439,6 @@ verificacao = "coerencia_expressoes"
 acao = "regenerar"
 
 [[arestas]]
-de = "STR3"
-para = "EB4"
-tipo = "construcao"
-verificacao = "coerencia_expressoes"
-acao = "regenerar"
-
-[[arestas]]
 de = "STR4"
 para = "EB1"
 tipo = "construcao"
@@ -476,13 +448,6 @@ acao = "regenerar"
 [[arestas]]
 de = "STR4"
 para = "EB3"
-tipo = "construcao"
-verificacao = "coerencia_expressoes"
-acao = "regenerar"
-
-[[arestas]]
-de = "STR4"
-para = "EB4"
 tipo = "construcao"
 verificacao = "coerencia_expressoes"
 acao = "regenerar"

@@ -37,6 +37,7 @@ from ..config import DENTRO_DE_TEMPORARIOS
 from ..erros import ErroRSL
 from ..saida import Saida, registra_acao, reprova
 from .. import adaptadores as A
+from ..dominio.expressoes import I_EB
 
 
 class Grupo:
@@ -175,6 +176,12 @@ def resultado(funcao):
     if isinstance(r, int):
         return Saida(r), []
     return Saida.OK, []
+
+
+def ident_eb(n):
+    """Identificador de expressão da fixture, montado pelo prefixo da gramática: a fixture
+    não grava o identificador da composição real."""
+    return f"{I_EB.prefixo}{n}"
 
 
 def acoes_de(funcao):
@@ -384,8 +391,8 @@ def grupos():
         ("modo cache nas cópias de execução", "busca", busca.modo_cache_das_execucoes),
         ("recuperação com a cópia das sementes renovada", "busca",
          busca.recuperacao_com_copia_renovada),
-        ("recuperação na execução mais recente e na expressão de controle", "busca",
-         busca.recuperacao_no_controle),
+        ("recuperação na execução mais recente da geral", "busca",
+         busca.recuperacao_na_geral),
         ("importação por manifesto, com servidor simulado", "busca",
          busca.importacao_por_manifesto),
         ("importação da execução de retorno zero", "busca", busca.importacao_sem_registros),
@@ -436,7 +443,9 @@ def grupos():
         ("panorama: resumo e falhas", "atualizacao", atualizacao.panorama_resumo_falhas),
         ("catálogo de apoio", "catalogo", catalogo.casos),
         ("mensagem da recusa de uso", "nomes-antigos", nomes_antigos.mensagens_de_uso),
-        ("nome do papel declarado uma vez", "nomes-antigos", nomes_antigos.papel_sem_literal),
+        ("nenhum id de expressão nem papel antigo literal", "nomes-antigos", nomes_antigos.sem_nome_antigo),
+        ("nenhum id de expressão em skill, spec, delta nem config", "nomes-antigos",
+         nomes_antigos.sem_nome_antigo_em_texto),
         ("garantia por construção da interface de comando", "interface", interface.casos),
         ("acesso à rede só em `integracoes/`", "interface", rede.casos),
         ("só a interface do pacote de adaptadores é importada de fora", "interface",

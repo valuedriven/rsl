@@ -278,26 +278,27 @@ def ensaio(ctx, g):
             "só pelo título" in texto and "pelos três campos juntos" in texto
             and "OpenAlex" in texto, texto[-300:])
 
-    # Composição da expressão de controle, lida do protocolo, ao lado da executada; com a expressão de controle desligada,
-    # o relato não a traz e o caso falharia.
-    if d.get("controle") and d["controle"] != d["executada"]:
-        g.testa("o ensaio relata as composições da executada e da expressão de controle, lidas do protocolo",
-                f"Composição de {d['executada']}:" in texto
-                and f"Composição de {d['controle']}:" in texto, texto[-900:])
-        sem_controle = "\n".join(S.relata(dict(d, controle=None)))
-        g.testa("com a expressão de controle desligada, a composição da expressão de controle não é relatada (o caso "
-                "falharia)",
-                f"Composição de {d['controle']}:" not in sem_controle, sem_controle[-400:])
+    # Composição da geral e da restrição às complementares (a união), lidas do protocolo; sem
+    # complementar o relato não traz a restrição, e o caso falharia.
+    complementares = list(d.get("expressoes_complementares") or [])
+    if complementares:
+        geral = d["expressao_geral"]
+        g.testa("o ensaio relata a composição da geral e a da restrição às complementares, lidas do protocolo",
+                f"Composição de {geral}:" in texto
+                and "Composição de a restrição às complementares (" + ", ".join(complementares) + ")" in texto,
+                texto[-900:])
+        sem_comp = "\n".join(S.relata(dict(d, expressoes_complementares=[])))
+        g.testa("sem complementar, a restrição não é relatada (o caso falharia)",
+                "restrição às complementares" not in sem_comp, sem_comp[-400:])
         i = next((k for k, l in enumerate(linhas)
-                  if l.startswith("Sementes que só a expressão de controle")), None)
+                  if l.startswith("Sementes que a perda da restrição perderia")), None)
         bloco_so = linhas[i:i + 6] if i is not None else []
-        g.testa("a lista das que só a expressão de controle alcança traz a semente e as facetas da "
-                "executada sem termo",
+        g.testa("a lista das que a restrição perderia traz a semente e as facetas não âncora sem termo",
                 any("SX2" in l for l in bloco_so)
-                and any("facetas da executada sem termo" in l for l in bloco_so),
+                and any("facetas não âncora sem termo" in l for l in bloco_so),
                 "\n".join(bloco_so)[:400])
     else:
-        g.nao_executa("controle igual à executada", quantos=3)
+        g.nao_executa("nenhuma complementar declarada", quantos=3)
 
     # A marca dry run em toda linha da medida; sem ela, o caso falharia.
     i = next((k for k, l in enumerate(linhas) if l.startswith(S.MARCA_DRY_RUN)), None)

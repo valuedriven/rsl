@@ -211,8 +211,8 @@ def _identificacao(b):
     """A identificação e as duplicatas da executada, por base e no total.
 
     O registro é a fonte: `registros_lidos` e `duplicatas_removidas` das execuções ativas da
-    executada — o mesmo corpus de `_selecao_do_corpus`, sem a expressão de controle nem as
-    de conferência. Base sem execução ativa não entra; sem nenhum arquivo de registro é DADOS."""
+    geral — o mesmo corpus de `_selecao_do_corpus`, sem as execuções diretas das
+    complementares. Base sem execução ativa não entra; sem nenhum arquivo de registro é DADOS."""
     registro = b.registro
     if registro.erros:
         raise DadosInvalidos(next(iter(registro.erros.values())))
@@ -234,7 +234,7 @@ def _identificacao(b):
     exige_ativa(sem_ativa)
     # O corpus é só a executada (spec `fluxograma-prisma`): as ativas das expressões de
     # controle e de conferência saem da identificação, como em `_selecao_do_corpus`.
-    ativas = [c for c in ativas if c.get("expressao") == b.executada]
+    ativas = [c for c in ativas if c.get("expressao") == b.geral]
     por_base = {}
     for c in ativas:
         k = por_base.setdefault(c["base"], {"base": c["base"], "execucoes": 0,

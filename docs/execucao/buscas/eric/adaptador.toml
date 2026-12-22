@@ -42,7 +42,7 @@ nota = "a SD17 ficou inconclusiva porque o controle usava `OR` fora de parêntes
 elemento = "Conjunção de grupos com `OR` na consulta da busca"
 categoria = "agrupamento"
 sondagem = "SD26"
-nota = "mede as consultas da EB4 contra a da EB5 pelo texto gerado: o grupo da prática ou do fator situacional tem de restringir"
+nota = "mediu as consultas da expressão retirada, que acrescentavam o grupo da prática ou do fator situacional, contra a da geral, pelo texto gerado: o grupo acrescentado tinha de restringir"
 
 [[sintaxe]]
 elemento = "Parêntese em torno de um único termo"

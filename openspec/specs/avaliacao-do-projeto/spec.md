@@ -99,16 +99,16 @@ MUST ser listados no relatório.
 
 ### Requirement: Motivo do sem dado
 Critério `sem dado` SHALL trazer o motivo do indicador que o alimenta. Havendo execução direta
-de expressão de fidelidade registrada e a medição não sendo possível, o motivo SHALL ser o
+de complementar registrada e a medição não sendo possível, o motivo SHALL ser o
 dessa impossibilidade, e MUST NOT ser que nenhuma execução direta foi registrada.
 
 #### Scenario: Fidelidade sem exportação
-- **WHEN** a WoS tem execuções diretas ativas da EB2 e da EB3 e as exportações não estão no
+- **WHEN** a WoS tem execuções diretas ativas de duas complementares e as exportações não estão no
   cache
 - **THEN** o critério de fidelidade sai `sem dado` e o motivo nomeia as exportações ausentes
 
 #### Scenario: Fidelidade sem execução direta
-- **WHEN** nenhuma base tem execução direta de expressão de fidelidade
+- **WHEN** nenhuma base tem execução direta de complementar
 - **THEN** o critério de fidelidade sai `sem dado` e o motivo diz que não há execução direta
   registrada
 
@@ -290,9 +290,9 @@ importá-las e remedir. A da métrica vigente fora do limiar SHALL mandar diagno
 com o comando ou a skill.
 
 #### Scenario: Recuperação defasada
-- **WHEN** a recuperação das sementes reprova porque a `EB4` da WoS e da Scopus tem texto
+- **WHEN** a recuperação das sementes reprova porque a geral da WoS e da Scopus tem texto
   diferente do vigente
-- **THEN** a ação nomeia `wos EB4` e `scopus EB4`, `buscas importar` e `indicadores medir`, e
+- **THEN** a ação nomeia a geral da WoS e a da Scopus, cada uma com a base e o id da expressão, `buscas importar` e `indicadores medir`, e
   diz que a execução nas bases é do pesquisador
 
 #### Scenario: Recuperação vigente abaixo do limiar

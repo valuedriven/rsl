@@ -17,7 +17,8 @@ Todo literal de forma que o leitor exige SHALL ser declarado num único lugar do
   e no protocolo legível;
 - forma de identificador (`QERn`, `FCTn`, `STRn`, `EBn`, `CEn`, `BDn`, `SEn`, `Pn`, `In`, `FERn`, `FORn`);
 - os nomes dos parâmetros de qualidade que a prosa cita;
-- nome dos papéis das expressões (`executada` e `controle`) e a sua forma por extenso;
+- o domínio da classe das expressões (`geral` e `complementar`), o nome de cada classe por
+  extenso e o nome da perda da restrição;
 - os títulos e o marcador de cada seção do protocolo legível; a ordem das seções é a do
   modelo de `[gestao] modelo_protocolo`.
 
@@ -38,7 +39,7 @@ repetir o literal.
 #### Scenario: Coluna do modo de execução no contrato
 - **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** o grupo de `[protocolo] expressoes` traz as expressões com `id`, `composicao`,
-  `finalidade`, `modo_execucao` e `uso_resultados`, as notas operacionais como prosa opcional e
+  `classe`, `finalidade`, `modo_execucao` e `uso_resultados`, as notas operacionais como prosa opcional e
   os parâmetros de qualidade
 
 #### Scenario: Ferramenta na forma antiga
@@ -249,11 +250,16 @@ estado do componente; sem ele, a apuração é a presença do artefato. A aresta
 ### Requirement: Trechos que remetem à tabela no contrato
 A gramática SHALL declarar os trechos do protocolo que remetem à tabela "Parâmetros de
 qualidade da busca" sem percentual: a regra de ajuste do conjunto-semente, a coluna "Uso dos
-resultados" da EB4 e da EB5 e a nota operacional da EB4.
+resultados" da expressão geral e a nota operacional da expressão geral, localizadas pela classe
+declarada, e não pelo identificador.
 
 #### Scenario: Trechos no contrato
 - **WHEN** se executa `rsl projeto mostrar --gramatica`
-- **THEN** o grupo do protocolo lista os quatro trechos e diz que neles percentual reprova
+- **THEN** o grupo do protocolo lista os três trechos e diz que neles percentual reprova
+
+#### Scenario: Trecho da geral pela classe
+- **WHEN** uma cópia do protocolo declara geral outra expressão, com a sua nota operacional
+- **THEN** a conferência dos trechos lê o uso dos resultados e a nota dessa expressão
 
 ### Requirement: Subseção da orientação da busca no contrato
 A gramática SHALL declarar, como opcional, a subseção de nível 4 "Objetivos da pesquisa e

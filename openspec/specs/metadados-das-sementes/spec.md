@@ -302,28 +302,6 @@ STR, com as formas de plural que ela traz. O comando MUST NOT gravar arquivo.
 - **THEN** o ensaio imprime `trilhas de aprendizagem` na FCT2 dessa semente com a marca do
   título, e a FCT2 não aparece como alinhada sem termo
 
-### Requirement: Composição da executada e da expressão de controle no ensaio
-`termos ensaiar` SHALL relatar, para a expressão executada e para a expressão de controle, cada uma com a
-composição de facetas declarada no protocolo, quantas sementes a satisfazem só pelo título e
-quantas pelos três campos juntos, com a lista das que não a satisfazem. O relato SHALL dizer
-que é dry run sobre a cópia do Zotero, que as palavras-chave vêm da OpenAlex, e não da base,
-e que a composição ignora a proximidade e os campos que cada base indexa.
-
-#### Scenario: Contagem nos dois níveis
-- **WHEN** o ensaio termina
-- **THEN** a saída traz as duas contagens da executada e as duas da expressão de controle, cada uma com o
-  total de sementes, e a ressalva sobre a origem das palavras-chave
-
-#### Scenario: Expressão de controle do protocolo atual
-- **WHEN** o protocolo declara a EB5 como expressão de controle, com a composição STR1 AND STR2
-- **THEN** o ensaio imprime a composição da EB5 ao lado da composição da EB4, lida do
-  protocolo, e não fixada no código
-
-#### Scenario: Semente que só a expressão de controle alcança
-- **WHEN** uma semente satisfaz a composição da expressão de controle e não a da executada
-- **THEN** o ensaio a lista entre as que a executada não alcança, e a lista indica as facetas
-  da executada sem termo na semente
-
 ### Requirement: Campo ausente não é termo ausente
 Quando a cópia não traz resumo ou palavras-chave de uma semente, `termos ensaiar` SHALL
 marcar o campo como ausente para essa semente, separado do resultado sem termo.
@@ -508,3 +486,26 @@ com DADOS depois da cópia.
 #### Scenario: Ensaio sem encadeamento
 - **WHEN** se executa `sementes sincronizar` sem `--gravar`
 - **THEN** nenhuma etapa encadeada roda
+
+### Requirement: Composição da geral e da restrição no ensaio
+`termos ensaiar` SHALL relatar, para a geral e para a restrição às complementares (a união das
+expressões complementares), cada uma com a composição de facetas declarada no protocolo, quantas
+sementes a satisfazem só pelo título e quantas pelos três campos juntos, com a lista das que não
+a satisfazem. O relato SHALL dizer que é dry run sobre a cópia do Zotero, que as palavras-chave
+vêm da OpenAlex, e não da base, e que a composição ignora a proximidade e os campos que cada
+base indexa.
+
+#### Scenario: Contagem da geral e da restrição
+- **WHEN** o ensaio termina
+- **THEN** a saída traz as duas contagens da geral e as duas da restrição, cada uma com o
+  total de sementes, e a ressalva sobre a origem das palavras-chave
+
+#### Scenario: Composições lidas do protocolo
+- **WHEN** o protocolo declara uma geral e duas complementares
+- **THEN** o ensaio imprime a composição da geral ao lado da união das complementares, lidas do
+  protocolo, e não fixadas no código
+
+#### Scenario: Semente que a restrição perderia
+- **WHEN** uma semente satisfaz a composição da geral e não a de nenhuma complementar
+- **THEN** o ensaio a lista entre as que a restrição não alcança, e a lista indica as facetas
+  não âncora sem termo na semente

@@ -1,4 +1,4 @@
-"""Expressão de controle de sensibilidade: a fração da expressão de controle que a executada não recupera, com a amostra
+"""Perda da restrição: os registros da geral que nenhuma complementar alcança, com a amostra
 a classificar à mão.
 
 O arquivo versionado (`[execucao] sensibilidade`) guarda a amostra, em TOML: o que se
@@ -33,14 +33,14 @@ from ..saida import Saida
 from . import Busca
 from ..dominio.expressoes import satisfaz_em
 from .copias import relata_status
-from .derivacao import carrega_facetas, termos_atingidos, texto_do
+from .derivacao import carrega_facetas, facetas_atingidas, termos_atingidos, texto_do
 from .registro import (EXPURGADA, chave_dedup, relata_defasagens, une_defasagens)
 
 # Ordem dos campos de cada tabela: o que se lê vem primeiro e `elegivel` fecha a entrada.
 CAMPOS = ("doi", "ano", "titulo", "palavras_chave", "resumo", "facetas", "nota", "elegivel")
 TABELAS = ("amostra", "fora_da_amostra")
 VALORES_ELEGIVEL = ("", "yes", "no")
-CABECALHO = """# Sensibilidade da base {base} — amostra da {expressao_controle} a classificar à mão.
+CABECALHO = """# Sensibilidade da base {base} — amostra da {perda} a classificar à mão.
 #
 # Edite `elegivel` (vazio, "yes" ou "no"), `facetas` e `nota` (texto livre) de cada
 # [[amostra]]. Nas entradas ainda sem classificação, `facetas` traz, por faceta reconhecida, a
@@ -150,7 +150,7 @@ def confere_facetas(item, facetas, chave, onde, validas):
 
 def confere_composicao(b, item, facetas, chave, onde):
     """`elegivel = "yes"` com todas as facetas classificadas exige, das facetas `true`, a
-    composição da expressão executada. Nomeada para o autoteste a desligar e provar que o
+    composição da geral. Nomeada para o autoteste a desligar e provar que o
     caso falharia."""
     if b is None or (item.get("elegivel") or "").strip() != "yes":
         return
@@ -158,10 +158,10 @@ def confere_composicao(b, item, facetas, chave, onde):
     if not all(fid in facetas and e_classificacao(facetas[fid]) for fid in ids):
         return
     verdadeiras = {fid for fid in ids if facetas[fid]}
-    if not satisfaz_em(b.grupos, b.executada, verdadeiras):
+    if not satisfaz_em(b.grupos, b.geral, verdadeiras):
         raise DadosInvalidos(
             f"{onde} (chave {chave!r}): `elegivel` = \"yes\" com `facetas` = {facetas} não "
-            f"satisfaz a composição da executada {b.executada}; corrigir `elegivel` ou as "
+            f"satisfaz a composição da {C.NOME_DA_CLASSE[C.CLASSE_GERAL]} {b.geral}; corrigir `elegivel` ou as "
             f"facetas")
 
 
@@ -170,7 +170,7 @@ def le_arquivo_sensibilidade(rel, b=None):
     da forma. A chave é calculada do DOI ou do título e é única nas duas tabelas; o campo
     fora da lista reprova nomeando-o, e o campo `chave` reprova porque a chave não se
     grava. Com `b`, as facetas são conferidas contra o protocolo e a elegibilidade contra a
-    composição da executada; sem ele, só o domínio do valor (booleano ou lista de termos)."""
+    composição da geral; sem ele, só o domínio do valor (booleano ou lista de termos)."""
     try:
         dado = le_toml(pathlib.Path(rel).read_text(encoding="utf-8"))
     except (TOMLDecodeError, UnicodeDecodeError) as e:
@@ -330,7 +330,11 @@ def texto_sensibilidade(base, amostra, fora=(), *, link):
     `CAMPOS`. O `resumo` da amostra é o `link` recebido, em toda entrada; em
     `[[fora_da_amostra]]` não se escreve. `facetas` sai uma por linha, como chave pontuada. O
     `link` é obrigatório: sem ele, a gravação produziria `resumo = ""`, estado que não se admite."""
-    partes = [CABECALHO.format(base=base, expressao_controle=C.EXPRESSAO_CONTROLE)]
+    partes = [CABECALHO.format(base=base, perda=C.PERDA_DA_RESTRICAO)]
+    if not amostra:
+        # Sem perda a classificar a tabela não tem entrada, e o leitor exige a chave: o
+        # arquivo gravado tem de ser legível pelo próprio leitor.
+        partes.append("amostra = []")
     for tabela, itens in (("amostra", amostra), ("fora_da_amostra", fora)):
         for item in itens:
             linhas = [f"[[{tabela}]]"]
@@ -537,20 +541,45 @@ def relata_lacuna(b, entradas):
                              for v in (x.get("facetas") or {}).values()))
     print(f"    entradas por classificar: {total - classificadas} "
           f"({por_revisar} com sugestão de termos por revisar)")
-    print(f"    Descritivo: sem limiar e sem leitura de regra; mede só a amostra da {C.EXPRESSAO_CONTROLE}.")
+    print(f"    Descritivo: sem limiar e sem leitura de regra; mede só a amostra da {C.PERDA_DA_RESTRICAO}.")
+
+
+def perda_da_restricao(b, sigla, registros):
+    """{chave: registro} dos registros únicos da geral que o casamento local, com o
+    vocabulário da base, não põe em nenhuma complementar: o que a geral perderia se fosse
+    restrita à união delas. A pertinência é a de `derivacao` (`facetas_atingidas` e
+    `satisfaz_em`); o registro da exportação da geral não precisa de execução própria. Sem
+    complementar não há restrição, e o cálculo sai com DADOS."""
+    if not b.complementares:
+        raise DadosInvalidos("o protocolo não declara expressão complementar: sem complementar "
+                             "não há restrição nem perda")
+    vocab = carrega_facetas(b, [sigla])
+    perda = {}
+    for r in registros:
+        k = chave_dedup(r)
+        if k in perda:
+            continue
+        fac = facetas_atingidas({**r, "base": sigla}, vocab, memo=getattr(b, "memo", None))
+        if not any(satisfaz_em(b.grupos, c, fac) for c in b.complementares):
+            perda[k] = r
+    return perda
 
 
 def sensibilidade(b, base=None):
-    """A perda é a diferença de conjuntos, chaveada por DOI ou título. O arquivo gravado é a
-    amostra a classificar à mão: a decisão do protocolo olha a fração ELEGÍVEL entre os
-    perdidos, não o tamanho da perda. Sem essa classificação, o número impresso é limite
-    superior do custo em recall, não estimativa dele.
+    """A perda é o conjunto dos registros únicos da geral que nenhuma complementar alcança
+    (`perda_da_restricao`), chaveado por DOI ou título. O arquivo gravado é a amostra a
+    classificar à mão: a decisão do protocolo olha a fração ELEGÍVEL entre os perdidos, não o
+    tamanho da perda. Sem essa classificação, o número impresso é limite superior do custo em
+    recall, não estimativa dele.
 
-    Base sem a executada ou sem a expressão de controle registrada é pulada e faz o subcomando sair com
-    DADOS, depois de processar as demais. Execução defasada (texto diferente do vigente, sem
-    texto ou exportação ausente no cache) é processada com o que há e registrada no relato,
-    sem interromper.
+    Base sem a geral registrada é pulada e faz o subcomando sair com DADOS, depois de
+    processar as demais; sem complementar, DADOS antes de qualquer leitura. Execução defasada
+    (texto diferente do vigente, sem texto ou exportação ausente no cache) é processada com o
+    que há e registrada no relato, sem interromper.
     """
+    if not b.complementares:
+        raise DadosInvalidos("o protocolo não declara expressão complementar: sem complementar "
+                             "não há restrição nem perda")
     existentes = sorted({c.get("base") for c in b.registro.consultas()
                          if c.get("estado") != EXPURGADA})
     if base:
@@ -565,27 +594,24 @@ def sensibilidade(b, base=None):
     amostra_alvo = b.config.valor("busca.amostra_sensibilidade")
     codigo = Saida.OK
     for sigla in alvos:
-        leitura_exec = b.registro.leitura(sigla, b.executada)
-        leitura_ctrl = b.registro.leitura(sigla, b.controle)
-        relata_defasagens(une_defasagens([leitura_exec, leitura_ctrl]))
-        executada = leitura_exec.registros() if leitura_exec.execucoes else None
-        controle = leitura_ctrl.registros() if leitura_ctrl.execucoes else None
-        if executada is None or controle is None:
-            falta = b.executada if executada is None else b.controle
-            print(f"{sigla}: sem {falta} registrada — a {C.EXPRESSAO_CONTROLE} exige {b.executada} e "
-                  f"{b.controle} registradas na mesma base. Pulada.")
+        leitura_geral = b.registro.leitura(sigla, b.geral)
+        relata_defasagens(une_defasagens([leitura_geral]))
+        if not leitura_geral.execucoes:
+            print(f"{sigla}: sem {b.geral} registrada — a {C.PERDA_DA_RESTRICAO} exige a "
+                  f"{C.NOME_DA_CLASSE[C.CLASSE_GERAL]} {b.geral} registrada na base. Pulada.")
             codigo = Saida.DADOS
             continue
-        chaves_exec = {chave_dedup(r) for r in executada}
-        perdidos = [r for r in controle if chave_dedup(r) not in chaves_exec]
-        total_controle = len({chave_dedup(r) for r in controle})
-        fracao_perda = len(perdidos) / total_controle if total_controle else 0.0
+        registros = leitura_geral.registros()
+        unicos = {chave_dedup(r) for r in registros}
+        perda = perda_da_restricao(b, sigla, registros)
+        perdidos = list(perda.values())
+        fracao_perda = len(perdidos) / len(unicos) if unicos else 0.0
 
-        print(f"\n{C.EXPRESSAO_CONTROLE.upper()} DE SENSIBILIDADE — {sigla}")
-        print(f"  {b.controle} recupera .......... {total_controle}")
-        print(f"  {b.executada} recupera ...... {len(chaves_exec)}")
-        print(f"  só em {b.controle} (perda) .... {len(perdidos)}  "
-              f"({fracao_perda:.1%} de {b.controle})")
+        print(f"\n{C.PERDA_DA_RESTRICAO.upper()} DE SENSIBILIDADE — {sigla}")
+        print(f"  {b.geral} recupera .......... {len(unicos)}")
+        print(f"  alcançados por alguma complementar ... {len(unicos) - len(perdidos)}")
+        print(f"  fora de toda complementar (perda) .... {len(perdidos)}  "
+              f"({fracao_perda:.1%} de {b.geral})")
         print("  Este é o TAMANHO da perda, não a fração que decide: o protocolo decide pela "
               "fração ELEGÍVEL da amostra, classificada à mão.")
 
@@ -657,20 +683,21 @@ def sensibilidade(b, base=None):
                 sim = sum(1 for x in entradas if elegivel_de(x))
                 frac_eleg = sim / len(entradas)
                 print(f"  fração ELEGÍVEL na amostra: {sim}/{len(entradas)} = {frac_eleg:.1%}")
-                # Regra de decisão da EB4 em `[padroes] sensibilidade` (`config.toml`).
+                # Regra de decisão em `[padroes] sensibilidade` (`config.toml`).
                 if frac_eleg < baixo:
-                    print(f"  {frac_eleg:.1%} < {baixo:.0%}: favorece a manutenção de "
-                          f"{b.executada}.")
+                    print(f"  {frac_eleg:.1%} < {baixo:.0%}: restrição admissível — a regra "
+                          f"admite restringir a geral às complementares como degrau de "
+                          f"precisão.")
                 elif frac_eleg > alto:
-                    print(f"  {frac_eleg:.1%} > {alto:.0%}: exige a reconsideração de "
-                          f"{b.executada} e, se necessário, emenda.")
+                    print(f"  {frac_eleg:.1%} > {alto:.0%}: manter a geral — a regra indica "
+                          f"manter a geral.")
                 else:
                     print(f"  {frac_eleg:.1%} na faixa {baixo:.0%}–{alto:.0%}: INCONCLUSIVO — "
                           f"requer análise qualitativa dos elegíveis, das razões de não "
-                          f"recuperação e da viabilidade de ampliar {b.executada}.")
+                          f"recuperação e da viabilidade de ampliar a restrição.")
         relata_lacuna(b, entradas)
         relata_concordancia(entradas, [n for _, n in notas])
-        print("  Mudança na expressão executada se registra como emenda ao protocolo.")
+        print("  Mudança na restrição se registra como emenda ao protocolo.")
     return codigo
 
 

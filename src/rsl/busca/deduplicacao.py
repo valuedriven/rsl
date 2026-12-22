@@ -1,8 +1,8 @@
 """Deduplicação dos registros recuperados, feita sobre as coleções de execução do Zotero.
 
 O corpus é o mesmo da derivação: só as execuções da expressão que o protocolo declara
-executada, com status válido e estado não excluído. A expressão de controle e as execuções diretas das
-expressões de conferência ficam de fora e não são tocadas no Zotero.
+geral, com status válido e estado não excluído. As execuções diretas das
+complementares ficam de fora e não são tocadas no Zotero.
 
 A identidade é a mesma das análises: DOI normalizado ou, sem DOI, título normalizado. A
 primeira ocorrência na ordem do corpus (bases na ordem da tabela do protocolo; execuções na
@@ -46,7 +46,7 @@ def corpus(b, registro):
     ordem = {x["sigla"]: k for k, x in enumerate(b.d["bases"])}
     lidas.sort(key=lambda c: ordem.get(c["base"], len(ordem)))
     leitura.relata()
-    print(f"Execuções deduplicadas (expressão executada, {b.executada}):")
+    print(f"Execuções deduplicadas (geral, {b.geral}):")
     for c in lidas:
         print(f"  {c['execucao']}  {c['base']} {c['expressao']}")
     if fora:
@@ -54,7 +54,7 @@ def corpus(b, registro):
         for c, motivo in fora:
             print(f"  {c['execucao']}  {c['base']} {c['expressao']} — {motivo}")
     if not lidas:
-        raise DadosInvalidos(f"nenhuma execução de {b.executada} (a executada) registrada em "
+        raise DadosInvalidos(f"nenhuma execução de {b.geral} (a geral) registrada em "
                              f"`{nome_do_arquivo('execucoes')}` das pastas das bases: não há "
                              f"corpus a deduplicar")
     return lidas
@@ -217,7 +217,7 @@ def deduplicar(b, gravar=False):
         raise DadosInvalidos(next(iter(registro.erros.values())))
     if not registro.existe:
         raise DadosInvalidos(
-            f"nenhuma execução de {b.executada} (a executada) registrada em "
+            f"nenhuma execução de {b.geral} (a geral) registrada em "
             f"`{nome_do_arquivo('execucoes')}` das pastas das bases: não há corpus a "
             f"deduplicar")
     # A Leitura do corpus é construída antes de qualquer acesso ao Zotero, também no ensaio

@@ -1,18 +1,17 @@
-"""Busca: registro das execuções, derivação local das expressões não executadas, recuperação
-das sementes, teste de fidelidade e expressão de controle de sensibilidade.
+"""Busca: registro das execuções, derivação local das complementares, recuperação das
+sementes, teste de fidelidade e perda da restrição.
 
-Executa-se nas bases a expressão que o protocolo declara executada, uma vez por base; a
-controle, uma única vez, para medir o custo em recall da executada. As demais expressões que a
-composição prova contidas na executada são calculadas aqui, sobre a exportação dela. A
-composição, a executada, a expressão de controle, o recorte e os limiares vêm do protocolo
+Executa-se nas bases a expressão geral que o protocolo declara pela classe, uma vez por base.
+As complementares que a composição prova contidas na geral são calculadas aqui, sobre a
+exportação dela, e a perda da restrição é a geral menos a união das complementares. A
+composição, a classe de cada expressão, o recorte e os limiares vêm do protocolo
 (`projeto mostrar --configuracao` exibe os valores em uso).
 
-Corpus: a derivação, o conjunto derivado da fidelidade e a recuperação das sementes leem só
-as execuções
-registradas da executada; a expressão de controle e as execuções diretas das expressões de conferência ficam
-de fora, e cada comando relata as lidas e as deixadas de fora, com o motivo. A sensibilidade
-lê a executada e a expressão de controle, cada uma pela sua execução; a fidelidade lê a execução direta do
-arquivo que recebe ou, sem ele, da execução registrada da expressão na base.
+Corpus: a derivação, o conjunto derivado da fidelidade, a recuperação das sementes e a perda da
+restrição leem só as execuções registradas da geral; as execuções diretas das complementares
+ficam de fora, e cada comando relata as lidas e as deixadas de fora, com o motivo. A
+fidelidade lê a execução direta do arquivo que recebe ou, sem ele, da execução registrada da
+complementar na base.
 
 Vocabulário do casamento local: em cada base, os termos da string composta para ela (a mesma
 composição que gera a consulta do procedimento de busca, com as formas de número e o radical
@@ -43,7 +42,7 @@ do corpus; nada é apagado do acervo.
 import datetime
 
 from .. import achados
-from ..dominio.expressoes import (FACETA_EXCLUIDOS, I_EB, PAPEL_CONTROLE, PAPEL_EXECUTADA,
+from ..dominio.expressoes import (FACETA_EXCLUIDOS, I_EB, PAPEL_COMPLEMENTARES, PAPEL_GERAL,
                                   derivaveis,
                                   grupos_em_facetas, prova_da_composicao)
 from .. import adaptadores as A
@@ -75,8 +74,8 @@ class Busca:
         self.faceta_de = {v["id"]: fid for fid, v in d["strings"].items()
                           if fid != FACETA_EXCLUIDOS}
         self.grupos = grupos_em_facetas(d["expressoes"], self.faceta_de)
-        self.executada = d[PAPEL_EXECUTADA]
-        self.controle = d[PAPEL_CONTROLE]
+        self.geral = d[PAPEL_GERAL]
+        self.complementares = list(d[PAPEL_COMPLEMENTARES])
         self.ancoras = {f["id"] for f in d["facetas"] if f.get("ancora")}
         # Recorte temporal do protocolo, aplicado como CONFERÊNCIA: o filtro de ano vai na
         # consulta ou no filtro da página de cada base, e esta etapa não deveria retirar
@@ -95,7 +94,7 @@ class Busca:
             raise Reprovado(
                 "composição das expressões incoerente: " + "; ".join(problemas),
                 acao=achados.ORIENTACAO[achados.EXPRESSOES]([], self.ctx.config))
-        self.derivaveis = derivaveis(self.grupos, self.executada, self.faceta_de.values())
+        self.derivaveis = derivaveis(d["papeis"])
         self._bases_recorte_local = None
         self._registro = None
 
