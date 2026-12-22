@@ -102,14 +102,17 @@ forma = "unica"
 [[execucao.expressoes]]
 id = "EB1"
 titulo = "as quatro facetas"
+estatuto = "fidelidade"
 
 [[execucao.expressoes]]
 id = "EB2"
 titulo = "modelos e ontologias que representam práticas do processo de ensino-aprendizagem"
+estatuto = "fidelidade"
 
 [[execucao.expressoes]]
 id = "EB3"
 titulo = "artefatos que formalizam os fatores situacionais do domínio educacional"
+estatuto = "fidelidade"
 
 [[execucao.expressoes]]
 id = "EB4"

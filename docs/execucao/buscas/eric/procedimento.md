@@ -137,7 +137,7 @@ EB4 = #1 AND #2                   (geral)
 | Expressão | Execução |
 | :--- | :--- |
 | **EB4** | executar e exportar: é o corpus desta base |
-| **EB1**, **EB2**, **EB3** | não executar; derivação local |
+| **EB1**, **EB2**, **EB3** | executar só para o teste de fidelidade da derivação |
 
 ### Como esta base exige a montagem
 
@@ -149,15 +149,117 @@ EB4 = #1 AND #2                   (geral)
 
 ### EB1 (geral — as quatro facetas)
 
-*Derivada localmente — não executar.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT3 (🟥) AND FCT4 (🟧)
+*Derivada localmente — executar apenas no teste de fidelidade.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT3 (🟥) AND FCT4 (🟧)
+
+**Consulta 1a1 — artefato no título, parte 1 de 6**
+
+```
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practice" OR abstract:"educational practices" OR abstract:"teaching method" OR abstract:"teaching methods" OR abstract:"teaching practice") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")
+```
+
+**Consulta 1a2 — artefato no título, parte 2 de 6**
+
+```
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"teaching practices" OR abstract:"instructional design" OR abstract:"educational method" OR abstract:"educational methods" OR abstract:"learning method" OR abstract:"learning methods" OR abstract:"active learning" OR abstract:"flipped classroom" OR abstract:"flipped classrooms" OR abstract:gamification) AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")
+```
+
+**Consulta 1a3 — artefato no título, parte 3 de 6**
+
+```
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional practice" OR abstract:"instructional practices" OR abstract:"teaching technique" OR abstract:"teaching techniques" OR abstract:"teacher technique" OR abstract:"teacher techniques" OR abstract:"teaching activity" OR abstract:"teaching activities" OR abstract:"educational activity") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")
+```
+
+**Consulta 1a4 — artefato no título, parte 4 de 6**
+
+```
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"educational activities" OR abstract:"instructional activity" OR abstract:"instructional activities" OR abstract:"teacher activity" OR abstract:"teacher activities" OR abstract:"teaching intervention" OR abstract:"teaching interventions" OR abstract:"educational intervention" OR abstract:"educational interventions") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")
+```
+
+**Consulta 1a5 — artefato no título, parte 5 de 6**
+
+```
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional intervention" OR abstract:"instructional interventions" OR abstract:"teacher intervention" OR abstract:"teacher interventions" OR abstract:"instructional method" OR abstract:"instructional methods" OR abstract:"educational strategy" OR abstract:"educational strategies" OR abstract:"instructional strategy") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")
+```
+
+**Consulta 1a6 — artefato no título, parte 6 de 6**
+
+```
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional strategies" OR abstract:"teaching strategy" OR abstract:"teaching strategies" OR abstract:"learning strategy" OR abstract:"learning strategies" OR abstract:"problem-based learning" OR abstract:"project-based learning") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")
+```
+
+**Consulta 1b1 — termo específico no resumo, parte 1 de 4**
+
+```
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practice" OR abstract:"educational practices" OR abstract:"teaching method" OR abstract:"teaching methods" OR abstract:"teaching practice" OR abstract:"teaching practices" OR abstract:"instructional design" OR abstract:"educational method" OR abstract:"educational methods" OR abstract:"learning method" OR abstract:"learning methods" OR abstract:"active learning" OR abstract:"flipped classroom" OR abstract:"flipped classrooms") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")
+```
+
+**Consulta 1b2 — termo específico no resumo, parte 2 de 4**
+
+```
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:gamification OR abstract:"instructional practice" OR abstract:"instructional practices" OR abstract:"teaching technique" OR abstract:"teaching techniques" OR abstract:"teacher technique" OR abstract:"teacher techniques" OR abstract:"teaching activity" OR abstract:"teaching activities" OR abstract:"educational activity" OR abstract:"educational activities" OR abstract:"instructional activity" OR abstract:"instructional activities" OR abstract:"teacher activity" OR abstract:"teacher activities" OR abstract:"teaching intervention" OR abstract:"teaching interventions") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")
+```
+
+**Consulta 1b3 — termo específico no resumo, parte 3 de 4**
+
+```
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"educational intervention" OR abstract:"educational interventions" OR abstract:"instructional intervention" OR abstract:"instructional interventions" OR abstract:"teacher intervention" OR abstract:"teacher interventions" OR abstract:"instructional method" OR abstract:"instructional methods" OR abstract:"educational strategy" OR abstract:"educational strategies" OR abstract:"instructional strategy" OR abstract:"instructional strategies" OR abstract:"teaching strategy" OR abstract:"teaching strategies" OR abstract:"learning strategy" OR abstract:"learning strategies") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")
+```
+
+**Consulta 1b4 — termo específico no resumo, parte 4 de 4**
+
+```
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"problem-based learning" OR abstract:"project-based learning") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")
+```
 
 ### EB2 (específica — modelos e ontologias que representam práticas do processo de ensino-aprendizagem)
 
-*Derivada localmente — não executar.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT3 (🟥)
+*Derivada localmente — executar apenas no teste de fidelidade.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT3 (🟥)
+
+**Consulta 2a1 — artefato no título, parte 1 de 3**
+
+```
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practice" OR abstract:"educational practices" OR abstract:"teaching method" OR abstract:"teaching methods" OR abstract:"teaching practice" OR abstract:"teaching practices" OR abstract:"instructional design" OR abstract:"educational method" OR abstract:"educational methods" OR abstract:"learning method" OR abstract:"learning methods" OR abstract:"active learning" OR abstract:"flipped classroom" OR abstract:"flipped classrooms" OR abstract:gamification OR abstract:"instructional practice" OR abstract:"instructional practices" OR abstract:"teaching technique" OR abstract:"teaching techniques" OR abstract:"teacher technique")
+```
+
+**Consulta 2a2 — artefato no título, parte 2 de 3**
+
+```
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"teacher techniques" OR abstract:"teaching activity" OR abstract:"teaching activities" OR abstract:"educational activity" OR abstract:"educational activities" OR abstract:"instructional activity" OR abstract:"instructional activities" OR abstract:"teacher activity" OR abstract:"teacher activities" OR abstract:"teaching intervention" OR abstract:"teaching interventions" OR abstract:"educational intervention" OR abstract:"educational interventions" OR abstract:"instructional intervention" OR abstract:"instructional interventions" OR abstract:"teacher intervention" OR abstract:"teacher interventions" OR abstract:"instructional method" OR abstract:"instructional methods" OR abstract:"educational strategy" OR abstract:"educational strategies" OR abstract:"instructional strategy")
+```
+
+**Consulta 2a3 — artefato no título, parte 3 de 3**
+
+```
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional strategies" OR abstract:"teaching strategy" OR abstract:"teaching strategies" OR abstract:"learning strategy" OR abstract:"learning strategies" OR abstract:"problem-based learning" OR abstract:"project-based learning")
+```
+
+**Consulta 2b1 — termo específico no resumo, parte 1 de 2**
+
+```
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practice" OR abstract:"educational practices" OR abstract:"teaching method" OR abstract:"teaching methods" OR abstract:"teaching practice" OR abstract:"teaching practices" OR abstract:"instructional design" OR abstract:"educational method" OR abstract:"educational methods" OR abstract:"learning method" OR abstract:"learning methods" OR abstract:"active learning" OR abstract:"flipped classroom" OR abstract:"flipped classrooms" OR abstract:gamification OR abstract:"instructional practice" OR abstract:"instructional practices" OR abstract:"teaching technique" OR abstract:"teaching techniques" OR abstract:"teacher technique" OR abstract:"teacher techniques" OR abstract:"teaching activity" OR abstract:"teaching activities" OR abstract:"educational activity" OR abstract:"educational activities" OR abstract:"instructional activity" OR abstract:"instructional activities" OR abstract:"teacher activity")
+```
+
+**Consulta 2b2 — termo específico no resumo, parte 2 de 2**
+
+```
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"teacher activities" OR abstract:"teaching intervention" OR abstract:"teaching interventions" OR abstract:"educational intervention" OR abstract:"educational interventions" OR abstract:"instructional intervention" OR abstract:"instructional interventions" OR abstract:"teacher intervention" OR abstract:"teacher interventions" OR abstract:"instructional method" OR abstract:"instructional methods" OR abstract:"educational strategy" OR abstract:"educational strategies" OR abstract:"instructional strategy" OR abstract:"instructional strategies" OR abstract:"teaching strategy" OR abstract:"teaching strategies" OR abstract:"learning strategy" OR abstract:"learning strategies" OR abstract:"problem-based learning" OR abstract:"project-based learning")
+```
 
 ### EB3 (específica — artefatos que formalizam os fatores situacionais do domínio educacional)
 
-*Derivada localmente — não executar.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT4 (🟧)
+*Derivada localmente — executar apenas no teste de fidelidade.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT4 (🟧)
+
+**Consulta 3a — artefato no título**
+
+```
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")
+```
+
+**Consulta 3b — termo específico no resumo**
+
+```
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")
+```
 
 ### EB4 (geral — as duas âncoras, sem exigir prática nem fator situacional)
 
@@ -198,6 +300,7 @@ Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação
 ## 6. Instruções de execução, exportação, registro, variantes e ressalvas
 
 - Execução: particionada
+- **Fidelidade:** divergência acima de `divergencia_fidelidade` (`python3 -m rsl projeto mostrar --configuracao`) entre EB1/EB2/EB3 executadas e derivadas reprova a derivação.
 - **Retorno zero:** EB4 = 0 é defeito de execução até prova em contrário; contagem derivada próxima de zero exige execução direta antes do relato.
 
 Toda expressão é executada como duas consultas de campo único — `STR1` no título e `STR1b` no resumo —, ambas com a faceta 🟨 como grupo externo, unidas por deduplicação. Cada consulta fica dentro do teto de caracteres da declaração de cobertura; acima dele, a expressão se parte mantendo o grupo 🟦 íntegro, sem retirar termo, e as partes se unem por deduplicação.

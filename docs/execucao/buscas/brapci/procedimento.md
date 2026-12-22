@@ -118,19 +118,31 @@ EB4 = #1 AND #2                   (geral)
 | Expressão | Execução |
 | :--- | :--- |
 | **EB4** | executar e exportar: é o corpus desta base |
-| **EB1**, **EB2**, **EB3** | não executar; derivação local |
+| **EB1**, **EB2**, **EB3** | executar só para o teste de fidelidade da derivação |
 
 ### EB1 (as quatro facetas)
 
-*Derivada localmente — não executar.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT3 (🟥) AND FCT4 (🟧)
+*Derivada localmente — executar apenas no teste de fidelidade.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT3 (🟥) AND FCT4 (🟧)
+
+```
+("vocabulário controlado" OR "vocabulários controlados" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "meta-modelo" OR "meta-modelos" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "conceptual model" OR "conceptual models" OR "meta-model" OR "meta-models") AND ("ensino-aprendizagem" OR "ensino" OR "educação" OR "escola" OR "escolas" OR "pedagogia" OR "pedagogias" OR "aprendizagem escolar" OR "formação de professores" OR "formação docente" OR "educacional" OR "educacionais" OR "pedagógico" OR "pedagógicos" OR "trilha de aprendizagem" OR "trilhas de aprendizagem") AND ("técnica instrucional" OR "técnicas instrucionais" OR "prática pedagógica" OR "práticas pedagógicas" OR "prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "prática docente" OR "práticas docentes" OR "processo de ensino-aprendizagem" OR "processos de ensino-aprendizagem" OR "aprendizagem baseada em problemas" OR "prática instrucional" OR "práticas instrucionais" OR "design instrucional" OR "técnica de ensino" OR "técnicas de ensino" OR "método de ensino" OR "métodos de ensino" OR "método educacional" OR "métodos educacionais" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes" OR "método instrucional" OR "métodos instrucionais" OR "método de aprendizagem" OR "métodos de aprendizagem" OR "estratégia educacional" OR "estratégias educacionais" OR "estratégia de ensino" OR "estratégias de ensino" OR "estratégia instrucional" OR "estratégias instrucionais" OR "estratégia de aprendizagem" OR "estratégias de aprendizagem" OR "metodologia ativa" OR "metodologias ativas" OR "aprendizagem baseada em projetos" OR "gamificação") AND ("fator situacional" OR "fatores situacionais" OR "fator de interferência" OR "fatores de interferência" OR "ambiente de aprendizagem" OR "ambientes de aprendizagem" OR "fator de rendimento escolar" OR "fatores de rendimento escolar" OR "contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais")
+```
 
 ### EB2 (modelos e ontologias que representam práticas do processo de ensino-aprendizagem)
 
-*Derivada localmente — não executar.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT3 (🟥)
+*Derivada localmente — executar apenas no teste de fidelidade.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT3 (🟥)
+
+```
+("vocabulário controlado" OR "vocabulários controlados" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "meta-modelo" OR "meta-modelos" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "conceptual model" OR "conceptual models" OR "meta-model" OR "meta-models") AND ("ensino-aprendizagem" OR "ensino" OR "educação" OR "escola" OR "escolas" OR "pedagogia" OR "pedagogias" OR "aprendizagem escolar" OR "formação de professores" OR "formação docente" OR "educacional" OR "educacionais" OR "pedagógico" OR "pedagógicos" OR "trilha de aprendizagem" OR "trilhas de aprendizagem") AND ("técnica instrucional" OR "técnicas instrucionais" OR "prática pedagógica" OR "práticas pedagógicas" OR "prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "prática docente" OR "práticas docentes" OR "processo de ensino-aprendizagem" OR "processos de ensino-aprendizagem" OR "aprendizagem baseada em problemas" OR "prática instrucional" OR "práticas instrucionais" OR "design instrucional" OR "técnica de ensino" OR "técnicas de ensino" OR "método de ensino" OR "métodos de ensino" OR "método educacional" OR "métodos educacionais" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes" OR "método instrucional" OR "métodos instrucionais" OR "método de aprendizagem" OR "métodos de aprendizagem" OR "estratégia educacional" OR "estratégias educacionais" OR "estratégia de ensino" OR "estratégias de ensino" OR "estratégia instrucional" OR "estratégias instrucionais" OR "estratégia de aprendizagem" OR "estratégias de aprendizagem" OR "metodologia ativa" OR "metodologias ativas" OR "aprendizagem baseada em projetos" OR "gamificação")
+```
 
 ### EB3 (artefatos que formalizam os fatores situacionais do domínio educacional)
 
-*Derivada localmente — não executar.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT4 (🟧)
+*Derivada localmente — executar apenas no teste de fidelidade.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT4 (🟧)
+
+```
+("vocabulário controlado" OR "vocabulários controlados" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "meta-modelo" OR "meta-modelos" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "conceptual model" OR "conceptual models" OR "meta-model" OR "meta-models") AND ("ensino-aprendizagem" OR "ensino" OR "educação" OR "escola" OR "escolas" OR "pedagogia" OR "pedagogias" OR "aprendizagem escolar" OR "formação de professores" OR "formação docente" OR "educacional" OR "educacionais" OR "pedagógico" OR "pedagógicos" OR "trilha de aprendizagem" OR "trilhas de aprendizagem") AND ("fator situacional" OR "fatores situacionais" OR "fator de interferência" OR "fatores de interferência" OR "ambiente de aprendizagem" OR "ambientes de aprendizagem" OR "fator de rendimento escolar" OR "fatores de rendimento escolar" OR "contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais")
+```
 
 ### EB4 (geral — as duas âncoras, sem exigir prática nem fator situacional)
 
@@ -176,6 +188,7 @@ declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
 ## 6. Instruções de execução, exportação, registro, variantes e ressalvas
 
 - Execução: única
+- **Fidelidade:** divergência acima de `divergencia_fidelidade` (`python3 -m rsl projeto mostrar --configuracao`) entre EB1/EB2/EB3 executadas e derivadas reprova a derivação.
 - **Retorno zero:** EB4 = 0 é defeito de execução até prova em contrário; contagem derivada próxima de zero exige execução direta antes do relato.
 
 **Forma de execução.** Submeter o bloco de EB4 da seção 4 como está, sem definir conjunto.
