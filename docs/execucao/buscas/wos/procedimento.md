@@ -116,7 +116,7 @@ TS=("taxonomia de bloom" OR "taxonomias de bloom" OR "bloom's taxonomy" OR "bloo
 EB1 = #1 AND #2 AND #3 AND #4
 EB2 = #1 AND #2 AND #3
 EB3 = #1 AND #2 AND #4
-EB4 = #1 AND #2                   (executada)
+EB4 = #1 AND #2                   (geral)
 ```
 
 | Expressão | Execução |

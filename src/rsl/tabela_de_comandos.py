@@ -777,20 +777,20 @@ COMANDOS = (
             lambda: "mede um indicador de qualidade da busca: com --recuperacao, a recuperação das "
             "sementes do conjunto-semente, pelo título e pelo DOI, na execução mais recente de "
             "cada base; com --fidelidade, o conjunto derivado contra a execução direta; com "
-            "--sensibilidade, a perda da " + _perda_da_restricao() + " para a executada. Exige "
+            "--sensibilidade, a perda da " + _perda_da_restricao() + " para a geral. Exige "
             "exatamente um atributo",
             "busca.indicadores", "cmd_medir",
             opcoes=(
                 op("rebaixar"),
                 op("recuperacao", atributo=True,
                    ajuda=lambda: "mede a recuperação das sementes na execução mais recente "
-                   "de cada base, com a executada contra o limiar do protocolo e a " +
+                   "de cada base, com a geral contra o limiar do protocolo e a " +
                    _perda_da_restricao() + " à parte, informativa"),
                 op("fidelidade", atributo=True,
                    ajuda="compara o conjunto derivado com a execução direta"),
                 op("sensibilidade", atributo=True,
                    ajuda=lambda: "mede a perda da " + _perda_da_restricao() +
-                   " para a executada e grava a amostra a classificar em `[execucao] "
+                   " para a geral e grava a amostra a classificar em `[execucao] "
                    "sensibilidade`"),
                 op("base", "sigla da base; com --fidelidade e --sensibilidade"),
                 op("expressao", "identificador da expressão no protocolo, com --fidelidade"),
@@ -832,14 +832,14 @@ COMANDOS = (
                        ("exportacao_nivel", frozenset({"recuperacao"})),
                        ("data-hora", frozenset({"recuperacao"})))),
     Comando("indicadores", "simular",
-            "simula a executada ampliada pelos termos de --termo sobre os registros da perda e "
+            "simula a restrição ampliada pelos termos de --termo sobre os registros da perda e "
             "relata, para o conjunto e para cada termo, os elegíveis e não elegíveis da amostra "
             "recuperados e o acréscimo; exige ao menos um --termo e não grava arquivo",
             "busca.simulacao", "cmd_simular",
             opcoes=(
                 op("rebaixar"),
                 op("sensibilidade", atributo=True,
-                   ajuda="simula a executada ampliada pelos termos de --termo"),
+                   ajuda="simula a restrição ampliada pelos termos de --termo"),
                 op("base", "sigla da base"),
                 op("termo_faceta", "termo a acrescentar à faceta não âncora FCTn na simulação; "
                    "repetível e obrigatório"),

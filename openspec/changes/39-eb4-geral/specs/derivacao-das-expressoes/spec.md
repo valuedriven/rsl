@@ -174,16 +174,14 @@ palavras-chave casam termo da STRX, com o termo casado.
 - **THEN** o casamento local e a recuperação das sementes dão o mesmo resultado de antes desta
   capacidade
 
-## MODIFIED Requirements
-
-### Requirement: Recuperação das sementes na execução mais recente
+### Requirement: Recuperação das sementes na execução mais recente da geral
 `indicadores medir --recuperacao` SHALL ler, em cada base, só a execução mais recente da geral:
 as execuções registradas e ativas com a maior data e hora, que formam as partes de uma mesma
 execução. As execuções ativas da mesma base e expressão com data e hora anterior MUST NOT entrar
 na medição e SHALL aparecer no relato como deixadas de fora, com o motivo "anterior à execução
 mais recente". O relato SHALL trazer a data e hora de cada execução lida e deixada de fora.
 
-#### Scenario: Reexecução da executada
+#### Scenario: Reexecução da geral
 - **WHEN** a WoS tem a geral registrada e ativa em 2026-12-03T22:00 e em 2026-12-04T19:52
 - **THEN** só a de 2026-12-04T19:52 entra na recuperação, e a de 2026-12-03T22:00 aparece
   deixada de fora como anterior à execução mais recente, com a sua data e hora
@@ -191,6 +189,8 @@ mais recente". O relato SHALL trazer a data e hora de cada execução lida e dei
 #### Scenario: Execução em partes
 - **WHEN** a geral da ERIC está registrada em nove partes com a mesma data e hora
 - **THEN** as nove partes entram na recuperação, cada uma listada com a data e hora
+
+## MODIFIED Requirements
 
 ### Requirement: Relato das execuções lidas
 `expressoes contar`, `indicadores medir --fidelidade` e `indicadores medir --recuperacao` SHALL relatar, antes do
@@ -275,6 +275,92 @@ vazio. `buscas importar` SHALL conferir o retorno declarado contra os registros 
 - **WHEN** o `DP` de um registro é `0`
 - **THEN** o ano fica vazio
 
+### Requirement: Data e hora das execuções da recuperação das sementes
+`indicadores medir --recuperacao` SHALL comparar as datas e horas como instantes, tomando o fuso local para a
+que não o declara. Execução ativa da geral sem data e hora legível MUST
+reprovar com DADOS, nomeando a execução.
+
+#### Scenario: Data e hora com e sem fuso
+- **WHEN** uma execução registra a data e hora sem fuso e outra da mesma base e expressão
+  com fuso
+- **THEN** a comparação usa o fuso local para a que não o declara, e a mais recente é a
+  de instante posterior
+
+#### Scenario: Data e hora ilegível
+- **WHEN** uma execução ativa da geral não tem data e hora legível
+- **THEN** o comando sai com DADOS, nomeando a execução
+
+### Requirement: Casamento local pelos termos da base
+O casamento local de cada faceta SHALL usar, por base, os termos da string composta para
+a base: as formas de número geradas por regra e por exceção, e o radical truncado onde a
+fonte o declara. A esses termos SHALL somar as formas de número de cada um, mesmo quando a
+base declara plural `pela lematização`. O casamento MUST NOT acrescentar sufixo de plural
+por aproximação. O `*` casa qualquer continuação da palavra.
+
+#### Scenario: Plural irregular gerado para a base
+- **WHEN** a STR da faceta traz `"learning activity"`, a string da base traz também
+  `"learning activities"` e um registro da geral tem `learning activities` no resumo
+- **THEN** o casamento local reconhece a faceta nesse registro
+
+#### Scenario: Base que lematiza
+- **WHEN** a base declara plural `pela lematização` em inglês, a string dela não traz
+  `"learning activities"` e um registro tem `learning activities` no título
+- **THEN** o casamento local reconhece a faceta nesse registro, pela forma de número de
+  `learning activity`
+
+#### Scenario: Sem sufixo aproximado
+- **WHEN** o termo é `"conceptual model"`, nem a string da base nem as formas de número
+  trazem `conceptual modeles`, e um registro traz só `conceptual modeles`
+- **THEN** o casamento local não reconhece a faceta nesse registro
+
+#### Scenario: Termos de outra base
+- **WHEN** duas bases recebem strings diferentes da mesma faceta
+- **THEN** os registros de cada base se casam com os termos da sua própria base
+
+### Requirement: Autoteste prova a fidelidade por base e a fronteira
+O autoteste SHALL provar, com registros sintéticos e termos lidos do vocabulário das bases,
+que a fidelidade de uma base não conta o registro da geral de outra base, que sem
+arquivo ela lê a execução direta registrada, e que um termo partido entre palavras-chave
+ou entre título e resumo não é reconhecido.
+
+#### Scenario: Mistura de bases reintroduzida
+- **WHEN** o conjunto derivado volta a ler todas as bases
+- **THEN** o caso de fidelidade por base falha
+
+#### Scenario: Texto único reintroduzido
+- **WHEN** o casamento volta a procurar os termos no texto unido
+- **THEN** os casos de fronteira falham
+
+### Requirement: Recuperação da semente pelo DOI
+`indicadores medir --recuperacao` SHALL contar como recuperada a semente cujo DOI, comparado em caixa baixa
+e sem prefixo de URL, aparece num registro da exportação da geral, e SHALL relatar se a
+semente foi recuperada pelo título, pelo DOI ou pelos dois.
+
+#### Scenario: Título divergente, mesmo DOI
+- **WHEN** o título do registro exportado difere do título do item do Zotero e o DOI é o
+  mesmo
+- **THEN** a semente conta como recuperada, e o relato diz que foi pelo DOI
+
+### Requirement: Autoteste prova a recusa da defasagem na fidelidade
+O autoteste SHALL provar, com exportações sintéticas, que `indicadores medir --fidelidade` recusa a
+geral defasada e a execução direta defasada sem gravar, e aceita as vigentes; cada caso
+MUST falhar com a guarda desligada.
+
+#### Scenario: Guarda desligada
+- **WHEN** a guarda da defasagem é desligada
+- **THEN** o caso da geral com texto diferente do vigente falha, porque o comando grava o
+  arquivo de divergências
+
+### Requirement: Autoteste prova o recorte local
+O autoteste SHALL provar, com exportações sintéticas, que o recorte local retira o registro
+fora do intervalo na derivação, na recuperação das sementes, na fidelidade, na sensibilidade, na simulação e
+nos indicadores, mantém o registro sem ano e não age em base sem o destino `local`; cada caso
+MUST falhar com o recorte local desligado.
+
+#### Scenario: Recorte local desligado
+- **WHEN** o recorte local é desligado
+- **THEN** o caso da perda da restrição com registro anterior ao intervalo falha
+
 ## REMOVED Requirements
 
 ### Requirement: Prova da composição pelas relações do protocolo
@@ -312,3 +398,7 @@ vazio. `buscas importar` SHALL conferir o retorno declarado contra os registros 
 ### Requirement: Exclusão no casamento local
 **Reason**: Um cenário tinha identificador de expressão no título.
 **Migration**: "Exclusão no casamento local da derivação".
+
+### Requirement: Recuperação das sementes na execução mais recente
+**Reason**: Um cenário nomeava o papel que deixou de existir no título.
+**Migration**: "Recuperação das sementes na execução mais recente da geral".

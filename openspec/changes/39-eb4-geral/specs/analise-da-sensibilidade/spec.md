@@ -63,48 +63,32 @@ intervalo de Wilson), os não elegíveis e os registros da perda acrescentados �
 - **THEN** a saída tem o código USO, nada é lido nem gravado, e a mensagem remete a
   `indicadores diagnosticar --sensibilidade` para a análise da perda
 
-### Requirement: Perda da restrição recusa execução defasada
-`indicadores medir --sensibilidade` MUST recusar com REPROVADO a base em que alguma execução lida
-da geral está defasada: texto registrado diferente do texto vigente da expressão na fonte da
-base, ou sem texto registrado. A recusa SHALL vir antes de qualquer gravação e nomear base,
-expressão, execução e motivo, com a ação que a corrige. Sem base, as demais bases SHALL ser
-processadas, e o código de saída é o mais grave.
+### Requirement: Perda da restrição lê só a geral e relata a defasagem
+`indicadores medir --sensibilidade`, `indicadores diagnosticar --sensibilidade` e
+`indicadores simular --sensibilidade` SHALL ler apenas a execução da geral da base. Execução da
+geral defasada — texto registrado diferente do vigente, ou sem texto registrado — MUST NOT
+interromper o comando: ele SHALL prosseguir sobre a execução disponível, registrar no relato a
+base, a expressão, a execução e o motivo, com a ação que a corrige, conforme "Defasagem
+registrada sem interrupção" de `vigencia-das-execucoes`, e sair com OK.
 
 #### Scenario: Geral com texto anterior
 - **WHEN** a geral da Scopus está registrada com o texto de antes da mudança das STRs e se
   executa `indicadores medir --sensibilidade --base scopus`
-- **THEN** o comando sai com REPROVADO, nomeia a Scopus, a geral, a execução e o motivo "texto
-  diferente do vigente", remete à reexecução e à importação, e não imprime a perda nem a
-  fração elegível
-
-#### Scenario: Classificação preservada na recusa da perda
-- **WHEN** a recusa acontece e o arquivo de `[execucao] sensibilidade` da Scopus tem entradas classificadas
-- **THEN** o arquivo fica byte a byte como estava, e a leitura e a perda em `[saidas]` não são
-  regravadas
+- **THEN** o comando mede a perda sobre a execução disponível, grava, registra no relato a
+  Scopus, a geral, a execução e o motivo "texto diferente do vigente", e sai com OK
 
 #### Scenario: Geral sem texto registrado
 - **WHEN** uma execução da geral da WoS não tem texto registrado
-- **THEN** o comando sai com REPROVADO, com o motivo "sem texto registrado"
+- **THEN** o comando prossegue, registra no relato o motivo "sem texto registrado" e sai com OK
 
-#### Scenario: Uma base defasada entre outras
-- **WHEN** a WoS está vigente, a Scopus está defasada e se executa `indicadores medir --sensibilidade` sem base
-- **THEN** a WoS é medida e gravada normalmente, a Scopus é recusada, e o comando sai com
-  REPROVADO
-
-#### Scenario: Geral vigente
-- **WHEN** as execuções da geral da base têm o texto vigente
-- **THEN** a perda é medida e a amostra é gravada
-
-### Requirement: Autoteste prova a recusa da defasagem na perda da restrição
+### Requirement: Autoteste prova que a defasagem da geral não interrompe a perda
 O autoteste SHALL provar, com exportações sintéticas, que `indicadores medir --sensibilidade`,
-`indicadores diagnosticar --sensibilidade` e `indicadores simular --sensibilidade` recusam a
-execução defasada da geral e a sem texto, sem gravar, e que aceitam a vigente; cada caso
-MUST falhar com a guarda desligada.
+`indicadores diagnosticar --sensibilidade` e `indicadores simular --sensibilidade` prosseguem
+com a geral defasada ou sem texto, relatam a defasagem e saem com OK.
 
-#### Scenario: Guarda da defasagem desligada
-- **WHEN** a guarda da defasagem é desligada
-- **THEN** o caso da execução com texto diferente do vigente falha, porque o comando grava o
-  arquivo de sensibilidade
+#### Scenario: Geral defasada que interrompe
+- **WHEN** o comando passa a interromper com a geral defasada
+- **THEN** o caso da execução com texto diferente do vigente falha
 
 ### Requirement: Entrada da análise da perda da restrição
 `indicadores diagnosticar --sensibilidade --base <base>` e `indicadores simular --sensibilidade --base <base>`
@@ -130,6 +114,21 @@ gravar, nomeando o que falta.
   `[execucao] sensibilidade` e não existe o arquivo desse caminho
 - **THEN** o comando sai com DADOS, nomeando o caminho de `[execucao] sensibilidade`, e não lê
   o arquivo que está fora dele
+
+### Requirement: Simulação lê só a geral e relata a defasagem
+`indicadores diagnosticar --sensibilidade` e `indicadores simular --sensibilidade` SHALL ler só
+a execução da geral e, estando ela defasada, prosseguir, registrar a defasagem no relato, pelo
+mesmo critério e com o mesmo relato de `indicadores medir --sensibilidade`, e sair com OK.
+
+#### Scenario: Geral defasada na simulação
+- **WHEN** a amostra da Scopus está classificada e a geral registrada tem texto diferente do
+  vigente
+- **THEN** `indicadores diagnosticar --sensibilidade --base scopus` processa a amostra, grava a
+  saída de `[saidas] candidatos` da Scopus, registra a execução e o motivo no relato e sai com OK
+
+#### Scenario: Amostra incompleta com a geral defasada
+- **WHEN** a geral está defasada e a amostra está incompleta
+- **THEN** o comando sai com DADOS pela amostra incompleta, e a defasagem consta do relato
 
 ## MODIFIED Requirements
 
@@ -206,20 +205,67 @@ incompleta.
 - **WHEN** a simulação passa a contar como acréscimo registros que já estão na restrição
 - **THEN** o autoteste falha no caso da contagem da simulação
 
-### Requirement: Simulação recusa execução defasada
-`indicadores diagnosticar --sensibilidade` e `indicadores simular --sensibilidade` MUST recusar com REPROVADO, antes de
-qualquer gravação, a base em que alguma execução lida da geral está defasada, pelo mesmo
-critério e com o mesmo relato de `indicadores medir --sensibilidade`.
+### Requirement: Regravação preserva a classificação
+Ao regravar o arquivo de sensibilidade, o comando SHALL manter `elegivel`, `facetas` e `nota`
+de cada chave que continua na perda: na amostra, se continua nela; em `[[fora_da_amostra]]`,
+se saiu dela. `facetas` não vazia MUST ser preservada como está, inclusive a lista de termos
+da sugestão; a sugestão de que trata o requisito do arquivo só se grava quando `elegivel`,
+`facetas` e `nota` estão vazios. A classificação de chave que saiu da perda MUST ser relatada
+na saída, com a contagem, as chaves e os três campos, antes de o arquivo ser regravado sem
+ela. Entrada com `elegivel` ou `nota` preenchido, ou com alguma faceta booleana, conta como
+classificada; a lista de termos sozinha é sugestão e não conta.
 
-#### Scenario: Perda de execução antiga
-- **WHEN** a amostra da Scopus está classificada e a geral registrada tem texto diferente do
-  vigente
-- **THEN** `indicadores diagnosticar --sensibilidade --base scopus` sai com REPROVADO, nomeando a execução e o
-  motivo, e não grava a saída de `[saidas] candidatos` da Scopus
+#### Scenario: Regeneração sem mudança na perda
+- **WHEN** a Scopus tem 53 registros da amostra classificados em `elegivel` e em `facetas` e
+  `indicadores medir --sensibilidade --base scopus` roda de novo sobre as mesmas exportações
+- **THEN** o arquivo regravado tem as mesmas 53 classificações, byte a byte
 
-#### Scenario: Recusa antes da amostra
-- **WHEN** a execução está defasada e a amostra está incompleta
-- **THEN** o comando sai com REPROVADO pela defasagem, sem chegar a ler a amostra
+#### Scenario: Facetas sugeridas não se sobrepõem à classificação
+- **WHEN** uma entrada já tem `elegivel`, `facetas` ou `nota` preenchidos
+- **THEN** a regravação não recalcula nem substitui as facetas dela
+
+#### Scenario: Chave classificada fora da perda nova
+- **WHEN** a restrição às complementares passa a recuperar um registro que estava classificado na amostra
+- **THEN** a saída nomeia essa chave e a classificação dela, e o arquivo regravado não a traz
+
+#### Scenario: Chave classificada fora da amostra nova
+- **WHEN** a perda cresce, o passo da seleção muda e uma chave classificada deixa a amostra
+  sem deixar a perda
+- **THEN** a saída nomeia a chave, a classificação vai a `[[fora_da_amostra]]` e não conta na
+  fração elegível nem na lacuna
+
+#### Scenario: Chave que volta à amostra
+- **WHEN** uma chave de `[[fora_da_amostra]]` volta a ser selecionada
+- **THEN** a classificação volta com ela para `[[amostra]]`
+
+#### Scenario: Só as facetas preenchidas
+- **WHEN** uma chave tem `facetas` com valor booleano em alguma faceta e `elegivel` vazio, e
+  deixa a amostra sem deixar a perda
+- **THEN** a classificação vai a `[[fora_da_amostra]]`, como a de `elegivel`
+
+#### Scenario: Só a sugestão de facetas
+- **WHEN** uma chave tem `facetas` apenas com listas de termos e `elegivel` vazio, e deixa a
+  amostra sem deixar a perda
+- **THEN** a sugestão não é tratada como classificação: não é relatada nem vai a
+  `[[fora_da_amostra]]`, e a chave que voltar recebe a sugestão de novo
+
+### Requirement: Autoteste prova a classificação por faceta
+O autoteste SHALL provar a preservação de `facetas` na regravação, as recusas de faceta
+inexistente, de valor não booleano e de elegibilidade incoerente, a leitura do arquivo sem
+`facetas` e o cálculo da lacuna, cada caso demonstrado com o comportamento correspondente
+desligado.
+
+#### Scenario: Preservação desligada
+- **WHEN** o autoteste desliga a preservação de `facetas`
+- **THEN** o caso "Regeneração sem mudança na perda" falha
+
+#### Scenario: Recusa da incoerência desligada
+- **WHEN** o autoteste desliga a conferência da composição da geral
+- **THEN** o caso "Elegível sem prática nem fator" falha
+
+#### Scenario: Lacuna desligada da âncora
+- **WHEN** o autoteste faz a lacuna ignorar as âncoras
+- **THEN** o caso "Amostra parcialmente classificada" falha
 
 ## REMOVED Requirements
 
@@ -236,13 +282,17 @@ critério e com o mesmo relato de `indicadores medir --sensibilidade`.
 **Migration**: "Simulação da restrição ampliada".
 
 ### Requirement: Sensibilidade recusa execução defasada
-**Reason**: Só a executada é lida.
-**Migration**: "Perda da restrição recusa execução defasada".
+**Reason**: Só a geral é lida e a defasagem dela vai ao relato, sem recusa.
+**Migration**: "Perda da restrição lê só a geral e relata a defasagem".
 
 ### Requirement: Autoteste prova a recusa da defasagem nas conferências da expressão de controle
-**Reason**: Não há expressão de controle.
-**Migration**: "Autoteste prova a recusa da defasagem na perda da restrição".
+**Reason**: A defasagem não recusa mais; o autoteste prova que ela não interrompe.
+**Migration**: "Autoteste prova que a defasagem da geral não interrompe a perda".
 
 ### Requirement: Entrada da análise de sensibilidade
 **Reason**: A entrada deixa de exigir execução de controle.
 **Migration**: "Entrada da análise da perda da restrição".
+
+### Requirement: Simulação recusa execução defasada
+**Reason**: A defasagem é registrada sem interrupção, e só a geral é lida.
+**Migration**: "Simulação lê só a geral e relata a defasagem".

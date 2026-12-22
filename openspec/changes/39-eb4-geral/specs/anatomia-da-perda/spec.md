@@ -22,6 +22,36 @@ nível, se ele é submetido ou lido de execução registrada, com a execução.
 - **THEN** o nível da geral não é lido de BD2/EX1: o roteiro o pede, dizendo que a
   igualdade ao texto vigente não se confere
 
+### Requirement: Causa atribuída pelo primeiro nível sem o DOI
+A causa de cada semente SHALL ser o primeiro nível em que o DOI dela não aparece. As
+causas, em ordem, são: `não indexada`, `filtro`, `âncoras`, `proximidade`, `exclusão`.
+Presente em todos os níveis, inclusive no da geral, SHALL relatar `presente na geral`,
+indício de falha do casamento por título.
+
+#### Scenario: Semente não indexada
+- **WHEN** o DOI de SE4 não aparece no nível 1
+- **THEN** a causa de SE4 é `não indexada`, e o relato sugere `indexada = não` na planilha
+  de recuperação das sementes, sem preenchê-la
+
+#### Scenario: Semente filtrada
+- **WHEN** o DOI de SE2 aparece no nível 1 e não no 2
+- **THEN** a causa de SE2 é `filtro`, com o ano, o idioma e o tipo documental lidos da
+  exportação do nível 1
+
+#### Scenario: Semente perdida pela proximidade
+- **WHEN** o DOI de SE7 aparece até o nível 3 e não no 4
+- **THEN** a causa de SE7 é `proximidade`
+
+#### Scenario: Semente presente na geral
+- **WHEN** o DOI de uma semente aparece em todos os níveis, inclusive no da geral
+- **THEN** a causa relatada é `presente na geral`, e o relato aponta a divergência com
+  o casamento por título da recuperação das sementes
+
+#### Scenario: Semente perdida pela exclusão
+- **WHEN** o DOI de SE5 aparece no nível 4 e não no nível X
+- **THEN** a causa de SE5 é `exclusão`, e o relato sugere rever os termos de `[excluidos]`, sem
+  alterá-los
+
 ## MODIFIED Requirements
 
 ### Requirement: Consultas por nível montadas da composição
@@ -89,38 +119,12 @@ para registrar o resultado. Nesse modo, MUST NOT gravar.
   de BD2/EX1, e o exemplo da chamada com `--retorno`, `--exportacao` e
   `--data-hora`; nenhum arquivo é gravado
 
-### Requirement: Causa atribuída pelo primeiro nível vazio
-A causa de cada semente SHALL ser o primeiro nível em que o DOI dela não aparece. As
-causas, em ordem, são: `não indexada`, `filtro`, `âncoras`, `proximidade`, `exclusão`.
-Presente em todos os níveis, inclusive no da geral, SHALL relatar `presente na executada`,
-indício de falha do casamento por título.
-
-#### Scenario: Semente não indexada
-- **WHEN** o DOI de SE4 não aparece no nível 1
-- **THEN** a causa de SE4 é `não indexada`, e o relato sugere `indexada = não` na planilha
-  de recuperação das sementes, sem preenchê-la
-
-#### Scenario: Semente filtrada
-- **WHEN** o DOI de SE2 aparece no nível 1 e não no 2
-- **THEN** a causa de SE2 é `filtro`, com o ano, o idioma e o tipo documental lidos da
-  exportação do nível 1
-
-#### Scenario: Semente perdida pela proximidade
-- **WHEN** o DOI de SE7 aparece até o nível 3 e não no 4
-- **THEN** a causa de SE7 é `proximidade`
-
-#### Scenario: Semente presente na executada
-- **WHEN** o DOI de uma semente aparece em todos os níveis, inclusive no da geral
-- **THEN** a causa relatada é `presente na executada`, e o relato aponta a divergência com
-  o casamento por título da recuperação das sementes
-
-#### Scenario: Semente perdida pela exclusão
-- **WHEN** o DOI de SE5 aparece no nível 4 e não no nível X
-- **THEN** a causa de SE5 é `exclusão`, e o relato sugere rever os termos de `[excluidos]`, sem
-  alterá-los
-
 ## REMOVED Requirements
 
 ### Requirement: Nível lido da execução registrada
 **Reason**: Os cenários supõem a expressão de controle e o nível 5.
 **Migration**: "Nível lido da execução registrada da geral".
+
+### Requirement: Causa atribuída pelo primeiro nível vazio
+**Reason**: A causa de a semente estar já na geral passa a se chamar `presente na geral`.
+**Migration**: "Causa atribuída pelo primeiro nível sem o DOI".

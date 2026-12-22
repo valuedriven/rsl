@@ -283,7 +283,7 @@ def _medida_calibracao(ctx):
     detalhe = "; ".join(f"{r['base']}: {r['numerador']}/{r['denominador']} = "
                         f"{r['valor']:.1%}" for r in registros)
     return Medida(valor=pior["valor"], limiar=None,
-                  origem="casamento local sobre a exportação da executada; descritiva, "
+                  origem="casamento local sobre a exportação da geral; descritiva, "
                          "sem limiar",
                   data=_datas_de(registros), estado=pior["estado"], detalhe=detalhe)
 

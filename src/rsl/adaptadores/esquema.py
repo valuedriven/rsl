@@ -663,7 +663,7 @@ ESTATUTO_FRASE = {PAPEL_GERAL: "Executada e exportada nesta base.",
                   "fidelidade": "Derivada localmente — executar apenas no teste de "
                                 "fidelidade.",
                   "derivada": "Derivada localmente — não executar."}
-ESTATUTO_PAPEL = {PAPEL_GERAL: "(executada)"}
+ESTATUTO_PAPEL = {PAPEL_GERAL: "(geral)"}
 
 # Modelos textuais de `buscas iniciar`, um por arquivo editável da pasta: a biblioteca
 # padrão lê TOML e não o escreve. `{...}` é preenchido com o derivável; o resto vem com a marca

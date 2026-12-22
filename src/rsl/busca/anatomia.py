@@ -34,7 +34,7 @@ CAUSA_FILTRO = "filtro"
 CAUSA_ANCORAS = "âncoras"
 CAUSA_PROXIMIDADE = "proximidade"
 CAUSA_EXCLUSAO = "exclusão"
-CAUSA_PRESENTE = "presente na executada"
+CAUSA_PRESENTE = "presente na geral"
 CAUSAS = (CAUSA_NAO_INDEXADA, CAUSA_FILTRO, CAUSA_ANCORAS, CAUSA_PROXIMIDADE,
           CAUSA_EXCLUSAO)
 NIVEL_EXCLUSAO = "X"
@@ -46,10 +46,10 @@ def _ordem_nivel(nivel):
 
 
 def selecao(b, sigla, sementes=None, leitura=None):
-    """Sementes perdidas na base: as esperadas que a executada DESTA base não recupera por
+    """Sementes perdidas na base: as esperadas que a geral DESTA base não recupera por
     título exato, separadas entre as que têm DOI (diagnosticáveis) e as que não têm.
 
-    O casamento é feito sobre todos os registros da executada na base, e não sobre os
+    O casamento é feito sobre todos os registros da geral na base, e não sobre os
     registros únicos do corpus: no corpus, a semente recuperada só em outra base contaria
     como recuperada aqui, e a cópia desta base, marcada como duplicata, sumiria. A leitura
     vem da `Leitura` (as últimas informações disponíveis, com a defasagem registrada)."""
@@ -58,7 +58,7 @@ def selecao(b, sigla, sementes=None, leitura=None):
     leitura = leitura or b.registro.leitura(sigla, b.geral)
     if not leitura.execucoes:
         raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.geral} (a "
-                             f"executada); sem ela não se sabe que sementes a base perdeu")
+                             f"geral); sem ela não se sabe que sementes a base perdeu")
     regs = leitura.registros()
     recuperadas = {e["id"] for e, exatas, _ in casa_sementes(esperadas, regs) if exatas}
     perdidas = [s for s in esperadas if s["id"] not in recuperadas]
@@ -340,7 +340,7 @@ def atribui(resultados, sementes, quando, datas_lidas):
     """Uma linha por semente: presença em cada nível, causa e observação.
 
     A causa é o primeiro nível em que o DOI da semente desaparece; presente em todos, a
-    semente já está na executada e o casamento por título da recuperação falhou.
+    semente já está na geral e o casamento por título da recuperação falhou.
     """
     numeros = sorted(resultados, key=_ordem_nivel)
     linhas = []
@@ -350,7 +350,7 @@ def atribui(resultados, sementes, quando, datas_lidas):
         if all(presenca.values()):
             causa = CAUSA_PRESENTE
             obs = ("divergência com o casamento por título da recuperação: o DOI está na "
-                   "executada")
+                   "geral")
         else:
             primeiro = next(n for n in numeros if not presenca[n])
             causa = MAPA_CAUSA[primeiro]

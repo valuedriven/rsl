@@ -1201,7 +1201,7 @@ def anatomia(ctx, g):
     sementes = [{"id": k, "titulo": f"Semente sintetica {k} do autoteste da anatomia",
                  "doi": v[0], "bases": [sigla], "ano": v[1]} for k, v in definicao.items()]
     esperado = {"SX1": "não indexada", "SX2": "filtro", "SX3": "âncoras",
-                "SX4": "proximidade", "SX6": "presente na executada"}
+                "SX4": "proximidade", "SX6": "presente na geral"}
 
     def registros(ids, titulo_de=None):
         titulo_de = titulo_de or {}
@@ -1299,8 +1299,8 @@ def anatomia(ctx, g):
             exportacoes=[(1, l1), (2, l2), (3, l3)])
         g.testa(f"diagnóstico aceito com os três níveis submetidos e o da geral lido [{sigla}]",
                 cod == Saida.OK and not erro, f"{cod.name} {erro[:120]}")
-        g.testa("o resumo por causa conta também a semente presente na executada",
-                "presente na executada: 1" in texto, texto[-200:])
+        g.testa("o resumo por causa conta também a semente presente na geral",
+                "presente na geral: 1" in texto, texto[-200:])
         g.testa("submissão no dia das execuções lidas não avisa de datas diferentes",
                 "AVISO: execuções lidas" not in texto
                 and "a conferir" not in texto, texto[-200:])
@@ -1559,7 +1559,7 @@ def anatomia(ctx, g):
                     and linhas_x["SX5"]["observacao"]
                     == "sugere rever os termos de `[excluidos]`: a exclusão retira a "
                        "semente da consulta (o comando não os altera)"
-                    and linhas_x.get("SX6", {}).get("causa") == "presente na executada"
+                    and linhas_x.get("SX6", {}).get("causa") == "presente na geral"
                     and linhas_x["SX5"].get("nivel_X") == ""
                     and linhas_x["SX6"].get("nivel_X") == "sim",
                     f"{cod.name} {erro[:100]} {linhas_x}")
@@ -1898,6 +1898,61 @@ def sensibilidade_analise(ctx, g):
                 cod == Saida.OK and "PERDA DA RESTRIÇÃO DE SENSIBILIDADE" in texto
                 and rel.exists() and "texto diferente do vigente" not in texto,
                 f"{cod.name} {texto[:160]}")
+
+        def _com_lidos(reg, base, sg, n):
+            copia = copy.deepcopy(reg)
+            for e in copia["bases"][base.bd_de[sg]]["execucoes"]:
+                if e["expressao"] == base.geral:
+                    e["registros_lidos"] = n
+            return copia
+
+        # Perda vazia: a geral inteira está dentro de uma complementar. A gravação não tem
+        # entrada, e o arquivo gravado tem de ser legível pelo próprio leitor, que exige a
+        # tabela `[[amostra]]`; só a linha `amostra = []` a declara. O caso é provado tirando
+        # a linha do texto gravado: sem ela a gravação sai OK e a leitura reprova.
+        ex_geral = next(e for e in registro["bases"][b.bd_de[sigla]]["execucoes"]
+                        if e["expressao"] == b.geral)
+        cache_geral = (cfg.caminho("temporarios.execucoes") / sigla
+                       / f"{ex_geral['identificador']}.ris")
+        cache_original = cache_geral.read_bytes()
+        rel_original = rel.read_bytes()
+        try:
+            cache_geral.write_text(_ris_sim(executados), encoding="utf-8")
+            vazia = Busca(com_registro(ctx.com_config(cfg), _com_lidos(registro, b, sigla,
+                                                                       len(executados))))
+            rel.unlink()
+            cod, texto, erro = _roda_analise(lambda: sensibilidade(vazia, sigla))
+            relido, erro_leitura = None, ""
+            if rel.exists():
+                try:
+                    relido = S.le_arquivo_sensibilidade(rel)
+                except DadosInvalidos as e:
+                    erro_leitura = str(e)
+            g.testa("perda vazia: a gravação sai OK e o arquivo gravado é lido pelo leitor, "
+                    "sem entrada na amostra",
+                    cod == Saida.OK and relido == {"amostra": [], "fora_da_amostra": []},
+                    f"{cod.name} {erro[:100]} {erro_leitura[:100]} {relido}")
+            original_texto = S.texto_sensibilidade
+            S.texto_sensibilidade = lambda *a, **k: original_texto(*a, **k).replace(
+                "amostra = []\n", "")
+            try:
+                rel.unlink(missing_ok=True)
+                cod_m, _, erro_m = _roda_analise(lambda: sensibilidade(vazia, sigla))
+                relido_m, erro_leitura_m = None, ""
+                if rel.exists():
+                    try:
+                        relido_m = S.le_arquivo_sensibilidade(rel)
+                    except DadosInvalidos as e:
+                        erro_leitura_m = str(e)
+            finally:
+                S.texto_sensibilidade = original_texto
+            g.testa("perda vazia: sem a linha `amostra = []` o arquivo gravado não é lido pelo "
+                    "leitor (o caso anterior reprovaria)",
+                    relido_m is None and "falta a tabela `[[amostra]]`" in erro_leitura_m,
+                    f"{cod_m.name} {erro_m[:100]} {erro_leitura_m[:100]} {relido_m}")
+        finally:
+            cache_geral.write_bytes(cache_original)
+            rel.write_bytes(rel_original)
         if segunda is None:
             g.nao_executa("defasagem entre várias bases: nenhuma segunda base com "
                           "composição legível", quantos=1)

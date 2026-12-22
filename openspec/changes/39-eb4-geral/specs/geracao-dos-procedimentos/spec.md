@@ -74,3 +74,24 @@ cada consulta, e MUST NOT ser partida. O procedimento SHALL ter um bloco de stri
 - **WHEN** não há STRX
 - **THEN** os blocos não trazem negação, e o procedimento é o mesmo gerado antes desta
   capacidade
+
+### Requirement: Esqueleto único
+Todo procedimento gerado SHALL ter o mesmo esqueleto, declarado na gramática:
+- os títulos e a sua ordem;
+- o separador entre seções;
+- as colunas das tabelas;
+- o formato do título de cada expressão, `### EBn (<função>)`;
+- a linha `- Execução: <forma>`.
+
+A subseção opcional SHALL aparecer só quando há dado ou campo de `[prosa]` que a alimente. Número
+calculado (de consultas, de termos, de partes) MUST NOT aparecer em prosa. O rótulo "parte k
+de n" das partições é a única exceção.
+
+#### Scenario: Subseção sem fonte
+- **WHEN** a fonte da Scopus não tem `[prosa] estrategia_de_proximidade`
+- **THEN** o procedimento da Scopus não tem a subseção "Estratégia de proximidade"
+
+#### Scenario: Linha condicionada ao estatuto
+- **WHEN** uma fonte declara as complementares como derivadas que não se executam
+- **THEN** o procedimento não traz a linha de fidelidade, que só existe quando alguma
+  expressão do estatuto de fidelidade se executa

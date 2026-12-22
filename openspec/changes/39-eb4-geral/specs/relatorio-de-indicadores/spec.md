@@ -181,6 +181,46 @@ divergência, pela regra de `derivacao-das-expressoes`.
 - **WHEN** a divergência de uma complementar na WoS é 0,14 e o limiar é 0,10
 - **THEN** a leitura da regra diz que a derivação local dessa complementar é reprovada nessa base
 
+### Requirement: Recuperação das sementes
+A recuperação das sementes SHALL ser, por base, as sementes recuperadas pela geral sobre as sementes com
+a base em `bases` (sementes indexadas na base, e não o conjunto inteiro), e, na união, as sementes recuperadas em ao menos uma base sobre as
+sementes com ao menos uma base, pela regra de recuperação de `derivacao-das-expressoes`, com
+o limiar de recuperação das sementes. Semente fora de toda base MUST NOT entrar em denominador.
+
+#### Scenario: União abaixo do limiar
+- **WHEN** a recuperação das sementes da união é 0,74 e o limiar é 0,80
+- **THEN** a leitura da regra diz que a regra de ajuste do protocolo pede revisão da
+  estratégia antes da busca definitiva
+
+### Requirement: Fração cega das exportações
+A fração cega SHALL ser, por base, os registros da exportação da geral sem resumo e sem
+palavras-chave sobre os registros da exportação, com as contagens de registros sem resumo e
+sem palavras-chave exibidas à parte, e com o limiar `fracao_cega` e a sua origem. O nome MUST
+NOT ser "cobertura de campo", que é a verificação da cobertura dos termos nos blocos de cada
+base.
+
+#### Scenario: Fração acima do limiar
+- **WHEN** a exportação da ERIC tem 300 registros, 45 sem resumo e sem palavras-chave, e o
+  limiar é 10%
+- **THEN** a linha traz 45/300, as contagens por campo, o limiar com a origem e o uso
+  declarado na tabela
+
+### Requirement: Volume da filtragem do protocolo
+O relatório SHALL trazer, na seção da união, o indicador `volume_filtragem`: os registros
+únicos da geral na união, após a primeira passagem de deduplicação, contra a capacidade
+de filtragem (`capacidade_filtragem`), na forma dos demais indicadores. A capacidade SHALL
+sair com a origem, `protocolo` ou `padrão (config.toml)`. Execução defasada SHALL marcar o
+indicador `defasado`.
+
+#### Scenario: Capacidade pelo padrão
+- **WHEN** o protocolo não traz `capacidade_filtragem` e o `config.toml` traz 2000
+- **THEN** o indicador compara com 2000, com a origem `padrão (config.toml)`
+
+#### Scenario: Parâmetro desconhecido na tabela de qualidade
+- **WHEN** a tabela "Parâmetros de qualidade da busca" traz `parametro_inexistente`
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL como parâmetro desconhecido, e a lista
+  dos admitidos nomeia `capacidade_filtragem`
+
 ## REMOVED Requirements
 
 ### Requirement: Sensibilidade e fração elegível da diferença

@@ -7,7 +7,7 @@
 # mostrar` exibe o valor em uso e a origem de cada parâmetro.
 #
 # Parâmetros ESTRUTURAIS não têm padrão e não entram aqui: composição das expressões (de
-# onde se identificam a executada e a expressão de controle), facetas e âncoras, instrumentos (sigla, modo,
+# onde se identificam a geral e as complementares), facetas e âncoras, instrumentos (sigla, modo,
 # caminho, idiomas, facetas), bases (sigla, nome) e idiomas do quadro vêm só do protocolo;
 # o conjunto-semente vem só do arquivo de sementes (`[protocolo] sementes`); a forma de
 # execução de cada base vem da fonte do procedimento de busca. A FORMA exigida do
@@ -67,8 +67,8 @@ dimensao_recorte = "Intervalo temporal"
 # Ordem de leitura da 1ª filtragem (Medida 4): registro publicado neste ano ou depois conta
 # como recente, depois da riqueza das expressões atingidas. Ordem de leitura, não critério.
 ano_recencia = 2022
-# Tamanho-alvo da amostra sistemática da expressão de controle de sensibilidade: um a cada
-# max(1, perdidos // N) registros perdidos pela executada vai à classificação manual.
+# Tamanho-alvo da amostra sistemática da perda da restrição: um a cada
+# max(1, perdidos // N) registros perdidos pela restrição às complementares vai à classificação manual.
 amostra_sensibilidade = 50
 
 [termos]
@@ -204,7 +204,7 @@ pasta = "docs/execucao"
 # e, depois da primeira execução importada, `execucoes.toml`, escrito só por `execucoes
 # importar`. Esquema em `python3 -m rsl projeto mostrar --gramatica`.
 buscas = "docs/execucao/buscas/{sigla}"
-# Amostra da expressão de controle de sensibilidade, por base (TOML): uma tabela `[[amostra]]`
+# Amostra da perda da restrição, por base (TOML): uma tabela `[[amostra]]`
 # por registro da amostra, com DOI, ano, título, palavras-chave e resumo (calculados) e
 # `facetas`, `nota` e `elegivel` (do pesquisador). A chave se calcula na leitura, do DOI ou do
 # título. A parte calculada é gravada por `indicadores medir --sensibilidade`, que preserva a classificação
@@ -299,11 +299,11 @@ fidelidade = "fidelidade_{base}_{expressao}.csv"
 anatomia = "anatomia_{base}.csv"
 anatomia_consultas = "anatomia_consultas_{base}.csv"
 candidatos = "candidatos_{base}.csv"
-# Visão de leitura da amostra da expressão de controle de sensibilidade, por base (Markdown): título, ano,
+# Visão de leitura da amostra da perda da restrição, por base (Markdown): título, ano,
 # DOI, palavras-chave, resumo e semelhança com as sementes, na ordem de leitura. Regenerável;
 # o `resumo` dos arquivos de `[execucao] sensibilidade` aponta para ela.
 leitura_sensibilidade = "leitura_sensibilidade_{base}.md"
-# Perda completa da expressão de controle para a executada, por base (CSV): todos os registros da perda, com
+# Perda completa da restrição para a geral, por base (CSV): todos os registros da perda, com
 # chave, ano, título e DOI, na ordem do título. Regenerável.
 perda = "perda_{base}.csv"
 # Relatório dos indicadores de qualidade da busca (Markdown): uma seção por base, a união e

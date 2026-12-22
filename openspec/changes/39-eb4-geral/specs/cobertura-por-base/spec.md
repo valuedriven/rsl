@@ -122,3 +122,102 @@ e de `[[criterios]]`, e MUST NOT ser reconhecidos pelo texto do bloco.
 - **WHEN** o autoteste faz o compositor omitir um termo da STR3 no bloco da geral de uma base
 - **THEN** a conferência "Termos do bloco conferem com as facetas declaradas" reprova só
   aquela base
+
+### Requirement: Composição da base segue o protocolo
+As facetas de cada expressão no procedimento de busca SHALL ser as que a composição lida do protocolo
+determina, e a expressão executada pela base SHALL ser a geral que o protocolo declara.
+
+#### Scenario: Base executa outra expressão
+- **WHEN** o procedimento de busca executa uma expressão diferente da geral declarada no protocolo
+- **THEN** a conferência daquela base reprova, nomeando as duas
+
+### Requirement: Verificação por medição remete a execução registrada
+Toda citação de execução ou de sondagem na fonte do procedimento SHALL ter a forma `BDn/<id>`
+(no texto, `(BDn/<id>)`), com o `BDn` da própria base. Isso vale para o texto dos campos de
+`[prosa]` e dos demais campos. Também SHALL estar nessa forma toda menção ao `execucoes.toml`
+da pasta da base.
+
+A citação cujo `id` não tem a forma de resultado de sondagem que a gramática declara é
+citação de execução, e SHALL resolver só nas `[[execucoes]]` do `execucoes.toml` da base
+(`[execucao] buscas`); ela MUST NOT ser procurada no bloco de resultados das sondagens. A
+citação de sondagem resolve no `sondagens.toml` da base (`sondagens-por-base` e "Citação de
+sondagem resolve no arquivo de sondagens").
+
+A conferência dos arquivos alimentados MUST reprovar, só naquela base, nomeando o arquivo, o
+campo ou a linha e a referência, nestes casos:
+- falta o identificador;
+- o `BDn` é de outra base;
+- o `id` de execução não existe nas `[[execucoes]]` do `execucoes.toml` da base.
+
+#### Scenario: Citação sem identificador de execução
+- **WHEN** `[prosa] notas_sintaxe` da WoS diz "medido em (BD1)", sem o `id`
+- **THEN** `buscas validar` reprova a WoS, nomeando o arquivo, o campo e a falta do
+  identificador, e as demais bases não são afetadas
+
+#### Scenario: Citação em prosa
+- **WHEN** `[prosa] notas_execucao` da Scopus diz "medido, ver o `execucoes.toml` da base"
+- **THEN** `buscas validar` reprova a Scopus pela falta do identificador, e as demais bases
+  não são afetadas
+
+#### Scenario: Base trocada na citação
+- **WHEN** a prosa da ERIC cita `BD1/EX2-near`
+- **THEN** `buscas validar` reprova a ERIC, nomeando a citação de outra base
+
+#### Scenario: Citação de sondagem registrada
+- **WHEN** a prosa da WoS cita `BD1/sd1-2026-12-02`, na forma de resultado de sondagem
+- **THEN** esta exigência não a procura no registro das execuções: a citação resolve no
+  `sondagens.toml` da WoS, e a falta ou a presença dela no registro das execuções não muda o
+  resultado
+
+#### Scenario: Execução citada inexistente
+- **WHEN** a prosa da Scopus cita `BD2/EX3-w5` e o registro das execuções não tem esse
+  `id` em BD2
+- **THEN** `buscas validar` reprova a Scopus, nomeando a referência ausente
+
+#### Scenario: Execução citada só no arquivo de sondagens
+- **WHEN** a prosa da Scopus cita `BD2/EX3-w5`, o bloco de resultados da Scopus tem um
+  resultado com esse `id` e o registro das execuções não
+- **THEN** `buscas validar` reprova a Scopus: a citação de execução não resolve no bloco de
+  sondagens
+
+#### Scenario: Registro ausente
+- **WHEN** a prosa cita uma execução e o `execucoes.toml` da base não existe
+- **THEN** `buscas validar` reprova aquela base pela citação sem lastro
+
+#### Scenario: Elemento não verificado
+- **WHEN** o elemento tem situação `nao_verificado` e nenhuma prosa cita o registro
+- **THEN** essa dimensão não reprova
+
+#### Scenario: Citação válida
+- **WHEN** a prosa da WoS cita `BD1/EX2-near` e o `execucoes.toml` da base
+  tem esse `id` em `[[execucoes]]`
+- **THEN** essa dimensão não reprova
+
+### Requirement: Plural pela lematização exige lematização medida
+Para cada idioma com `pela lematização`, a fonte SHALL ter um elemento de `[[sintaxe]]` de
+`categoria = "lematizacao"` com `situacao = "medicao"` e `citacao` de execução ou sondagem
+registrada daquela base. O elemento com `idioma` vale para esse idioma; o elemento sem
+`idioma` vale para todos. A conferência MUST reprovar só aquela base quando, para o idioma,
+não há elemento medido com citação.
+
+#### Scenario: Lematização não verificada
+- **WHEN** a fonte da ERIC declara `plural = "pela lematização"` e o único elemento de
+  `lematizacao` é `nao_verificado`
+- **THEN** `buscas validar` reprova a ERIC, nomeando a declaração e o elemento sem
+  medição; as demais bases não são afetadas
+
+#### Scenario: Lematização medida
+- **WHEN** a fonte declara `plural = "pela lematização"` e o elemento de `lematizacao`, sem
+  `idioma`, é `medicao` com `citacao = "BD3/EX4-plural"`
+- **THEN** essa dimensão não reprova em `buscas validar`, porque a medição vale para
+  todos os idiomas, e a existência de `BD3/EX4-plural` é conferida por `buscas validar`
+
+#### Scenario: Lematização medida num idioma só
+- **WHEN** a fonte da WoS declara en `pela lematização`, e o elemento de `lematizacao` com
+  `idioma = "en"` é `medicao` com `citacao = "BD1/sd5-2026-12-02"`
+- **THEN** essa dimensão não reprova em `buscas validar`, e a existência da citação é
+  conferida por `buscas validar`
+
+#### Scenario: Plural explícito
+- **WHEN** a fonte declara `plural = "explícito"`
+- **THEN** a situação dos elementos de `lematizacao` não reprova

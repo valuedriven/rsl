@@ -513,7 +513,7 @@ def _cobertura_base(base, d, excecoes=None):
     execucao = base["execucao"]
     if execucao["expressao"] != d[PAPEL_GERAL]:
         problemas.append(f"a base executa {execucao['expressao']}, e o protocolo declara "
-                         f"executada {d[PAPEL_GERAL]}")
+                         f"geral {d[PAPEL_GERAL]}")
     if execucao["modo"] not in MODOS_EXECUCAO:
         problemas.append(f"modo de execução desconhecido: {execucao['modo']!r}")
     if not execucao["itens"]:
