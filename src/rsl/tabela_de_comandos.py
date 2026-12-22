@@ -569,8 +569,10 @@ COMANDOS = (
             lambda: "cobertura lexical (dry run) das sementes: "
             "imprime os termos de cada faceta no título, nas palavras-chave e no resumo de "
             "cada semente, com o campo onde apareceram, e as composições das facetas "
-            f"âncora, da geral e da restrição às complementares; é dry run, não a recuperação das sementes de "
-            "`indicadores medir --recuperacao`, a única que se compara ao limiar; não grava arquivo",
+            "âncora, da geral e da restrição às complementares; as da geral e da restrição "
+            "aplicam a exclusão declarada em `[excluidos]`; é dry run, não a recuperação das "
+            "sementes de `indicadores medir --recuperacao`, a única que se compara ao limiar; "
+            "não grava arquivo",
             "sementes", "cmd_ensaiar"),
     Comando("expressoes", "gerar",
             "calcula cada STR a partir do quadro terminológico e "

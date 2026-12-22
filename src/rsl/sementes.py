@@ -10,6 +10,14 @@ lista a faceta alinhada à semente (`alinhamento_facetas`) sem termo em campo ne
 indício de lacuna de vocabulário. Campo que a cópia da coleção não traz é "campo ausente", e
 não "sem termo".
 
+Quando o protocolo declara termo em `[excluidos]`, o ensaio procura também os termos da STR
+de exclusão e imprime os achados à parte (`excluídos: termo (marcas)`). As composições da
+geral e da restrição aplicam a exclusão — termo excluído no título nega a conta só pelo
+título, e em qualquer dos três campos nega a conta pelos três campos —, trazem ao lado de
+cada contagem a mesma sem a exclusão e listam as sementes que a exclusão retira. A cobertura
+lexical pelas facetas âncora não aplica a exclusão. Sem termo em `[excluidos]`, o relato não
+muda.
+
 Imprime também a **cobertura lexical das sementes pelas facetas âncora**, sempre sob a marca
 "dry run": cada âncora sozinha e a conjunção de todas, com o número e a proporção de sementes
 com ao menos um termo da STR de cada faceta exigida nos três campos e só no título, sobre
@@ -24,7 +32,8 @@ alinhamento é juízo do pesquisador e não se copia do ensaio.
 """
 
 from .dominio import comum as C
-from .dominio.expressoes import FACETA_EXCLUIDOS, PAPEL_COMPLEMENTARES, PAPEL_GERAL
+from .dominio.expressoes import (FACETA_EXCLUIDOS, PAPEL_COMPLEMENTARES, PAPEL_GERAL,
+                                 exclusao_de)
 from .markdown import normaliza
 from .saida import Saida
 
@@ -70,15 +79,29 @@ def alinhadas(e):
 
 
 def ensaio(d):
-    """[(semente, {faceta: {termo: [marcas]}})], na ordem das sementes."""
+    """[(semente, {faceta: {termo: [marcas]}})], na ordem das sementes. Com termo em
+    `[excluidos]`, os achados incluem a faceta de exclusão, que o relato apresenta à parte."""
     por_faceta = {fid: v["termos"] for fid, v in d["strings"].items()
                   if fid != FACETA_EXCLUIDOS}
+    termos_excluidos = (d["strings"].get(FACETA_EXCLUIDOS) or {}).get("termos") or []
+    if exclusao_de(d) and termos_excluidos:
+        por_faceta[FACETA_EXCLUIDOS] = termos_excluidos
     return [(e, {f: achados(e, ts) for f, ts in por_faceta.items()}) for e in d["sementes"]]
 
 
-def satisfaz(pf, grupos, so_titulo):
+def _termo_excluido(pf, so_titulo):
+    """A semente traz termo excluído no campo pertinente à conta: título, na conta só pelo
+    título; qualquer dos três campos, na conta pelos três campos."""
+    achados_excluidos = pf.get(FACETA_EXCLUIDOS, {})
+    return any(("T" in m) if so_titulo else bool(m) for m in achados_excluidos.values())
+
+
+def satisfaz(pf, grupos, so_titulo, exclusao=False):
     """A semente satisfaz a composição: cada grupo tem faceta com termo (no título, ou em
-    qualquer dos três campos)."""
+    qualquer dos três campos). Com `exclusao`, termo excluído no título (na conta só pelo
+    título) ou em qualquer campo (pelos três campos) nega a pertinência."""
+    if exclusao and _termo_excluido(pf, so_titulo):
+        return False
     def tem(f):
         return any(("T" in m) if so_titulo else bool(m) for m in pf.get(f, {}).values())
     return all(any(tem(f) for f in g) for g in grupos)
@@ -121,9 +144,9 @@ def _sem_termo(pf, grupos):
     return sem
 
 
-def satisfaz_alguma(pf, composicoes, so_titulo):
-    """A semente satisfaz a união: alguma das composições."""
-    return any(satisfaz(pf, grupos, so_titulo) for grupos in composicoes)
+def satisfaz_alguma(pf, composicoes, so_titulo, exclusao=False):
+    """A semente satisfaz a união: alguma das composições, com a exclusão quando pedida."""
+    return any(satisfaz(pf, grupos, so_titulo, exclusao) for grupos in composicoes)
 
 
 def _falha_da_uniao(e, pf, comps):
@@ -135,19 +158,38 @@ def _falha_da_uniao(e, pf, comps):
 
 def composicao(d, ens, nomes):
     """(linhas, ids satisfeitos) da composição de `nomes`, lida do protocolo. Um nome só é a
-    expressão; vários são a união (a restrição às complementares)."""
+    expressão; vários são a união (a restrição às complementares). Com termo em
+    `[excluidos]`, a exclusão é aplicada às contas e o relato traz ao lado a conta sem ela."""
     nomes = [nomes] if isinstance(nomes, str) else list(nomes)
     comps = [_grupos(d, x) for x in nomes]
     rotulo = nomes[0] if len(nomes) == 1 else "a restrição às complementares (" + ", ".join(nomes) + ")"
     n = len(ens)
-    tres = [e for e, pf in ens if satisfaz_alguma(pf, comps, False)]
-    titulo = [e for e, pf in ens if satisfaz_alguma(pf, comps, True)]
-    L = [f"Composição de {rotulo}: {len(titulo)} de {n} sementes a satisfazem só pelo título; "
-         f"{len(tres)} de {n}, pelos três campos juntos."]
-    falham = [e for e, pf in ens if not satisfaz_alguma(pf, comps, False)]
+    tem_exclusao = bool(exclusao_de(d))
+    tres_sem = [e for e, pf in ens if satisfaz_alguma(pf, comps, False)]
+    titulo_sem = [e for e, pf in ens if satisfaz_alguma(pf, comps, True)]
+    tres = [e for e, pf in ens if satisfaz_alguma(pf, comps, False, tem_exclusao)]
+    titulo = [e for e, pf in ens if satisfaz_alguma(pf, comps, True, tem_exclusao)]
+    sem_titulo = f" ({len(titulo_sem)} sem a exclusão)" if tem_exclusao else ""
+    sem_tres = f" ({len(tres_sem)} sem a exclusão)" if tem_exclusao else ""
+    L = [f"Composição de {rotulo}: {len(titulo)} de {n} sementes a satisfazem só pelo título"
+         f"{sem_titulo}; {len(tres)} de {n}, pelos três campos juntos{sem_tres}."]
+    falham = [e for e, pf in ens if not satisfaz_alguma(pf, comps, False, tem_exclusao)]
     if falham:
         L.append("  não a satisfazem: " + "; ".join(
             _falha_da_uniao(e, pf, comps) for e, pf in ens if e in falham))
+    if tem_exclusao:
+        retiradas = [(e, pf) for e, pf in ens
+                     if (satisfaz_alguma(pf, comps, False)
+                         and not satisfaz_alguma(pf, comps, False, True))
+                     or (satisfaz_alguma(pf, comps, True)
+                         and not satisfaz_alguma(pf, comps, True, True))]
+        if retiradas:
+            L.append(f"Sementes que a exclusão retira (composição de {rotulo}):")
+            for e, pf in retiradas:
+                achados_excluidos = ", ".join(
+                    f"{t} ({','.join(m)})"
+                    for t, m in pf.get(FACETA_EXCLUIDOS, {}).items())
+                L.append(f"  {e['id']} — {achados_excluidos}")
     return L, {e["id"] for e in tres}
 
 
@@ -192,6 +234,10 @@ def relata(d):
             termos = pf.get(f, {})
             texto = ", ".join(f"{t} ({','.join(m)})" for t, m in termos.items()) or "—"
             L.append(f"         {f}: {texto}")
+        achados_excluidos = pf.get(FACETA_EXCLUIDOS, {})
+        if achados_excluidos:
+            L.append("         excluídos: " + ", ".join(
+                f"{t} ({','.join(m)})" for t, m in achados_excluidos.items()))
         lacuna = [f for f in alinhadas(e) if not pf.get(f)]
         if lacuna and falta:
             L.append(f"         alinhada sem termo nos campos presentes ({', '.join(falta)} "
@@ -218,13 +264,18 @@ def relata(d):
                 L.append(f"  {e['id']} — facetas não âncora sem termo: "
                          f"{', '.join(sem) if sem else '—'}")
     L += [""] + cobertura(d, ens)
-    L += ["",
-          "É ensaio, não execução: as palavras-chave vêm da OpenAlex (atribuídas por ela), e "
-          "não do autor nem da base, e a base pode indexar outros campos. A composição "
-          "ignora a proximidade e os campos que cada base indexa. A cobertura lexical "
-          "(dry run) é calculada sobre as sementes do Zotero; não é a recuperação das sementes "
-          "de `indicadores medir --recuperacao`, calculada nas exportações das bases, e não se compara ao "
-          "limiar de recuperação das sementes."]
+    ressalva = ("É ensaio, não execução: as palavras-chave vêm da OpenAlex (atribuídas por ela), e "
+                "não do autor nem da base, e a base pode indexar outros campos. A composição "
+                "ignora a proximidade e os campos que cada base indexa.")
+    if exclusao_de(d):
+        ressalva += (" As composições da geral e da restrição aplicam a exclusão declarada em "
+                     "`[excluidos]`: termo excluído no título nega a conta só pelo título; em "
+                     "qualquer dos três campos, nega a conta pelos três campos. A cobertura "
+                     "lexical pelas facetas âncora não aplica a exclusão.")
+    ressalva += (" A cobertura lexical (dry run) é calculada sobre as sementes do Zotero; não é "
+                 "a recuperação das sementes de `indicadores medir --recuperacao`, calculada nas "
+                 "exportações das bases, e não se compara ao limiar de recuperação das sementes.")
+    L.append(ressalva)
     return L
 
 
