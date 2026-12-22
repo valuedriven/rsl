@@ -16,6 +16,7 @@ import re
 from .dominio import comum as C
 from .arquivos import TOMLDecodeError, le_toml
 from .erros import ConfiguracaoInvalida
+from .saida import LARGURA_PADRAO
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent.parent
 VARIAVEL = "RSL_CONFIG"
@@ -50,6 +51,7 @@ ESQUEMA = {
     "zotero": ("seeds_library", "seeds_collection", "acesso", "search_library",
                "search_collection"),
     "metadados": ("campos",),
+    "apresentacao": ("largura",),
 }
 # As entidades versionadas, cada uma com a sua `pasta` fechada, e a seção dos temporários.
 # Toda chave de caminho de uma entidade fica dentro da sua pasta. `relato` guarda as saídas
@@ -69,7 +71,7 @@ CAMPOS_METADADOS_PADRAO = ("resumo", "palavras_chave")
 # obrigatórias, e cada uma nomeia o par a que pertence. `usar_cache` falta por padrão, e a
 # ausência vale falso (`Configuracao.usar_cache`); as demais chaves, quem precisar, pede
 # `Configuracao.exige`.
-OPCIONAIS = {"temporarios.usar_cache"}
+OPCIONAIS = {"temporarios.usar_cache", "apresentacao.largura"}
 # Vias de acesso ao Zotero: a máquina do pesquisador ou a API web.
 ACESSOS = ("local", "web")
 # Marcadores que cada padrão de caminho tem de conter. A fidelidade é por base e por
@@ -303,9 +305,12 @@ def _entidades(dado, nome, gitignore, dentro=True):
 def _secao(alvo, chaves, secao, nome, desconhecidas=True):
     """Confere uma seção (e as suas subseções): falta de seção ou de chave e, quando
     `desconhecidas`, chave fora do esquema."""
-    if secao and not isinstance(alvo, dict):
-        raise ConfiguracaoInvalida(f"{nome}: falta a seção `[{secao}]`")
     entradas = dict(_entradas(chaves))
+    if secao and not isinstance(alvo, dict):
+        if alvo is None and all(sub is None and f"{secao}.{chave}" in OPCIONAIS
+                                for chave, sub in entradas.items()):
+            return
+        raise ConfiguracaoInvalida(f"{nome}: falta a seção `[{secao}]`")
     for chave, sub in entradas.items():
         completa = f"{secao}.{chave}" if secao else chave
         if sub is not None:
@@ -346,6 +351,11 @@ def valida(dado, nome=NOME, gitignore=None, dentro=True):
             raise ConfiguracaoInvalida(
                 f"{nome}: `zotero.{chave}` {dado['zotero'][chave]!r} fora da forma da chave "
                 f"de coleção do Zotero (oito caracteres maiúsculos)")
+    largura = dado.get("apresentacao", {}).get("largura")
+    if largura is not None and (not isinstance(largura, int) or isinstance(largura, bool)
+                                or not 40 <= largura <= 200):
+        raise ConfiguracaoInvalida(
+            f"{nome}: `[apresentacao] largura` fora do domínio inteiro 40–200: {largura!r}")
     if dado["zotero"]["acesso"] not in ACESSOS:
         raise ConfiguracaoInvalida(f"{nome}: `[zotero] acesso` {dado['zotero']['acesso']!r} "
                                    f"fora dos valores aceitos: {', '.join(ACESSOS)}")
@@ -502,6 +512,10 @@ class Configuracao:
         """Modo de cache local: `[temporarios] usar_cache`; ausente vale falso. É o único
         ponto que lê a chave, e o `cache.py` a recebe daqui."""
         return bool(self.dado["temporarios"].get("usar_cache", False))
+
+    def largura(self):
+        """Largura máxima da saída textual: `[apresentacao] largura`; ausente vale 80."""
+        return self.dado.get("apresentacao", {}).get("largura", LARGURA_PADRAO)
 
     def exige(self, chave):
         """Valor de chave opcional do esquema; ausente é CONFIGURACAO, nomeando a chave."""

@@ -13,10 +13,39 @@ declarada em `DIVERGENCIAS_CONHECIDAS`.
 import argparse
 import dataclasses
 import importlib
+import textwrap
 
 from .adaptadores import I_EX, I_SD
 from .dominio.controle_terminologico import I_CT
 from .dominio.expressoes import I_FCT, I_STR
+from .saida import largura
+
+
+class FormataAjuda(argparse.RawDescriptionHelpFormatter):
+    """Formata a ajuda na largura em uso (80 antes da carga da configuração), sem partir
+    palavra nem hífen."""
+
+    def __init__(self, prog, **kwargs):
+        kwargs.setdefault("width", largura())
+        super().__init__(prog, **kwargs)
+
+    def _split_lines(self, text, width):
+        return (textwrap.wrap(" ".join(text.split()), width,
+                              break_long_words=False, break_on_hyphens=False) or [""])
+
+    def _fill_text(self, text, width, indent):
+        linhas = []
+        for linha in text.splitlines():
+            if not linha.strip():
+                linhas.append("")
+                continue
+            recuo = linha[:len(linha) - len(linha.lstrip())]
+            inicio = indent + recuo
+            linhas.extend(textwrap.wrap(
+                linha.strip(), width=width, initial_indent=inicio,
+                subsequent_indent=inicio + "  ",
+                break_long_words=False, break_on_hyphens=False) or [inicio.rstrip()])
+        return "\n".join(linhas)
 
 NAO_DECLARADO = object()
 
@@ -1066,14 +1095,15 @@ def monta(parser_cls, descricao, epilog, epilog_comando, componentes=COMPONENTES
           comandos=COMANDOS):
     """(parser, {componente: parser do componente}) montado da tabela."""
     ap = parser_cls(prog="python3 -m rsl", description=descricao, epilog=epilog,
-                    formatter_class=argparse.RawDescriptionHelpFormatter)
+                    formatter_class=FormataAjuda)
     sub = ap.add_subparsers(title="subcomandos", metavar="<subcomando>")
     grupos, acoes = {}, {}
 
     def grupo(nome):
         if nome not in acoes:
             ajuda = _texto(componentes[nome].ajuda)
-            g = sub.add_parser(nome, description=ajuda, help=ajuda)
+            g = sub.add_parser(nome, description=ajuda, help=ajuda,
+                               formatter_class=FormataAjuda)
             grupos[nome] = g
             acoes[nome] = g.add_subparsers(title="subcomandos", metavar="<subcomando>")
         return acoes[nome]
@@ -1082,7 +1112,7 @@ def monta(parser_cls, descricao, epilog, epilog_comando, componentes=COMPONENTES
         ajuda = _texto(c.ajuda)
         p = grupo(c.componente).add_parser(
             c.verbo, help=ajuda, description=ajuda, epilog=epilog_comando,
-            formatter_class=argparse.RawDescriptionHelpFormatter)
+            formatter_class=FormataAjuda)
         p.set_defaults(executa=executa(c.modulo, c.funcao, c.contexto, c.despacho), _comando=c)
         if c.contexto and (c.componente, c.verbo) not in SEM_COPIA:
             p.add_argument("--copia", action="store_true", help=DECLARACOES["copia"].ajuda)

@@ -82,47 +82,52 @@ def _fecha(codigo, como_json=False):
 
 
 def main(argv=None):
-    ap, grupos = _parser()
-    a = ap.parse_args(argv)
-    executa = getattr(a, "executa", None)
-    if executa is None:
-        argv = sys.argv[1:] if argv is None else argv
-        grupo = grupos.get(argv[0]) if argv else None
-        (grupo or ap).print_help(sys.stdout)
-        print(linha_final(Saida.USO))
-        return int(Saida.USO)
-    from .contexto import Contexto                                  # noqa: PLC0415
-    ctx = None
-    comando = getattr(a, "_comando", None)
-    como_json = bool(getattr(a, "json", False))
-    # `mostrar` e `validar` têm o stdout inteiro reservado ao objeto JSON: a saída incidental
-    # de uma função interna vai para o stderr, e o handler entrega o documento por
-    # `saida.imprime_json`.
-    json_do_comando = bool(como_json and comando is not None
-                           and comando.verbo in ("mostrar", "validar"))
-    with (S.em_json() if json_do_comando else contextlib.nullcontext()), S.em_acoes():
-        try:
-            if executa.contexto_de(a):
-                ctx = Contexto.carrega(
-                    copia=bool(getattr(a, "copia", False)),
-                    saida=(lambda linha: print(linha, file=sys.stderr))
-                    if como_json else print)
-            codigo = Saida(executa(ctx, a))
-        except erros.ErroRSL as e:
-            mensagem = _mensagem(e, ctx)
-            codigo = Saida(e.codigo)
-            if isinstance(e, erros.Reprovado):
-                e.relata()
+    with S.em_largura(S.LARGURA_PADRAO), S.em_fluxo():
+        ap, grupos = _parser()
+        a = ap.parse_args(argv)
+        executa = getattr(a, "executa", None)
+        if executa is None:
+            argv = sys.argv[1:] if argv is None else argv
+            grupo = grupos.get(argv[0]) if argv else None
+            (grupo or ap).print_help(sys.stdout)
+            print(linha_final(Saida.USO))
+            return int(Saida.USO)
+        from .contexto import Contexto                              # noqa: PLC0415
+        ctx = None
+        comando = getattr(a, "_comando", None)
+        como_json = bool(getattr(a, "json", False))
+        # `mostrar` e `validar` têm o stdout inteiro reservado ao objeto JSON: a saída
+        # incidental de uma função interna vai para o stderr, e o handler entrega o documento
+        # por `saida.imprime_json`.
+        json_do_comando = bool(como_json and comando is not None
+                               and comando.verbo in ("mostrar", "validar"))
+        with contextlib.ExitStack() as pilha:
+            pilha.enter_context(S.em_acoes())
+            pilha.enter_context(S.em_json() if json_do_comando
+                                else contextlib.nullcontext())
+            try:
+                if executa.contexto_de(a):
+                    ctx = Contexto.carrega(
+                        copia=bool(getattr(a, "copia", False)),
+                        saida=(lambda linha: print(linha, file=sys.stderr))
+                        if como_json else print)
+                    pilha.enter_context(S.em_largura(ctx.config.largura()))
+                codigo = Saida(executa(ctx, a))
+            except erros.ErroRSL as e:
+                mensagem = _mensagem(e, ctx)
+                codigo = Saida(e.codigo)
+                if isinstance(e, erros.Reprovado):
+                    e.relata()
+                if codigo == Saida.REPROVADO:
+                    S.garante_acao()
+                if como_json:
+                    S.imprime_json({"erro": mensagem, "codigo": int(e.codigo)})
+                else:
+                    print(mensagem)
             if codigo == Saida.REPROVADO:
                 S.garante_acao()
-            if como_json:
-                S.imprime_json({"erro": mensagem, "codigo": int(e.codigo)})
-            else:
-                print(mensagem)
-        if codigo == Saida.REPROVADO:
-            S.garante_acao()
-        _fecha(codigo, como_json)
-    return int(codigo)
+            _fecha(codigo, como_json)
+        return int(codigo)
 
 
 if __name__ == "__main__":

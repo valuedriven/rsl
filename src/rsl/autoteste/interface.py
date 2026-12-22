@@ -13,10 +13,12 @@ import contextlib
 import dataclasses
 import io
 import json
+import sys
 import types
 
 from .. import __main__ as M
 from .. import interface as I
+from .. import saida as S
 from .. import tabela_de_comandos as T
 from ..erros import Reprovado
 from ..saida import ACAO_NAO_DECLARADA, bloco_acoes, le_bloco_acoes, reprova
@@ -28,6 +30,28 @@ from . import Grupo, _acoes_das_falhas, conclusao, executa_grupos, relatorio, se
 
 def _desligada(*_):
     return []
+
+
+def _excecao_da_largura(linha, w):
+    if len(linha) <= w:
+        return True
+    conteudo = linha.strip()
+    for marca in ("- ", "→ "):
+        if conteudo.startswith(marca):
+            conteudo = conteudo[len(marca):].strip()
+            break
+    return not any(c.isspace() for c in conteudo)
+
+
+def confere_largura(texto, largura_=None):
+    """[achado] das linhas de `texto` acima da largura, fora a palavra indivisível.
+
+    Cada achado nomeia a linha: número, tamanho e texto."""
+    from ..saida import largura                                    # noqa: PLC0415
+    w = largura() if largura_ is None else largura_
+    return [f"linha {n} ({len(linha)} > {w}): {linha}"
+            for n, linha in enumerate(texto.splitlines(), 1)
+            if not _excecao_da_largura(linha, w)]
 
 
 class _ExecutaFicticia:
@@ -189,7 +213,8 @@ def casos(ctx, g):
     texto = "\n".join(bloco_acoes(acoes + [acoes[0]]))
     lidas = le_bloco_acoes(texto + "\nCódigo de saída: 1 REPROVADO")
     g.testa("bloco AÇÕES CORRETIVAS: formatar e ler devolve as mesmas ações, inclusive as "
-            "longas", lidas == acoes and max(len(x) for x in texto.splitlines()) <= 100,
+            "longas", lidas == acoes
+            and max(len(x) for x in texto.splitlines()) <= S.largura(),
             f"{lidas!r} vs {acoes!r}")
     g.testa("bloco AÇÕES CORRETIVAS: ação repetida sai uma vez só",
             texto.count("conferir a edição") == 1, texto)
@@ -220,10 +245,36 @@ def casos(ctx, g):
     cod, out, _err = _roda_ficticio(lambda _a: Saida.REPROVADO)
     g.testa("reprovação sem ação declarada: o bloco avisa que é defeito do script",
             cod == Saida.REPROVADO and "AÇÕES CORRETIVAS" in out
-            and ACAO_NAO_DECLARADA in out, out)
+            and " ".join(ACAO_NAO_DECLARADA.split()) in " ".join(out.split()), out)
     cod, out, _err = _roda_ficticio(lambda _a: Saida.OK)
     g.testa("comando aprovado: a saída não traz o bloco",
             cod == Saida.OK and "AÇÕES CORRETIVAS" not in out, out)
+
+    # Largura: o fluxo quebra a linha longa na largura em uso; a conferência de largura
+    # acusa a escrita que escapa do fluxo, nomeando a linha.
+    frase = " ".join(f"palavra{n:02d}" for n in range(1, 16))
+    cod, out, _err = _roda_ficticio(lambda _a: (print(frase), Saida.OK)[1])
+    linhas = out.splitlines()
+    g.testa("largura 80: linha de mais de 120 caracteres sai quebrada, sem perder texto e "
+            "com continuação recuada",
+            cod == Saida.OK and len(frase) > 120 and len(linhas) > 1
+            and confere_largura(out, 80) == []
+            and " ".join(x.strip() for x in linhas) == frase
+            and all(x.startswith("  ") for x in linhas[1:]),
+            f"{[len(x) for x in linhas]} {out!r}")
+
+    def _contorna(_a):
+        S.bruto(sys.stdout).write(frase + "\n")
+        return Saida.OK
+
+    cod, out, _err = _roda_ficticio(_contorna)
+    achados = confere_largura(out, 80)
+    g.testa("escrita que contorna o fluxo: a conferência de largura a acusa, nomeando a "
+            "linha",
+            cod == Saida.OK and len(achados) == 1
+            and "linha 1" in achados[0] and frase in achados[0]
+            and len(out.splitlines()[0]) > 80,
+            f"{out!r} {achados!r}")
 
     # Ações corretivas em JSON: campo `acoes` e nenhum bloco fora do documento.
     def _json_excecao(_a):

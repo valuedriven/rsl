@@ -27,7 +27,7 @@ from ..dominio.questoes import I_FCT
 from ..termos import esquema as TE
 from ..erros import FonteExterna
 from ..markdown import normaliza
-from ..saida import Saida
+from ..saida import Saida, largura
 from ..termos import consistencia as CN
 from ..termos import registro as R
 from ..termos.planejamento import automaticos, manuais
@@ -1006,9 +1006,10 @@ def orientacao(ctx, g):
                       A.FLEXAO_ORFA) for n in range(3)]
     bloco_orfas = A.formata_bloco("RELATOS (não reprovam):", orfas, ctx.config)
     setas_orfas = [x.strip() for x in bloco_orfas if x.strip().startswith("→")]
+    texto_orfas = " ".join(x.strip() for x in bloco_orfas)
     g.testa("orientação de órfãs: três exceções trazem uma só orientação, nomeando "
             "`[protocolo] termos`",
-            len(setas_orfas) == 1 and "[protocolo] termos" in setas_orfas[0],
+            len(setas_orfas) == 1 and "[protocolo] termos" in texto_orfas,
             f"{bloco_orfas}")
     def levanta(funcao):
         try:
@@ -1060,13 +1061,15 @@ def orientacao(ctx, g):
     texto = saida.getvalue()
     bloco_problemas = texto.split("PROBLEMAS:", 1)[-1] if "PROBLEMAS:" in texto else ""
     bloco_acoes_txt = "\n".join(bloco_acoes(acoes_coletadas))
+    bloco_problemas_junto = " ".join(bloco_problemas.split())
+    bloco_acoes_junto = " ".join(bloco_acoes_txt.split())
     g.testa("bloco PROBLEMAS sem orientação: as ações ficam para o bloco AÇÕES CORRETIVAS "
             "e o código de saída continua o da conferência",
             codigo == Saida.REPROVADO and "problema de ensaio" in texto
             and "→" not in bloco_problemas
-            and "termos validar --gravar" not in bloco_problemas
+            and "termos validar --gravar" not in bloco_problemas_junto
             and "AÇÕES CORRETIVAS" in bloco_acoes_txt
-            and "termos validar --gravar" in bloco_acoes_txt,
+            and "termos validar --gravar" in bloco_acoes_junto,
             f"{codigo} {texto!r} {acoes_coletadas!r}")
 
     # Ponta a ponta: o termo da STR retirado da lista de uma base chega a `problemas_bases`
@@ -1117,20 +1120,21 @@ def orientacao(ctx, g):
         texto_prob = "\n".join(A.formata_bloco("PROBLEMAS:", probs, ctx.config,
                                                  com_orientacao=False))
         texto_acoes = "\n".join(bloco_acoes(A.acoes_de(probs, ctx.config)))
+        texto_acoes_junto = " ".join(texto_acoes.split())
         g.testa(f"termo {retirado!r} fora da lista: o bloco PROBLEMAS não traz orientação "
                 "e o bloco AÇÕES CORRETIVAS traz uma só vez a orientação com as duas saídas "
                 "e `buscas gerar --base SIGLA --gravar`",
                 "→" not in texto_prob
                 and "AÇÕES CORRETIVAS" in texto_acoes
-                and texto_acoes.count(f"buscas gerar --base {sigla} --gravar") == 1
-                and all(t in texto_acoes for t in (ctx.config.valor("protocolo.termos"),
-                                                    "`subconjuntos`", "`reducao`")),
+                and texto_acoes_junto.count(f"buscas gerar --base {sigla} --gravar") == 1
+                and all(t in texto_acoes_junto for t in (ctx.config.valor("protocolo.termos"),
+                                                          "`subconjuntos`", "`reducao`")),
                 f"{texto_prob[-200:]!r} // {texto_acoes!r}")
 
 
 def forma_dos_blocos(ctx, g):
-    """A forma textual dos blocos agrupa por base, põe ação antes de medida, quebra em 100
-    colunas sem perder texto, resume a cobertura completa em uma linha e traz a orientação
+    """A forma textual dos blocos agrupa por base, põe ação antes de medida, quebra na largura
+    em uso sem perder texto, resume a cobertura completa em uma linha e traz a orientação
     ao fim; o achado de base sem o prefixo da sigla reprova, e a omissão de um achado é
     detectada nomeando-o."""
     from .. import achados as A                                    # noqa: PLC0415
@@ -1188,8 +1192,9 @@ def forma_dos_blocos(ctx, g):
                 falhas.append(f"achado ausente: {esperado}")
         return falhas
 
-    g.testa("forma textual: quebra em até 100 colunas, sem cortar texto",
-            max(len(x) for x in linhas) <= 100 and not falhas_da_forma(linhas, achados),
+    g.testa(f"forma textual: quebra em até {largura()} colunas, sem cortar texto",
+            max(len(x) for x in linhas) <= largura()
+            and not falhas_da_forma(linhas, achados),
             f"largura {max(len(x) for x in linhas)}; {falhas_da_forma(linhas, achados)}")
     g.testa("forma textual: achado de 180 caracteres ocupa mais de uma linha e o texto "
             "completo é recuperável juntando as linhas",

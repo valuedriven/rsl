@@ -1,6 +1,7 @@
 """Autoteste da configuração: ausente, inválida, incompleta ou com chave fora do esquema
 reprova com CONFIGURACAO e mensagem que nomeia a chave ou o arquivo."""
 
+import copy
 import pathlib
 import tempfile
 
@@ -189,6 +190,7 @@ def casos(ctx, g):
               valida(cfg.com(f"temporarios.{chave}",
                              f"{cfg.valor('temporarios.pasta')}/{pathlib.Path(valor).name}")))
     _modo_cache_na_configuracao(ctx, g, cfg, testa, passa, valida)
+    _largura_na_configuracao(ctx, g, cfg, testa, passa, valida)
     # A pasta de temporários do contexto-base fica fora da raiz (base hermética); os casos do
     # .gitignore e das pastas dentro dos temporários montam a versão relativa à raiz, que é a
     # que a conferência de dentro da raiz examina, com os mesmos nomes de cache e de saída.
@@ -375,6 +377,30 @@ def _modo_cache_na_configuracao(ctx, g, cfg, testa, passa, valida):
             and all(any(t.get("tag") == ETIQUETA for t in (i["data"].get("tags") or []))
                     for i in lidas.get("itens") or []),
             f"{instantaneo} {len(lidas.get('itens') or [])} item(ns)")
+
+
+def _largura_na_configuracao(ctx, g, cfg, testa, passa, valida):
+    """`[apresentacao] largura`: opcional, ausente vale 80; inteiro de 40 a 200; fora do
+    domínio reprova nomeando a chave; `configuracao mostrar` exibe o valor e a origem."""
+    from .. import relatorio                                        # noqa: PLC0415
+
+    dado_sem = copy.deepcopy(cfg.dado)
+    dado_sem.pop("apresentacao", None)
+    passa("seção `[apresentacao]` ausente", valida(dado_sem))
+    sem = C.Configuracao(dado_sem, cfg.arquivo)
+    g.testa("largura ausente vale 80", sem.largura() == 80, f"{sem.largura()!r}")
+    passa("largura 100", valida(cfg.com("apresentacao.largura", 100)))
+    cem = C.Configuracao(cfg.com("apresentacao.largura", 100), cfg.arquivo)
+    g.testa("largura configurada 100", cem.largura() == 100, f"{cem.largura()!r}")
+    testa("largura fora do domínio (20)",
+          valida(cfg.com("apresentacao.largura", 20)), "[apresentacao] largura")
+    protocolo = ctx.protocolo()
+    for contexto, valor in ((ctx.com_config(cem), "100"),
+                            (ctx.com_config(sem), "80")):
+        texto = relatorio.relatorio(contexto, protocolo)
+        linha = next((l for l in texto.splitlines() if "largura da saída" in l), "")
+        g.testa(f"`configuracao mostrar` exibe a largura ({valor}) e a origem",
+                valor in linha and f"[{cfg.nome}: [apresentacao] largura]" in linha, linha)
 
 
 def _documentos_ausentes(ctx, g):

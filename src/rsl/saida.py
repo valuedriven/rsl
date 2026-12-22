@@ -58,9 +58,117 @@ _DESTINOS_JSON = []
 
 _ACOES = []
 TITULO_ACOES = "AÇÕES CORRETIVAS"
-LARGURA_DA_ACAO = 100
+LARGURA_PADRAO = 80
 ACAO_NAO_DECLARADA = ("ação corretiva não declarada — defeito do script; relatar o comando "
                       "e a sua saída")
+
+_LARGURAS = []
+
+
+def largura():
+    """Largura máxima, em caracteres, da saída textual em uso (padrão 80)."""
+    return _LARGURAS[-1] if _LARGURAS else LARGURA_PADRAO
+
+
+@contextlib.contextmanager
+def em_largura(nova):
+    """Empilha a largura em uso; a chamada aninhada herda e devolve a de fora ao sair."""
+    _LARGURAS.append(int(nova))
+    try:
+        yield _LARGURAS[-1]
+    finally:
+        _LARGURAS.pop()
+
+
+def quebra(linha, largura_=None):
+    """As linhas em que `linha` cabe na largura em uso, sem partir palavra nem hífen.
+
+    A continuação tem recuo maior que o da linha de origem: o recuo dela mais dois espaços,
+    ou mais quatro em linha de lista (`  - `). A linha formada por uma só palavra mais longa
+    que a largura, como um caminho, sai inteira.
+    """
+    w = largura() if largura_ is None else largura_
+    if len(linha) <= w:
+        return [linha]
+    recuo = linha[:len(linha) - len(linha.lstrip(" "))]
+    conteudo = linha[len(recuo):]
+    if conteudo.startswith("- "):
+        primeira, texto, seguinte = recuo + "- ", conteudo[2:], recuo + "    "
+    else:
+        primeira, texto, seguinte = recuo, conteudo, recuo + "  "
+    if len(texto.split()) <= 1:
+        return [linha]
+    linhas = textwrap.wrap(texto, width=w, initial_indent=primeira,
+                           subsequent_indent=seguinte, break_long_words=False,
+                           break_on_hyphens=False, replace_whitespace=False,
+                           drop_whitespace=True)
+    return linhas or [linha]
+
+
+class _Fluxo:
+    """Fluxo de saída que quebra cada linha na largura em uso."""
+
+    def __init__(self, destino):
+        self.destino = destino
+        self._pendente = ""
+
+    def write(self, texto):
+        if not isinstance(texto, str):
+            texto = str(texto)
+        self._pendente += texto
+        while "\n" in self._pendente:
+            linha, self._pendente = self._pendente.split("\n", 1)
+            self._emite(linha, "\n")
+        return len(texto)
+
+    def _emite(self, linha, fim):
+        partes = quebra(linha)
+        for i, parte in enumerate(partes):
+            self.destino.write(parte)
+            if i < len(partes) - 1 or fim:
+                self.destino.write("\n")
+
+    def flush(self):
+        if self._pendente:
+            self._emite(self._pendente, "")
+            self._pendente = ""
+        self.destino.flush()
+
+    def __getattr__(self, nome):
+        return getattr(self.destino, nome)
+
+
+def bruto(fluxo):
+    """O destino real por baixo dos fluxos de quebra (o JSON não se quebra)."""
+    while isinstance(fluxo, _Fluxo):
+        fluxo = fluxo.destino
+    return fluxo
+
+
+@contextlib.contextmanager
+def em_fluxo():
+    """Envolve stdout e stderr no fluxo de quebra, empilhável como `em_json`.
+
+    O fluxo de dentro escreve no de fora; o destino real é o que `bruto` devolve.
+    """
+    original_out, original_err = sys.stdout, sys.stderr
+    if not isinstance(sys.stdout, _Fluxo):
+        sys.stdout = _Fluxo(sys.stdout)
+    if not isinstance(sys.stderr, _Fluxo):
+        sys.stderr = _Fluxo(sys.stderr)
+    try:
+        yield
+    finally:
+        for s in (sys.stdout, sys.stderr):
+            if isinstance(s, _Fluxo):
+                s.flush()
+        sys.stdout, sys.stderr = original_out, original_err
+
+
+def __getattr__(nome):
+    if nome == "LARGURA_DA_ACAO":
+        return largura()
+    raise AttributeError(nome)
 
 
 @contextlib.contextmanager
@@ -119,13 +227,13 @@ def garante_acao():
 
 
 def bloco_acoes(lista=None):
-    """Linhas do bloco `AÇÕES CORRETIVAS`, sem repetição e quebradas em 100 colunas."""
+    """Linhas do bloco `AÇÕES CORRETIVAS`, sem repetição e quebradas na largura em uso."""
     lista = _unicas(acoes() if lista is None else lista)
     if not lista:
         return []
     linhas = [TITULO_ACOES]
     for acao in lista:
-        linhas += textwrap.wrap(acao, width=LARGURA_DA_ACAO, initial_indent="  - ",
+        linhas += textwrap.wrap(acao, width=largura(), initial_indent="  - ",
                                 subsequent_indent="    ", break_long_words=False,
                                 break_on_hyphens=False) or ["  - "]
     return linhas
@@ -134,7 +242,7 @@ def bloco_acoes(lista=None):
 def le_bloco_acoes(texto):
     """As ações do bloco `AÇÕES CORRETIVAS` de `texto` (texto ou linhas), sem repetição.
 
-    A leitura desfaz a quebra em 100 colunas e para na primeira linha que não pertence ao
+    A leitura desfaz a quebra na largura em uso e para na primeira linha que não pertence ao
     bloco; texto sem o bloco devolve lista vazia.
     """
     linhas = (texto.splitlines() if isinstance(texto, str) else list(texto))
@@ -167,7 +275,7 @@ def em_json():
     A pilha de destinos mantém correta uma chamada aninhada — o autoteste executa comandos
     com `--json` dentro do próprio autoteste — devolvendo o destino anterior no fim.
     """
-    _DESTINOS_JSON.append(sys.stdout)
+    _DESTINOS_JSON.append(bruto(sys.stdout))
     try:
         with contextlib.redirect_stdout(sys.stderr):
             yield
@@ -183,8 +291,8 @@ def imprime_json(dado, saida=None):
     que captura a saída do handler), o destino é o stdout corrente: só o redirecionamento do
     próprio `em_json` (stdout no stderr) faz valer o destino reservado.
     """
-    destino = (_DESTINOS_JSON[-1] if _DESTINOS_JSON and sys.stdout is sys.stderr
-               else sys.stdout)
+    destino = bruto(_DESTINOS_JSON[-1] if _DESTINOS_JSON and sys.stdout is sys.stderr
+                    else sys.stdout)
     pendentes = acoes()
     if pendentes and isinstance(dado, dict):
         dado = {**dado, "acoes": pendentes}

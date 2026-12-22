@@ -11,25 +11,25 @@ Regras que valem para todos os blocos:
 
 ## 1. Largura configurável e quebra por construção
 
-- [ ] 1.1 `config.py`: seção `apresentacao` no `ESQUEMA`, chave `largura` em `OPCIONAIS`,
+- [x] 1.1 `config.py`: seção `apresentacao` no `ESQUEMA`, chave `largura` em `OPCIONAIS`,
   padrão 80, domínio inteiro 40–200; fora do domínio, `ConfiguracaoInvalida` nomeando
   `[apresentacao] largura`. Acessor `Configuracao.largura`. `projeto mostrar --configuracao`
   exibe valor e origem. `config.toml`: seção comentada com o padrão. Pronto: grupo
   `configuracao`, com casos novos para ausente (80), 100 e 20 (CONFIGURACAO).
-- [ ] 1.2 `saida.py`: largura em uso num estado empilhável (padrão 80) e fluxo de quebra
+- [x] 1.2 `saida.py`: largura em uso num estado empilhável (padrão 80) e fluxo de quebra
   (decisão 1 do design), com recuo de continuação e exceção da palavra indivisível.
   `LARGURA_DA_ACAO` (`saida.py`) e `LARGURA_DO_BLOCO` (`achados.py`) leem a largura em uso;
   `le_bloco_acoes` continua desfazendo a quebra.
-- [ ] 1.3 `__main__.py`: depois da carga do `Contexto`, fixar a largura da configuração;
+- [x] 1.3 `__main__.py`: depois da carga do `Contexto`, fixar a largura da configuração;
   envolver stdout e stderr do subcomando no fluxo, fora do destino reservado por `em_json`.
   `_Parser`/`tabela_de_comandos.monta`: formatter da ajuda com `width` = largura (80 antes da
   carga). Pronto: `buscas importar -h` e `protocolo validar` sem linha acima de 80, salvo
   palavra indivisível; `protocolo validar --json` é JSON válido.
-- [ ] 1.4 Autoteste (grupo `interface`): caso que injeta impressão de 120 caracteres em
+- [x] 1.4 Autoteste (grupo `interface`): caso que injeta impressão de 120 caracteres em
   largura 80 e prova a quebra; caso que planta escrita que contorna o fluxo e prova que a
   conferência de largura a acusa, nomeando a linha. Atualizar os casos de "forma textual dos
   blocos de achados" (grupo `validacao`) de 100 para a largura em uso.
-- [ ] 1.5 Rodar o autoteste completo e commitar o bloco.
+- [x] 1.5 Rodar o autoteste completo e commitar o bloco.
 
 ## 2. Fecho único: RESUMO, ações e código
 

@@ -112,6 +112,8 @@ def relatorio(ctx, d):
              f"restauração {cfg.valor('temporarios.restauracao')}  [{cfg.nome}: [temporarios] restauracao]")
     L.append(f"  modo cache local: {'true' if cache.modo(cfg) else 'false'}  "
              f"[{cfg.nome}: [temporarios] usar_cache]")
+    L.append(f"  largura da saída textual: {cfg.largura()}  "
+             f"[{cfg.nome}: [apresentacao] largura]")
     L.append(f"  sementes em uso ({origem_das_sementes(d['zotero'])}); "
              f"{len(d['zotero']['fora'])} item(ns) fora do arquivo de sementes")
     L.append("  sementes (referência montada do item do Zotero, ligado pelo DOI; só exibição):")

@@ -6,7 +6,7 @@ achado, de modo que um tipo novo não nasce sem decisão sobre a sua orientaçã
 
 import textwrap
 
-from .saida import Saida, mais_grave, registra_acao
+from .saida import Saida, largura, mais_grave, registra_acao
 
 CLASSIFICACAO = "classificacao"
 FLEXAO_ORFA = "flexao_orfa"
@@ -280,13 +280,16 @@ def imprime_orientacao(achados, cfg=None, emite=print):
         emite(f"  → {texto}")
 
 
-LARGURA_DO_BLOCO = 100
+def __getattr__(nome):
+    if nome == "LARGURA_DO_BLOCO":
+        return largura()
+    raise AttributeError(nome)
 
 
 def _quebra(texto, prefixo, recuo):
-    """Linhas de `texto` com `prefixo` na primeira e `recuo` nas seguintes, em até
-    `LARGURA_DO_BLOCO` colunas, sem partir palavra nem hífen."""
-    return textwrap.wrap(texto, width=LARGURA_DO_BLOCO, initial_indent=prefixo,
+    """Linhas de `texto` com `prefixo` na primeira e `recuo` nas seguintes, na largura em
+    uso, sem partir palavra nem hífen."""
+    return textwrap.wrap(texto, width=largura(), initial_indent=prefixo,
                          subsequent_indent=recuo, break_long_words=False,
                          break_on_hyphens=False) or [prefixo.rstrip()]
 
