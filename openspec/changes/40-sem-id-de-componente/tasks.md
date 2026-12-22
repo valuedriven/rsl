@@ -171,7 +171,7 @@ Regras para os blocos 8 a 11:
 
 ## 13. Passo do pesquisador
 
-- [ ] 13.1 Pesquisador: migrar as citações de sondagem nos `execucoes.toml`, conforme o ensaio
+- [x] 13.1 Pesquisador: migrar as citações de sondagem nos `execucoes.toml`, conforme o ensaio
   da 2.4, conferir com `buscas validar` e commitar.
 
 ## Workflow follow-up
