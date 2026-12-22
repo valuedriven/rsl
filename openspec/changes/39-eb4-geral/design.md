@@ -91,8 +91,13 @@ exige numeração em sequência; por isso a geral recebe o id da expressão reti
 pesquisador: reutilização aceita). O que nomeava a expressão retirada sai, e não se marca
 `expurgada`:
 
-- sondagens (`sondagens.toml`), no bloco 1, pelo apply: as da expressão retirada são removidas;
-  as da antiga conjunção das âncoras passam ao id da geral;
+- sondagens (`sondagens.toml`), no bloco 1, pelo apply: as da antiga conjunção das âncoras passam
+  ao id da geral. As da expressão retirada que sustentam elemento de limite da base (comprimento,
+  operadores, partição) ficam, como prova da capacidade: a expressão retirada é a geral acrescida
+  de `(STR3 OR STR4)`, e a base que aceitou a consulta mais longa aceita a da geral. Ficam com o
+  texto que mediram e sem apontar para a geral. As demais sondagens da expressão retirada saem.
+  Os ids das sondagens não se renumeram: se a saída abrir lacuna na sequência, a sondagem fica,
+  como as de limite (decisão do pesquisador);
 - registro das execuções (`execucoes.toml`), passo do pesquisador: as execuções da expressão
   retirada são removidas; as da antiga conjunção passam ao id da geral, com o texto literal
   conferido pela vigência.
