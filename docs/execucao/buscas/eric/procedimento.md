@@ -1,6 +1,6 @@
 # Strings de busca — ERIC
 
-<!-- Gerado por `python3 -m rsl buscas gerar --base eric --gravar` a partir da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `buscas validar`. Selo do quadro: 274628944f2adec1. -->
+<!-- Gerado por `python3 -m rsl buscas gerar --base eric --gravar` a partir da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `buscas validar`. Selo do quadro: 4ddb5fe8f495a73d. -->
 
 ## 1. Estado de verificação da sintaxe e capacidades
 
@@ -123,12 +123,6 @@ Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertu
 (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")
 ```
 
-### `STRX` — string `#X` — excluidos
-
-```
-("taxonomia de bloom" OR "bloom's taxonomy" OR "bloom's taxonomies" OR "bloom taxonomy" OR "bloom taxonomies" OR "taxonomía de bloom")
-```
-
 ---
 
 ## 4. Expressões e consultas operacionais
@@ -172,13 +166,13 @@ EB4 = #1 AND #2                   (geral)
 **Consulta 4a — artefato no título**
 
 ```
-(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track")
 ```
 
 **Consulta 4b — termo específico no resumo**
 
 ```
-(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track")
 ```
 
 ---

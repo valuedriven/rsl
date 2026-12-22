@@ -381,6 +381,9 @@ termo_recomendado = "aprendizagem escolar"
 classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
+recusa_padronizacao = "termo bloqueado por decisão do pesquisador: não flexionar em número"
+contagem = "nao_contavel"
+origem = "termo bloqueado por decisão do pesquisador: não flexionar em número"
 
 [[termos]]
 faceta = "FCT2"
@@ -573,6 +576,9 @@ termo_recomendado = "formação de professores"
 classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
+recusa_padronizacao = "termo bloqueado por decisão do pesquisador: não flexionar em número"
+contagem = "nao_contavel"
+origem = "termo bloqueado por decisão do pesquisador: não flexionar em número"
 
 [[termos]]
 faceta = "FCT2"
@@ -585,6 +591,9 @@ termo_recomendado = "formação docente"
 classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
+recusa_padronizacao = "termo bloqueado por decisão do pesquisador: não flexionar em número"
+contagem = "nao_contavel"
+origem = "termo bloqueado por decisão do pesquisador: não flexionar em número"
 
 [[termos]]
 faceta = "FCT2"
@@ -2615,6 +2624,9 @@ termo_recomendado = "aprendizagem baseada em problemas"
 classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
+recusa_padronizacao = "termo bloqueado por decisão do pesquisador: não flexionar em número"
+contagem = "nao_contavel"
+origem = "termo bloqueado por decisão do pesquisador: não flexionar em número"
 
 [[termos]]
 faceta = "FCT3"
@@ -2626,6 +2638,9 @@ termos_localizados = ["sem sugestões"]
 termo_recomendado = "aprendizagem baseada em projetos"
 classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
+recusa_padronizacao = "termo bloqueado por decisão do pesquisador: não flexionar em número"
+contagem = "nao_contavel"
+origem = "termo bloqueado por decisão do pesquisador: não flexionar em número"
 
 [[termos]]
 faceta = "FCT3"
@@ -2703,6 +2718,9 @@ termo_recomendado = "gamification"
 classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
+recusa_padronizacao = "termo bloqueado por decisão do pesquisador: não flexionar em número"
+contagem = "nao_contavel"
+origem = "termo bloqueado por decisão do pesquisador: não flexionar em número"
 
 [[termos]]
 faceta = "FCT3"
@@ -2715,6 +2733,9 @@ termo_recomendado = "aprendizaje activo"
 classificacao_recomendada = "descritor"
 termo_adotado = ""
 aceite_ReT = true
+recusa_padronizacao = "termo bloqueado por decisão do pesquisador: não flexionar em número"
+contagem = "nao_contavel"
+origem = "termo bloqueado por decisão do pesquisador: não flexionar em número"
 
 [[termos]]
 faceta = "FCT3"

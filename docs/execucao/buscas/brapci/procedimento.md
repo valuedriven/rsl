@@ -1,6 +1,6 @@
 # Strings de busca — BRAPCI
 
-<!-- Gerado por `python3 -m rsl buscas gerar --base brapci --gravar` a partir da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `buscas validar`. Selo do quadro: 274628944f2adec1. -->
+<!-- Gerado por `python3 -m rsl buscas gerar --base brapci --gravar` a partir da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `buscas validar`. Selo do quadro: 4ddb5fe8f495a73d. -->
 
 ## 1. Estado de verificação da sintaxe e capacidades
 
@@ -104,12 +104,6 @@ Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertu
 ("fator situacional" OR "fatores situacionais" OR "fator de interferência" OR "fatores de interferência" OR "ambiente de aprendizagem" OR "ambientes de aprendizagem" OR "fator de rendimento escolar" OR "fatores de rendimento escolar" OR "contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais")
 ```
 
-### `STRX` — string `#X` — excluidos
-
-```
-("taxonomia de bloom" OR "taxonomias de bloom" OR "bloom's taxonomy" OR "bloom's taxonomies" OR "bloom taxonomy" OR "bloom taxonomies" OR "taxonomía de bloom")
-```
-
 ---
 
 ## 4. Expressões e consultas operacionais
@@ -143,7 +137,7 @@ EB4 = #1 AND #2                   (geral)
 *Executada e exportada nesta base.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨)
 
 ```
-("vocabulário controlado" OR "vocabulários controlados" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "meta-modelo" OR "meta-modelos" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "conceptual model" OR "conceptual models" OR "meta-model" OR "meta-models") AND ("ensino-aprendizagem" OR "ensino" OR "educação" OR "escola" OR "escolas" OR "pedagogia" OR "pedagogias" OR "aprendizagem escolar" OR "formação de professores" OR "formação docente" OR "educacional" OR "educacionais" OR "pedagógico" OR "pedagógicos" OR "trilha de aprendizagem" OR "trilhas de aprendizagem") NOT ("taxonomia de bloom" OR "taxonomias de bloom" OR "bloom's taxonomy" OR "bloom's taxonomies" OR "bloom taxonomy" OR "bloom taxonomies" OR "taxonomía de bloom")
+("vocabulário controlado" OR "vocabulários controlados" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "meta-modelo" OR "meta-modelos" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "conceptual model" OR "conceptual models" OR "meta-model" OR "meta-models") AND ("ensino-aprendizagem" OR "ensino" OR "educação" OR "escola" OR "escolas" OR "pedagogia" OR "pedagogias" OR "aprendizagem escolar" OR "formação de professores" OR "formação docente" OR "educacional" OR "educacionais" OR "pedagógico" OR "pedagógicos" OR "trilha de aprendizagem" OR "trilhas de aprendizagem")
 ```
 
 ---
