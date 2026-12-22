@@ -135,12 +135,12 @@ Regras para os blocos 8 a 11:
 
 ## 9. Deltas: protocolo e interface
 
-- [ ] 9.1 Deltas de `leitura-do-protocolo`, `arquivos-do-protocolo`, `metadados-das-sementes`,
+- [x] 9.1 Deltas de `leitura-do-protocolo`, `arquivos-do-protocolo`, `metadados-das-sementes`,
   `interface-de-comando` e `avaliacao-do-projeto`.
   - Os demais requisitos de `gramatica-do-protocolo` com id entram no delta que já existe,
     sem duplicar os dois que ele modifica.
   - Pronto como na 8.1.
-- [ ] 9.2 Rodar o autoteste completo e commitar o bloco.
+- [x] 9.2 Rodar o autoteste completo e commitar o bloco.
 
 ## 10. Deltas: termos e strings
 
