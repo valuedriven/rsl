@@ -147,7 +147,7 @@ EB4 = #1 AND #2                   (geral)
 | sem truncamento nas expressões | Verificado por medição (BD3/snd8-2026-11-26-2) | SND8 |
 | expressão composta sempre entre aspas | Verificado por medição (BD3/snd9-2026-11-26) | SND9 |
 
-### EB1 (geral — as quatro facetas)
+### EB1 (as quatro facetas)
 
 *Derivada localmente — executar apenas no teste de fidelidade.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT3 (🟥) AND FCT4 (🟧)
 
@@ -211,7 +211,7 @@ EB4 = #1 AND #2                   (geral)
 (abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"problem-based learning" OR abstract:"project-based learning") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")
 ```
 
-### EB2 (específica — modelos e ontologias que representam práticas do processo de ensino-aprendizagem)
+### EB2 (modelos e ontologias que representam práticas do processo de ensino-aprendizagem)
 
 *Derivada localmente — executar apenas no teste de fidelidade.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT3 (🟥)
 
@@ -245,7 +245,7 @@ EB4 = #1 AND #2                   (geral)
 (abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"teacher activities" OR abstract:"teaching intervention" OR abstract:"teaching interventions" OR abstract:"educational intervention" OR abstract:"educational interventions" OR abstract:"instructional intervention" OR abstract:"instructional interventions" OR abstract:"teacher intervention" OR abstract:"teacher interventions" OR abstract:"instructional method" OR abstract:"instructional methods" OR abstract:"educational strategy" OR abstract:"educational strategies" OR abstract:"instructional strategy" OR abstract:"instructional strategies" OR abstract:"teaching strategy" OR abstract:"teaching strategies" OR abstract:"learning strategy" OR abstract:"learning strategies" OR abstract:"problem-based learning" OR abstract:"project-based learning")
 ```
 
-### EB3 (específica — artefatos que formalizam os fatores situacionais do domínio educacional)
+### EB3 (artefatos que formalizam os fatores situacionais do domínio educacional)
 
 *Derivada localmente — executar apenas no teste de fidelidade.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT4 (🟧)
 
