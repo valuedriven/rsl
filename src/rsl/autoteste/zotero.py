@@ -44,6 +44,8 @@ from ..config import RAIZ, Configuracao, relativo
 from ..erros import FonteExterna
 from ..saida import Saida
 from ..dominio.expressoes import I_EB
+from ..dominio.fontes import I_BD
+from ..adaptadores import I_EX
 from . import ident
 from . import copia_da_entidade, resultado, sinteticos, temporarios_em
 from ..busca.registro import caminho_do_registro
@@ -1236,7 +1238,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
     sigla_d = cx.protocolo()["bases"][0]["sigla"]
     bd_d = cx.protocolo()["bases"][0]["id"]
     reg_d = {"bases": {bd_d: {"base": sigla_d, "execucoes": [
-        {"id": "EX1", "expressao": cx.protocolo()["papeis"]["geral"],
+        {"id": ident(I_EX, 1), "expressao": cx.protocolo()["papeis"]["geral"],
          "texto": "texto da execução de antes da mudança das STRs", "filtros": {},
          "data_hora": "2026-01-01T00:00", "retorno": 1, "registros_lidos": 1,
          "colecao_zotero": "", "duplicatas_removidas": 0, "duplicatas": [],
@@ -1378,12 +1380,13 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
             and srv3.itens[itens[1]["key"]]["data"]["abstractNote"] == "", f"{saida[:200]!r}")
 
     # Alvo por base: as execuções válidas da expressão na WoS; a vencida aparece como excluída.
-    cx_base = com_registro(cx, {"bases": {"BD1": {"base": "wos", "execucoes": [
-        {"id": f"{ident(I_EB, 4)}EX1", "expressao": ident(I_EB, 4), "texto": "T", "filtros": {},
+    bd = ident(I_BD, 1)
+    cx_base = com_registro(cx, {"bases": {bd: {"base": "wos", "execucoes": [
+        {"id": f"{ident(I_EB, 4)}{ident(I_EX, 1)}", "expressao": ident(I_EB, 4), "texto": "T", "filtros": {},
          "data_hora": "2026-01-01T00:00", "retorno": len(itens),
          "registros_lidos": len(itens), "colecao_zotero": colecao,
          "duplicatas_removidas": 0, "duplicatas": [], "status": "valida"},
-        {"id": f"{ident(I_EB, 4)}EX2", "expressao": ident(I_EB, 4), "texto": "T", "filtros": {},
+        {"id": f"{ident(I_EB, 4)}{ident(I_EX, 2)}", "expressao": ident(I_EB, 4), "texto": "T", "filtros": {},
          "data_hora": "2026-01-01T00:01", "retorno": 1, "registros_lidos": 1,
          "colecao_zotero": colecao, "duplicatas_removidas": 0, "duplicatas": [],
          "status": "valida", "estado": "vencido"}]}}})
@@ -1395,8 +1398,8 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
     g.testa(f"complementar wos {ident(I_EB, 4)}: o plano cobre a versão ativa da base e a vencida aparece "
             "como excluída",
             cod == Saida.OK
-            and f"Alvo: execuções válidas de wos (BD1), expressão {ident(I_EB, 4)}" in saida
-            and f"excluída: BD1/{ident(I_EB, 4)}EX1 {ident(I_EB, 4)} — versão vencida" in saida
+            and f"Alvo: execuções válidas de wos ({bd}), expressão {ident(I_EB, 4)}" in saida
+            and f"excluída: {bd}/{ident(I_EB, 4)}{ident(I_EX, 1)} {ident(I_EB, 4)} — versão vencida" in saida
             and f"{len(itens)} item(ns) no alvo" in saida,
             f"{cod.name} {msgs[:1]} {saida[:200]!r}")
     # Desliga o cálculo da versão ativa: as duas execuções entram e a vencida deixa de ser
@@ -1418,7 +1421,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
         cx_base.com_integracoes(zotero=cli_base, metadados=Metadados(srv_base)), alvo(base="wos", execucao="NAOEXISTE"),
         pausa=0))
     g.testa("complementar --execucao inexistente: DADOS e nomeia as execuções disponíveis",
-            cod == Saida.DADOS and any("NAOEXISTE" in m and f"{ident(I_EB, 4)}EX1" in m and f"{ident(I_EB, 4)}EX2" in m
+            cod == Saida.DADOS and any("NAOEXISTE" in m and f"{ident(I_EB, 4)}{ident(I_EX, 1)}" in m and f"{ident(I_EB, 4)}{ident(I_EX, 2)}" in m
                                        for m in msgs), f"{cod.name} {msgs[:1]}")
     original_exec = C._execucoes_da_base
     C._execucoes_da_base = (lambda b_, base, expr, execucao:

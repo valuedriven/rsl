@@ -25,6 +25,7 @@ from ..integracoes.memoria import (CHAVE_SINTETICA, ServidorVersoes,
 from ..integracoes.zotero import cliente as ZC
 from ..saida import Saida
 from ..dominio.expressoes import I_EB
+from ..adaptadores import I_EX
 from . import ident
 from . import acoes_de
 from .busca import entrada_do_registro, _texto_vigente
@@ -130,8 +131,8 @@ def _identificacao(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 100)],
-                             siglas[1]: [_execucao("EX1", 150,
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao(ident(I_EX, 1), 100)],
+                             siglas[1]: [_execucao(ident(I_EX, 1), 150,
                                                    duplicatas_removidas=30)]})
         srv = _servidor(ctx, {}, [])
         cx = _com_cliente(cx, srv)
@@ -154,9 +155,9 @@ def _identificacao(ctx, g):
         from ..busca import registro as RG                            # noqa: PLC0415
         executada = cx.protocolo()["papeis"]["geral"]
         antigo = "texto da execução de antes da mudança das STRs"
-        cx_d = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 100, expressao=executada,
+        cx_d = _com_execucoes(cx, {siglas[0]: [_execucao(ident(I_EX, 1), 100, expressao=executada,
                                                          texto=antigo)],
-                                   siglas[1]: [_execucao("EX1", 150,
+                                   siglas[1]: [_execucao(ident(I_EX, 1), 150,
                                                          duplicatas_removidas=30)]})
         cod, out, erro = _roda(lambda: CT.cmd_contar(cx_d, _args()))
         g.testa("execução defasada: `corpus contar` prossegue, registra o elo do texto e "
@@ -285,8 +286,8 @@ def _triagem_e_texto(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 100)],
-                             siglas[1]: [_execucao("EX1", 100,
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao(ident(I_EX, 1), 100)],
+                             siglas[1]: [_execucao(ident(I_EX, 1), 100,
                                                    duplicatas_removidas=80)]})
         itens = [_item(f"AUTO{i:04d}", f"Estudo {i}", [ "TRI00001" ],
                        ["avaliado"] if i < 30 else [])
@@ -324,8 +325,8 @@ def _gravacao_e_instantaneo(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 100)],
-                             siglas[1]: [_execucao("EX1", 100,
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao(ident(I_EX, 1), 100)],
+                             siglas[1]: [_execucao(ident(I_EX, 1), 100,
                                                    duplicatas_removidas=80)]})
         itens = [_item(f"AUTO{i:04d}", f"Estudo {i}", ["TRI00001"],
                        ["avaliado"] if i < 30 else []) for i in range(120)]
@@ -383,8 +384,8 @@ def _divergencias(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 100)],
-                             siglas[1]: [_execucao("EX1", 100,
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao(ident(I_EX, 1), 100)],
+                             siglas[1]: [_execucao(ident(I_EX, 1), 100,
                                                    duplicatas_removidas=80)]})
         # `incluidos` com um item que não está em `texto_completo` (nem na triagem).
         itens = [_item(f"AUTO{i:04d}", f"Estudo {i}", ["TRI00001"],
@@ -436,8 +437,8 @@ def _divergencias(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 250)],
-                             siglas[1]: [_execucao("EX1", 250,
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao(ident(I_EX, 1), 250)],
+                             siglas[1]: [_execucao(ident(I_EX, 1), 250,
                                                    duplicatas_removidas=80)]})
         itens = [_item(f"AUTO{i:04d}", f"Estudo {i}", ["TRI00001"]) for i in range(410)]
         _escreve(cx, "mapeamento_zotero",
@@ -465,7 +466,7 @@ def _colecao_ausente_e_etapa_vazia(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 120)]})
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao(ident(I_EX, 1), 120)]})
         _escreve(cx, "mapeamento_zotero",
                  _texto_do_mapeamento([(EC.TEXTO, "colecao", "FANT0001")]))
         itens = [_item(f"AUTO{i:04d}", f"Estudo {i}", []) for i in range(3)]
@@ -496,7 +497,7 @@ def _colecao_ausente_e_etapa_vazia(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 120)]})
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao(ident(I_EX, 1), 120)]})
         itens = [_item(f"AUTO{i:04d}", f"Estudo {i}", ["TRI00001"],
                        ["avaliado"] if i < 30 else []) for i in range(120)]
         _escreve(cx, "mapeamento_zotero",
@@ -519,7 +520,7 @@ def _instantaneo_divergente(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 120)]})
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao(ident(I_EX, 1), 120)]})
         _escreve(cx, "mapeamento_zotero",
                  _texto_do_mapeamento([(EC.TRIAGEM, "colecao", "TRI00001"),
                                        (EC.TEXTO, "etiqueta", "avaliado")]))
@@ -568,7 +569,7 @@ def _dados_validar(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 10)]})
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao(ident(I_EX, 1), 10)]})
         base = DA.problemas_do_corpus(cx)
         g.testa("mapeamento e instantâneo ausentes: `dados validar` não reprova",
                 base == [], f"{base[:1]}")

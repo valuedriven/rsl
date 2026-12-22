@@ -13,6 +13,7 @@ import tempfile
 
 from ..dominio.fontes import I_BD
 from ..config import Configuracao
+from . import ident
 from ..busca import registro as BR
 from ..busca.registro import problemas_registro
 from ..dados import CMD_IMPORTAR, cmd_pendencias, problemas_citacoes_execucoes
@@ -105,7 +106,7 @@ def pasta_fechada(ctx, g):
                 # fora das chaves, nomeando onde o arquivo está e a seção.
                 central = pasta / "auditoria_corpus" / "registro_coleta.toml"
                 central.parent.mkdir(parents=True, exist_ok=True)
-                central.write_text("[bases.BD1]\n", encoding="utf-8")
+                central.write_text(f"[bases.{ident(I_BD, 1)}]\n", encoding="utf-8")
                 probs = DA.problemas_pasta_fechada(cx, siglas)
                 g.testa("registro central esquecido na pasta de `[execucao]`: reprova, "
                         "nomeando o caminho e `[execucao]`",

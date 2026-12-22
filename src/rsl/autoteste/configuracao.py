@@ -5,8 +5,9 @@ import pathlib
 import tempfile
 
 from .. import config as C
+from ..adaptadores import I_EX
 from ..saida import Saida
-from . import resultado, temporarios_em
+from . import ident, resultado, temporarios_em
 
 
 def casos(ctx, g):
@@ -664,7 +665,7 @@ def _independencia_do_estado_local(ctx, g):
             fontes = {}
             for x in cx.protocolo()["bases"]:
                 bruta = cx.fonte_bruta(x["sigla"], cx.config.fonte(x["sigla"])) or {}
-                sentinela = {"id": "EX9",
+                sentinela = {"id": ident(I_EX, 9),
                              "identificador": "registro-do-projeto-adulterado",
                              "expressao": executada, "texto": "", "filtros": {},
                              "data_hora": "2026-01-02T10:00:00-03:00", "retorno": 0,

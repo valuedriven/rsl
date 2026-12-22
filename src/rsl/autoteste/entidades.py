@@ -16,6 +16,9 @@ from ..saida import Saida
 from ..arquivos import grava_varios
 from ..termos import consistencia as CN
 from ..termos import registro as R
+from ..dominio.expressoes import I_STR
+from ..dominio.questoes import I_FCT
+from . import ident
 from .fontes import com_fonte, fonte_de
 
 
@@ -225,8 +228,9 @@ def escolha_por_base(ctx, g):
     g.testa("`subconjuntos` de sigla fora da tabela de bases reprova", ok, det)
     ok, det = reprova(lambda t: t.update({"reducao": {sigla: "  "}}), repr(sigla), "motivo vazio")
     g.testa("`reducao` com motivo vazio reprova, nomeando a base", ok, det)
-    ok, det = reprova(lambda t: t.update({"subconjuntos": {sigla: ["STR99z"]}}), repr(sigla),
-                      "'STR99z'", "`subconjuntos`")
+    sub_inexistente = f"{ident(I_STR, 99)}z"
+    ok, det = reprova(lambda t: t.update({"subconjuntos": {sigla: [sub_inexistente]}}), repr(sigla),
+                      f"'{sub_inexistente}'", "`subconjuntos`")
     g.testa("id de subconjunto não declarado na base reprova, nomeando base e id", ok, det)
     if outra is None:
         g.nao_executa("sem termo de outra faceta", quantos=1)
@@ -240,7 +244,7 @@ def escolha_por_base(ctx, g):
         passa = [not reprova(m)[0] for m in (
             lambda t: t.update({"reducao": {"base-inexistente": "x"}}),
             lambda t: t.update({"reducao": {sigla: "  "}}),
-            lambda t: t.update({"subconjuntos": {sigla: ["STR99z"]}}))]
+            lambda t: t.update({"subconjuntos": {sigla: [sub_inexistente]}}))]
     finally:
         FO._valida_escolha_por_base = original
     g.testa("com a conferência desligada, sigla desconhecida, motivo vazio e id não declarado "
@@ -412,21 +416,23 @@ def gravacao_dos_termos(ctx, g):
     a gravação de vários arquivos (`arquivos.grava_varios`) é tudo ou nada: se a segunda troca
     falha, o primeiro volta ao conteúdo anterior."""
     import os                                                       # noqa: PLC0415
-    texto = ('# preâmbulo do pesquisador\n\n# nota do termo a\n[[termos]]\nfaceta = "FCT1"\n'
-             'idioma = "pt"\ntermo = "a"\naceite_ReT = true\n\n[[termos]]\nfaceta = "FCT1"\n'
+    fid = ident(I_FCT, 1)
+    texto = (f'# preâmbulo do pesquisador\n\n# nota do termo a\n[[termos]]\nfaceta = "{fid}"\n'
+             'idioma = "pt"\ntermo = "a"\naceite_ReT = true\n\n[[termos]]\n'
+             f'faceta = "{fid}"\n'
              'idioma = "pt"\ntermo = "saiu"\n\n# palavra\n[[palavras]]\nforma = "w"\n'
              'idioma = "en"\ncontagem = "nao_contavel"\norigem = "x"\n')
-    quadro = [{"faceta": "FCT1", "idioma": "pt", "termo_informado": "a"},
-              {"faceta": "FCT1", "idioma": "pt", "termo_informado": "novo"}]
+    quadro = [{"faceta": fid, "idioma": "pt", "termo_informado": "a"},
+              {"faceta": fid, "idioma": "pt", "termo_informado": "novo"}]
     novo, acrescentadas, retiradas = R.sincroniza_texto_termos(texto, quadro)
     preservado = all(x in novo for x in (
-        "# preâmbulo do pesquisador\n\n# nota do termo a\n[[termos]]\nfaceta = \"FCT1\"\n"
-        "idioma = \"pt\"\ntermo = \"a\"\naceite_ReT = true\n",
-        "# palavra\n[[palavras]]\nforma = \"w\"\nidioma = \"en\"\ncontagem = \"nao_contavel\"\n"
-        "origem = \"x\"\n"))
+        f'# preâmbulo do pesquisador\n\n# nota do termo a\n[[termos]]\nfaceta = "{fid}"\n'
+        'idioma = "pt"\ntermo = "a"\naceite_ReT = true\n',
+        '# palavra\n[[palavras]]\nforma = "w"\nidioma = "en"\ncontagem = "nao_contavel"\n'
+        'origem = "x"\n'))
     g.testa("arquivo de termos: o termo novo ganha tabela, o que saiu perde a sua, e o resto "
             "(comentários, `aceite_ReT`, `[[palavras]]`) fica byte a byte",
-            preservado and acrescentadas == [("FCT1", "pt", "novo")]
+            preservado and acrescentadas == [(fid, "pt", "novo")]
             and [t["termo"] for t in retiradas] == ["saiu"] and 'termo = "saiu"' not in novo
             and novo.index('termo = "novo"') < novo.index("[[palavras]]"), novo[:200])
     igual, nenhuma, nada = R.sincroniza_texto_termos(novo, quadro)
@@ -442,31 +448,31 @@ def gravacao_dos_termos(ctx, g):
                   "termo_recomendado": "novo", "classificacao_recomendada": "descritor"}
     quadro_c = [
         dict(quadro[0], **consulta_a, aceite_ReT=True),
-        {"faceta": "FCT1", "idioma": "pt", "termo_informado": "nada",
+        {"faceta": fid, "idioma": "pt", "termo_informado": "nada",
          "consultado_em": "2026-12-01", "origem_da_consulta": "automática",
          "termos_localizados": ["sem sugestões"], "aceite_ReT": True},
-        {"faceta": "FCT1", "idioma": "pt", "termo_informado": "b",
+        {"faceta": fid, "idioma": "pt", "termo_informado": "b",
          "consultado_em": "2026-12-01", "origem_da_consulta": "automática",
          "termos_localizados": ["X (unesco)"], "termo_recomendado": "x",
          "classificacao_recomendada": "descritor"},
         dict(quadro[1], **consulta_a),
-        {"faceta": "FCT1", "idioma": "pt", "termo_informado": "c"},
-        {"faceta": "FCT1", "idioma": "pt", "termo_informado": "d",
+        {"faceta": fid, "idioma": "pt", "termo_informado": "c"},
+        {"faceta": fid, "idioma": "pt", "termo_informado": "d",
          "consultado_em": "2026-11-01", "origem_da_consulta": "manual",
          "termos_localizados": ["Y (eric)"], "termo_adotado": "y", "aceite_ReT": True},
     ]
-    ident = '[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\n'
-    bloco_d = (ident + 'termo = "d"\nconsultado_em = "2026-11-01"\n'
+    bloco_base = f'[[termos]]\nfaceta = "{fid}"\nidioma = "pt"\n'
+    bloco_d = (bloco_base + 'termo = "d"\nconsultado_em = "2026-11-01"\n'
                'origem_da_consulta = "manual"\ntermos_localizados = [ "Y (eric)" ]  # à mão\n'
                '# decisão\ntermo_adotado = "y"\naceite_ReT = true\n')
-    base = ('# nota de a\n' + ident + 'termo = "a"\nconsultado_em = "2020-01-01"\n'
+    base = ('# nota de a\n' + bloco_base + 'termo = "a"\nconsultado_em = "2020-01-01"\n'
             'origem_da_consulta = "automática"\ntermos_localizados = [\n  "Antigo (unesco)",\n'
             '  "Velho (eric)",\n]\n# decisão de a\naceite_ReT = true\ncontagem = '
             '"nao_contavel"\norigem = "x"\n\n'
-            + ident + 'termo = "nada"\n\n'
-            + ident + 'termo = "b"\ncontagem = "nao_contavel"\norigem = "x"\n\n'
-            + ident + 'termo = "c"\n\n' + bloco_d)
-    esperado_a = ('# nota de a\n' + ident + 'termo = "a"\nconsultado_em = "2026-12-01"\n'
+            + bloco_base + 'termo = "nada"\n\n'
+            + bloco_base + 'termo = "b"\ncontagem = "nao_contavel"\norigem = "x"\n\n'
+            + bloco_base + 'termo = "c"\n\n' + bloco_d)
+    esperado_a = ('# nota de a\n' + bloco_base + 'termo = "a"\nconsultado_em = "2026-12-01"\n'
                   'origem_da_consulta = "automática"\ntermos_localizados = ["Novo (unesco)", '
                   '"Outro (eric)"]\ntermo_recomendado = "novo"\nclassificacao_recomendada = "descritor"\n'
                   'termo_adotado = ""\n# decisão de a\naceite_ReT = true\ncontagem = '

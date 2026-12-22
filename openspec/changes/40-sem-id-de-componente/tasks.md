@@ -98,13 +98,13 @@ Regras que valem para todos os blocos:
 
 ## 6. Autoteste: demais fixtures
 
-- [ ] 6.1 Mesmo tratamento da 5.2 em:
+- [x] 6.1 Mesmo tratamento da 5.2 em:
   - `corpus.py`, `indicadores.py`, `zotero.py`, `sinteticos.py`, `registros.py`;
   - `procedimentos.py`, `configuracao.py`, `validacao.py`, `entidades.py`, `avaliacao.py`;
   - `arquivos_protocolo.py`, `versao.py`, `dados.py`, `lote.py`, `atualizacao.py`.
   Pronto: grep sem achado em `src/rsl/autoteste`; os grupos de cada arquivo aprovam sem caso
   não executado novo.
-- [ ] 6.2 Rodar o autoteste completo e commitar o bloco.
+- [x] 6.2 Rodar o autoteste completo e commitar o bloco.
 
 ## 7. Skills
 

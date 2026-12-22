@@ -32,7 +32,7 @@ from ..contexto import Contexto
 from ..erros import DadosInvalidos, ErroRSL, Reprovado
 from ..arquivos import le_toml
 from ..memo import Memo
-from ..adaptadores import da_base
+from ..adaptadores import I_EX, da_base
 from ..saida import Saida
 from ..integracoes.zotero import copia as ZP
 from .busca import (_SemResposta, _base_que_compoe, _cenario_sintetico, _em_cache,
@@ -174,13 +174,13 @@ def _sintetico(ctx, g):
         for nome, linhas in (("geral.ris", geral), ("direta.ris", direta)):
             (pasta / nome).write_text(risco(linhas), encoding="utf-8")
         registro = {"bases": {bd: {"base": sigla, "execucoes": [
-            {"id": "EX1", "expressao": b0.geral,
+            {"id": ident(I_EX, 1), "expressao": b0.geral,
              "texto": comp.texto_da_expressao(b0.geral),
              "filtros": {}, "data_hora": "2026-01-01T10:00",
              "retorno": len(geral), "registros_lidos": len(geral),
              "colecao_zotero": "AUTOCOL1", "duplicatas_removidas": 0,
              "status": "valida", "arquivo": str(pasta / "geral.ris")},
-            {"id": "EX2", "expressao": fidelidade,
+            {"id": ident(I_EX, 2), "expressao": fidelidade,
              "texto": _texto_da_direta(comp, fidelidade),
              "filtros": {}, "data_hora": "2026-01-01T10:02",
              "retorno": len(direta), "registros_lidos": len(direta),
@@ -480,12 +480,12 @@ def _sintetico(ctx, g):
                 cpart = da_base(ctx, b0.d, base_d["sigla"]).composicao
             except ErroRSL:
                 continue
-            for ident, e in cpart.expressoes.items():
+            for expr_id, e in cpart.expressoes.items():
                 textos = [" ".join(str(x.get("texto") or "").split())
                           for x in e["consultas"]]
                 if len(textos) > 1 and len(set(textos)) > 1:
                     j = next(k for k, t in enumerate(textos) if t != textos[0])
-                    achado = (base_d["sigla"], ident, textos[j], textos[0])
+                    achado = (base_d["sigla"], expr_id, textos[j], textos[0])
                     break
             if achado is not None:
                 break
@@ -494,14 +494,14 @@ def _sintetico(ctx, g):
                           quantos=3)
         else:
             psigla, pexpr, ptexto, pprimeiro = achado
-            vigente = [{"base": psigla, "expressao": pexpr, "execucao": "EX1",
+            vigente = [{"base": psigla, "expressao": pexpr, "execucao": ident(I_EX, 1),
                         "texto": ptexto}]
             fora = [dict(vigente[0], texto="texto que não é o vigente")]
             g.testa("partição: execução com o texto de uma consulta vigente não é defasada",
                     not RG.defasagens(b0, vigente), repr(RG.defasagens(b0, vigente)))
             g.testa("partição: execução fora das consultas vigentes sai defasada, "
                     "nomeando-a",
-                    RG.defasagens(b0, fora) == [(psigla, pexpr, "EX1",
+                    RG.defasagens(b0, fora) == [(psigla, pexpr, ident(I_EX, 1),
                                                  "texto diferente do vigente")]
                     and I.defasadas(b0, fora) == [(psigla, pexpr,
                                                    "texto diferente do vigente")],
@@ -584,7 +584,7 @@ def _sintetico(ctx, g):
         for c, conteudo in guardados:
             c.write_bytes(conteudo)
         comando_ex1 = (f"python3 -m rsl buscas obter --base {sigla} --expressao "
-                       f"{b0.geral} --execucao EX1")
+                       f"{b0.geral} --execucao {ident(I_EX, 1)}")
         g.testa("exportação da base apagada: sem o cache, os dois comandos prosseguem com o "
                 "que há e relatam a obtenção com o comando montado — a fonte é o cache, não "
                 "o arquivo exportado pela base",
@@ -655,11 +655,11 @@ def _sintetico(ctx, g):
                 and base_ausente["estado"] == "nao_medido"
                 and base_ausente["valor"] is None and base_ausente["numerador"] is None
                 and base_ausente["leitura"] == ""
-                and f"{bd}/EX1" in base_ausente["motivo"]
+                and f"{bd}/{ident(I_EX, 1)}" in base_ausente["motivo"]
                 and comando_ex1 in base_ausente["motivo"]
                 and uniao_ausente["estado"] == "nao_medido"
                 and uniao_ausente["valor"] is None
-                and f"{bd}/EX1" in uniao_ausente["motivo"]
+                and f"{bd}/{ident(I_EX, 1)}" in uniao_ausente["motivo"]
                 and comando_ex1 in uniao_ausente["motivo"],
                 repr(base_ausente) + repr(uniao_ausente))
 
@@ -677,7 +677,7 @@ def _sintetico(ctx, g):
                 and base_defasado["valor"] is None
                 and "texto diferente do vigente" in base_defasado["motivo"]
                 and "ausente no cache" in base_defasado["motivo"]
-                and f"{bd}/EX1" in base_defasado["motivo"],
+                and f"{bd}/{ident(I_EX, 1)}" in base_defasado["motivo"],
                 repr(base_defasado))
 
         # A guarda do cache é o que impede a falta de exportação de virar 0,0%: com ela, a
@@ -758,12 +758,12 @@ def _sintetico_exclusao(ctx, g):
                                         encoding="utf-8")
         (pasta / "fid.ris").write_text(_ris_sim(linhas(diretos)), encoding="utf-8")
         registro = {"bases": {b_base.bd_de[sigla]: {"base": sigla, "execucoes": [
-            {"id": "EX1", "expressao": b_base.geral,
+            {"id": ident(I_EX, 1), "expressao": b_base.geral,
              "arquivo": str(pasta / "exec.ris"), "filtros": {},
              "data_hora": "2026-01-01T10:00", "retorno": 2,
              "registros_lidos": 2, "colecao_zotero": "AUTOCOL1",
              "duplicatas_removidas": 0, "status": "valida"},
-            {"id": "EX2", "expressao": expr_fid,
+            {"id": ident(I_EX, 2), "expressao": expr_fid,
              "arquivo": str(pasta / "fid.ris"), "filtros": {},
              "data_hora": "2026-01-01T10:02", "retorno": len(diretos),
              "registros_lidos": len(diretos), "colecao_zotero": "AUTOCOL3",

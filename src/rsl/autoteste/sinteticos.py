@@ -28,7 +28,9 @@ from ..busca.registro import (caminho_do_cache, caminho_do_registro,
                               identificador_execucao, le_texto, problemas_registro,
                               texto_do_registro)
 from ..dominio.comum import nome_arquivo, normaliza
+from ..adaptadores import I_EX
 from ..dominio.sementes import TT_SEMENTES
+from . import ident
 from ..erros import ProtocoloInvalido
 from ..integracoes import metadados as FM
 from ..integracoes.zotero.copia import (grava_marcador, grava_texto, le_copia, le_marcador,
@@ -225,14 +227,14 @@ def registro(ctx):
         vencida = [_vencida(sigla)]
         texto_exec = _texto_vigente(ctx, sigla, execu)
         execucoes = []
-        for ident, expr, quando, linhas, texto in (
-                ("EX1", execu, QUANDO_ATIVA, executada, texto_exec),
-                ("EX2", execu, QUANDO_VENCIDA, vencida, texto_exec)):
+        for codigo, expr, quando, linhas, texto in (
+                (ident(I_EX, 1), execu, QUANDO_ATIVA, executada, texto_exec),
+                (ident(I_EX, 2), execu, QUANDO_VENCIDA, vencida, texto_exec)):
             ris = _ris_sim(linhas)
             lidos = le_ris(ris)
             ident_exec = identificador_execucao(sigla, expr, quando, lidos)
             execucoes.append(entrada_do_registro(
-                ident, quando, estado="ativa" if quando == QUANDO_ATIVA else "vencido",
+                codigo, quando, estado="ativa" if quando == QUANDO_ATIVA else "vencido",
                 lidos=len(lidos), expressao=expr, colecao=colecao, texto=texto,
                 identificador=ident_exec))
             copias[ident_exec] = {"sigla": sigla, "texto": ris,
@@ -254,14 +256,14 @@ def grava(ctx, cfg, com_cache=True):
         caminho.write_text(texto_do_registro(base["execucoes"]), encoding="utf-8")
     if not com_cache:
         return bases, copias
-    for ident, copia in copias.items():
-        destino = caminho_do_cache(cfg, copia["sigla"], ident)
+    for codigo, copia in copias.items():
+        destino = caminho_do_cache(cfg, copia["sigla"], codigo)
         destino.parent.mkdir(parents=True, exist_ok=True)
         grava_texto(destino, copia["texto"])
         grava_marcador(destino, copia["marcador"])
         _, motivo = le_marcador(destino)
         if motivo:
-            raise ProtocoloInvalido(f"marcador sintético da execução {ident}: {motivo}")
+            raise ProtocoloInvalido(f"marcador sintético da execução {codigo}: {motivo}")
     return bases, copias
 
 
