@@ -82,12 +82,123 @@ def achados_de_nomes_antigos(raiz):
     return achados
 
 
+def _titulos_substituidos(delta):
+    """Títulos dos requisitos que o delta retira ou reescreve (seções REMOVED e MODIFIED)."""
+    titulos, secao = set(), ""
+    for linha in delta.splitlines():
+        if linha.startswith("## "):
+            secao = linha[3:].split()[0]
+        elif linha.startswith("### Requirement:") and secao in ("REMOVED", "MODIFIED"):
+            titulos.add(linha.split(":", 1)[1].strip())
+    return titulos
+
+
+def _linhas_vigentes(texto, substituidos=frozenset()):
+    """(número, linha) do texto de uma spec sem os requisitos que um delta substitui: o que
+    a sincronização apagaria da spec principal não conta como achado."""
+    vigentes, descarta = [], False
+    for n, linha in enumerate(texto.splitlines(), 1):
+        if linha.startswith("## "):
+            descarta = False
+        elif linha.startswith("### Requirement:"):
+            descarta = linha.split(":", 1)[1].strip() in substituidos
+        if not descarta:
+            vigentes.append((n, linha))
+    return vigentes
+
+
+def achados_de_id_em_textos(raiz):
+    """[`arquivo:linha: o quê`] de identificador de expressão literal fora do código, sob a
+    raiz do repositório: skills, specs principais (sem os requisitos que um delta de change
+    ativa retira ou reescreve), deltas das changes ativas e `config.toml`. Ficam fora o
+    histórico (`openspec/changes/archive`) e os dados do protocolo e da execução, que
+    precisam dos identificadores."""
+    texto = {}
+    for arq in sorted((raiz / ".agents" / "skills").rglob("*.md")):
+        texto[arq] = _linhas_vigentes(arq.read_text(encoding="utf-8"))
+    if (raiz / "config.toml").exists():
+        arq = raiz / "config.toml"
+        texto[arq] = _linhas_vigentes(arq.read_text(encoding="utf-8"))
+    ativas = [d for d in sorted((raiz / "openspec" / "changes").glob("*"))
+              if d.is_dir() and d.name != "archive"]
+    substituidos = {}
+    for change in ativas:
+        for delta in sorted((change / "specs").glob("*/spec.md")):
+            conteudo = delta.read_text(encoding="utf-8")
+            texto[delta] = _linhas_vigentes(conteudo)
+            substituidos.setdefault(delta.parent.name, set()).update(
+                _titulos_substituidos(conteudo))
+    for arq in sorted((raiz / "openspec" / "specs").glob("*/spec.md")):
+        texto[arq] = _linhas_vigentes(arq.read_text(encoding="utf-8"),
+                                      substituidos.get(arq.parent.name, frozenset()))
+    return [f"{arq.relative_to(raiz)}:{n}: identificador de expressão literal"
+            for arq, linhas in texto.items() for n, linha in linhas
+            if _ID_EXPRESSAO.search(linha)]
+
+
 def achados_em_texto(fonte):
     """Os achados de um trecho de código isolado, pela mesma conferência dos arquivos."""
     with tempfile.TemporaryDirectory() as tmp:
         raiz = pathlib.Path(tmp)
         (raiz / "trecho.py").write_text(fonte, encoding="utf-8")
         return achados_de_nomes_antigos(raiz)
+
+
+def _raiz_sintetica(raiz, id_literal):
+    """Árvore mínima com os alvos do texto fora do código, limpa, mais um requisito da spec
+    principal que um delta ativo substitui (e que, por isso, pode ter o literal), o histórico
+    arquivado e os dados do protocolo, que citam identificador por necessidade."""
+    def grava(rel, texto):
+        arq = raiz / rel
+        arq.parent.mkdir(parents=True, exist_ok=True)
+        arq.write_text(texto, encoding="utf-8")
+    grava(".agents/skills/s/SKILL.md", "# Skill\n\nSem identificador.\n")
+    grava("config.toml", "# Sem identificador.\n[padroes]\n")
+    grava("openspec/specs/cap/spec.md",
+          "# cap\n\n## Purpose\n\nSem identificador.\n\n## Requirements\n\n"
+          "### Requirement: Mantido\nSem identificador.\n\n"
+          f"### Requirement: Substituído\nCom {id_literal} no cenário.\n")
+    grava("openspec/changes/ativa/specs/cap/spec.md",
+          "## ADDED Requirements\n\n### Requirement: Novo\nSem identificador.\n\n"
+          "## REMOVED Requirements\n\n### Requirement: Substituído\n**Reason**: x\n")
+    grava("openspec/changes/archive/antiga/specs/cap/spec.md", f"Histórico com {id_literal}.\n")
+    grava("dados/protocolo/arquivo.toml", f'id = "{id_literal}"\n')
+
+
+def sem_nome_antigo_em_texto(_ctx, g):
+    """Nenhum identificador de expressão literal em skill, spec principal, delta de change
+    ativa nem `config.toml`. A prova é uma árvore sintética que aprova no estado limpo e reprova
+    o literal plantado em cada alvo, e a conferência do repositório real."""
+    raiz = pathlib.Path(__file__).resolve().parents[3]
+    literal = f"{I_EB.prefixo}4"
+    with tempfile.TemporaryDirectory() as tmp:
+        sint = pathlib.Path(tmp)
+        _raiz_sintetica(sint, literal)
+        limpa = achados_de_id_em_textos(sint)
+        g.testa("texto: o estado limpo aprova, com o literal só no requisito substituído, no "
+                "histórico arquivado e nos dados do protocolo", not limpa, f"{limpa[:3]}")
+        alvos = {
+            "skill": ".agents/skills/s/SKILL.md",
+            "config.toml": "config.toml",
+            "spec principal": "openspec/specs/cap/spec.md",
+            "delta da change ativa": "openspec/changes/ativa/specs/cap/spec.md",
+        }
+        for nome, rel in alvos.items():
+            arq = sint / rel
+            original = arq.read_text(encoding="utf-8")
+            arq.write_text(f"Aqui o {literal} plantado.\n" + original, encoding="utf-8")
+            com = achados_de_id_em_textos(sint)
+            arq.write_text(original, encoding="utf-8")
+            g.testa(f"texto: o literal plantado em {nome} reprova, nomeando o arquivo",
+                    len(com) == 1 and com[0].startswith(rel + ":"), f"{com[:3]}")
+        sem_delta = sint / "openspec" / "changes" / "ativa"
+        shutil.rmtree(sem_delta)
+        sem = achados_de_id_em_textos(sint)
+        g.testa("texto: sem o delta que o substitui, o literal da spec principal reprova",
+                len(sem) == 1 and sem[0].startswith("openspec/specs/cap/spec.md:"), f"{sem[:3]}")
+    reais = achados_de_id_em_textos(raiz)
+    g.testa("skills, specs, deltas da change ativa e `config.toml` não têm identificador de "
+            "expressão", not reais, f"{reais[:5]}")
 
 
 def sem_nome_antigo(_ctx, g):

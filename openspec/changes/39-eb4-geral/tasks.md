@@ -145,20 +145,20 @@ ou do prefixo da gramática.
 
 ## 9. Segunda rodada da verificação e nenhum id de expressão em componente
 
-- [ ] 9.1 Delta `derivacao-das-expressoes`: fidelidade sem recusa de execução defasada, coerente com
+- [x] 9.1 Delta `derivacao-das-expressoes`: fidelidade sem recusa de execução defasada, coerente com
   a vigência (lê a geral e a complementar, relata a defasagem e prossegue); o requisito do autoteste
   prova que o comando não interrompe. REMOVED+ADDED com títulos novos.
-- [ ] 9.2 `config.toml`: nenhum id de expressão; comentários pela geral, pelas complementares e pela
+- [x] 9.2 `config.toml`: nenhum id de expressão; comentários pela geral, pelas complementares e pela
   perda da restrição, conforme o protocolo. O papel de cada expressão no cálculo vem do atributo
   `classe` dela; se algum parâmetro ou comentário de `config.toml` depender de expressão
   identificada por id, passar a lê-la pelo atributo.
-- [ ] 9.3 Deltas: `Purpose` de `anatomia-da-perda` e de `analise-da-sensibilidade` e a linha de
+- [x] 9.3 Deltas: `Purpose` de `anatomia-da-perda` e de `analise-da-sensibilidade` e a linha de
   `INDEX.md` sem nome nem papel antigo.
-- [ ] 9.4 Skills (`.agents/skills/`): nenhum id de expressão de busca nem papel antigo; redação por
+- [x] 9.4 Skills (`.agents/skills/`): nenhum id de expressão de busca nem papel antigo; redação por
   geral, complementares e perda da restrição.
-- [ ] 9.5 Guarda `nomes-antigos`: estender a reprovação de `EB<dígito>` a `.agents/skills/`,
+- [x] 9.5 Guarda `nomes-antigos`: estender a reprovação de `EB<dígito>` a `.agents/skills/`,
   `openspec/specs/`, deltas da change e `config.toml`, com prova de que reprova o literal plantado.
-- [ ] 9.6 Rodar o autoteste completo e commitar o bloco.
+- [x] 9.6 Rodar o autoteste completo e commitar o bloco.
 
 ## Workflow follow-up
 

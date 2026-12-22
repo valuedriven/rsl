@@ -123,22 +123,23 @@ DADOS e nomear o registro que falta. A geral MUST ser recusada com USO.
 - **WHEN** se pede a fidelidade da geral
 - **THEN** o subcomando sai com USO, nomeando as complementares
 
-### Requirement: Fidelidade recusa a geral ou a complementar defasada
-`indicadores medir --fidelidade` MUST recusar com REPROVADO, antes de gravar as divergências, quando
-alguma execução lida está defasada: as da geral que formam o conjunto derivado e, sem
-ARQUIVO, as da execução direta. Defasada é a execução com texto registrado diferente do
-texto vigente da expressão na fonte da base, ou sem texto registrado. A recusa SHALL nomear
-base, expressão, execução e motivo.
+### Requirement: Fidelidade lê a geral e a complementar e relata a defasagem
+`indicadores medir --fidelidade` SHALL ler as execuções da geral que formam o conjunto derivado e,
+sem ARQUIVO, as da execução direta da complementar, e MUST NOT se interromper quando alguma
+estiver defasada, conforme "Defasagem registrada sem interrupção" de `vigencia-das-execucoes`.
+Defasada é a execução com texto registrado diferente do texto vigente da expressão na fonte da
+base, ou sem texto registrado. O comando SHALL prosseguir, medir com o que há, gravar as
+divergências e relatar cada elo defasado — base, expressão, execução e motivo — saindo com OK.
 
 #### Scenario: Geral defasada
 - **WHEN** a geral da WoS está registrada com o texto de antes da mudança das STRs e se
   executa `indicadores medir --fidelidade --base wos --expressao <complementar>`
-- **THEN** o comando sai com REPROVADO, nomeia a geral da WoS e o motivo, e não imprime a
-  divergência nem grava a saída de `[saidas] fidelidade` da WoS para essa complementar
+- **THEN** o comando mede sobre a execução disponível, nomeia no relato a geral da WoS e o
+  motivo, grava a saída de `[saidas] fidelidade` da WoS e sai com OK
 
 #### Scenario: Execução direta defasada
 - **WHEN** a geral da WoS está vigente, a complementar registrada não, e não se dá arquivo
-- **THEN** o comando sai com REPROVADO, nomeando a complementar da WoS
+- **THEN** o comando mede, nomeia no relato a complementar da WoS como defasada e sai com OK
 
 #### Scenario: Arquivo explícito
 - **WHEN** se dá ARQUIVO e a geral da base está vigente
@@ -147,7 +148,22 @@ base, expressão, execução e motivo.
 
 #### Scenario: Arquivo explícito com a geral defasada
 - **WHEN** se dá ARQUIVO e a geral da base está defasada
-- **THEN** o comando sai com REPROVADO, nomeando a geral
+- **THEN** o comando mede com o arquivo, nomeia a geral como defasada no relato e prossegue
+
+### Requirement: Autoteste prova que a fidelidade prossegue com a defasagem
+O autoteste SHALL provar, com exportações sintéticas, que `indicadores medir --fidelidade` com a
+geral defasada, com a execução direta defasada e com ARQUIVO sobre a geral defasada prossegue, mede,
+grava as divergências, relata o elo defasado e sai sem interrupção, e que com as execuções
+vigentes mede sem relato de defasagem; cada caso MUST falhar se o comando passar a interromper.
+
+#### Scenario: Interrupção reintroduzida
+- **WHEN** o comando volta a recusar a execução defasada
+- **THEN** o caso da geral com texto diferente do vigente falha, porque o comando não grava o
+  arquivo de divergências nem relata o elo
+
+#### Scenario: Relato do elo omitido
+- **WHEN** o comando mede sobre a execução defasada sem nomear o elo no relato
+- **THEN** o caso falha, porque o relato não traz a execução nem o motivo
 
 ### Requirement: Exclusão no casamento local da derivação
 Com a STR de exclusão presente, a avaliação local de toda expressão (derivação, fidelidade, calibração, análise da
@@ -341,16 +357,6 @@ semente foi recuperada pelo título, pelo DOI ou pelos dois.
   mesmo
 - **THEN** a semente conta como recuperada, e o relato diz que foi pelo DOI
 
-### Requirement: Autoteste prova a recusa da defasagem na fidelidade
-O autoteste SHALL provar, com exportações sintéticas, que `indicadores medir --fidelidade` recusa a
-geral defasada e a execução direta defasada sem gravar, e aceita as vigentes; cada caso
-MUST falhar com a guarda desligada.
-
-#### Scenario: Guarda desligada
-- **WHEN** a guarda da defasagem é desligada
-- **THEN** o caso da geral com texto diferente do vigente falha, porque o comando grava o
-  arquivo de divergências
-
 ### Requirement: Autoteste prova o recorte local
 O autoteste SHALL provar, com exportações sintéticas, que o recorte local retira o registro
 fora do intervalo na derivação, na recuperação das sementes, na fidelidade, na sensibilidade, na simulação e
@@ -392,8 +398,13 @@ MUST falhar com o recorte local desligado.
 **Migration**: "Fidelidade por base e por complementar".
 
 ### Requirement: Fidelidade recusa execução defasada
-**Reason**: Os cenários nomeavam o papel que deixou de existir.
-**Migration**: "Fidelidade recusa a geral ou a complementar defasada".
+**Reason**: A fidelidade não interrompe mais por defasagem: lê, relata e prossegue, como os
+demais comandos.
+**Migration**: "Fidelidade lê a geral e a complementar e relata a defasagem".
+
+### Requirement: Autoteste prova a recusa da defasagem na fidelidade
+**Reason**: O comando não recusa mais a execução defasada; o autoteste prova que prossegue.
+**Migration**: "Autoteste prova que a fidelidade prossegue com a defasagem".
 
 ### Requirement: Exclusão no casamento local
 **Reason**: Um cenário tinha identificador de expressão no título.

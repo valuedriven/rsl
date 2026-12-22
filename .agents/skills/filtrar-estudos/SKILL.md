@@ -17,8 +17,8 @@ Lê-se da fonte única, não se escreve: presença plausível de **artefato de
 representação**, de **domínio educacional** E de **pelo menos uma das duas dimensões
 do objeto** — práticas ou fatores situacionais. **Na dúvida, mantém-se.**
 
-A exigência da terceira condição é recente e tem medição por trás: a expressão
-executada combina apenas as duas facetas-âncora, e **56,0% dos registros únicos da
+A exigência da terceira condição é recente e tem medição por trás: a geral
+combina apenas as duas facetas-âncora, e **56,0% dos registros únicos da
 Web of Science e 57,5% da Scopus** não trazem termo algum das facetas de práticas e
 de fatores situacionais. Sem a terceira condição, mais da metade do corpus chega à 2ª
 filtragem sem vocabulário das duas dimensões centrais.

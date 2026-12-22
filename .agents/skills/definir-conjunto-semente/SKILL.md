@@ -172,7 +172,7 @@ python3 -m rsl termos ensaiar
 O comando lê as sementes do arquivo de sementes e o título, as palavras-chave e o resumo de
 cada uma da cópia da coleção do Zotero, e **imprime no terminal**, por semente e faceta, os
 termos encontrados e o campo onde apareceram, quantas sementes satisfazem as composições da
-executada e da expressão de controle só pelo título e pelos três campos, com as que não a satisfazem, o
+geral e da restrição às complementares (a união delas) só pelo título e pelos três campos, com as que não a satisfazem, o
 campo ausente na cópia e a faceta alinhada
 sem termo. Não grava arquivo. As palavras-chave vêm da OpenAlex, e não da base: é ensaio,
 não medição.
@@ -194,7 +194,7 @@ Duas etapas, e a ordem importa:
   base** e se registra no campo `bases` do arquivo de sementes, como cobertura, não como
   falha da busca.
 - **Etapa 2 — recuperação.** `python3 -m rsl indicadores medir --recuperacao` procura a semente na
-  exportação da executada, pelo DOI e pelo título, **sem reexecutar a busca**, e diz por
+  exportação da geral, pelo DOI e pelo título, **sem reexecutar a busca**, e diz por
   qual dos dois a encontrou. Prefixo de título sem o DOI é indício e se confere à mão.
 
 Semente com conferência pendente — `verificacao = false` ou ausente — aparece em

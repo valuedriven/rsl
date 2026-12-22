@@ -39,19 +39,16 @@ bases e a união. O detalhe de cada indicador continua nos comandos abaixo.
 python3 -m rsl indicadores medir --recuperacao
 ```
 
-Lê o conjunto-semente e, dos `execucoes.toml` das pastas das bases, as execuções da expressão
-executada e, à parte, as da expressão de controle — em cada base, só a **execução mais recente** de cada uma
+Lê o conjunto-semente e, dos `execucoes.toml` das pastas das bases, as execuções da geral —
+em cada base, só a **execução mais recente**
 (as partes com a maior data e hora; a anterior ainda ativa fica de fora, listada com o motivo,
 e cada execução lida ou deixada de fora aparece com a data e hora; as execuções diretas de
 conferência ficam de fora). Casa por título normalizado e pelo DOI, relatando por qual dos
 dois casou, e, na falta de ambos, procura candidato por prefixo de título. Imprime a
-recuperação da executada sobre o conjunto-semente, todo de validação: a proporção recuperada
-e a comparação com o limiar, que **decide a passagem**. Ao lado de cada semente, a situação
-na expressão de controle, e no resumo a **recuperação informativa da expressão de controle**, com o mesmo casamento: não se
-compara ao limiar, não decide a passagem nem muda o código de saída; sem execução da expressão de controle
-registrada, sai "não medida". Uma semente recuperada só na expressão de controle mostra que a perda está no
-que a executada acrescenta à expressão de controle — insumo da anatomia (§3), não acerto da busca. Data e
-hora ilegível numa execução ativa da executada ou da expressão de controle é DADOS, nomeando a execução.
+recuperação da geral sobre o conjunto-semente, todo de validação: a proporção recuperada
+e a comparação com o limiar, que **decide a passagem**; o relato não traz recuperação de
+outra expressão. Data e
+hora ilegível numa execução ativa da geral é DADOS, nomeando a execução.
 Não se exibe intervalo (decisão do pesquisador, 2026-12-02).
 **Prefixo é indício, nunca acerto**: o candidato por
 prefixo sem o DOI da semente é impresso como `[? ]` e **não entra no numerador** — exige
@@ -81,8 +78,8 @@ python3 -m rsl termos ensaiar
 ```
 
 Imprime, por semente e faceta, os termos encontrados e o campo onde apareceram (T título,
-P palavras-chave, R resumo), quantas sementes satisfazem as composições da executada e da
-expressão de controle só pelo título e pelos três campos, com as que não a satisfazem, o campo ausente na
+P palavras-chave, R resumo), quantas sementes satisfazem as composições da geral e da
+restrição às complementares (a união delas) só pelo título e pelos três campos, com as que não a satisfazem, o campo ausente na
 cópia e a faceta alinhada sem termo. Não grava nada. É ensaio, não medição: as palavras-chave
 vêm da OpenAlex, e não da base, e a base pode indexar outros campos. Campo ausente não é
 termo ausente. Quem mede é
@@ -140,7 +137,7 @@ recuperado, se é caso isolado ou classe de termos.
 ### 4. O que a medição deste projeto ensinou
 
 - **Retenção de proximidade medida em par mínimo é LIMITE INFERIOR**, não estimativa.
-  Expressão de controle deu 11,0%; nas facetas completas foram 15,4% e 18,1%. Prever a partir da expressão de controle
+  O par mínimo deu 11,0%; nas facetas completas foram 15,4% e 18,1%. Prever a partir do par mínimo
   errou por larga margem, e foi preciso retratar.
 - **Ausência de vocabulário não é ausência do conceito.** Fração medida por presença
   de termo é teto do que se pode descartar por essa via, não estimativa de
@@ -171,8 +168,9 @@ início vale para as três: este projeto a aprendeu da pior maneira.
 A arquitetura de contenção é consequência da composição das facetas:
 
 ```
-EB1 ⊆ EB2 ⊆ EB4     EB1 ⊆ EB3 ⊆ EB4     EB4 = EB2 ∪ EB3     EB4 ⊂ EB5
-|EB1| ≤ min(|EB2|, |EB3|) ≤ |EB4| ≤ |EB5|
+cada complementar ⊆ a geral
+a complementar que exige mais facetas ⊆ a que exige menos
+|complementar| ≤ |geral|, e a perda da restrição = geral − união das complementares
 ```
 
 **Limiar:** as desigualdades verificam-se. **Consequência:** reexecução na base e
@@ -183,8 +181,8 @@ Quatro regras de diagnóstico:
 - **Incoerência não se explica por hipótese.** Perguntar ao pesquisador o que foi
   efectivamente submetido, com o texto da consulta. Hipóteses operacionais inventadas
   custaram uma rodada inteira; quatro respostas dele eliminaram todas.
-- **O defeito costuma estar no procedimento de busca, não no motor.** `EB2 > EB4` veio de operador de
-  proximidade e filtro de tipo de documento aplicados a EB4 e não a EB2 — assimetria
+- **O defeito costuma estar no procedimento de busca, não no motor.** Complementar maior que a geral veio de operador de
+  proximidade e filtro de tipo de documento aplicados à geral e não à complementar — assimetria
   gerada por quem escreveu o procedimento de busca.
 - **Nunca afirmar o que uma execução não pode ter feito.** Um argumento de teoria dos
   conjuntos vale sob a premissa, **não medida**, de que o motor aplica o operador como
@@ -194,17 +192,17 @@ Quatro regras de diagnóstico:
 
 ### 2. Fidelidade da derivação
 
-EB1 tem a pertinência **calculada localmente** sobre os registros exportados; EB2 e EB3
-se executam apenas no teste de fidelidade, e EB5 é a expressão de controle de sensibilidade.
-O teste afere se o cálculo reproduz a base.
+A pertinência das complementares é **calculada localmente** sobre os registros exportados da
+geral; só se executam diretamente, de forma opcional, no teste de fidelidade. O teste afere se
+o cálculo reproduz a base.
 
-Procedimento: executar EB2 e EB3 **directamente** na base (estado 2 de execução, o
+Procedimento: executar as complementares **directamente** na base (estado 2 de execução, o
 experimental), e comparar, **base a base**, com o conjunto derivado localmente das
-exportações da executada da mesma base. A comparação é de conjuntos (registros), não só
-de contagens. A expressão de controle de EB5 se mede à parte, por `indicadores medir --sensibilidade`, e não se
+exportações da geral da mesma base. A comparação é de conjuntos (registros), não só
+de contagens. A perda da restrição se mede à parte, por `indicadores medir --sensibilidade`, e não se
 confunde com fidelidade.
 
-A amostra da expressão de controle se classifica no próprio arquivo de sensibilidade,
+A amostra da perda da restrição se classifica no próprio arquivo de sensibilidade,
 `[execucao] sensibilidade`, versionado porque guarda o
 juízo do pesquisador: em cada `[[amostra]]`, `facetas` já chega com a lista dos termos que o
 casamento local reconhece no título, nas palavras-chave e no resumo, por faceta; confira os
@@ -274,9 +272,9 @@ exportação revelam filtro de ano sem limite superior e se investigam antes de 
 
 ### 4. Calibração
 
-A calibração é descritiva: registros da executada que o casamento local reconhece na EB1
-(a interseção das quatro facetas), sobre os registros únicos da executada, por base. Não tem
-limiar nem decide: a EB1 é caracterização da interseção, nunca exclusão, e o casamento local
+A calibração é descritiva: registros da geral que o casamento local reconhece na complementar das quatro facetas
+(a interseção delas), sobre os registros únicos da geral, por base. Não tem
+limiar nem decide: a complementar das quatro facetas é caracterização da interseção, nunca exclusão, e o casamento local
 só aproxima a base.
 
 ### 5. Ao concluir

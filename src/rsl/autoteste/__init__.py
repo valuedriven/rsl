@@ -444,6 +444,8 @@ def grupos():
         ("catálogo de apoio", "catalogo", catalogo.casos),
         ("mensagem da recusa de uso", "nomes-antigos", nomes_antigos.mensagens_de_uso),
         ("nenhum id de expressão nem papel antigo literal", "nomes-antigos", nomes_antigos.sem_nome_antigo),
+        ("nenhum id de expressão em skill, spec, delta nem config", "nomes-antigos",
+         nomes_antigos.sem_nome_antigo_em_texto),
         ("garantia por construção da interface de comando", "interface", interface.casos),
         ("acesso à rede só em `integracoes/`", "interface", rede.casos),
         ("só a interface do pacote de adaptadores é importada de fora", "interface",

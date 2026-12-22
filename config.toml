@@ -35,10 +35,10 @@ recorte_ano_min = 2017
 # Limiar de recuperação das sementes (chave `limiar_recuperacao_sementes` da tabela do
 # protocolo).
 limiar_recuperacao_sementes = 0.80
-# Faixa de decisão da EB4 pela fração elegível da diferença EB5 − EB4 (chave
-# `sensibilidade`): abaixo do primeiro limite, manter a EB4; acima do segundo, reconsiderar
-# e, se necessário, emendar; entre os dois, inconclusivo (análise qualitativa dos elegíveis,
-# das razões de não recuperação e da viabilidade de ampliar a expressão).
+# Faixa de decisão pela fração elegível da perda da restrição (chave `sensibilidade`): abaixo
+# do primeiro limite, a restrição às complementares é admissível; acima do segundo, manter a
+# geral; entre os dois, inconclusivo (análise qualitativa dos elegíveis, das razões de não
+# recuperação e da viabilidade de ampliar a expressão).
 sensibilidade = [0.05, 0.15]
 # Divergência simétrica máxima no teste de fidelidade da derivação (chave
 # `divergencia_fidelidade`): acima dela a derivação local é reprovada.
@@ -46,7 +46,7 @@ divergencia_fidelidade = 0.10
 # Fração cega máxima das exportações (chave `fracao_cega`): proporção de registros sem
 # resumo e sem palavras-chave. Decisão do pesquisador de 2026-12-02.
 fracao_cega = 0.15
-# Capacidade de filtragem (chave `capacidade_filtragem`): registros únicos da EB4 na união, após a
+# Capacidade de filtragem (chave `capacidade_filtragem`): registros únicos da geral na união, após a
 # primeira passagem de deduplicação. Acima dela, a regra de decisão indica a escada de
 # precisão. Inteiro positivo. Decisão do pesquisador de 2026-12-05.
 capacidade_filtragem = 2000
