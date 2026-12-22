@@ -14,7 +14,9 @@ import argparse
 import dataclasses
 import importlib
 
-from .adaptadores import I_SD
+from .adaptadores import I_EX, I_SD
+from .dominio.controle_terminologico import I_CT
+from .dominio.expressoes import I_FCT, I_STR
 
 NAO_DECLARADO = object()
 
@@ -335,8 +337,8 @@ COMANDOS = (
                 op("dependencias", atributo=True,
                    ajuda="imprime o fecho transitivo dos dependentes do `--componente`, em "
                          "ordem topológica, com o tipo de cada aresta e a ação exigida"),
-                op("componente", "id do componente no grafo (ex.: QT3, STR3, ENG), com "
-                   "--dependencias"),
+                op("componente", f"id do componente no grafo (ex.: {I_CT.prefixo}n, "
+                   f"{I_STR.prefixo}n, ENG), com --dependencias"),
             ),
             exclusivos=(("mapa", "etapas", "fluxo", "resumo", "falhas", "configuracao",
                          "gramatica", "pendencias", "dependencias"),),
@@ -505,7 +507,8 @@ COMANDOS = (
                    ajuda="confere candidatos a versão de um termo nativo nos instrumentos "
                          "Automático da faceta no idioma; nada é gravado (nem o registro nem "
                          "o protocolo) e não depende da etapa 1"),
-                op("faceta", "faceta da tabela de facetas (ex.: FCT3), com --versao"),
+                op("faceta", f"faceta da tabela de facetas (ex.: {I_FCT.prefixo}n), "
+                   "com --versao"),
                 op("idioma", "idioma do cabeçalho do quadro, diferente do nativo (ex.: en), "
                    "com --versao"),
                 op("termo", "candidato a versão; um ou mais, com --versao"),
@@ -868,7 +871,8 @@ COMANDOS = (
             opcoes=(
                 op("base", "sigla da base; o alvo são as coleções das execuções válidas dela"),
                 op("expressao", "restringe as execuções à expressão, com o alvo da base"),
-                op("execucao", "restringe a uma execução registrada da base (ex.: EX3)"),
+                op("execucao", f"restringe a uma execução registrada da base "
+                   f"(ex.: {I_EX.prefixo}n)"),
                 op("colecao", "alvo: os itens de topo da coleção do Zotero"),
                 op("item", "alvo: um único item do Zotero"),
                 op("biblioteca", "biblioteca do alvo (padrão: a das buscas)"),

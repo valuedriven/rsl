@@ -234,7 +234,7 @@ def _linha(campo, valor):
 
 
 def _tabela_em_linha(valor):
-    """A tabela de uma linha TOML (`{ eric = "motivo", wos = ["STR1b"] }`)."""
+    """A tabela de uma linha TOML (`{ chave = "motivo", outra = ["item"] }`)."""
     itens = [f"{k} = " + ("[" + ", ".join(_string(x) for x in v) + "]" if isinstance(v, list)
                           else _string(v)) for k, v in valor.items()]
     return "{ " + ", ".join(itens) + " }"

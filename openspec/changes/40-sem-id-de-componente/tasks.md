@@ -66,7 +66,7 @@ Regras que valem para todos os blocos:
 
 ## 4. Ajudas, mensagens, docstrings e config
 
-- [ ] 4.1 Trocar o exemplo de id concreto pela forma da família, composta do prefixo (D5):
+- [x] 4.1 Trocar o exemplo de id concreto pela forma da família, composta do prefixo (D5):
   - ajuda em `tabela_de_comandos.py` (`--componente`, `--faceta`, `--execucao`);
   - mensagem em `avaliacao/comandos.py:1271`;
   - descrição de `relacao` em `adaptadores/esquema.py:456`;
@@ -74,7 +74,7 @@ Regras que valem para todos os blocos:
   - descrição de `dominio/sementes.py:39`.
   Regenerar `guia/catalogo.md` com `projeto gerar --catalogo --gravar`, no worktree. Pronto:
   grupos `interface` e `catalogo`.
-- [ ] 4.2 Docstrings e comentários com id concreto, reescritos pelo papel:
+- [x] 4.2 Docstrings e comentários com id concreto, reescritos pelo papel:
   - `busca/sensibilidade.py:301`;
   - `dominio/sementes.py:104`;
   - `termos/registro.py:237`;
@@ -84,7 +84,7 @@ Regras que valem para todos os blocos:
   - `dominio/expressoes.py:223`.
   Comentário `P1..Pn` de `config.toml:117`. Pronto: `grep -rnE` com a união dos prefixos
   seguida de dígito, em `src/rsl` fora do autoteste e em `config.toml`, sai vazio.
-- [ ] 4.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 4.3 Rodar o autoteste completo e commitar o bloco.
 
 ## 5. Autoteste: helper e grupo busca
 

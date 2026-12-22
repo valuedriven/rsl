@@ -630,10 +630,10 @@ _ID_NO_TEXTO = re.compile(r"\b[A-Z]{2,5}\d*\b")
 
 def componentes_nomeados(v, problema, componentes, bases):
     """O componente do grafo de que a reprovação `problema` da verificação `v` trata: o
-    primeiro que ela nomeia, o sujeito da mensagem (`STR4: difere da gerada do quadro de
-    FCT4` trata de STR4, e FCT4 é só a origem citada). Conta como nomeado o id do grafo
-    citado no texto (FCTn, QTn, STRn, EBn…) e a base (`<sigla>:` no início ou a pasta da
-    base), que vale o componente da base da verificação (`v.componente_da_base`, ou PROC
+    primeiro que ela nomeia, o sujeito da mensagem (no exemplo `<id>: difere da gerada do
+    quadro de <id da faceta>`, o primeiro id é o sujeito e a faceta é só a origem citada).
+    Conta como nomeado o id do grafo citado no texto (FCTn, QTn, STRn, EBn…) e a base
+    (`<sigla>:` no início ou a pasta da base), que vale o componente da base da verificação (`v.componente_da_base`, ou PROC
     quando cita o procedimento). `bases` é {sigla: pasta}. Vazio: não localizada. Nomeada
     para que o autoteste a desligue e prove que o caso falharia."""
     texto = str(problema)
@@ -654,6 +654,7 @@ def componentes_nomeados(v, problema, componentes, bases):
 
 def casa(componente, lado):
     """O componente nomeado pela reprovação é o lado da aresta ou membro numerado da família
-    genérica que o lado nomeia (QT2 casa com QT; QT não casa com QT2)."""
+    genérica que o lado nomeia (o membro numerado casa com a família; a família não casa
+    com o membro numerado)."""
     return componente == lado or (lado.isalpha() and componente.startswith(lado)
                                   and componente[len(lado):].isdigit())

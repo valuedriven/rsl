@@ -32,6 +32,7 @@ from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
 from ..dominio.expressoes import satisfaz_em
+from ..dominio.questoes import I_FCT
 from .copias import relata_status
 from .derivacao import carrega_facetas, facetas_atingidas, termos_atingidos, texto_do
 from .registro import (EXPURGADA, chave_dedup, relata_defasagens, une_defasagens)
@@ -46,7 +47,7 @@ CABECALHO = """# Sensibilidade da base {base} — amostra da {perda} a classific
 # [[amostra]]. Nas entradas ainda sem classificação, `facetas` traz, por faceta reconhecida, a
 # lista dos termos que o casamento local encontrou no título, nas palavras-chave e no resumo:
 # é a evidência da sugestão, não a classificação. Confira os termos e troque a lista por
-# `true` ou `false` em cada faceta do protocolo, uma por linha (`facetas.FCT1 = true`); as
+# `true` ou `false` em cada faceta do protocolo, uma por linha (`facetas.{id_faceta} = true`); as
 # facetas não reconhecidas ficam ausentes e só a revisão do pesquisador fecha a classificação.
 # `doi`, `ano`, `titulo`, `palavras_chave` e `resumo` são calculados: `doi` e `titulo` não se
 # editam, porque a chave (calculada na leitura, do DOI ou do título) muda com eles. `resumo` é
@@ -298,9 +299,10 @@ def _ano_texto(ano):
 
 def _facetas_linhas(facetas):
     """Linhas do campo `facetas`: tabela vazia numa linha; cada faceta em sua própria linha,
-    como chave pontuada (`facetas.FCT1 = true`; sugestão, `facetas.FCT1 = ["termo"]`). O TOML
-    1.0 não admite tabela inline em várias linhas, e `[amostra.facetas]` capturaria `nota` e
-    `elegivel`, que vêm depois; a chave pontuada cria a sub-tabela sem trocar o contexto.
+    como chave pontuada (`facetas.<faceta> = true`; sugestão, `facetas.<faceta> = ["termo"]`).
+    O TOML 1.0 não admite tabela inline em várias linhas, e `[amostra.facetas]` capturaria
+    `nota` e `elegivel`, que vêm depois; a chave pontuada cria a sub-tabela sem trocar o
+    contexto.
     Valor de outro tipo é gravado como texto para o ensaio provar a recusa na leitura; a
     gravação recebe booleanos (classificação) ou listas de termos (sugestão)."""
     if not facetas:
@@ -330,7 +332,8 @@ def texto_sensibilidade(base, amostra, fora=(), *, link):
     `CAMPOS`. O `resumo` da amostra é o `link` recebido, em toda entrada; em
     `[[fora_da_amostra]]` não se escreve. `facetas` sai uma por linha, como chave pontuada. O
     `link` é obrigatório: sem ele, a gravação produziria `resumo = ""`, estado que não se admite."""
-    partes = [CABECALHO.format(base=base, perda=C.PERDA_DA_RESTRICAO)]
+    partes = [CABECALHO.format(base=base, perda=C.PERDA_DA_RESTRICAO,
+                               id_faceta=f"{I_FCT.prefixo}n")]
     if not amostra:
         # Sem perda a classificar a tabela não tem entrada, e o leitor exige a chave: o
         # arquivo gravado tem de ser legível pelo próprio leitor.

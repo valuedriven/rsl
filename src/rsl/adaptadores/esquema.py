@@ -464,8 +464,8 @@ CampoFonte(T_SOND_LEITURAS, "relacao", "texto", OPCIONAL,
                      f"(`{I_RET.prefixo}<k>`, k da consulta na ordem) e inteiros não "
                      f"negativos, com os operadores "
                      f"{{{', '.join(OPERADORES_RELACAO)}}}, encadeadas e separadas por "
-                     f"vírgula (ex.: \"0 < {I_RET.prefixo}2 < {I_RET.prefixo}1 <= "
-                     f"{I_RET.prefixo}3, 0 < {I_RET.prefixo}4 <= {I_RET.prefixo}3\"); com ela "
+                     f"vírgula (ex.: \"0 < {I_RET.prefixo}n <= 3, "
+                     f"0 <= {I_RET.prefixo}n\"); com ela "
                      f"em toda leitura não inconclusiva, `buscas sondar` calcula a leitura. "
                      f"Proibida na leitura inconclusiva; consulta inexistente, operador fora "
                      f"do conjunto ou texto ilegível reprova a base")
