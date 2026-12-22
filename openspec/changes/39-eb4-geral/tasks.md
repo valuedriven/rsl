@@ -114,15 +114,15 @@ ou do prefixo da gramática.
 
 ## 7. Protocolo e passo do pesquisador
 
-- [ ] 7.1 `docs/protocolo/questoes.toml` (`questao_geral`, `estrutura`),
+- [x] 7.1 `docs/protocolo/questoes.toml` (`questao_geral`, `estrutura`),
   `criterios_elegibilidade.toml`, `geral.toml`, `niveis_revocacao.toml` (P5),
   `fontes_informacao.toml`, `glossario.toml` e `analise.toml`, conforme D6, preservando a QER1
   do pesquisador. `config.toml` e `README.md` sem controle. Estratégias, avaliação, sondagens e
   nota da ERIC já vêm da 1.6. Regenerar `docs/relato/protocolo.md`. Pronto: `protocolo validar`
   aprova.
-- [ ] 7.2 Ensaiar a migração do registro (D5) numa cópia em `/tmp` e relatar o resultado de
+- [x] 7.2 Ensaiar a migração do registro (D5) numa cópia em `/tmp` e relatar o resultado de
   `buscas validar`.
-- [ ] 7.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 7.3 Rodar o autoteste completo e commitar o bloco.
 - [ ] 7.4 Pesquisador: migrar o `execucoes.toml` de cada base conforme D5 (execuções da expressão
   retirada removidas; as da antiga conjunção passam ao id da geral), conferir com `buscas validar`
   e `indicadores gerar`, e commitar com a decisão na mensagem.

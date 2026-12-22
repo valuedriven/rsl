@@ -7,7 +7,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Título da revisão | Representação do conhecimento sobre práticas educacionais e seus fatores situacionais: revisão sistemática de modelos conceituais, ontologias e outros sistemas de organização do conhecimento |
+| Título da revisão | Representação do conhecimento do domínio educacional, com ênfase nas práticas educacionais e nos seus fatores situacionais: revisão sistemática de modelos conceituais, ontologias e outros sistemas de organização do conhecimento |
 | Vínculo institucional | Programa de Pós-Graduação em Gestão & Organização do Conhecimento (PPGGOC) — Escola de Ciência da Informação (ECI), Universidade Federal de Minas Gerais (UFMG) |
 | Agência(s) de fomento | Não aplicável. |
 | Projeto de pesquisa | Um framework informacional fundamentado na Organização do Conhecimento e na Engenharia de Ontologias para representar formalmente as práticas que influenciam a efetividade do processo de ensino-aprendizagem (PEA). Esta revisão atende aos Objetivos Específicos OE1 (parcial), OE2 e OE3, e subsidia o OE4. |
@@ -44,11 +44,11 @@
 
 #### Especificação da temática da revisão
 
-A representação formal do conhecimento sobre práticas do processo de ensino-aprendizagem e sobre os fatores situacionais que condicionam a sua aplicação, examinada sob a perspectiva da Organização do Conhecimento e da Engenharia de Ontologias.
+A representação formal do conhecimento do domínio educacional, com ênfase nas práticas do processo de ensino-aprendizagem e nos fatores situacionais que condicionam a sua aplicação, examinada sob a perspectiva da Organização do Conhecimento e da Engenharia de Ontologias.
 
 #### Delimitação da abordagem sobre a temática
 
-O recorte recai sobre a capacidade representacional dos artefatos de representação do conhecimento aplicados ao domínio educacional — isto é, sobre os conceitos, categorias, relações semânticas, atributos, restrições e axiomas que formalizam:
+O recorte recai sobre a capacidade representacional dos artefatos de representação do conhecimento aplicados ao domínio educacional — isto é, sobre os conceitos, categorias, relações semânticas, atributos, restrições e axiomas que formalizam o domínio educacional, em recorte geral, e, como ênfase:
 - (a) as práticas do processo de ensino-aprendizagem; e
 - (b) os fatores situacionais que condicionam a sua aplicação.
 
@@ -70,9 +70,9 @@ Os modelos conceituais, as ontologias (de topo, de domínio e de aplicação) e 
 
 #### Questão geral de revisão
 
-- QGR: Como os modelos conceituais, as ontologias e os demais sistemas de organização do conhecimento (P) estruturam, representam e integram as práticas do processo de ensino-aprendizagem e/ou os fatores situacionais associados (C) no domínio educacional (C)?
+- QGR: Como os modelos conceituais, as ontologias e os demais sistemas de organização do conhecimento (P) estruturam e representam o domínio educacional (C) e, nele, as práticas do processo de ensino-aprendizagem e os fatores situacionais associados (C)?
 
-A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto), por se tratar de uma revisão sistemática de natureza descritiva e conceitual — sem intervenção experimental ou grupo de comparação: População (P): Artefatos de representação do conhecimento (modelos conceituais, ontologias e demais sistemas de organização do conhecimento); Conceito (C): Estruturação, representação e integração das práticas de ensino-aprendizagem e/ou dos fatores situacionais associados; Contexto (C): Domínio educacional.
+A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto), por se tratar de uma revisão sistemática de natureza descritiva e conceitual — sem intervenção experimental ou grupo de comparação: População (P): Artefatos de representação do conhecimento (modelos conceituais, ontologias e demais sistemas de organização do conhecimento); Conceito (C): Estruturação e representação do domínio educacional, com ênfase nas práticas do processo de ensino-aprendizagem e nos fatores situacionais associados; Contexto (C): Domínio educacional.
 
 #### Questões específicas de revisão
 
@@ -178,7 +178,7 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 | CE3 | Idioma | Incluir | Documentos publicados nos idiomas português, inglês e espanhol. | idiomas de domínio da equipe de revisão, que cobrem a produção internacional dominante do campo e a produção nacional e ibero-americana em Ciência da Informação e em Informática na Educação, dispensando tradução automática e o risco de erro interpretativo dela decorrente. |
 | CE4 | Tipo documental | Incluir | Artigos de periódicos revisados por pares; trabalhos completos em anais de eventos; teses e dissertações; capítulos de livro; relatórios técnicos e especificações de ontologias e vocabulários que constituam fontes primárias de descrição ou formalização do artefato e atendam aos demais critérios. | A condição de literatura cinzenta não exclui, por si só, uma fonte primária elegível. Outras publicações de literatura cinzenta serão tratadas como material suplementar. |
 | CE5 | Tipo documental | Excluir | Revisões sistemáticas e de escopo. | Decisão de projeto: revisões anteriores são elegíveis como fonte de backward search, não como evidência primária. São contadas no conjunto suplementar, com contagem própria, e não integram o portfólio de evidência primária. |
-| CE6 | Adequação temática | Incluir | Estudos que propõem, especificam, aplicam ou avaliam modelos conceituais, ontologias ou demais sistemas de organização do conhecimento destinados a estruturar, representar ou integrar conceitos, relações ou propriedades relativos às práticas do processo de ensino-aprendizagem e/ou aos fatores situacionais associados à sua aplicação no domínio educacional. | Regra única de inclusão temática, derivada diretamente dos componentes População (P) e Conceito (C) da QGR no protocolo PCC. Sem prática educacional nem fator situacional, o estudo não responde a QER2 nem a QER3; a disjunção "e/ou" é decisão de projeto, pois é da comparação entre soluções parciais que se enunciam as lacunas de integração (QER4). Como formalização entende-se qualquer modelo conceitual, ontologia ou SOC que descreva práticas e/ou fatores. O CE6 basta para o contra-escopo (`[gestao] escopo`, 2.2): instanciação e operacionalização computacional, evidências e proveniência, e apoio à decisão docente não têm critério de exclusão próprio; o estudo desses temas que não atende ao CE6 é excluído por ele. |
+| CE6 | Adequação temática | Incluir | Estudos que propõem, especificam, aplicam ou avaliam modelos conceituais, ontologias ou demais sistemas de organização do conhecimento destinados a estruturar, representar ou integrar conceitos, relações ou propriedades do domínio educacional, tratem ou não das práticas do processo de ensino-aprendizagem e dos fatores situacionais associados à sua aplicação. | Regra única de inclusão temática, derivada diretamente dos componentes População (P) e Conceito (C) da QGR no protocolo PCC. A QER1 se responde sobre todo o corpus; a QER2 e a QER3, sobre o subconjunto que trata de práticas ou de fatores situacionais. O estudo que não trata de nenhum dos dois permanece no corpus e é evidência direta da lacuna (QER4), constatada por comparação entre as soluções do domínio. Como formalização entende-se qualquer modelo conceitual, ontologia ou SOC que descreva práticas e/ou fatores. O CE6 basta para o contra-escopo (`[gestao] escopo`, 2.2): instanciação e operacionalização computacional, evidências e proveniência, e apoio à decisão docente não têm critério de exclusão próprio; o estudo desses temas que não atende ao CE6 é excluído por ele. |
 | CE7 | Domínio de aplicação | Incluir | Artefatos propostos para, aplicados a ou avaliados no domínio educacional, em qualquer nível ou modalidade de ensino — educação básica, superior, profissional e tecnológica, educação a distância e aprendizagem em ambientes digitais. | Operacionaliza o componente Contexto (C) do protocolo PCC. As lacunas a serem enunciadas ao final (QER4) endereçam esse domínio e precisam ser constatadas por comparação entre as soluções nele existentes, e não inferidas por ausência. |
 | CE8 | Domínio de aplicação | Excluir | Artefatos de domínios diversos do educacional. | Preserva-se a densidade probatória do portfólio e a comensurabilidade entre os itens analisados. Soluções de outros domínios, quando citadas pelos estudos incluídos como modelos reutilizados, alinhados ou estendidos, são registradas no fichamento como referência de reuso, sem integrar o portfólio. |
 | CE9 | Outros critérios | Excluir | Editoriais, cartas, erratas, resenhas, apresentações de dossiê, resumos simples e expandidos sem texto completo, e versões preliminares quando houver versão posterior do mesmo trabalho — mantém-se a mais completa. | Documentos sem conteúdo analítico suficiente para o fichamento. |
@@ -210,6 +210,7 @@ Orientação geral: Revocação.
 | P2 | precisão | Restringir o campo de uma faceta âncora. | `campos` | Retira o registro em que a âncora só aparece em campo periférico. |
 | P3 | precisão | Restringir por categoria ou área, com *backward search* compensatório. | `filtros` | Retira o registro de área alheia; arrisca o estudo mal classificado, compensado pelo *backward search*. |
 | P4 | precisão | Negar o ruído com `NOT`. | `operadores` | Retira todo registro que traz o termo negado, inclusive o elegível que o menciona; é o degrau de maior risco à recuperação. |
+| P5 | precisão | Exigir a composição de alguma complementar. | `operadores` | Restringe a geral aos registros que satisfazem alguma complementar; retira o estudo do domínio sem prática nem fator situacional, que é evidência direta da lacuna (QER4), e o que a classificação local por faceta não reconhece. Adotá-lo é emenda de escopo. |
 
 Ordem: na revocação, do acréscimo mais controlado (termo autorizado) ao mais ruidoso (radical polissêmico); R5 por último, porque só corrige erro de indexação do filtro. Na precisão, do ajuste que preserva os termos ao que exclui registros por um termo.
 
@@ -238,10 +239,10 @@ Não se aplica como fonte autônoma de inclusão. Os itens de acervo pessoal —
 
 ##### Conjunto-semente
 
-O conjunto-semente será utilizado para verificar se a EB4 recupera referências previamente identificadas como elegíveis e indexadas nas bases.
+O conjunto-semente será utilizado para verificar se a expressão geral recupera referências previamente identificadas como elegíveis e indexadas nas bases.
 
 - **Taxa por base:** sementes recuperadas / sementes elegíveis e indexadas na base × 100.
-- **Taxa da união:** referências únicas elegíveis e indexadas em pelo menos uma base, recuperadas pela EB4 em pelo menos uma base.
+- **Taxa da união:** referências únicas elegíveis e indexadas em pelo menos uma base, recuperadas pela expressão geral em pelo menos uma base.
 - Sementes não indexadas em uma base não integram o denominador daquela base. As não indexadas em nenhuma base não integram o denominador da união.
 - Confirmar a correspondência por identificadores bibliográficos e metadados; registrar as verificações.
 - Apresentar taxas observadas por base e para a união, sem interpretá-las como recall absoluto.
@@ -309,7 +310,7 @@ Para cada avaliação, registrar método, avaliadores, contexto, critérios, res
 
 ### Limitações e lacunas
 
-Registrar, quando identificadas, lacunas relativas a conceitos, relações, fatores situacionais, granularidade, formalização, compatibilidade entre modelos e avaliação.
+Registrar, quando identificadas, lacunas relativas a conceitos do domínio educacional, relações, práticas, fatores situacionais, granularidade, formalização, compatibilidade entre modelos e avaliação.
 
 ### Síntese
 
@@ -333,7 +334,7 @@ Relatar o fluxo da revisão conforme PRISMA 2020, distinguindo registros, relat�
 
 #### Cobertura conceitual
 
-Examinar a representação de práticas, técnicas, intervenções, fatores situacionais e relações entre esses elementos. Registrar conceitos, categorias, propriedades e relações identificados. As dimensões não constituem uma taxonomia obrigatória. A não identificação de métodos pelo artefato — sem distinguir método de prática, estratégia, técnica, atividade, intervenção e abordagem — é registrada como achado ou lacuna (QER2).
+Examinar a representação do domínio educacional e, nele, de práticas, técnicas, intervenções, fatores situacionais e relações entre esses elementos. Registrar conceitos, categorias, propriedades e relações identificados. As dimensões não constituem uma taxonomia obrigatória. A não identificação de métodos pelo artefato — sem distinguir método de prática, estratégia, técnica, atividade, intervenção e abordagem — é registrada como achado ou lacuna (QER2).
 
 #### Granularidade
 

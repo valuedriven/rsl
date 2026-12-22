@@ -24,9 +24,13 @@
 registro_unico = """Dois registros são o mesmo quando têm a mesma chave de deduplicação: o DOI \
 normalizado (caixa baixa, sem prefixo de URL) ou, sem DOI, os 120 primeiros caracteres do título \
 normalizado (sem acento, caixa nem pontuação). Toda contagem por base é de registros únicos."""
-executada = """A expressão que define o corpus (hoje a EB4). Lida do protocolo, não fixada no código."""
-controle = """A expressão de controle de sensibilidade (hoje a EB5): executada uma vez, na mesma base \
-e data da executada, com os mesmos campos e filtros, sem compor o corpus."""
+geral = """A expressão de classe `geral`: define o corpus e é a única executada como busca \
+definitiva. Lida do protocolo pela classe, não fixada no código."""
+complementar = """Expressão de classe `complementar`: contida na geral, derivada localmente da exportação \
+da geral; a execução direta é opcional e serve à fidelidade. Não compõe o corpus."""
+perda_da_restricao = """Registros únicos da geral que o casamento local não põe em nenhuma complementar: o \
+que a restrição da geral às complementares perderia. Calcula-se sobre a exportação da geral, sem \
+execução própria, e herda a aproximação do casamento local."""
 casamento_local = """Reconhecimento das facetas num registro exportado, sem consultar a base. Os \
 termos da STR de cada faceta, nas formas de número que a base usa, são procurados por palavra \
 inteira, trecho a trecho: no título, no resumo e em cada palavra-chave, à parte. Proximidade e \
@@ -49,10 +53,10 @@ comando = "indicadores gerar; detalhe em indicadores medir --recuperacao"
 pergunta = "A busca recupera os estudos que tinha obrigação de recuperar? É o recall sobre o conjunto-semente."
 conjunto = """Por base: as sementes que declaram a base no campo `bases` do arquivo de sementes \
 (indexação declarada). Na união: todas as sementes com ao menos uma base."""
-numerador = "Sementes encontradas entre os registros únicos das exportações da executada."
+numerador = "Sementes encontradas entre os registros únicos das exportações da geral."
 denominador = "Sementes do conjunto (da base ou da união)."
 calculo = [
-  "Ler só as execuções da executada; a expressão de controle e as execuções diretas de conferência ficam de fora.",
+  "Ler só as execuções da geral; as execuções diretas das complementares ficam de fora.",
   "Deduplicar os registros lidos (registro único).",
   "Para cada semente, procurar um registro com o mesmo título normalizado ou o mesmo DOI normalizado; o relato diz por qual dos dois casou.",
   "Sem casamento exato, procurar candidato pelos 60 primeiros caracteres do título. O candidato por prefixo sem o DOI da semente é indício: sai como [? ] e não entra no numerador.",
@@ -78,7 +82,7 @@ numerador = "Sementes com ao menos um termo da STR de cada faceta exigida pela c
 denominador = "Todas as sementes."
 calculo = [
   "Para cada semente e faceta, procurar os termos da STR por frase inteira, sem distinguir acento nem caixa, no título (T), nas palavras-chave (P) e no resumo (R).",
-  "Composições contadas: cada faceta âncora sozinha, a conjunção das âncoras e as composições da executada e da expressão de controle.",
+  "Composições contadas: cada faceta âncora sozinha, a conjunção das âncoras e as composições da geral e das complementares.",
   "Cada composição se conta duas vezes: pelos três campos e só pelo título.",
   "Listar as sementes que não satisfazem cada composição, com a marca de alinhamento_facetas, e as facetas alinhadas sem termo em campo nenhum.",
 ]
@@ -91,7 +95,7 @@ sem nenhuma etiqueta, do complemento da OpenAlex; a composição ignora a proxim
 que cada base indexa. Por isso fica acima da recuperação das sementes. Campo ausente na cópia não \
 é termo ausente."""
 
-# --- Exportação da executada -------------------------------------------------------------
+# --- Exportação da geral ----------------------------------------------------------------
 
 [[metrica]]
 id = "volume_filtragem"
@@ -99,12 +103,12 @@ nome = "Volume da filtragem"
 chave = "volume_filtragem"
 comando = "indicadores gerar, seção da união"
 pergunta = "A 1ª filtragem cabe na capacidade de filtragem da equipe?"
-conjunto = """Registros da executada em todas as bases, após a primeira passagem de deduplicação: o \
+conjunto = """Registros da geral em todas as bases, após a primeira passagem de deduplicação: o \
 que a 1ª filtragem recebe."""
-numerador = "Registros únicos da executada na união (registro único; sem DOI e sem título, cada um conta)."
+numerador = "Registros únicos da geral na união (registro único; sem DOI e sem título, cada um conta)."
 denominador = "A capacidade de filtragem; o relatório traz a origem, protocolo ou padrão."
 calculo = [
-  "Ler as exportações da executada de cada base; a expressão de controle e as execuções de conferência ficam de fora.",
+  "Ler as exportações da geral de cada base; as execuções diretas das complementares ficam de fora.",
   "Deduplicar entre as bases (registro único) e contar.",
   "Comparar com a capacidade e combinar com a recuperação das sementes da união pela regra de decisão da escada.",
 ]
@@ -122,11 +126,11 @@ nome = "Fração cega"
 chave = "fracao_cega"
 comando = "indicadores gerar"
 pergunta = "Quanto da exportação não pode ser aferido por vocabulário, por não trazer resumo nem palavras-chave?"
-conjunto = "Registros únicos da exportação da executada, por base."
+conjunto = "Registros únicos da exportação da geral, por base."
 numerador = "Registros sem resumo E sem palavras-chave."
-denominador = "Registros únicos da exportação da executada."
+denominador = "Registros únicos da exportação da geral."
 calculo = [
-  "Ler as exportações da executada na base e deduplicar.",
+  "Ler as exportações da geral na base e deduplicar.",
   "Contar à parte os registros sem resumo, os sem palavras-chave e os sem os dois; só os sem os dois entram no numerador.",
   "Dividir pelo total de registros únicos.",
 ]
@@ -141,49 +145,49 @@ id = "calibracao"
 nome = "Calibração"
 chave = "calibracao"
 comando = "indicadores gerar"
-pergunta = "Quanto da executada o casamento local reconhece na interseção de todas as facetas (a EB1)?"
-conjunto = "Registros únicos da exportação da executada, por base."
-numerador = "Registros em que o casamento local reconhece todas as facetas da EB1."
-denominador = "Registros únicos da exportação da executada."
+pergunta = "Quanto da geral o casamento local reconhece na interseção de todas as facetas (a complementar que as exige)?"
+conjunto = "Registros únicos da exportação da geral, por base."
+numerador = "Registros em que o casamento local reconhece todas as facetas."
+denominador = "Registros únicos da exportação da geral."
 calculo = [
-  "Identificar no protocolo a expressão que exige todas as facetas (a EB1).",
-  "Para cada registro da executada, aplicar o casamento local e verificar se satisfaz a composição da EB1.",
+  "Identificar no protocolo a complementar que exige todas as facetas (identificada pela composição).",
+  "Para cada registro da geral, aplicar o casamento local e verificar se satisfaz a composição dessa complementar.",
   "Dividir os que satisfazem pelo total.",
 ]
 parametro = ""
 consequencia = """Nenhuma: é descritiva. Caracteriza a maior interseção e serve de calibração inicial \
 da 1ª filtragem; nunca exclui registro."""
 limites = """O casamento local só aproxima a base (sem proximidade nem campo). Valor baixo não indica \
-defeito: a EB1 é muito restritiva por construção."""
+defeito: essa complementar é muito restritiva por construção."""
 
-# --- Sonda (EB5 − EB4) --------------------------------------------------------------------
+# --- Perda da restrição --------------------------------------------------------------------
 
 [[metrica]]
 id = "sensibilidade"
-nome = "Sensibilidade (tamanho da perda da expressão de controle)"
+nome = "Sensibilidade (tamanho da perda da restrição)"
 chave = "sensibilidade"
 comando = "indicadores gerar; detalhe em indicadores medir --sensibilidade"
-pergunta = "Que parte do que a expressão de controle recupera a executada deixa de recuperar?"
-conjunto = "Registros únicos da expressão de controle, por base."
-numerador = "Registros da expressão de controle ausentes da executada (a diferença EB5 − EB4, pela chave de deduplicação)."
-denominador = "Registros únicos da expressão de controle."
+pergunta = "Que parte do que a geral recupera a restrição às complementares deixaria de recuperar?"
+conjunto = "Registros únicos da geral, por base."
+numerador = "Registros da perda da restrição (os da geral que nenhuma complementar contém, pela chave de deduplicação)."
+denominador = "Registros únicos da geral."
 calculo = [
-  "Ler a executada e a expressão de controle da mesma base e deduplicar cada uma.",
-  "A perda é o conjunto dos registros da expressão de controle cuja chave não está na executada.",
-  "Dividir o tamanho da perda pelo da expressão de controle.",
+  "Ler a exportação da geral da base e deduplicá-la; derivar localmente cada complementar.",
+  "A perda é o conjunto dos registros da geral cuja chave não está em nenhuma complementar.",
+  "Dividir o tamanho da perda pelo da geral.",
 ]
 parametro = ""
 consequencia = """Nenhuma por si: é o tamanho da perda, não a sua relevância. Quem decide é a fração \
 elegível da amostra dessa perda."""
-limites = "Não diz quanto da perda é elegível. Não mede o que fica fora da própria expressão de controle."
+limites = "Não diz quanto da perda é elegível. Não mede o que fica fora da própria geral."
 
 [[metrica]]
 id = "fracao_elegivel"
-nome = "Fração elegível da diferença EB5 − EB4"
+nome = "Fração elegível da perda da restrição"
 chave = "fracao_elegivel"
 comando = "indicadores gerar; amostra gravada por indicadores medir --sensibilidade"
-pergunta = "Dos registros que só a expressão de controle recupera, quantos seriam elegíveis para a revisão?"
-conjunto = """Amostra da perda EB5 − EB4 da base, em `[execucao] sensibilidade` \
+pergunta = "Dos registros que só a geral recupera, quantos seriam elegíveis para a revisão?"
+conjunto = """Amostra da perda da restrição da base, em `[execucao] sensibilidade` \
 (classificada pelo pesquisador)."""
 numerador = "Entradas da amostra com elegivel = \"yes\"."
 denominador = "Entradas da amostra classificadas (elegivel \"yes\" ou \"no\"); com a amostra inteira classificada, o tamanho da amostra."
@@ -194,11 +198,10 @@ calculo = [
   "Enquanto houver entrada sem classificação, o estado é parcial e não se compara à faixa.",
 ]
 parametro = "sensibilidade (faixa: limite inferior e superior)"
-consequencia = """Abaixo do limite inferior: manter a executada. Acima do superior: reconsiderar a \
-executada e, se necessário, emendar o protocolo. Entre os dois: inconclusivo, com análise qualitativa \
+consequencia = """Abaixo do limite inferior: a restrição é admissível. Acima do superior: manter a geral. \
+A decisão de restringir é emenda de escopo (degrau de precisão P5). Entre os dois: inconclusivo, com análise qualitativa \
 dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão."""
-limites = """Vale dentro da expressão de controle: não mede elegíveis fora de STR1 AND STR2. Para a perda total é no \
-máximo um limite inferior. É estimativa amostral: o relato traz numerador, denominador e o método de \
+limites = """Vale dentro da geral: não mede elegíveis fora dela. A regra só se aplica com o volume acima de `capacidade_filtragem`. É estimativa amostral: o relato traz numerador, denominador e o método de \
 amostragem. O arquivo da amostra traz o resumo como link para a visão de leitura em temporários, em \
 toda entrada inclusive a classificada: o texto do resumo não é versionado e o commit não é recusado."""
 
@@ -209,7 +212,7 @@ chave = "lacuna_representacao"
 comando = "indicadores gerar; detalhe em indicadores medir --sensibilidade"
 pergunta = """Na literatura alcançada, quanto trata de organização do conhecimento no domínio \
 educacional sem tratar de práticas nem de fatores situacionais?"""
-conjunto = "Entradas da amostra da perda EB5 − EB4 com todas as facetas classificadas."
+conjunto = "Entradas da amostra da perda da restrição com todas as facetas classificadas."
 numerador = "Entradas com todas as facetas âncora true e todas as não âncora false."
 denominador = "Entradas com todas as facetas classificadas."
 calculo = [
@@ -220,7 +223,7 @@ calculo = [
 parametro = ""
 consequencia = """Nenhuma decisão: sustenta a lacuna de representação como medida sobre a literatura \
 alcançada, e não como inferência por ausência. Esses registros não entram no corpus."""
-limites = "Vale só para a amostra da expressão de controle e a literatura que ela alcança."
+limites = "Vale só para a amostra da perda da restrição e a literatura que a geral alcança."
 
 # --- Derivação local --------------------------------------------------------------------
 
@@ -229,13 +232,13 @@ id = "fidelidade"
 nome = "Fidelidade da derivação local"
 chave = "fidelidade"
 comando = "indicadores gerar; detalhe e diferenças em indicadores medir --fidelidade"
-pergunta = "O subconjunto da EB2 (ou da EB3) calculado localmente sobre a exportação da executada é o mesmo que a base devolve?"
+pergunta = "O subconjunto de uma complementar calculado localmente sobre a exportação da geral é o mesmo que a base devolve?"
 conjunto = "Por base e expressão de conferência: a união do conjunto direto (executado na base) com o derivado (calculado localmente)."
 numerador = "Registros só no direto mais registros só no derivado (diferença simétrica)."
 denominador = "Registros na união do direto com o derivado."
 calculo = [
   "Executar o piloto de fidelidade (procedimento piloto_fidelidade) e importar a execução direta.",
-  "Derivar localmente a mesma expressão sobre a exportação da executada, pelo casamento local.",
+  "Derivar localmente a mesma expressão sobre a exportação da geral, pelo casamento local.",
   "Comparar os dois como conjuntos de registros, pela chave de deduplicação, e não só por contagem.",
   "Dividir a diferença simétrica pela união.",
 ]
@@ -244,7 +247,7 @@ consequencia = """Acima do parâmetro: a derivação local é abandonada naquela
 conferência passam a ser executadas uma a uma. Abaixo dele, toda divergência se examina registro a \
 registro, porque a derivação é determinística."""
 limites = """Mede a aproximação do casamento local só nas expressões pilotadas; sem piloto, a linha \
-sai não medido. A fidelidade fica não medida enquanto não houver execução direta de EB2/EB3 \
+sai não medido. A fidelidade fica não medida enquanto não houver execução direta de complementar \
 registrada."""
 
 # --- Integridade ------------------------------------------------------------------------
@@ -273,8 +276,7 @@ nome = "Integridade: contenção entre expressões"
 chave = "integridade"
 comando = "indicadores gerar"
 pergunta = "As relações de contenção que a composição das facetas impõe se verificam nos registros exportados?"
-conjunto = """Executada ⊆ expressão de controle; e, onde houve execução direta, cada expressão de conferência ⊆ \
-executada (EB1, EB2, EB3 ⊆ EB4)."""
+conjunto = """Onde houve execução direta, cada complementar ⊆ geral."""
 numerador = "Registros do conjunto menor também presentes no maior."
 denominador = "Registros do conjunto menor."
 calculo = [
@@ -295,8 +297,8 @@ nome = "Amostra de sensibilidade"
 comando = "indicadores medir --sensibilidade --base <base>"
 alimenta = ["fracao_elegivel", "lacuna_representacao"]
 passos = [
-  "Pré-requisito: executada e expressão de controle da base executadas na mesma data e importadas, com o texto vigente; execução defasada é recusada.",
-  "Calcular a perda EB5 − EB4 (registros únicos da expressão de controle ausentes da executada).",
+  "Pré-requisito: geral da base executada e importada, com o texto vigente; execução defasada é recusada.",
+  "Calcular a perda da restrição (registros únicos da geral que nenhuma complementar contém).",
   "Ordenar a perda por título normalizado.",
   "Passo = maior inteiro de (tamanho da perda ÷ amostra_sensibilidade do config.toml), no mínimo 1.",
   "Amostra sistemática: o 1º registro da lista ordenada e, depois, um a cada passo.",
@@ -314,12 +316,12 @@ nome = "Piloto de fidelidade"
 comando = "indicadores medir --fidelidade --base <base> --expressao <expressão>"
 alimenta = ["fidelidade", "integridade_contencao"]
 passos = [
-  "Nas bases cujo procedimento prevê a execução direta de EB2 e EB3, executá-las com os mesmos campos, filtros e data da executada (estado experimental de execução).",
+  "Nas bases cujo procedimento prevê a execução direta de complementares, executá-las com os mesmos campos, filtros e data da geral (estado experimental de execução).",
   "Importar cada execução direta com buscas importar; ela não compõe o corpus e se descarta depois da comparação.",
-  "indicadores medir --fidelidade deriva localmente a mesma expressão sobre a exportação da executada e compara os dois conjuntos.",
+  "indicadores medir --fidelidade deriva localmente a mesma expressão sobre a exportação da geral e compara os dois conjuntos.",
   "Examinar as diferenças registro a registro em [saidas] fidelidade e registrar a causa provável (stemming, expansão automática, indexação, sintaxe).",
 ]
-observacao = "Sem piloto, a fidelidade da base sai não medido e as contagens de EB1 a EB3 são só derivadas. Enquanto não houver execução direta de EB2/EB3 registrada, a fidelidade fica não medida."
+observacao = "Sem piloto, a fidelidade da base sai não medido e as contagens das complementares são só derivadas. Enquanto não houver execução direta de complementar registrada, a fidelidade fica não medida."
 
 [[procedimento]]
 id = "anatomia_da_perda"

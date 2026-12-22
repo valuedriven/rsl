@@ -94,3 +94,10 @@ classe = "precisão"
 ajuste = "Negar o ruído com `NOT`."
 categoria = "operadores"
 efeito = "Retira todo registro que traz o termo negado, inclusive o elegível que o menciona; é o degrau de maior risco à recuperação."
+
+[[escada]]
+degrau = "P5"
+classe = "precisão"
+ajuste = "Exigir a composição de alguma complementar."
+categoria = "operadores"
+efeito = "Restringe a geral aos registros que satisfazem alguma complementar; retira o estudo do domínio sem prática nem fator situacional, que é evidência direta da lacuna (QER4), e o que a classificação local por faceta não reconhece. Adotá-lo é emenda de escopo."
