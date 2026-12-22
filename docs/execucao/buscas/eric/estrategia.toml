@@ -153,7 +153,7 @@ titulo = "geral — as duas âncoras, sem exigir prática nem fator situacional"
 
 [prosa]
 como_executar = '''
-1. Executar as consultas de EB4, na ordem em que aparecem acima, e exportar cada uma em arquivo próprio, `eric_<consulta>.ris` (`eric_4a1.ris`, …), em `tmp/`, fora do controle de versão: o registro importa o arquivo para a coleção da execução no Zotero. A exportação aceita até 200 registros por lote (BD3/sd15-2026-11-26): consulta com retorno acima disso exige mais de uma exportação.
+1. Executar as consultas de EB4, na ordem em que aparecem acima, e exportar cada uma em arquivo próprio, `eric_<consulta>.ris` (`eric_4a1.ris`, …), em `tmp/`, fora do controle de versão: o registro importa o arquivo para a coleção da execução no Zotero. A exportação aceita até 200 registros por lote (BD3/snd15-2026-11-26): consulta com retorno acima disso exige mais de uma exportação.
 2. Não aplicar filtro de data na consulta nem na página, e anotar o retorno sem filtro: o recorte de CE1/CE2 é aplicado localmente, pelo ano do registro exportado.
 3. Importar as execuções, uma por arquivo: `python3 -m rsl buscas importar --base eric --expressao EB4 --arquivo <arquivo> --retorno <n> --sem-filtro` (a ERIC se executa sem filtro); rodar `expressoes contar`. O retorno da base é a união deduplicada, nunca a soma: o número que vai às contagens da busca é o dos únicos, com o bruto ao lado.
 4. Medir a recuperação das sementes (seção 5). Abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl projeto mostrar --configuracao`), subir a escada de revocação das variantes previstas (seção 6).

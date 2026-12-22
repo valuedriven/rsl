@@ -1424,7 +1424,7 @@ def anatomia(ctx, g):
         # A consulta de sondagem com `sementes` resolveria o grupo antes do diagnóstico e
         # reprovaria por outro motivo; o caso mede a recusa do diagnóstico sem o modelo. A
         # marca sai da consulta, e não a sondagem do roteiro: retirar a sondagem abriria um
-        # buraco na sequência SDn sempre que ela não fosse a última.
+        # buraco na sequência de ids de sondagem sempre que ela não fosse a última.
         # A consulta que era só as sementes passa a ser a geral.
         for s in sem_doi.get("sondagens", []):
             for c in s["consultas"]:

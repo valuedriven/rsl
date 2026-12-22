@@ -30,23 +30,23 @@ Regras que valem para todos os blocos:
 
 ## 2. Sondagem na forma SND e retorno na forma RET
 
-- [ ] 2.1 `I_SD` (`adaptadores/esquema.py`) com o prefixo `SND`. A citação de sondagem em
+- [x] 2.1 `I_SD` (`adaptadores/esquema.py`) com o prefixo `SND`. A citação de sondagem em
   minúscula passa a derivar do prefixo, se ainda não deriva. O retorno de consulta ganha uma
   forma declarada (`RET`), e `_TOKEN_RELACAO` (`adaptadores/pasta.py`) e a descrição de
   `relacao` derivam dela (D2, D7). O degrau de revocação fica `R`. Fixtures que citam a
   sondagem, a citação ou o retorno passam a montá-los pelo prefixo. Caso novo: sondagem ou
   retorno na forma antiga reprova, nomeando a forma esperada.
-- [ ] 2.2 Migrar os dados (D8): `sondagens.toml`, `adaptador.toml` e `estrategia.toml` de cada
+- [x] 2.2 Migrar os dados (D8): `sondagens.toml`, `adaptador.toml` e `estrategia.toml` de cada
   base, com ids, `depende_de`, citações e relações. Os selos são recalculados pela função do
   código. Não tocar em `execucoes.toml` (bloco 13). Regenerar os procedimentos e o catálogo.
   Pronto:
   - `buscas validar` não reprova por forma de sondagem em nenhuma base;
   - os grupos `procedimentos` e `busca` aprovam.
-- [ ] 2.3 Conferência da gramática: nenhum prefixo serve a duas famílias. Caso que planta um
+- [x] 2.3 Conferência da gramática: nenhum prefixo serve a duas famílias. Caso que planta um
   prefixo repetido reprova. Pronto: grupo `gramatica`.
-- [ ] 2.4 Ensaiar numa cópia em diretório temporário a migração das citações de sondagem dos
+- [x] 2.4 Ensaiar numa cópia em diretório temporário a migração das citações de sondagem dos
   `execucoes.toml` e relatar o resultado de `buscas validar`. Apagar a cópia ao fim.
-- [ ] 2.5 Rodar o autoteste completo e commitar o bloco.
+- [x] 2.5 Rodar o autoteste completo e commitar o bloco.
 
 ## 3. Formas na gramática e prefixos compostos
 

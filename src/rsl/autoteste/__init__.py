@@ -459,7 +459,7 @@ def grupos():
 
 
 def lastro_sintetico(ctx):
-    """(contexto, {sigla: [SDn]}) com lastro sintético: para cada base bloqueada por
+    """(contexto, {sigla: [id de sondagem]}) com lastro sintético: para cada base bloqueada por
     capacidade usada sem lastro, um resultado sintético, em memória, da primeira leitura de
     medição de cada sondagem que a sustentaria, e o procedimento dela gerado em memória.
     Decisão do pesquisador (2026-12-01), como o registro da validação sintético: a base

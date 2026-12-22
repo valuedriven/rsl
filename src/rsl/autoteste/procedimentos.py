@@ -1205,7 +1205,8 @@ def geracao(ctx, g):
             if not sds:
                 g.nao_executa("negação não medida: base sem sondagens", quantos=1)
             else:
-                sd_id = f"SD{max(int(s['id'][2:]) for s in sds) + 1}"
+                sd_id = (f"{A.I_SD.prefixo}"
+                         f"{max(int(s['id'][len(A.I_SD.prefixo):]) for s in sds) + 1}")
                 sd_nova = copy.deepcopy(sds[0])
                 sd_nova["id"] = sd_id
                 sd_nova["elementos"] = [el_nv]
@@ -1504,7 +1505,7 @@ def sondagens(ctx, g):
                         f"{candidatas[:4]}")
 
             ids_w = [s_["id"] for s_ in dado_w.get("sondagens", [])]
-            sd_reg = next((sd_ for sd_ in ("SD9", *ids_w)
+            sd_reg = next((sd_ for sd_ in (f"{A.I_SD.prefixo}9", *ids_w)
                            if sd_ in feitas_w and sd_ != sd_ret), None)
             g.testa(f"sondagem com resultado vigente não é relatada como sem resultado "
                     f"[{alvo}/{sd_reg}]",
@@ -1597,7 +1598,7 @@ def sondagens(ctx, g):
         tenta("leitura inexistente", U, leitura=len(sd["leituras"]) + 1)
         tenta("mensagem de consulta inexistente", U, f"consulta {n + 1}",
               mensagens=[(str(n + 1), "No results matched your query.")])
-        em_data = f"{ctx.config.valor('execucao.pasta')}/SD8.ris"
+        em_data = f"{ctx.config.valor('execucao.pasta')}/{A.I_SD.prefixo}8.ris"
         tenta("exportação fora de `[temporarios] pasta`", U, "[temporarios] pasta",
               exportacao=em_data)
         original = SO.exportacao_nos_temporarios
@@ -1983,10 +1984,12 @@ def sondagens(ctx, g):
     g.testa(f"citação de sondagem registrada aprova, sem o registro das execuções [{sigla}]",
             not na_nota(f"medido ({bd0}/{rid})", cs),
             f"{na_nota(f'medido ({bd0}/{rid})', cs)[:1]}")
-    inex = na_nota(f"medido ({bd0}/sd99-2026-01-01)", cs)
+    inexistente = f"{A.I_SD.prefixo.lower()}99-2026-01-01"
+    inex = na_nota(f"medido ({bd0}/{inexistente})", cs)
     g.testa(f"reprovou: citação de sondagem inexistente no bloco, nomeando a referência e o "
             f"{A.arquivo('sondagens')} [{sigla}]",
-            bool(inex) and "sd99-2026-01-01" in inex[0] and A.arquivo("sondagens") in inex[0],
+            bool(inex) and inexistente in inex[0]
+            and A.arquivo("sondagens") in inex[0],
             f"{inex[:1]}")
     g.testa(f"reprovou: citação de sondagem de outra base [{sigla}]",
             any("outra base" in x for x in na_nota(f"medido ({outra}/{rid})", cs)))

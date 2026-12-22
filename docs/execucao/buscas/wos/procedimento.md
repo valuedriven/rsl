@@ -13,24 +13,24 @@
 | `LA=` — idioma | filtros | Verificado em fonte secundária | FECYT, *De la consulta simple a la compleja en Web of Science* (2024) | — |
 | Truncamento `*`, `?`, `$`; mínimo de 3 caracteres antes do curinga; curinga desativa a lematização | truncamento | Verificado em fonte oficial | Clarivate, *Advanced Search examples* | — |
 | Limite de 200 conjuntos de busca por sessão | limite_consulta | Verificado em fonte oficial | Clarivate, *Advanced Search examples* | — |
-| Aspas desligam a lematização e o localizador interno de sinônimos | frase | Verificado por medição (BD1/sd3-2026-11-25); afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23; conferir também na documentação oficial | — | SD3 |
+| Aspas desligam a lematização e o localizador interno de sinônimos | frase | Verificado por medição (BD1/snd3-2026-11-25); afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23; conferir também na documentação oficial | — | SND3 |
 | Busca em todos os campos (`ALL=`) limitada a 49 operadores booleanos; os demais campos sem limite | limite_consulta | **Não verificado** | — | sem sondagem: nenhuma expressão usa `ALL=`; conferir na documentação oficial (afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23) |
 | Intervalos de `PY=` de até 5 anos (recomendação) | filtros | Verificado em fonte oficial | Clarivate, *Advanced Search examples* | — |
 | Filtro de texto completo em sintaxe de consulta | filtros | **Não existe** | ausência na página de *field tags* | — |
-| Valores exatos admitidos em `DT=` e `LA=` | filtros | Verificado por medição (BD1/sd4-2026-11-25) | — | SD4 |
-| `NEAR/x` entre grupos entre parênteses | proximidade | Verificado por medição (BD1/sd2-2026-11-25) | — | SD2 |
-| Distância padrão de `NEAR` sem número | proximidade | Verificado por medição (BD1/sd2-2026-11-25) | — | SD2 |
-| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD1/sd5-2026-12-03); a maior consulta executável é medida por `python3 -m rsl buscas validar`, no relato do teto de caracteres | — | SD5 |
-| Tratamento de diacríticos | idioma_indexacao | Verificado por medição (BD1/sd6-2026-11-25); medido só com `educação` (til e cedilha); acento agudo e `ñ` sem sondagem | — | SD6 |
-| Teto de retorno exibido | limite_retorno | Verificado por medição (BD1/sd7-2026-11-25); a navegação só chega ao registro 100000 | — | SD7 |
-| Teto de exportação por lote | limite_exportacao | Verificado por medição (BD1/sd8-2026-11-25); 1000 registros por lote | — | SD8 |
-| Operadores booleanos `AND` e `OR` | operadores | Verificado por medição (BD1/sd1-2026-11-25) | — | SD1 |
-| Parênteses para agrupamento | agrupamento | Verificado por medição (BD1/sd1-2026-11-25) | — | SD1 |
-| Lematização | lematizacao | Verificado por medição (BD1/sd3-2026-11-25); medida só em inglês, com `ontology`/`ontologies`; português e espanhol sem sondagem, sem efeito na busca: todo termo vai entre aspas, que desligam a lematização (SD3), e o plural é explícito | — | SD3 |
+| Valores exatos admitidos em `DT=` e `LA=` | filtros | Verificado por medição (BD1/snd4-2026-11-25) | — | SND4 |
+| `NEAR/x` entre grupos entre parênteses | proximidade | Verificado por medição (BD1/snd2-2026-11-25) | — | SND2 |
+| Distância padrão de `NEAR` sem número | proximidade | Verificado por medição (BD1/snd2-2026-11-25) | — | SND2 |
+| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD1/snd5-2026-12-03); a maior consulta executável é medida por `python3 -m rsl buscas validar`, no relato do teto de caracteres | — | SND5 |
+| Tratamento de diacríticos | idioma_indexacao | Verificado por medição (BD1/snd6-2026-11-25); medido só com `educação` (til e cedilha); acento agudo e `ñ` sem sondagem | — | SND6 |
+| Teto de retorno exibido | limite_retorno | Verificado por medição (BD1/snd7-2026-11-25); a navegação só chega ao registro 100000 | — | SND7 |
+| Teto de exportação por lote | limite_exportacao | Verificado por medição (BD1/snd8-2026-11-25); 1000 registros por lote | — | SND8 |
+| Operadores booleanos `AND` e `OR` | operadores | Verificado por medição (BD1/snd1-2026-11-25) | — | SND1 |
+| Parênteses para agrupamento | agrupamento | Verificado por medição (BD1/snd1-2026-11-25) | — | SND1 |
+| Lematização | lematizacao | Verificado por medição (BD1/snd3-2026-11-25); medida só em inglês, com `ontology`/`ontologies`; português e espanhol sem sondagem, sem efeito na busca: todo termo vai entre aspas, que desligam a lematização (SND3), e o plural é explícito | — | SND3 |
 | Vocabulário controlado de assunto | vocabulario_controlado | **Não verificado** | — | sem sondagem: verificação documental: a Core Collection não foi conferida quanto a tesauro de assunto; nenhuma expressão depende dele |
-| Exportação em RIS com todos os campos | exportacao | Verificado por medição (BD1/sd8-2026-11-25) | — | SD8 |
+| Exportação em RIS com todos os campos | exportacao | Verificado por medição (BD1/snd8-2026-11-25) | — | SND8 |
 | Agrupamento de vários `DO=` por `OR` | campos | **Não verificado** | — | sem sondagem: medido no nível 1 de `indicadores diagnosticar --recuperacao --base wos`: se voltarem menos DOIs que os submetidos, submeter cada DOI ausente sozinho; DOI que volta sozinho e não no grupo indica falha do agrupamento — parar e não registrar |
-| Negação por `NOT` antes de grupo entre parênteses | negacao | Verificado por medição (BD1/sd12-2026-12-18) | — | SD12 |
+| Negação por `NOT` antes de grupo entre parênteses | negacao | Verificado por medição (BD1/snd12-2026-12-18) | — | SND12 |
 
 As expressões usam `TS=`, `PY=`, `DT=` e `NEAR/5`. Valor de `DT=` recusado pela interface sai da consulta e vai ao refinamento, com a troca anotada no registro.
 
@@ -39,13 +39,13 @@ As expressões usam `TS=`, `PY=`, `DT=` e `NEAR/5`. Valor de `DT=` recusado pela
 | Capacidade | Estado | Elemento | Sondagem |
 | :--- | :--- | :--- | :--- |
 | campo | documentado | `TS=` — tópico: título, resumo, palavras-chave de autor e *Keywords Plus* | — |
-| frase | medido | Aspas desligam a lematização e o localizador interno de sinônimos | SD3 |
+| frase | medido | Aspas desligam a lematização e o localizador interno de sinônimos | SND3 |
 | truncamento | documentado | Truncamento `*`, `?`, `$`; mínimo de 3 caracteres antes do curinga; curinga desativa a lematização | — |
-| numero | medido | Lematização | SD3 |
+| numero | medido | Lematização | SND3 |
 | vocabulario_controlado | nao_verificado | Vocabulário controlado de assunto | — |
 | filtros | documentado | `PY=` — ano de publicação; exige combinação com outra *tag* | — |
-| execucao | medido | Comprimento máximo da consulta | SD5 |
-| negacao | medido | Negação por `NOT` antes de grupo entre parênteses | SD12 |
+| execucao | medido | Comprimento máximo da consulta | SND5 |
+| negacao | medido | Negação por `NOT` antes de grupo entre parênteses | SND12 |
 
 ---
 
@@ -222,7 +222,7 @@ AND PY=(2022-2026)
 - **Disparo:** a interface recusa a consulta. Na WoS, a recusa de algum valor de `LA=` da consulta, ou o valor que some da lista de refinamento.
 - **Regra:** a forma se registra como adaptação, e a união das partes é por deduplicação.
 
-Tirar o valor da cláusula, aplicar o limite por refinamento de idioma, anotar a troca no registro e repetir a SD4.
+Tirar o valor da cláusula, aplicar o limite por refinamento de idioma, anotar a troca no registro e repetir a SND4.
 
 #### Revocação
 
@@ -267,7 +267,7 @@ AND WC=("Education & Educational Research" OR "Education, Scientific Disciplines
 ### Ressalvas
 
 1. Todos os termos são **termos livres**; não apresentá-los como descritores autorizados.
-2. **`LA=`** vai na consulta, porque os valores English, Portuguese e Spanish foram aceitos (BD1/sd4-2026-11-25); valor recusado leva à variante "Idioma recusado".
+2. **`LA=`** vai na consulta, porque os valores English, Portuguese e Spanish foram aceitos (BD1/snd4-2026-11-25); valor recusado leva à variante "Idioma recusado".
 3. **Texto completo** não é filtro de busca nesta base: o critério opera na 2ª filtragem.
 4. **Teses e dissertações** não são cobertas pela Core Collection: ficam a cargo da BRAPCI e, se necessário, da BDTD.
 
@@ -277,19 +277,19 @@ AND WC=("Education & Educational Research" OR "Education, Scientific Disciplines
 
 ### Sondagens registradas
 
-Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl buscas sondar --base wos --sondagem SDn`.
+Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl buscas sondar --base wos --sondagem SNDn`.
 
 | Sondagem | Objetivo | Leitura | Conclusão | Estado | Citação |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| SD1 | saber se `AND`, `OR` e os parênteses dentro de `TS=` se comportam como booleanos | 1 | os operadores e os parênteses se comportam como booleanos | Verificado por medição | (BD1/sd1-2026-11-25) |
-| SD2 | saber se `NEAR/5` é aceito entre grupos entre parênteses e qual é a distância de `NEAR` sem número | 1 | `NEAR/x` funciona entre grupos; a distância padrão é 15 | Verificado por medição | (BD1/sd2-2026-11-25) |
-| SD3 | saber se a base casa singular e plural sem que a consulta os traga, e se as aspas desligam isso | 1 | a base lematiza em inglês e as aspas desligam a lematização | Verificado por medição | (BD1/sd3-2026-11-25) |
-| SD4 | saber se os valores de `DT=` e `LA=` usados no procedimento são aceitos | 1 | os valores de `DT=` e `LA=` são aceitos | Verificado por medição | (BD1/sd4-2026-11-25) |
-| SD5 | saber se a interface aceita inteira a consulta mais longa medida, a de a expressão retirada, que era a geral acrescida do grupo da prática ou do fator situacional | 1 | a interface aceita a consulta medida inteira, que contém a da geral; a execução única se mantém | Verificado por medição | (BD1/sd5-2026-12-03) |
-| SD6 | saber se a base ignora diacríticos | 1 | a base ignora diacríticos | Verificado por medição | (BD1/sd6-2026-11-25) |
-| SD7 | saber se a base exibe e deixa percorrer o retorno inteiro de uma busca larga | 2 | há teto de retorno exibido, na posição anotada | Verificado por medição | (BD1/sd7-2026-11-25) |
-| SD8 | saber quantos registros a base exporta de uma vez em RIS com todos os campos | 1 | a exportação em RIS com todos os campos funciona, com o teto por lote anotado | Verificado por medição | (BD1/sd8-2026-11-25) |
-| SD9 | medir o retorno de EB4 com a proximidade declarada, com distância 15 e sem proximidade entre as âncoras, e a parcela de ruído da forma sem proximidade | 1 | retornos medidos; a decisão sobre a proximidade é do pesquisador | Verificado por medição | (BD1/sd9-2026-12-03) |
-| SD10 | medir o retorno de EB4 e o da expressão retirada, que era a geral acrescida do grupo da prática ou do fator situacional, com a proximidade declarada e com as distâncias 3 e 1 entre as âncoras, para a decisão sobre apertar a proximidade | 1 | retornos medidos; a decisão sobre a distância é do pesquisador | Verificado por medição | (BD1/sd10-2026-12-03) |
-| SD11 | medir quantas sementes esperadas na WoS cada distância da expressão retirada recupera, com a consulta restrita às sementes, contra o controle só com as sementes | 2 | inconclusiva: levar ao pesquisador | Não verificado | (BD1/sd11-2026-12-14) |
-| SD12 | saber se `NOT` antes de um grupo em `TS=` subtrai do conjunto os registros que o grupo recupera | 1 | `NOT` antes de grupo entre parênteses subtrai o grupo inteiro | Verificado por medição | (BD1/sd12-2026-12-18) |
+| SND1 | saber se `AND`, `OR` e os parênteses dentro de `TS=` se comportam como booleanos | 1 | os operadores e os parênteses se comportam como booleanos | Verificado por medição | (BD1/snd1-2026-11-25) |
+| SND2 | saber se `NEAR/5` é aceito entre grupos entre parênteses e qual é a distância de `NEAR` sem número | 1 | `NEAR/x` funciona entre grupos; a distância padrão é 15 | Verificado por medição | (BD1/snd2-2026-11-25) |
+| SND3 | saber se a base casa singular e plural sem que a consulta os traga, e se as aspas desligam isso | 1 | a base lematiza em inglês e as aspas desligam a lematização | Verificado por medição | (BD1/snd3-2026-11-25) |
+| SND4 | saber se os valores de `DT=` e `LA=` usados no procedimento são aceitos | 1 | os valores de `DT=` e `LA=` são aceitos | Verificado por medição | (BD1/snd4-2026-11-25) |
+| SND5 | saber se a interface aceita inteira a consulta mais longa medida, a de a expressão retirada, que era a geral acrescida do grupo da prática ou do fator situacional | 1 | a interface aceita a consulta medida inteira, que contém a da geral; a execução única se mantém | Verificado por medição | (BD1/snd5-2026-12-03) |
+| SND6 | saber se a base ignora diacríticos | 1 | a base ignora diacríticos | Verificado por medição | (BD1/snd6-2026-11-25) |
+| SND7 | saber se a base exibe e deixa percorrer o retorno inteiro de uma busca larga | 2 | há teto de retorno exibido, na posição anotada | Verificado por medição | (BD1/snd7-2026-11-25) |
+| SND8 | saber quantos registros a base exporta de uma vez em RIS com todos os campos | 1 | a exportação em RIS com todos os campos funciona, com o teto por lote anotado | Verificado por medição | (BD1/snd8-2026-11-25) |
+| SND9 | medir o retorno de EB4 com a proximidade declarada, com distância 15 e sem proximidade entre as âncoras, e a parcela de ruído da forma sem proximidade | 1 | retornos medidos; a decisão sobre a proximidade é do pesquisador | Verificado por medição | (BD1/snd9-2026-12-03) |
+| SND10 | medir o retorno de EB4 e o da expressão retirada, que era a geral acrescida do grupo da prática ou do fator situacional, com a proximidade declarada e com as distâncias 3 e 1 entre as âncoras, para a decisão sobre apertar a proximidade | 1 | retornos medidos; a decisão sobre a distância é do pesquisador | Verificado por medição | (BD1/snd10-2026-12-03) |
+| SND11 | medir quantas sementes esperadas na WoS cada distância da expressão retirada recupera, com a consulta restrita às sementes, contra o controle só com as sementes | 2 | inconclusiva: levar ao pesquisador | Não verificado | (BD1/snd11-2026-12-14) |
+| SND12 | saber se `NOT` antes de um grupo em `TS=` subtrai do conjunto os registros que o grupo recupera | 1 | `NOT` antes de grupo entre parênteses subtrai o grupo inteiro | Verificado por medição | (BD1/snd12-2026-12-18) |

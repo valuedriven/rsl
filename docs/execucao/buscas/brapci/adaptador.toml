@@ -6,17 +6,17 @@
 [[sintaxe]]
 elemento = "Aspas como frase"
 categoria = "frase"
-sondagem = "SD2"
+sondagem = "SND2"
 
 [[sintaxe]]
 elemento = "`AND`, `OR` e parênteses"
 categoria = "operadores"
-sondagem = "SD1"
+sondagem = "SND1"
 
 [[sintaxe]]
 elemento = "Negação por `NOT` antes de grupo entre parênteses"
 categoria = "negacao"
-sondagem = "SD12"
+sondagem = "SND12"
 
 [[sintaxe]]
 elemento = "Truncamento `*`"
@@ -27,13 +27,13 @@ sem_sondagem = "não se usa"
 [[sintaxe]]
 elemento = "Lematização"
 categoria = "lematizacao"
-sondagem = "SD3"
+sondagem = "SND3"
 nota = "flexões explícitas nas strings"
 
 [[sintaxe]]
 elemento = "Comprimento máximo da consulta"
 categoria = "limite_consulta"
-sondagem = "SD4"
+sondagem = "SND4"
 nota = "a maior consulta executável é medida por `python3 -m rsl buscas validar`, no relato do teto de caracteres"
 
 [[sintaxe]]
@@ -45,38 +45,38 @@ sem_sondagem = "nenhuma consulta usa proximidade"
 [[sintaxe]]
 elemento = "Exportação — formatos e lote"
 categoria = "exportacao"
-sondagem = "SD8"
+sondagem = "SND8"
 
 [[sintaxe]]
 elemento = "Local de pesquisa"
 categoria = "campos"
-sondagem = "SD5"
+sondagem = "SND5"
 
 [[sintaxe]]
 elemento = "Campos diferentes na mesma consulta"
 categoria = "campos"
-sondagem = "SD5"
+sondagem = "SND5"
 
 [[sintaxe]]
 elemento = "Filtros"
 categoria = "filtros"
-sondagem = "SD6"
+sondagem = "SND6"
 
 [[sintaxe]]
 elemento = "Teto de exibição"
 categoria = "limite_retorno"
-sondagem = "SD10"
+sondagem = "SND10"
 nota = "retorno de exatamente 1.000 será tratado como **corte** até medir"
 
 [[sintaxe]]
 elemento = "Parênteses para agrupamento"
 categoria = "agrupamento"
-sondagem = "SD1"
+sondagem = "SND1"
 
 [[sintaxe]]
 elemento = "Teto de exportação por lote"
 categoria = "limite_exportacao"
-sondagem = "SD11"
+sondagem = "SND11"
 
 [[sintaxe]]
 elemento = "Vocabulário controlado de assunto"
@@ -87,7 +87,7 @@ sem_sondagem = "verificação documental: a BRAPCI não foi conferida quanto a v
 [[sintaxe]]
 elemento = "Idioma do título, do resumo e das palavras-chave indexados"
 categoria = "idioma_indexacao"
-sondagem = "SD9"
+sondagem = "SND9"
 
 # ------------------------------------------------------------------ capacidades do adaptador
 [adaptador.campo]
@@ -96,7 +96,7 @@ nota = "a composição não usa campo"
 
 [adaptador.frase]
 elemento = "Aspas como frase"
-nota = "as aspas estão em uso; a SD2 confirmou que exigem a sequência exata"
+nota = "as aspas estão em uso; a SND2 confirmou que exigem a sequência exata"
 
 [adaptador.truncamento]
 elemento = "Truncamento `*`"

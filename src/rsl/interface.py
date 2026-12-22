@@ -14,6 +14,7 @@ import ast
 import re
 
 from . import tabela_de_comandos as T
+from .adaptadores import I_SD
 
 # Lista fechada de componentes e ações da interface.
 COMPONENTES = frozenset({
@@ -29,7 +30,8 @@ VERBOS = frozenset({
 })
 
 PLACEHOLDERS = frozenset({
-    "BASE", "EXPRESSAO", "SDn", "FACETA", "FCTn", "IDIOMA", "TERMO", "COMPONENTE", "ID",
+    "BASE", "EXPRESSAO", f"{I_SD.prefixo}n", "FACETA", "FCTn", "IDIOMA", "TERMO",
+    "COMPONENTE", "ID",
     "ARQUIVO", "MANIFESTO", "RETORNO", "NIVEL", "CONSULTA", "LEITURA", "DATA_HORA", "TEXTO",
     "CHAVE", "CAMPO=VALOR", "BIBLIOTECA", "CAMPOS",
 })

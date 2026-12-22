@@ -6,22 +6,22 @@
 
 | Elemento | Categoria | Situação | Fonte | Sondagem |
 | :--- | :--- | :--- | :--- | :--- |
-| Aspas como frase | frase | Verificado por medição (BD4/sd2-2026-12-02) | — | SD2 |
-| `AND`, `OR` e parênteses | operadores | Verificado por medição (BD4/sd1-2026-12-02) | — | SD1 |
-| Negação por `NOT` antes de grupo entre parênteses | negacao | Verificado por medição (BD4/sd12-2026-12-18) | — | SD12 |
+| Aspas como frase | frase | Verificado por medição (BD4/snd2-2026-12-02) | — | SND2 |
+| `AND`, `OR` e parênteses | operadores | Verificado por medição (BD4/snd1-2026-12-02) | — | SND1 |
+| Negação por `NOT` antes de grupo entre parênteses | negacao | Verificado por medição (BD4/snd12-2026-12-18) | — | SND12 |
 | Truncamento `*` | truncamento | **Não verificado** | — | sem sondagem: não se usa |
-| Lematização | lematizacao | Verificado por medição (BD4/sd3-2026-12-02); flexões explícitas nas strings | — | SD3 |
-| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD4/sd4-2026-12-02); a maior consulta executável é medida por `python3 -m rsl buscas validar`, no relato do teto de caracteres | — | SD4 |
+| Lematização | lematizacao | Verificado por medição (BD4/snd3-2026-12-02); flexões explícitas nas strings | — | SND3 |
+| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD4/snd4-2026-12-02); a maior consulta executável é medida por `python3 -m rsl buscas validar`, no relato do teto de caracteres | — | SND4 |
 | Proximidade | proximidade | **Não verificado** | — | sem sondagem: nenhuma consulta usa proximidade |
-| Exportação — formatos e lote | exportacao | Verificado por medição (BD4/sd8-2026-12-02) | — | SD8 |
-| Local de pesquisa | campos | Verificado por medição (BD4/sd5-2026-12-02) | — | SD5 |
-| Campos diferentes na mesma consulta | campos | Verificado por medição (BD4/sd5-2026-12-02) | — | SD5 |
-| Filtros | filtros | Verificado por medição (BD4/sd6-2026-12-02) | — | SD6 |
-| Teto de exibição | limite_retorno | **Não verificado** (BD4/sd10-2026-12-02); retorno de exatamente 1.000 será tratado como **corte** até medir | — | SD10 |
-| Parênteses para agrupamento | agrupamento | Verificado por medição (BD4/sd1-2026-12-02) | — | SD1 |
-| Teto de exportação por lote | limite_exportacao | Verificado por medição (BD4/sd11-2026-12-02) | — | SD11 |
+| Exportação — formatos e lote | exportacao | Verificado por medição (BD4/snd8-2026-12-02) | — | SND8 |
+| Local de pesquisa | campos | Verificado por medição (BD4/snd5-2026-12-02) | — | SND5 |
+| Campos diferentes na mesma consulta | campos | Verificado por medição (BD4/snd5-2026-12-02) | — | SND5 |
+| Filtros | filtros | Verificado por medição (BD4/snd6-2026-12-02) | — | SND6 |
+| Teto de exibição | limite_retorno | **Não verificado** (BD4/snd10-2026-12-02); retorno de exatamente 1.000 será tratado como **corte** até medir | — | SND10 |
+| Parênteses para agrupamento | agrupamento | Verificado por medição (BD4/snd1-2026-12-02) | — | SND1 |
+| Teto de exportação por lote | limite_exportacao | Verificado por medição (BD4/snd11-2026-12-02) | — | SND11 |
 | Vocabulário controlado de assunto | vocabulario_controlado | **Não verificado** | — | sem sondagem: verificação documental: a BRAPCI não foi conferida quanto a vocabulário de assunto; nenhuma consulta depende dele |
-| Idioma do título, do resumo e das palavras-chave indexados | idioma_indexacao | Verificado por medição (BD4/sd9-2026-12-02) | — | SD9 |
+| Idioma do título, do resumo e das palavras-chave indexados | idioma_indexacao | Verificado por medição (BD4/snd9-2026-12-02) | — | SND9 |
 
 Sintaxe não documentada em fonte alguma.
 
@@ -40,14 +40,14 @@ Sintaxe não documentada em fonte alguma.
 
 | Capacidade | Estado | Elemento | Sondagem |
 | :--- | :--- | :--- | :--- |
-| campo | medido | Local de pesquisa | SD5 |
-| frase | medido | Aspas como frase | SD2 |
+| campo | medido | Local de pesquisa | SND5 |
+| frase | medido | Aspas como frase | SND2 |
 | truncamento | nao_verificado | Truncamento `*` | — |
-| numero | medido | Lematização | SD3 |
+| numero | medido | Lematização | SND3 |
 | vocabulario_controlado | nao_verificado | Vocabulário controlado de assunto | — |
-| filtros | medido | Filtros | SD6 |
-| execucao | medido | Comprimento máximo da consulta | SD4 |
-| negacao | medido | Negação por `NOT` antes de grupo entre parênteses | SD12 |
+| filtros | medido | Filtros | SND6 |
+| execucao | medido | Comprimento máximo da consulta | SND4 |
+| negacao | medido | Negação por `NOT` antes de grupo entre parênteses | SND12 |
 
 ---
 
@@ -191,7 +191,7 @@ declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
 ### Como executar
 
 1. Aplicar a regra de execução da seção 1.
-2. **Comprimento.** Executar antes a SD4 da seção 1 e registrá-la; a consulta longa não aceita inteira vai ao pesquisador, conforme a leitura da SD4.
+2. **Comprimento.** Executar antes a SND4 da seção 1 e registrá-la; a consulta longa não aceita inteira vai ao pesquisador, conforme a leitura da SND4.
 3. Executar o bloco de EB4 como está. Retorno de exatamente 1.000: partir, conforme as variantes.
 4. Exportar em RIS ou BibTeX; sem exportação, registrar os metadados no Zotero e anotar a entrada manual como risco de transcrição.
 5. Importar: `python3 -m rsl buscas importar --base brapci --expressao EB4 --arquivo <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, com a justificativa do teto de 1.000 quando for o caso; rodar `expressoes contar` e `indicadores medir --sensibilidade`.
@@ -238,19 +238,19 @@ Repetir em *Título* para estimar o ruído do excedente.
 
 ### Sondagens registradas
 
-Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl buscas sondar --base brapci --sondagem SDn`.
+Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl buscas sondar --base brapci --sondagem SNDn`.
 
 | Sondagem | Objetivo | Leitura | Conclusão | Estado | Citação |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| SD1 | saber se `AND`, `OR` e os parênteses se comportam como booleanos | 1 | os operadores e os parênteses se comportam como booleanos | Verificado por medição | (BD4/sd1-2026-12-02) |
-| SD2 | saber se as aspas exigem a sequência exata das palavras | 1 | as aspas exigem a sequência exata | Verificado por medição | (BD4/sd2-2026-12-02) |
-| SD3 | saber se a base casa singular e plural sem que a consulta os traga | 1 | a base não lematiza em português: as flexões explícitas são necessárias | Verificado por medição | (BD4/sd3-2026-12-02) |
-| SD4 | saber se a base aceita inteira a consulta longa | 1 | a base aceita a consulta longa inteira | Verificado por medição | (BD4/sd4-2026-12-02) |
-| SD5 | saber o que o seletor Local de pesquisa restringe e se uma consulta combina campos diferentes | 1 | o Local de pesquisa restringe; a combinação de campos fica descrita | Verificado por medição | (BD4/sd5-2026-12-02) |
-| SD6 | saber se o filtro de ano recorta o retorno | 1 | o filtro de ano recorta o retorno | Verificado por medição | (BD4/sd6-2026-12-02) |
-| SD7 | saber se a base corta o retorno em 1.000 ou no limite de resultados escolhido | 2 | a consulta não alcança o teto; repetir com consulta mais larga | Não verificado | (BD4/sd7-2026-12-02) |
-| SD8 | saber em que formatos e com quantos registros por vez a base exporta | 1 | a exportação funciona no formato anotado, sem teto até esse tamanho | Verificado por medição | (BD4/sd8-2026-12-02) |
-| SD9 | saber se os registros trazem título, resumo e palavras-chave também em inglês, buscáveis pela faceta 🟦 em inglês | 1 | a base indexa campos em inglês; a faceta 🟦 em inglês alcança registros | Verificado por medição | (BD4/sd9-2026-12-02) |
-| SD10 | saber se o retorno é cortado em 1.000, o limite de resultados que a interface oferece a partir de 1.000 | 1 | o retorno não alcança o teto; o teto de exibição não se manifesta e o elemento continua não verificado | Não verificado | (BD4/sd10-2026-12-02) |
-| SD11 | saber se a exportação acompanha o retorno acima de 12 registros e onde corta | 1 | a exportação acompanha o retorno acima de 12 registros, sem teto até o retorno medido | Verificado por medição | (BD4/sd11-2026-12-02) |
-| SD12 | saber se `NOT` antes de um grupo entre parênteses subtrai do conjunto os registros que o grupo recupera | 1 | `NOT` antes de grupo entre parênteses subtrai o grupo inteiro | Verificado por medição | (BD4/sd12-2026-12-18) |
+| SND1 | saber se `AND`, `OR` e os parênteses se comportam como booleanos | 1 | os operadores e os parênteses se comportam como booleanos | Verificado por medição | (BD4/snd1-2026-12-02) |
+| SND2 | saber se as aspas exigem a sequência exata das palavras | 1 | as aspas exigem a sequência exata | Verificado por medição | (BD4/snd2-2026-12-02) |
+| SND3 | saber se a base casa singular e plural sem que a consulta os traga | 1 | a base não lematiza em português: as flexões explícitas são necessárias | Verificado por medição | (BD4/snd3-2026-12-02) |
+| SND4 | saber se a base aceita inteira a consulta longa | 1 | a base aceita a consulta longa inteira | Verificado por medição | (BD4/snd4-2026-12-02) |
+| SND5 | saber o que o seletor Local de pesquisa restringe e se uma consulta combina campos diferentes | 1 | o Local de pesquisa restringe; a combinação de campos fica descrita | Verificado por medição | (BD4/snd5-2026-12-02) |
+| SND6 | saber se o filtro de ano recorta o retorno | 1 | o filtro de ano recorta o retorno | Verificado por medição | (BD4/snd6-2026-12-02) |
+| SND7 | saber se a base corta o retorno em 1.000 ou no limite de resultados escolhido | 2 | a consulta não alcança o teto; repetir com consulta mais larga | Não verificado | (BD4/snd7-2026-12-02) |
+| SND8 | saber em que formatos e com quantos registros por vez a base exporta | 1 | a exportação funciona no formato anotado, sem teto até esse tamanho | Verificado por medição | (BD4/snd8-2026-12-02) |
+| SND9 | saber se os registros trazem título, resumo e palavras-chave também em inglês, buscáveis pela faceta 🟦 em inglês | 1 | a base indexa campos em inglês; a faceta 🟦 em inglês alcança registros | Verificado por medição | (BD4/snd9-2026-12-02) |
+| SND10 | saber se o retorno é cortado em 1.000, o limite de resultados que a interface oferece a partir de 1.000 | 1 | o retorno não alcança o teto; o teto de exibição não se manifesta e o elemento continua não verificado | Não verificado | (BD4/snd10-2026-12-02) |
+| SND11 | saber se a exportação acompanha o retorno acima de 12 registros e onde corta | 1 | a exportação acompanha o retorno acima de 12 registros, sem teto até o retorno medido | Verificado por medição | (BD4/snd11-2026-12-02) |
+| SND12 | saber se `NOT` antes de um grupo entre parênteses subtrai do conjunto os registros que o grupo recupera | 1 | `NOT` antes de grupo entre parênteses subtrai o grupo inteiro | Verificado por medição | (BD4/snd12-2026-12-18) |

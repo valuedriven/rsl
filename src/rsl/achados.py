@@ -52,8 +52,11 @@ def _gerar(siglas):
 
 
 def _sondar(siglas):
-    return (" e ".join(f"`{CMD} buscas sondar --base {s} --sondagem <SDn>`" for s in siglas)
-            or f"`{CMD} buscas sondar --base <sigla> --sondagem <SDn>`")
+    from .adaptadores import I_SD                                      # noqa: PLC0415
+    forma = f"{I_SD.prefixo}n"
+    return (" e ".join(f"`{CMD} buscas sondar --base {s} --sondagem <{forma}>"
+                       for s in siglas)
+            or f"`{CMD} buscas sondar --base <sigla> --sondagem <{forma}>`")
 
 
 def _arquivo(cfg, siglas, nome):

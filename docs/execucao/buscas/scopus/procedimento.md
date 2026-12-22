@@ -16,22 +16,22 @@
 | `AND`, `OR`, `AND NOT`; precedência `OR` → `AND` → `AND NOT` | operadores | Verificado em fonte oficial; a precedência muda em 2026 | Elsevier, *Scopus Search API — search tips* | — |
 | Negação por `AND NOT` antes de grupo entre parênteses | negacao | Verificado em fonte oficial | Elsevier, *Scopus Search API — search tips* | — |
 | Truncamento `*` e `?`, mínimo de 3 caracteres antes do curinga | truncamento | Verificado em fonte oficial | Elsevier, *Scopus Search API — search tips* | — |
-| Proximidade `W/n` e `PRE/n` | proximidade | Verificado em fonte oficial; `W/5` medido só entre os grupos inteiros das âncoras (BD2/sd2-2026-12-03) | Elsevier, *Scopus Search API — search tips* | — |
-| `W/5` entre os grupos inteiros das duas âncoras | proximidade | Verificado por medição (BD2/sd2-2026-12-03); recusa leva à variante "Redução por recusa da interface" | — | SD2 |
+| Proximidade `W/n` e `PRE/n` | proximidade | Verificado em fonte oficial; `W/5` medido só entre os grupos inteiros das âncoras (BD2/snd2-2026-12-03) | Elsevier, *Scopus Search API — search tips* | — |
+| `W/5` entre os grupos inteiros das duas âncoras | proximidade | Verificado por medição (BD2/snd2-2026-12-03); recusa leva à variante "Redução por recusa da interface" | — | SND2 |
 | `{}` frase exata *versus* `""` frase aproximada | frase | Verificado em fonte oficial | Elsevier, *Scopus Search API — search tips* | — |
-| Curinga `*` dentro de `""` | truncamento | Verificado por medição (BD2/sd8-2026-11-25); afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23: a frase aproximada admite truncamento; conferir também na documentação oficial | — | SD8 |
-| Curinga `*` dentro de `{}` | truncamento | Verificado por medição (BD2/sd9-2026-11-25); afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23: a frase exata não admite truncamento; conferir também na documentação oficial | — | SD9 |
-| Limite de operadores por consulta | limite_consulta | Verificado por medição (BD2/sd4-2026-12-03); não documentado; a consulta de EB4, com 104 operadores, é aceita; o limite não foi medido | — | SD4 |
-| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD2/sd4-2026-12-03); a consulta de EB4, com 2.655 caracteres, é aceita; o máximo não foi medido; a maior consulta executável é medida por `python3 -m rsl buscas validar`, no relato do teto de caracteres | — | SD4 |
-| Lematização do plural entre `""`, em inglês | lematizacao | Verificado por medição (BD2/sd3-2026-11-25); as aspas casam singular e plural; medido só em `"conceptual model"` | — | SD3 |
-| Lematização do plural entre `""`, em português | lematizacao | Verificado por medição (BD2/sd11-2026-11-25); as aspas não casam o plural; plural explícito necessário; medido só em `"modelo conceitual"` | — | SD11 |
-| Lematização do plural entre `""`, em espanhol | lematizacao | Verificado por medição (BD2/sd12-2026-11-25); as aspas não casam o plural; plural explícito necessário; medido só em `"modelo conceptual"` | — | SD12 |
-| Tratamento de diacríticos | idioma_indexacao | Verificado por medição (BD2/sd5-2026-11-25); medido só em `"educação"`/`"educacao"`, entre aspas; as strings trazem só a grafia acentuada | — | SD5 |
-| Teto de retorno exibido | limite_retorno | Verificado por medição (BD2/sd6-2026-11-25); a navegação chega só ao registro 2.000; a exportação não fica limitada a ele (BD2/sd7-2026-11-25) | — | SD6 |
-| Teto de exportação por lote | limite_exportacao | Verificado por medição (BD2/sd7-2026-11-25); lote de 6.625 registros aceito, igual ao retorno; teto acima disso não medido; conferir na interface antes de exportar | — | SD7 |
-| Parênteses para agrupamento | agrupamento | Verificado por medição (BD2/sd1-2026-11-25-2) | — | SD1 |
+| Curinga `*` dentro de `""` | truncamento | Verificado por medição (BD2/snd8-2026-11-25); afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23: a frase aproximada admite truncamento; conferir também na documentação oficial | — | SND8 |
+| Curinga `*` dentro de `{}` | truncamento | Verificado por medição (BD2/snd9-2026-11-25); afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23: a frase exata não admite truncamento; conferir também na documentação oficial | — | SND9 |
+| Limite de operadores por consulta | limite_consulta | Verificado por medição (BD2/snd4-2026-12-03); não documentado; a consulta de EB4, com 104 operadores, é aceita; o limite não foi medido | — | SND4 |
+| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD2/snd4-2026-12-03); a consulta de EB4, com 2.655 caracteres, é aceita; o máximo não foi medido; a maior consulta executável é medida por `python3 -m rsl buscas validar`, no relato do teto de caracteres | — | SND4 |
+| Lematização do plural entre `""`, em inglês | lematizacao | Verificado por medição (BD2/snd3-2026-11-25); as aspas casam singular e plural; medido só em `"conceptual model"` | — | SND3 |
+| Lematização do plural entre `""`, em português | lematizacao | Verificado por medição (BD2/snd11-2026-11-25); as aspas não casam o plural; plural explícito necessário; medido só em `"modelo conceitual"` | — | SND11 |
+| Lematização do plural entre `""`, em espanhol | lematizacao | Verificado por medição (BD2/snd12-2026-11-25); as aspas não casam o plural; plural explícito necessário; medido só em `"modelo conceptual"` | — | SND12 |
+| Tratamento de diacríticos | idioma_indexacao | Verificado por medição (BD2/snd5-2026-11-25); medido só em `"educação"`/`"educacao"`, entre aspas; as strings trazem só a grafia acentuada | — | SND5 |
+| Teto de retorno exibido | limite_retorno | Verificado por medição (BD2/snd6-2026-11-25); a navegação chega só ao registro 2.000; a exportação não fica limitada a ele (BD2/snd7-2026-11-25) | — | SND6 |
+| Teto de exportação por lote | limite_exportacao | Verificado por medição (BD2/snd7-2026-11-25); lote de 6.625 registros aceito, igual ao retorno; teto acima disso não medido; conferir na interface antes de exportar | — | SND7 |
+| Parênteses para agrupamento | agrupamento | Verificado por medição (BD2/snd1-2026-11-25-2) | — | SND1 |
 | Vocabulário controlado de assunto | vocabulario_controlado | **Não verificado** | — | sem sondagem: verificação documental: os termos de indexação da Scopus não foram conferidos; nenhuma expressão depende deles |
-| Exportação em RIS com todos os campos | exportacao | Verificado por medição (BD2/sd7-2026-11-25) | — | SD7 |
+| Exportação em RIS com todos os campos | exportacao | Verificado por medição (BD2/snd7-2026-11-25) | — | SND7 |
 
 Todas as facetas vão entre parênteses explícitos; nenhuma expressão depende da ordem implícita de avaliação.
 
@@ -42,10 +42,10 @@ Todas as facetas vão entre parênteses explícitos; nenhuma expressão depende 
 | campo | documentado | `TITLE-ABS-KEY()` | — |
 | frase | documentado | `{}` frase exata *versus* `""` frase aproximada | — |
 | truncamento | documentado | Truncamento `*` e `?`, mínimo de 3 caracteres antes do curinga | — |
-| numero | medido | Lematização do plural entre `""`, em inglês | SD3 |
+| numero | medido | Lematização do plural entre `""`, em inglês | SND3 |
 | vocabulario_controlado | nao_verificado | Vocabulário controlado de assunto | — |
 | filtros | documentado | `PUBYEAR >`, `<`, `=` | — |
-| execucao | medido | Comprimento máximo da consulta | SD4 |
+| execucao | medido | Comprimento máximo da consulta | SND4 |
 | negacao | documentado | Negação por `AND NOT` antes de grupo entre parênteses | — |
 
 ---
@@ -254,20 +254,20 @@ EB4 sem a cláusula `DOCTYPE`; reportar a diferença de retorno.
 
 ### Sondagens registradas
 
-Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl buscas sondar --base scopus --sondagem SDn`.
+Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl buscas sondar --base scopus --sondagem SNDn`.
 
 | Sondagem | Objetivo | Leitura | Conclusão | Estado | Citação |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| SD1 | saber se os parênteses agrupam dentro de `TITLE-ABS-KEY()` como booleanos | 1 | os parênteses agrupam, também contra a precedência; a precedência documentada (`OR` antes de `AND`) se confirma | Verificado por medição | (BD2/sd1-2026-11-25-2) |
-| SD2 | saber se a interface aceita `W/5` entre os grupos inteiros das duas âncoras | 1 | `W/5` entre os grupos inteiros funciona | Verificado por medição | (BD2/sd2-2026-12-03) |
-| SD3 | saber se a frase aproximada entre aspas casa o plural da locução em inglês sem que a consulta o traga | 1 | as aspas casam singular e plural da locução em inglês | Verificado por medição | (BD2/sd3-2026-11-25) |
-| SD4 | saber se a interface aceita inteira a consulta mais longa medida, a de a expressão retirada, que era a geral acrescida do grupo da prática ou do fator situacional | 1 | a interface aceita o comprimento e o número de operadores da consulta medida, que contém a da geral | Verificado por medição | (BD2/sd4-2026-12-03) |
-| SD5 | saber se a base ignora diacríticos | 1 | a base ignora diacríticos | Verificado por medição | (BD2/sd5-2026-11-25) |
-| SD6 | saber se a base exibe e deixa percorrer o retorno inteiro de uma busca larga | 2 | há teto de retorno exibido, na posição anotada | Verificado por medição | (BD2/sd6-2026-11-25) |
-| SD7 | saber quantos registros a base exporta de uma vez em RIS com todos os campos | 1 | a exportação em RIS com todos os campos funciona, com o teto anotado | Verificado por medição | (BD2/sd7-2026-11-25) |
-| SD8 | saber se o curinga trunca dentro da frase aproximada entre aspas | 1 | o curinga trunca dentro das aspas, na forma testada | Verificado por medição | (BD2/sd8-2026-11-25) |
-| SD9 | saber se o curinga trunca dentro da frase exata entre chaves | 2 | o curinga não trunca dentro das chaves | Verificado por medição | (BD2/sd9-2026-11-25) |
-| SD10 | medir o retorno de EB4 com a proximidade declarada, com distância 15 e sem proximidade entre as âncoras, e a parcela de ruído da forma sem proximidade | 1 | retornos medidos; a decisão sobre a proximidade é do pesquisador | Verificado por medição | (BD2/sd10-2026-12-03) |
-| SD11 | saber se a frase aproximada entre aspas casa o plural da locução em português sem que a consulta o traga | 2 | as aspas não casam o plural em português; o plural explícito é necessário | Verificado por medição | (BD2/sd11-2026-11-25) |
-| SD12 | saber se a frase aproximada entre aspas casa o plural da locução em espanhol sem que a consulta o traga | 2 | as aspas não casam o plural em espanhol; o plural explícito é necessário | Verificado por medição | (BD2/sd12-2026-11-25) |
-| SD13 | medir o retorno de EB4 e o da expressão retirada, que era a geral acrescida do grupo da prática ou do fator situacional, com a proximidade declarada e com as distâncias 3 e 1 entre as âncoras, para a decisão sobre apertar a proximidade | 1 | retornos medidos; a decisão sobre a distância é do pesquisador | Verificado por medição | (BD2/sd13-2026-12-03) |
+| SND1 | saber se os parênteses agrupam dentro de `TITLE-ABS-KEY()` como booleanos | 1 | os parênteses agrupam, também contra a precedência; a precedência documentada (`OR` antes de `AND`) se confirma | Verificado por medição | (BD2/snd1-2026-11-25-2) |
+| SND2 | saber se a interface aceita `W/5` entre os grupos inteiros das duas âncoras | 1 | `W/5` entre os grupos inteiros funciona | Verificado por medição | (BD2/snd2-2026-12-03) |
+| SND3 | saber se a frase aproximada entre aspas casa o plural da locução em inglês sem que a consulta o traga | 1 | as aspas casam singular e plural da locução em inglês | Verificado por medição | (BD2/snd3-2026-11-25) |
+| SND4 | saber se a interface aceita inteira a consulta mais longa medida, a de a expressão retirada, que era a geral acrescida do grupo da prática ou do fator situacional | 1 | a interface aceita o comprimento e o número de operadores da consulta medida, que contém a da geral | Verificado por medição | (BD2/snd4-2026-12-03) |
+| SND5 | saber se a base ignora diacríticos | 1 | a base ignora diacríticos | Verificado por medição | (BD2/snd5-2026-11-25) |
+| SND6 | saber se a base exibe e deixa percorrer o retorno inteiro de uma busca larga | 2 | há teto de retorno exibido, na posição anotada | Verificado por medição | (BD2/snd6-2026-11-25) |
+| SND7 | saber quantos registros a base exporta de uma vez em RIS com todos os campos | 1 | a exportação em RIS com todos os campos funciona, com o teto anotado | Verificado por medição | (BD2/snd7-2026-11-25) |
+| SND8 | saber se o curinga trunca dentro da frase aproximada entre aspas | 1 | o curinga trunca dentro das aspas, na forma testada | Verificado por medição | (BD2/snd8-2026-11-25) |
+| SND9 | saber se o curinga trunca dentro da frase exata entre chaves | 2 | o curinga não trunca dentro das chaves | Verificado por medição | (BD2/snd9-2026-11-25) |
+| SND10 | medir o retorno de EB4 com a proximidade declarada, com distância 15 e sem proximidade entre as âncoras, e a parcela de ruído da forma sem proximidade | 1 | retornos medidos; a decisão sobre a proximidade é do pesquisador | Verificado por medição | (BD2/snd10-2026-12-03) |
+| SND11 | saber se a frase aproximada entre aspas casa o plural da locução em português sem que a consulta o traga | 2 | as aspas não casam o plural em português; o plural explícito é necessário | Verificado por medição | (BD2/snd11-2026-11-25) |
+| SND12 | saber se a frase aproximada entre aspas casa o plural da locução em espanhol sem que a consulta o traga | 2 | as aspas não casam o plural em espanhol; o plural explícito é necessário | Verificado por medição | (BD2/snd12-2026-11-25) |
+| SND13 | medir o retorno de EB4 e o da expressão retirada, que era a geral acrescida do grupo da prática ou do fator situacional, com a proximidade declarada e com as distâncias 3 e 1 entre as âncoras, para a decisão sobre apertar a proximidade | 1 | retornos medidos; a decisão sobre a distância é do pesquisador | Verificado por medição | (BD2/snd13-2026-12-03) |

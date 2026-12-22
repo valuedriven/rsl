@@ -79,6 +79,7 @@ def pasta_fechada(ctx, g):
     apoio e transcrição em subpasta reprovam, nomeando a entidade e o caminho; chave sem
     arquivo não reprova. Com a conferência desligada, o arquivo de apoio passaria."""
     import shutil                                                   # noqa: PLC0415
+    from .. import adaptadores as AD                                # noqa: PLC0415
     from .. import dados as DA                                      # noqa: PLC0415
     from . import copia_da_entidade                                 # noqa: PLC0415
     cfg = ctx.config
@@ -126,7 +127,8 @@ def pasta_fechada(ctx, g):
                     f"`[{entidade}]` passa (o caso falharia)", desligada == [],
                     f"{desligada[:1]}")
             apoio.unlink()
-            transcricao = pasta / "evidencia" / "sondagens" / "SD1_autoteste.md"
+            transcricao = (pasta / "evidencia" / "sondagens"
+                           / f"{AD.I_SD.prefixo}1_autoteste.md")
             transcricao.parent.mkdir(parents=True)
             transcricao.write_text("| consulta | retorno |", encoding="utf-8")
             fora = da_entidade()
@@ -349,8 +351,10 @@ def casos(ctx, g):
          lambda: so_a_base(alvo[1], f"Lematização verificada por medição "
                                     f"({outra_bd(alvo[1])}/de-outra-base)")()),
         ("execução com id na forma reservada às sondagens",
-         lambda: registro_reprova(execucao_extra(None, 1, id="sd1-2026-01-01"),
-                                  "forma reservada")()),
+         lambda: registro_reprova(execucao_extra(
+             None, 1,
+             id=f"{A.I_SD.prefixo.lower()}1-2026-01-01"),
+             "forma reservada")()),
     ]
     for nome, caso in lista:
         g.testa(f"reprovou: {nome}", caso() if callable(caso) else caso,

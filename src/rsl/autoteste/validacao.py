@@ -947,7 +947,9 @@ def orientacao(ctx, g):
     orientação é uma por tipo, não por ocorrência, não existe para medida e não muda o
     código de saída."""
     from .. import achados as A                                    # noqa: PLC0415
+    from .. import adaptadores as AD                               # noqa: PLC0415
     from ..coerencia import cmd_conferir, conferir                 # noqa: PLC0415
+    forma_sd = f"{AD.I_SD.prefixo}n"
 
     esperados = {A.CLASSIFICACAO: ("termos validar --gravar",),
                  A.FLEXAO_ORFA: ("[protocolo] termos",),
@@ -957,7 +959,8 @@ def orientacao(ctx, g):
                  A.PROTOCOLO_LEGIVEL_DEFASADO: ("protocolo gerar --gravar", "[protocolo]"),
                  A.SONDAGEM_SEM_ELEMENTO: ("buscas/eric/sondagens.toml", "`elementos`",
                                            'apura = "retorno"'),
-                 A.SONDAGEM_SEM_RESULTADO: ("buscas sondar --base eric --sondagem <SDn>",
+                 A.SONDAGEM_SEM_RESULTADO: (f"buscas sondar --base eric --sondagem "
+                                            f"<{forma_sd}>",
                                             "--retorno", "--folha", "--lote")}
     for tipo, trechos in esperados.items():
         texto = " ".join(A.orientacao([A.Relato("x", tipo, "eric")], cfg=ctx.config))
@@ -968,7 +971,7 @@ def orientacao(ctx, g):
             len(A.orientacao(tres)) == 1, f"{A.orientacao(tres)}")
     duas_sondagens = [A.Relato(f"eric: sondagem {sd} sem resultado registrado",
                                A.SONDAGEM_SEM_RESULTADO, "eric")
-                      for sd in ("SD11", "SD22")]
+                      for sd in (f"{AD.I_SD.prefixo}11", f"{AD.I_SD.prefixo}22")]
     linhas_duas = A.formata_bloco("RELATOS (não reprovam):", duas_sondagens, ctx.config)
     setas = [x.strip() for x in linhas_duas if x.strip().startswith("→")]
     texto_bloco = " ".join(x.strip() for x in linhas_duas)

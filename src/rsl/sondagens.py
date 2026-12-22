@@ -1,6 +1,6 @@
 """Roteiro e registro do resultado de uma sondagem do roteiro de uma base.
 
-`buscas sondar --base <sigla> --sondagem <SDn>`, sem `--retorno`, imprime o roteiro completo da sondagem,
+`buscas sondar --base <sigla> --sondagem <id da sondagem>`, sem `--retorno`, imprime o roteiro completo da sondagem,
 com o resultado vigente, e nada grava; opção de registro sem `--retorno` sai com USO, para
 que um registro incompleto nunca vire impressão silenciosa. Com `--retorno`, grava o
 resultado no bloco de resultados do `sondagens.toml` da pasta da base, delimitado pelos
@@ -124,7 +124,7 @@ def retornos_por_consulta(sd, s, retornos):
 
 def id_do_registro(lista, sd, quando):
     """O id do resultado: o da entrada vigente da mesma sondagem quando a data é a mesma
-    (a citação na fonte continua valendo), senão `sd<n>-<data>`."""
+    (a citação na fonte continua valendo), senão o prefixo minúsculo da sondagem e a data."""
     novo = f"{sd.lower()}-{quando.date().isoformat()}"
     vigente = next((r for r in lista if isinstance(r, dict) and r.get("sondagem") == sd),
                    None)
@@ -732,10 +732,11 @@ def lote(ctx, sigla, arquivo, saida=print, gravar=True):
 def recusa_lote_com_individual(sd=None, retornos=(), leitura=None, data_hora=None,
                                submetidos=(), observacao=None, mensagens=(),
                                exportacao=None, conferido=False, folha=False):
-    """`--lote` com SDn, com `--folha` ou com opção do registro individual sai com USO,
-    nomeando-as. Nomeada para que o autoteste a desligue e prove que o caso falharia."""
+    """`--lote` com id de sondagem, com `--folha` ou com opção do registro individual sai
+    com USO, nomeando-as. Nomeada para que o autoteste a desligue e prove que o caso
+    falharia."""
     dadas = [nome for nome, valor in (
-        ("SDn", sd is not None), ("--folha", folha), ("--retorno", bool(retornos)),
+        (f"{A.I_SD.prefixo}n", sd is not None), ("--folha", folha), ("--retorno", bool(retornos)),
         ("--leitura", leitura is not None), ("--data-hora", data_hora is not None),
         ("--conferido", bool(conferido)), ("--mensagem", bool(mensagens)),
         ("--submetido", bool(submetidos)), ("--exportacao", bool(exportacao)),
@@ -750,7 +751,7 @@ def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None,
           conferido=False, folha_=None, lote_=None, substituir=False, gravar=True):
     """`buscas sondar`: com `--lote`, o registro da folha; com `--folha`, a folha de sessão;
     sem `retornos`, o roteiro com o resultado vigente, sem gravar; com eles, o registro.
-    `folha_` é a lista de SDn de `--folha` (vazia: as sem resultado), ou None."""
+    `folha_` é a lista de ids de sondagem de `--folha` (vazia: as sem resultado), ou None."""
     d = ctx.protocolo()
     _base(d, sigla)
     if lote_ is not None:
@@ -769,10 +770,11 @@ def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None,
     if substituir:
         raise Uso("--substituir só com --folha")
     if sd is None:
-        raise Uso("falta SDn: `buscas sondar --base <sigla> --sondagem <SDn>` imprime o roteiro ou "
-                  "registra; "
-                  "sem SDn, passe --folha (folha de sessão) ou --lote <arquivo> (registro da "
-                  "folha)")
+        forma = f"{A.I_SD.prefixo}n"
+        raise Uso(f"falta {forma}: `buscas sondar --base <sigla> --sondagem <{forma}>` "
+                  "imprime o roteiro ou registra; "
+                  f"sem {forma}, passe --folha (folha de sessão) ou --lote <arquivo> "
+                  "(registro da folha)")
     if not retornos:
         recusa_registro_sem_retorno(leitura, data_hora, submetidos, observacao, mensagens,
                                     exportacao, conferido)

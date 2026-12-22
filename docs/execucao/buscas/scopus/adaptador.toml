@@ -70,12 +70,12 @@ elemento = "Proximidade `W/n` e `PRE/n`"
 categoria = "proximidade"
 situacao = "oficial"
 fonte = "Elsevier, *Scopus Search API — search tips*"
-nota = "`W/5` medido só entre os grupos inteiros das âncoras (BD2/sd2-2026-12-03)"
+nota = "`W/5` medido só entre os grupos inteiros das âncoras (BD2/snd2-2026-12-03)"
 
 [[sintaxe]]
 elemento = "`W/5` entre os grupos inteiros das duas âncoras"
 categoria = "proximidade"
-sondagem = "SD2"
+sondagem = "SND2"
 nota = "recusa leva à variante \"Redução por recusa da interface\""
 
 [[sintaxe]]
@@ -87,67 +87,67 @@ fonte = "Elsevier, *Scopus Search API — search tips*"
 [[sintaxe]]
 elemento = "Curinga `*` dentro de `\"\"`"
 categoria = "truncamento"
-sondagem = "SD8"
+sondagem = "SND8"
 nota = "afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23: a frase aproximada admite truncamento; conferir também na documentação oficial"
 
 [[sintaxe]]
 elemento = "Curinga `*` dentro de `{}`"
 categoria = "truncamento"
-sondagem = "SD9"
+sondagem = "SND9"
 nota = "afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23: a frase exata não admite truncamento; conferir também na documentação oficial"
 
 [[sintaxe]]
 elemento = "Limite de operadores por consulta"
 categoria = "limite_consulta"
-sondagem = "SD4"
+sondagem = "SND4"
 nota = "não documentado; a consulta de EB4, com 104 operadores, é aceita; o limite não foi medido"
 
 [[sintaxe]]
 elemento = "Comprimento máximo da consulta"
 categoria = "limite_consulta"
-sondagem = "SD4"
+sondagem = "SND4"
 nota = "a consulta de EB4, com 2.655 caracteres, é aceita; o máximo não foi medido; a maior consulta executável é medida por `python3 -m rsl buscas validar`, no relato do teto de caracteres"
 
 [[sintaxe]]
 elemento = "Lematização do plural entre `\"\"`, em inglês"
 categoria = "lematizacao"
-sondagem = "SD3"
+sondagem = "SND3"
 nota = "as aspas casam singular e plural; medido só em `\"conceptual model\"`"
 
 [[sintaxe]]
 elemento = "Lematização do plural entre `\"\"`, em português"
 categoria = "lematizacao"
-sondagem = "SD11"
+sondagem = "SND11"
 nota = "as aspas não casam o plural; plural explícito necessário; medido só em `\"modelo conceitual\"`"
 
 [[sintaxe]]
 elemento = "Lematização do plural entre `\"\"`, em espanhol"
 categoria = "lematizacao"
-sondagem = "SD12"
+sondagem = "SND12"
 nota = "as aspas não casam o plural; plural explícito necessário; medido só em `\"modelo conceptual\"`"
 
 [[sintaxe]]
 elemento = "Tratamento de diacríticos"
 categoria = "idioma_indexacao"
-sondagem = "SD5"
+sondagem = "SND5"
 nota = "medido só em `\"educação\"`/`\"educacao\"`, entre aspas; as strings trazem só a grafia acentuada"
 
 [[sintaxe]]
 elemento = "Teto de retorno exibido"
 categoria = "limite_retorno"
-sondagem = "SD6"
-nota = "a navegação chega só ao registro 2.000; a exportação não fica limitada a ele (BD2/sd7-2026-11-25)"
+sondagem = "SND6"
+nota = "a navegação chega só ao registro 2.000; a exportação não fica limitada a ele (BD2/snd7-2026-11-25)"
 
 [[sintaxe]]
 elemento = "Teto de exportação por lote"
 categoria = "limite_exportacao"
-sondagem = "SD7"
+sondagem = "SND7"
 nota = "lote de 6.625 registros aceito, igual ao retorno; teto acima disso não medido; conferir na interface antes de exportar"
 
 [[sintaxe]]
 elemento = "Parênteses para agrupamento"
 categoria = "agrupamento"
-sondagem = "SD1"
+sondagem = "SND1"
 
 [[sintaxe]]
 elemento = "Vocabulário controlado de assunto"
@@ -158,7 +158,7 @@ sem_sondagem = "verificação documental: os termos de indexação da Scopus nã
 [[sintaxe]]
 elemento = "Exportação em RIS com todos os campos"
 categoria = "exportacao"
-sondagem = "SD7"
+sondagem = "SND7"
 
 # ------------------------------------------------------------------ capacidades do adaptador
 [adaptador.campo]

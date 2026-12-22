@@ -3,7 +3,7 @@
 # `python3 -m rsl buscas gerar --base eric --gravar`. Esquema: `python3 -m rsl projeto mostrar --gramatica`.
 
 [[sondagens]]
-id = "SD1"
+id = "SND1"
 elementos = ["Prefixo de campo restringe de fato"]
 objetivo = "saber se `title:` restringe a busca ao título, em vez de ser ignorado"
 pre_requisitos = ["busca de `eric.ed.gov` aberta no navegador do pesquisador, sem filtro de data e sem `Peer reviewed only`"]
@@ -32,11 +32,11 @@ conclusao = "não se distingue se o prefixo restringe; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD2"
+id = "SND2"
 elementos = ["Parênteses para agrupamento"]
 objetivo = "saber se um grupo entre parênteses com `OR` é aceito e alarga o retorno"
-pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
-depende_de = ["SD1"]
+pre_requisitos = ["SND1 registrada com o prefixo de campo verificado"]
+depende_de = ["SND1"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno"]
 observar = ["retorno exibido", "mensagem de erro, se houver"]
 
@@ -62,11 +62,11 @@ conclusao = "o agrupamento não se confirma; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD3"
+id = "SND3"
 elementos = ["Exigência de condição externa ao grupo"]
 objetivo = "saber se um grupo com `OR` sem condição fora dele devolve zero"
-pre_requisitos = ["SD2 registrada com os parênteses verificados"]
-depende_de = ["SD2"]
+pre_requisitos = ["SND2 registrada com os parênteses verificados"]
+depende_de = ["SND2"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno e a mensagem exibida"]
 observar = ["retorno exibido", "mensagem de erro ou de aviso, se houver"]
 
@@ -92,11 +92,11 @@ conclusao = "a regra não se confirma; levar ao pesquisador antes de mudar a com
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD4"
+id = "SND4"
 elementos = ["a condição externa pode ser de campo, de texto livre ou outro grupo, antes ou depois"]
 objetivo = "saber que formas de condição externa satisfazem o grupo"
-pre_requisitos = ["SD3 registrada"]
-depende_de = ["SD3"]
+pre_requisitos = ["SND3 registrada"]
+depende_de = ["SND3"]
 passos = ["submeter o controle e anotar o retorno", "submeter cada teste, um por vez, e anotar o retorno"]
 observar = ["retorno exibido de cada consulta"]
 
@@ -134,11 +134,11 @@ conclusao = "alguma forma de condição externa não funciona; levar ao pesquisa
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD5"
+id = "SND5"
 elementos = ["Campos diferentes num mesmo grupo"]
 objetivo = "saber se `title:` e `abstract:` na mesma disjunção devolvem zero"
-pre_requisitos = ["SD3 registrada"]
-depende_de = ["SD3"]
+pre_requisitos = ["SND3 registrada"]
+depende_de = ["SND3"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno e a mensagem exibida"]
 observar = ["retorno exibido", "mensagem de erro ou de aviso, se houver"]
 
@@ -164,11 +164,11 @@ conclusao = "a regra não se confirma; levar ao pesquisador antes de mudar as co
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD6"
+id = "SND6"
 elementos = ["`pubyearmin`/`pubyearmax` junto a um grupo"]
 objetivo = "saber se `pubyearmin`/`pubyearmax` ao lado de um grupo devolvem zero"
-pre_requisitos = ["SD3 registrada"]
-depende_de = ["SD3"]
+pre_requisitos = ["SND3 registrada"]
+depende_de = ["SND3"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno e a mensagem exibida"]
 observar = ["retorno exibido", "mensagem de erro ou de aviso, se houver"]
 
@@ -194,11 +194,11 @@ conclusao = "a regra não se confirma; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD7"
+id = "SND7"
 elementos = ["`pubyearmin`/`pubyearmax` ligados por `AND` em consulta sem parênteses"]
 objetivo = "saber se o filtro de ano na consulta sem parênteses recorta como o filtro de data da página"
-pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
-depende_de = ["SD1"]
+pre_requisitos = ["SND1 registrada com o prefixo de campo verificado"]
+depende_de = ["SND1"]
 passos = ["submeter o controle, aplicar o filtro de data da página de 2017 a 2026 e anotar o retorno e o rótulo exato do filtro", "retirar o filtro da página, submeter o teste e anotar o retorno"]
 observar = ["retorno exibido de cada consulta", "rótulo exato do filtro de data da página"]
 
@@ -224,11 +224,11 @@ conclusao = "o filtro de ano na consulta não equivale ao da página; levar ao p
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD8"
+id = "SND8"
 elementos = ["Truncamento com `*`", "sem truncamento nas expressões"]
 objetivo = "saber se o `*` trunca e com quantas letras antes dele"
-pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
-depende_de = ["SD1"]
+pre_requisitos = ["SND1 registrada com o prefixo de campo verificado"]
+depende_de = ["SND1"]
 passos = ["submeter o controle e anotar o retorno", "submeter cada teste, um por vez, e anotar o retorno e a mensagem exibida", "abrir três registros do primeiro teste e conferir a forma do termo no título"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro ou de aviso, se houver", "formas do termo nos títulos dos registros abertos"]
 
@@ -271,11 +271,11 @@ conclusao = "não se distingue o efeito do `*`; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD9"
+id = "SND9"
 elementos = ["Aspas como frase", "expressão composta sempre entre aspas"]
 objetivo = "saber se as aspas exigem a sequência exata das palavras"
-pre_requisitos = ["SD1 registrada com o prefixo de campo verificado", "SD8 registrada, porque a regra de montagem também fala do truncamento"]
-depende_de = ["SD1", "SD8"]
+pre_requisitos = ["SND1 registrada com o prefixo de campo verificado", "SND8 registrada, porque a regra de montagem também fala do truncamento"]
+depende_de = ["SND1", "SND8"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno", "abrir três registros do controle que não estejam no teste e conferir se o resumo traz as duas palavras separadas"]
 observar = ["retorno exibido de cada consulta", "posição das palavras nos resumos abertos"]
 
@@ -301,11 +301,11 @@ conclusao = "não se distingue o efeito das aspas; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD10"
+id = "SND10"
 elementos = ["Lematização", "Derivação automática de radicais desativada, com casamento exato sem aspas"]
 objetivo = "saber se a ERIC casa a forma singular com a plural, ou uma palavra com as derivadas, sem que a consulta as traga"
-pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
-depende_de = ["SD1"]
+pre_requisitos = ["SND1 registrada com o prefixo de campo verificado"]
+depende_de = ["SND1"]
 passos = ["submeter cada consulta, uma por vez, e anotar o retorno", "abrir três registros do primeiro teste e conferir se o título traz `ontologies` e não `ontology`"]
 observar = ["retorno exibido de cada consulta", "forma do termo nos títulos dos registros abertos"]
 
@@ -337,11 +337,11 @@ conclusao = "pode haver lematização; levar ao pesquisador antes de declarar `p
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD11"
+id = "SND11"
 elementos = ["Campo `descriptor`"]
 objetivo = "saber se `descriptor:` busca no descritor do tesauro ERIC e se difere de `descriptorx:`"
-pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
-depende_de = ["SD1"]
+pre_requisitos = ["SND1 registrada com o prefixo de campo verificado"]
+depende_de = ["SND1"]
 passos = ["submeter cada consulta, uma por vez, e anotar o retorno", "abrir três registros do primeiro teste e conferir se `Thesauri` está entre os descritores"]
 observar = ["retorno exibido de cada consulta", "descritores dos registros abertos"]
 
@@ -373,11 +373,11 @@ conclusao = "não se confirma o campo `descriptor`; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD12"
+id = "SND12"
 elementos = ["Comprimento máximo da consulta"]
 objetivo = "saber se a consulta mais longa do procedimento é aceita inteira"
-pre_requisitos = ["SD2 registrada com os parênteses verificados"]
-depende_de = ["SD2"]
+pre_requisitos = ["SND2 registrada com os parênteses verificados"]
+depende_de = ["SND2"]
 passos = ["anotar o número de caracteres do teste, que está na linha que o precede", "submeter o controle e anotar o retorno e o texto que a caixa de busca mostra depois da submissão", "submeter o teste e anotar o mesmo"]
 observar = ["retorno exibido", "se o texto mostrado depois da submissão é a consulta inteira", "mensagem de erro, se houver"]
 
@@ -403,11 +403,11 @@ conclusao = "o comprimento passa do limite da base; levar ao pesquisador para ba
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD13"
+id = "SND13"
 elementos = ["Hífen como separador de palavras (`ontology-driven`, `e-learning`)"]
 objetivo = "saber se o hífen separa palavras, de modo que `e-learning` case `e learning`"
-pre_requisitos = ["SD9 registrada com as aspas verificadas"]
-depende_de = ["SD9"]
+pre_requisitos = ["SND9 registrada com as aspas verificadas"]
+depende_de = ["SND9"]
 passos = ["submeter cada consulta, uma por vez, e anotar o retorno"]
 observar = ["retorno exibido de cada consulta"]
 
@@ -444,7 +444,7 @@ conclusao = "não se distingue o efeito do hífen; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD14"
+id = "SND14"
 elementos = ["Teto de retorno exibido"]
 objetivo = "saber se a ERIC exibe e deixa percorrer o retorno inteiro de uma busca larga"
 pre_requisitos = ["busca de `eric.ed.gov` aberta no navegador do pesquisador"]
@@ -472,11 +472,11 @@ conclusao = "não se distingue o teto; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD15"
+id = "SND15"
 elementos = ["Teto de exportação por lote"]
 objetivo = "saber quantos registros a ERIC exporta de uma vez"
 pre_requisitos = ["busca de `eric.ed.gov` aberta no navegador do pesquisador"]
-depende_de = ["SD14"]
+depende_de = ["SND14"]
 passos = ["submeter a consulta e anotar o retorno", "abrir a opção de exportação e anotar o número máximo de registros que ela oferece ou aceita", "exportar uma vez e contar os registros do arquivo"]
 observar = ["número máximo oferecido pela exportação", "número de registros no arquivo exportado", "o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `buscas sondar`"]
 
@@ -501,11 +501,11 @@ conclusao = "não se distingue o teto; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD16"
+id = "SND16"
 elementos = ["Idioma do título e do resumo indexados"]
 objetivo = "saber se o registro de documento em português ou espanhol traz título e resumo em inglês, buscáveis pelos termos da string"
-pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
-depende_de = ["SD1"]
+pre_requisitos = ["SND1 registrada com o prefixo de campo verificado"]
+depende_de = ["SND1"]
 passos = ["submeter a consulta e anotar o retorno", "abrir três registros e anotar o idioma do título e do resumo indexados"]
 observar = ["retorno exibido", "idioma do título e do resumo nos registros abertos"]
 
@@ -530,11 +530,11 @@ conclusao = "não se distingue o idioma de indexação; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD17"
+id = "SND17"
 elementos = ["Parênteses aplicam a condição externa ao grupo inteiro"]
 objetivo = "distinguir se os parênteses são honrados — com a condição externa aplicada ao grupo inteiro — ou se a base avalia a expressão da esquerda para a direita, ignorando-os"
-pre_requisitos = ["SD1 registrada com o prefixo de campo verificado", "SD2 registrada com os parênteses aceitos"]
-depende_de = ["SD1", "SD2"]
+pre_requisitos = ["SND1 registrada com o prefixo de campo verificado", "SND2 registrada com os parênteses aceitos"]
+depende_de = ["SND1", "SND2"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno e a mensagem exibida"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
 
@@ -565,11 +565,11 @@ conclusao = "não se distingue o efeito dos parênteses; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD18"
+id = "SND18"
 elementos = ["Parêntese em torno de um único termo"]
 objetivo = "saber se um parêntese redundante, em torno de um único termo, muda o conjunto devolvido"
-pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
-depende_de = ["SD1"]
+pre_requisitos = ["SND1 registrada com o prefixo de campo verificado"]
+depende_de = ["SND1"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno e a mensagem exibida"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
 
@@ -600,11 +600,11 @@ conclusao = "não se distingue o efeito do parêntese; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD19"
+id = "SND19"
 elementos = ["`OR` fora de parênteses"]
 objetivo = "saber se um `OR` acrescentado no fim de uma consulta sem parênteses amplia o conjunto"
-pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
-depende_de = ["SD1"]
+pre_requisitos = ["SND1 registrada com o prefixo de campo verificado"]
+depende_de = ["SND1"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno e a mensagem exibida"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
 
@@ -626,7 +626,7 @@ estado = "medicao"
 
 [[sondagens.leituras]]
 resultado = "teste ≠ controle, ambos > 0"
-conclusao = "o `OR` fora de parênteses amplia o conjunto, e o resultado da SD17 segue sem explicação; levar ao pesquisador"
+conclusao = "o `OR` fora de parênteses amplia o conjunto, e o resultado da SND17 segue sem explicação; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens.leituras]]
@@ -635,11 +635,11 @@ conclusao = "não se distingue o efeito do `OR` plano; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD20"
+id = "SND20"
 elementos = ["Aviso da interface para retorno zero"]
 objetivo = "saber se a interface exibe o mesmo aviso para todo retorno zero, inclusive o de um termo que não existe"
-pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
-depende_de = ["SD1"]
+pre_requisitos = ["SND1 registrada com o prefixo de campo verificado"]
+depende_de = ["SND1"]
 passos = ["submeter o controle e anotar o retorno", "submeter o primeiro teste e anotar o retorno e a mensagem exibida", "submeter o segundo teste e anotar o retorno e a mensagem exibida", "comparar as mensagens dos dois testes"]
 observar = ["retorno exibido de cada consulta", "texto exato da mensagem de cada teste"]
 
@@ -658,7 +658,7 @@ muda = "um termo que não existe na base"
 papel = "teste"
 texto = "title:ontolog*"
 onde = "caixa de busca"
-muda = "o termo com `*` que devolveu zero na SD8"
+muda = "o termo com `*` que devolveu zero na SND8"
 
 [[sondagens.leituras]]
 resultado = "os dois testes = 0, com a mesma mensagem"
@@ -676,7 +676,7 @@ conclusao = "não se distingue a origem do aviso; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD21"
+id = "SND21"
 elementos = ["Prefixo `abstract:` restringe ao resumo"]
 objetivo = "saber se `abstract:` restringe a busca ao resumo, em vez de ser ignorado"
 pre_requisitos = ["busca de `eric.ed.gov` aberta no navegador do pesquisador, sem filtro de data e sem `Peer reviewed only`"]
@@ -710,11 +710,11 @@ conclusao = "não se distingue o efeito do prefixo `abstract:`; levar ao pesquis
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD22"
+id = "SND22"
 elementos = ["Lematização de número em inglês"]
 objetivo = "saber se a base casa a forma singular com a plural em inglês, sem que a consulta traga as duas formas"
-pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
-depende_de = ["SD1"]
+pre_requisitos = ["SND1 registrada com o prefixo de campo verificado"]
+depende_de = ["SND1"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno", "abrir três registros do teste e conferir se há título só com `ontology`, sem `ontologies`", "abrir três registros do controle e conferir se há título só com `ontologies`, sem `ontology`"]
 observar = ["retorno exibido de cada consulta", "forma do termo nos títulos dos registros abertos de cada consulta"]
 
@@ -731,14 +731,14 @@ muda = "o plural no lugar do singular"
 
 [[sondagens.leituras]]
 resultado = "os retornos são iguais, e os registros do teste incluem título só com `ontology`, e os do controle, título só com `ontologies`"
-relacao = "R1 = R2"
+relacao = "RET1 = RET2"
 conferir = "os três registros do teste incluem ao menos um título só com `ontology`, e os três do controle, ao menos um só com `ontologies`"
 conclusao = "a base casa singular e plural em inglês: o número é lematizado, e o plural explícito não acrescenta recall"
 estado = "medicao"
 
 [[sondagens.leituras]]
 resultado = "os retornos diferem, e os registros do teste trazem só `ontologies`"
-relacao = "R1 != R2"
+relacao = "RET1 != RET2"
 conferir = "os três registros do teste trazem só `ontologies` no título, e os três do controle só `ontology`"
 conclusao = "a base não casa singular e plural em inglês: o plural explícito é necessário"
 estado = "medicao"
@@ -749,11 +749,11 @@ conclusao = "não se distingue o casamento de número; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD23"
+id = "SND23"
 elementos = ["Lematização de número em locução entre aspas"]
 objetivo = "saber se a base casa a forma singular com a plural numa locução entre aspas em inglês, sem que a consulta traga as duas formas"
-pre_requisitos = ["SD1 registrada com o prefixo de campo verificado", "SD9 registrada com as aspas como frase verificadas"]
-depende_de = ["SD1", "SD9"]
+pre_requisitos = ["SND1 registrada com o prefixo de campo verificado", "SND9 registrada com as aspas como frase verificadas"]
+depende_de = ["SND1", "SND9"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno", "abrir três registros do teste e conferir se há título só com `learning activity`, sem `learning activities`", "abrir três registros do controle e conferir se há título só com `learning activities`, sem `learning activity`"]
 observar = ["retorno exibido de cada consulta", "forma da locução nos títulos dos registros abertos de cada consulta"]
 
@@ -770,14 +770,14 @@ muda = "o plural no lugar do singular, dentro das aspas"
 
 [[sondagens.leituras]]
 resultado = "os retornos são iguais e não nulos, e os registros do teste incluem título só com `learning activity`, e os do controle, título só com `learning activities`"
-relacao = "0 < R1 = R2"
+relacao = "0 < RET1 = RET2"
 conferir = "os três registros do teste incluem ao menos um título só com `learning activity`, e os três do controle, ao menos um só com `learning activities`"
 conclusao = "a base casa singular e plural em inglês dentro das aspas: o plural explícito da locução não acrescenta recall"
 estado = "medicao"
 
 [[sondagens.leituras]]
 resultado = "os retornos diferem, e os registros do teste trazem só `learning activities`"
-relacao = "0 < R1, R1 != R2"
+relacao = "0 < RET1, RET1 != RET2"
 conferir = "os três registros do teste trazem só `learning activities` no título, e os três do controle só `learning activity`"
 conclusao = "a base não casa singular e plural dentro das aspas: o plural explícito da locução é necessário"
 estado = "medicao"
@@ -788,11 +788,11 @@ conclusao = "não se distingue o casamento de número dentro das aspas; levar ao
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD24"
+id = "SND24"
 elementos = ["Lematização de plural irregular em inglês"]
 objetivo = "saber se a base casa a forma singular com o plural irregular em inglês, sem que a consulta traga as duas formas"
-pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
-depende_de = ["SD1"]
+pre_requisitos = ["SND1 registrada com o prefixo de campo verificado"]
+depende_de = ["SND1"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno", "abrir três registros do teste e conferir se há título só com `thesaurus`, sem `thesauri`", "abrir três registros do controle e conferir se há título só com `thesauri`, sem `thesaurus`"]
 observar = ["retorno exibido de cada consulta", "forma do termo nos títulos dos registros abertos de cada consulta"]
 
@@ -809,14 +809,14 @@ muda = "o plural irregular no lugar do singular"
 
 [[sondagens.leituras]]
 resultado = "os retornos são iguais e não nulos, e os registros do teste incluem título só com `thesaurus`, e os do controle, título só com `thesauri`"
-relacao = "0 < R1 = R2"
+relacao = "0 < RET1 = RET2"
 conferir = "os três registros do teste incluem ao menos um título só com `thesaurus`, e os três do controle, ao menos um só com `thesauri`"
 conclusao = "a base casa singular e plural irregular em inglês: o plural irregular explícito não acrescenta recall"
 estado = "medicao"
 
 [[sondagens.leituras]]
 resultado = "os retornos diferem, e os registros do teste trazem só `thesauri`"
-relacao = "0 < R1, R1 != R2"
+relacao = "0 < RET1, RET1 != RET2"
 conferir = "os registros abertos do teste trazem só `thesauri` no título, e os três do controle só `thesaurus`"
 conclusao = "a base não casa singular e plural irregular: o plural irregular explícito é necessário"
 estado = "medicao"
@@ -827,11 +827,11 @@ conclusao = "não se distingue o casamento do plural irregular; levar ao pesquis
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD25"
+id = "SND25"
 elementos = ["Parênteses aplicam a condição externa ao grupo inteiro"]
 objetivo = "saber se um grupo entre parênteses com `OR` de termos distintos é honrado como grupo, com a condição externa aplicada aos dois membros, ou se a base ignora os parênteses"
-pre_requisitos = ["SD1 registrada com o prefixo de campo verificado", "SD19 registrada: o `OR` fora de parênteses é descartado, o que torna distinguível a forma que ignora os parênteses"]
-depende_de = ["SD1", "SD19"]
+pre_requisitos = ["SND1 registrada com o prefixo de campo verificado", "SND19 registrada: o `OR` fora de parênteses é descartado, o que torna distinguível a forma que ignora os parênteses"]
+depende_de = ["SND1", "SND19"]
 passos = ["submeter as quatro consultas na mesma sessão, uma por vez, na ordem, e anotar o retorno e a mensagem de cada uma", "abrir três registros do teste com `taxonomy` no título e três com `ontology` no título e conferir se todos trazem `education` no resumo"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver", "presença de `education` no resumo dos registros abertos do teste"]
 
@@ -859,20 +859,20 @@ muda = "sem a condição externa: distingue a leitura em que a condição só al
 
 [[sondagens.leituras]]
 resultado = "o teste supera os dois controles condicionados e fica abaixo do título sem condição, e os registros abertos trazem `education` no resumo"
-relacao = "0 < R1 < R3, 0 < R2 < R3 < R4"
+relacao = "0 < RET1 < RET3, 0 < RET2 < RET3 < RET4"
 conferir = "os seis registros abertos do teste trazem `education` no resumo"
 conclusao = "os parênteses são honrados: o `OR` de termos distintos alarga o grupo, e a condição externa se aplica aos dois membros"
 estado = "medicao"
 
 [[sondagens.leituras]]
 resultado = "o teste é igual ao controle do primeiro membro"
-relacao = "0 < R1 = R3"
-conclusao = "os parênteses não são honrados: o segundo membro do grupo é descartado como o `OR` plano da SD19; a composição em grupos não se sustenta"
+relacao = "0 < RET1 = RET3"
+conclusao = "os parênteses não são honrados: o segundo membro do grupo é descartado como o `OR` plano da SND19; a composição em grupos não se sustenta"
 estado = "medicao"
 
 [[sondagens.leituras]]
 resultado = "o teste supera o controle do primeiro membro e alcança ou supera o título sem condição"
-relacao = "0 < R1 < R3, R4 <= R3"
+relacao = "0 < RET1 < RET3, RET4 <= RET3"
 conclusao = "a condição externa não alcança o segundo membro: a base lê `(education AND ontology) OR taxonomy`; a composição em grupos não se sustenta"
 estado = "medicao"
 
@@ -882,11 +882,11 @@ conclusao = "não se distingue o efeito dos parênteses; levar ao pesquisador"
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD26"
+id = "SND26"
 elementos = ["Conjunção de grupos com `OR` na consulta da busca"]
 objetivo = "saber se, na consulta da busca, o grupo da prática e o do fator situacional restringem a consulta das duas âncoras, isto é, se a conjunção de três grupos com `OR` é avaliada como composta"
-pre_requisitos = ["SD25 registrada com os parênteses honrados", "SD12 registrada com o comprimento da consulta mais longa aceito"]
-depende_de = ["SD25", "SD12"]
+pre_requisitos = ["SND25 registrada com os parênteses honrados", "SND12 registrada com o comprimento da consulta mais longa aceito"]
+depende_de = ["SND25", "SND12"]
 passos = ["submeter as três consultas na mesma sessão, uma por vez, na ordem, e anotar o retorno, a mensagem e se o texto mostrado depois da submissão é a consulta inteira", "abrir três registros de cada teste e conferir o termo da 🟦 no título e a raiz da 🟨 no resumo, e no resumo um termo da 🟥 (primeiro teste) ou da 🟧 (segundo teste)", "não aplicar o filtro de data da página: a sondagem compara as consultas, não o recorte"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver", "se o texto mostrado é a consulta inteira", "termos de cada grupo nos registros abertos"]
 
@@ -910,14 +910,14 @@ muda = "acrescenta o grupo 🟧 do fator situacional"
 
 [[sondagens.leituras]]
 resultado = "cada teste devolve menos que o controle e mais que zero, e os registros abertos trazem um termo de cada grupo no campo declarado"
-relacao = "0 < R2 < R1, 0 < R3 < R1"
+relacao = "0 < RET2 < RET1, 0 < RET3 < RET1"
 conferir = "os três registros abertos de cada teste trazem termo da 🟦 no título, raiz da 🟨 no resumo e termo do grupo acrescentado no resumo"
 conclusao = "a consulta da busca é avaliada como conjunção de grupos: o grupo acrescentado restringe"
 estado = "medicao"
 
 [[sondagens.leituras]]
 resultado = "o primeiro teste não devolve menos que o controle"
-relacao = "0 < R1 <= R2"
+relacao = "0 < RET1 <= RET2"
 conclusao = "o grupo da prática não restringe a consulta: a conjunção de três grupos não se sustenta; levar ao pesquisador antes de adotar a expressão com o grupo da prática"
 estado = "medicao"
 
@@ -927,11 +927,11 @@ conclusao = "não se distingue o efeito do grupo acrescentado; levar ao pesquisa
 estado = "nao_verificado"
 
 [[sondagens]]
-id = "SD27"
+id = "SND27"
 elementos = ["Filtro de data da página de resultados"]
 objetivo = "saber se o filtro de data da página de resultados recorta o retorno ao intervalo 2017–2026 pelo ano de publicação"
-pre_requisitos = ["SD25 registrada com os parênteses honrados"]
-depende_de = ["SD25"]
+pre_requisitos = ["SND25 registrada com os parênteses honrados"]
+depende_de = ["SND25"]
 passos = ["submeter o controle sem filtro e anotar o retorno", "aplicar o filtro de data da página para 2017 a 2026 e anotar o retorno e o rótulo exato do filtro como a interface o mostra", "no teste, abrir três registros da última página e conferir que o ano de publicação está entre 2017 e 2026", "no controle, abrir registros até achar um com ano anterior a 2017, ou anotar que não se achou"]
 observar = ["retorno exibido antes e depois do filtro", "rótulo exato do filtro aplicado", "ano de publicação dos registros abertos"]
 
@@ -950,14 +950,14 @@ muda = "o filtro de data da página"
 
 [[sondagens.leituras]]
 resultado = "o retorno com filtro é menor que o sem filtro e maior que zero, e os registros abertos do teste estão no intervalo"
-relacao = "0 < R2 < R1"
+relacao = "0 < RET2 < RET1"
 conferir = "os três registros abertos da última página do teste têm ano de publicação entre 2017 e 2026"
 conclusao = "o filtro de data da página recorta pelo ano de publicação: é o recorte de CE1 e CE2"
 estado = "medicao"
 
 [[sondagens.leituras]]
 resultado = "o retorno não muda com o filtro, e o controle tem registro anterior a 2017"
-relacao = "0 < R1 = R2"
+relacao = "0 < RET1 = RET2"
 conferir = "achou-se no controle registro com ano anterior a 2017"
 conclusao = "o filtro de data da página não recortou; o recorte de CE1 e CE2 não tem meio verificado na ERIC; levar ao pesquisador"
 estado = "medicao"
@@ -969,8 +969,8 @@ estado = "nao_verificado"
 
 # >>> resultados registrados — gerado; não editar
 [[resultados]]
-id = "sd1-2026-11-26"
-sondagem = "SD1"
+id = "snd1-2026-11-26"
+sondagem = "SND1"
 data_hora = "2026-11-26T12:01"
 consultas = [
   { texto = "ontology", retorno = 1507 },
@@ -978,11 +978,11 @@ consultas = [
 ]
 leitura = 1
 observacao = "transcrição SD1_2026-11-26T1201.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Registros do teste: três registros abertos, e os três têm `ontology` no título — informado pelo pesquisador. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T12:01, UTC-3). Mensagem de erro: não relatada."
-selo = "c4031e46c60f2d2536c34c79909612c8104ddb24c1e2e1bfff3db80d1063eb3d"
+selo = "ea62e8d442c8b1881700e44e16981b94a4672f304a73ba98a309ba7b599bee42"
 
 [[resultados]]
-id = "sd11-2026-11-26"
-sondagem = "SD11"
+id = "snd11-2026-11-26"
+sondagem = "SND11"
 data_hora = "2026-11-26T14:33"
 consultas = [
   { texto = "abstract:thesauri", retorno = 182 },
@@ -990,12 +990,12 @@ consultas = [
   { texto = "descriptorx:Thesauri", retorno = 568 },
 ]
 leitura = 2
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; nenhum dos três registros abertos de descriptor:Thesauri trazia Thesauri entre os descritores; transcrição SD9-SD12_2026-11-26T1433.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Conferências nos registros e no texto, informadas pelo pesquisador: SD11: nenhum dos três registros abertos de `descriptor:Thesauri` trazia `Thesauri` entre os descritores. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T14:33, UTC-3). Mensagem de erro: não relatada."
-selo = "33210b4ee405134ffed0ea0da5ed12460604ea2006da3cd5fc6314464cf44a8f"
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; nenhum dos três registros abertos de descriptor:Thesauri trazia Thesauri entre os descritores; transcrição SD9-SD12_2026-11-26T1433.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Conferências nos registros e no texto, informadas pelo pesquisador: SND11: nenhum dos três registros abertos de `descriptor:Thesauri` trazia `Thesauri` entre os descritores. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T14:33, UTC-3). Mensagem de erro: não relatada."
+selo = "74883490a03361922adf7b6f334a2e32ef674552c621b5b126989b02b369d5a9"
 
 [[resultados]]
-id = "sd13-2026-11-26"
-sondagem = "SD13"
+id = "snd13-2026-11-26"
+sondagem = "SND13"
 data_hora = "2026-11-26T15:40"
 consultas = [
   { texto = "abstract:\"e-learning\"", retorno = 8419 },
@@ -1003,81 +1003,81 @@ consultas = [
   { texto = "abstract:elearning", retorno = 6603 },
 ]
 leitura = 2
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; primeiro teste difere do controle e ambos são maiores que zero; transcrição SD13-SD17_2026-11-26T1540.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Informações adicionais, informadas pelo pesquisador: Notas de leitura: SD13: o teste com espaço (8.412) difere do controle (8.419) e ambos são maiores que zero, o que corresponde à leitura 2, e não à leitura 1. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T15:40, UTC-3). Mensagem de erro: não relatada."
-selo = "8b0924a6be886fb524f3149b401a66c0859204cf4ea5cd8053dafdc616af1ed7"
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; primeiro teste difere do controle e ambos são maiores que zero; transcrição SD13-SD17_2026-11-26T1540.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Informações adicionais, informadas pelo pesquisador: Notas de leitura: SND13: o teste com espaço (8.412) difere do controle (8.419) e ambos são maiores que zero, o que corresponde à leitura 2, e não à leitura 1. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T15:40, UTC-3). Mensagem de erro: não relatada."
+selo = "85e825b6db8daa9bc8054f790fe2b5a3dcc748f6313dbff090c7ae54245276b7"
 
 [[resultados]]
-id = "sd14-2026-11-26"
-sondagem = "SD14"
+id = "snd14-2026-11-26"
+sondagem = "SND14"
 data_hora = "2026-11-26T15:40"
 consultas = [
   { texto = "education", retorno = 1501723 },
 ]
 leitura = 2
-observacao = "evidência: transcrição pelo pesquisador, sem captura de tela; último registro acessível na posição 100.115, abaixo do retorno exibido; transcrição SD13-SD17_2026-11-26T1540.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Informações adicionais, informadas pelo pesquisador: SD14: o último registro acessível ficou na posição **100.115**, e o retorno exibido era 1.501.723. Notas de leitura: Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T15:40, UTC-3). Mensagem de erro: não relatada."
-selo = "439d72985b5d6cf5bb83bc4152785a87d90f8fa82814227746abd93476b86822"
+observacao = "evidência: transcrição pelo pesquisador, sem captura de tela; último registro acessível na posição 100.115, abaixo do retorno exibido; transcrição SD13-SD17_2026-11-26T1540.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Informações adicionais, informadas pelo pesquisador: SND14: o último registro acessível ficou na posição **100.115**, e o retorno exibido era 1.501.723. Notas de leitura: Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T15:40, UTC-3). Mensagem de erro: não relatada."
+selo = "1fea7a30eadf0351639cc6e1f831bd16bfb502618d3bc8775c191d1e0be8e87d"
 
 [[resultados]]
-id = "sd15-2026-11-26"
-sondagem = "SD15"
+id = "snd15-2026-11-26"
+sondagem = "SND15"
 data_hora = "2026-11-26T15:40"
 consultas = [
   { texto = "title:ontology AND abstract:education", retorno = 101 },
 ]
 leitura = 1
-observacao = "evidência: transcrição pelo pesquisador, sem captura de tela; máximo anunciado pela interface: 200 por lote; arquivo com os 101 registros do retorno; transcrição SD13-SD17_2026-11-26T1540.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Informações adicionais, informadas pelo pesquisador: SD15: a interface anuncia **200** registros como número máximo por exportação; foram pedidos e exportados **101**, todos os do retorno. Notas de leitura: Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T15:40, UTC-3). Mensagem de erro: não relatada."
-selo = "daf37a2caed8b0d568d215544273205c2a77560e3c20dfbd6d5d62a1cc026fbf"
+observacao = "evidência: transcrição pelo pesquisador, sem captura de tela; máximo anunciado pela interface: 200 por lote; arquivo com os 101 registros do retorno; transcrição SD13-SD17_2026-11-26T1540.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Informações adicionais, informadas pelo pesquisador: SND15: a interface anuncia **200** registros como número máximo por exportação; foram pedidos e exportados **101**, todos os do retorno. Notas de leitura: Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T15:40, UTC-3). Mensagem de erro: não relatada."
+selo = "0bc831d1b7df1dc3753c4595ddbe42012dbd9afdf688a72a40190921a2f6ec6e"
 
 [[resultados]]
-id = "sd16-2026-11-26"
-sondagem = "SD16"
+id = "snd16-2026-11-26"
+sondagem = "SND16"
 data_hora = "2026-11-26T15:40"
 consultas = [
   { texto = "language:Portuguese AND abstract:education", retorno = 24 },
 ]
 leitura = 1
-observacao = "evidência: transcrição pelo pesquisador, sem captura de tela; os três registros lidos traziam título e resumo em inglês; transcrição SD13-SD17_2026-11-26T1540.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Informações adicionais, informadas pelo pesquisador: SD16: os três registros lidos traziam título e resumo em **inglês**. Notas de leitura: Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T15:40, UTC-3). Mensagem de erro: não relatada."
-selo = "34cd0d8bec965755a13b2494e4eb0c8eda72946bf6331682f05b436beae4849b"
+observacao = "evidência: transcrição pelo pesquisador, sem captura de tela; os três registros lidos traziam título e resumo em inglês; transcrição SD13-SD17_2026-11-26T1540.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Informações adicionais, informadas pelo pesquisador: SND16: os três registros lidos traziam título e resumo em **inglês**. Notas de leitura: Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T15:40, UTC-3). Mensagem de erro: não relatada."
+selo = "6dea27fce5a620ab4b5abd8abadc1c97aedde0d0b8057dcb8b9b4272636c7531"
 
 [[resultados]]
-id = "sd17-2026-11-26"
-sondagem = "SD17"
+id = "snd17-2026-11-26"
+sondagem = "SND17"
 data_hora = "2026-11-26T15:40"
 consultas = [
   { texto = "abstract:ontology AND abstract:education OR abstract:learning", retorno = 612 },
   { texto = "abstract:ontology AND (abstract:education OR abstract:learning)", retorno = 917 },
 ]
 leitura = 3
-observacao = "evidência: transcrição pelo pesquisador, sem captura de tela; teste 917 > controle 612, resultado que nenhuma leitura do roteiro previu; transcrição SD13-SD17_2026-11-26T1540.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Informações adicionais, informadas pelo pesquisador: Notas de leitura: SD17: o teste agrupado devolveu **mais** que o controle plano (917 contra 612). Com semântica booleana padrão, o conjunto do teste estaria contido no do controle, qualquer que fosse o efeito dos parênteses; o resultado não é previsto por nenhuma das leituras do roteiro. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T15:40, UTC-3). Mensagem de erro: não relatada."
-selo = "c226166abd535c58d2066b832d8e019086d7c28a80066d9b553288b167145703"
+observacao = "evidência: transcrição pelo pesquisador, sem captura de tela; teste 917 > controle 612, resultado que nenhuma leitura do roteiro previu; transcrição SD13-SD17_2026-11-26T1540.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Informações adicionais, informadas pelo pesquisador: Notas de leitura: SND17: o teste agrupado devolveu **mais** que o controle plano (917 contra 612). Com semântica booleana padrão, o conjunto do teste estaria contido no do controle, qualquer que fosse o efeito dos parênteses; o resultado não é previsto por nenhuma das leituras do roteiro. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T15:40, UTC-3). Mensagem de erro: não relatada."
+selo = "b976d1668c00cde32bd9be23f22646ee364cca2d2b12e9a9d284242aff97f91b"
 
 [[resultados]]
-id = "sd18-2026-11-26"
-sondagem = "SD18"
+id = "snd18-2026-11-26"
+sondagem = "SND18"
 data_hora = "2026-11-26T15:56"
 consultas = [
   { texto = "title:ontology AND abstract:education", retorno = 101 },
   { texto = "title:ontology AND (abstract:education)", retorno = 101 },
 ]
 leitura = 1
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; o controle veio igual ao registrado na SD2 e na SD6; transcrição SD18_2026-11-26T1556.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. O controle veio no mesmo valor já registrado na SD2 e na SD6 (101), o que indica a mesma sessão de busca e o mesmo estado da interface. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T15:56, UTC-3). Mensagem de erro: não relatada."
-selo = "2d7c7f09d6d02c7a7b1bb87e3ec5f5618de67d8ddc40ff7057df5f46f9cf759f"
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; o controle veio igual ao registrado na SND2 e na SND6; transcrição SD18_2026-11-26T1556.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. O controle veio no mesmo valor já registrado na SND2 e na SND6 (101), o que indica a mesma sessão de busca e o mesmo estado da interface. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T15:56, UTC-3). Mensagem de erro: não relatada."
+selo = "3e047dd900fe9b8d28010e688186e3c09ff644ded113475e4587f737cd87e1eb"
 
 [[resultados]]
-id = "sd19-2026-11-26"
-sondagem = "SD19"
+id = "snd19-2026-11-26"
+sondagem = "SND19"
 data_hora = "2026-11-26T16:05"
 consultas = [
   { texto = "abstract:ontology AND abstract:education", retorno = 612 },
   { texto = "abstract:ontology AND abstract:education OR abstract:learning", retorno = 612 },
 ]
 leitura = 1
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; o controle é a forma reduzida e o teste é a consulta que serviu de controle à SD17; transcrição SD19_2026-11-26T1605.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. O teste é a consulta que serviu de controle à SD17, então o valor 612 confirma que o `OR` plano não ampliou o conjunto: a base o descartou. O controle reduzido devolveu o mesmo 612. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T16:05, UTC-3). Mensagem de erro: não relatada."
-selo = "2ff68ac87049c115030ecb4715f33aa431b5d4f412b446d76f8664669ff17c13"
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; o controle é a forma reduzida e o teste é a consulta que serviu de controle à SND17; transcrição SD19_2026-11-26T1605.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. O teste é a consulta que serviu de controle à SND17, então o valor 612 confirma que o `OR` plano não ampliou o conjunto: a base o descartou. O controle reduzido devolveu o mesmo 612. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T16:05, UTC-3). Mensagem de erro: não relatada."
+selo = "8af0c462fa2049dd4e4fcd0364d7e2167ac0b4ccecb3ec1b4b33abea14149127"
 
 [[resultados]]
-id = "sd2-2026-11-26"
-sondagem = "SD2"
+id = "snd2-2026-11-26"
+sondagem = "SND2"
 data_hora = "2026-11-26T12:27"
 consultas = [
   { texto = "title:ontology AND abstract:education", retorno = 101 },
@@ -1085,11 +1085,11 @@ consultas = [
 ]
 leitura = 1
 observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; mensagem de erro não relatada; teste = controle = 101, o acréscimo de title:ontologies ao grupo não alterou o retorno; transcrição SD2_2026-11-26T1227.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Teste = controle = 101: o acréscimo de `title:ontologies` ao grupo não alterou o retorno. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T12:27, UTC-3). Mensagem de erro: não relatada."
-selo = "acf864c4a32f43a3dcac3bdb9b2e861b80e8296e2e602aedbeb3af8719649907"
+selo = "5f32124bdc053a3ef4d7e0d85d935dae85ea44540681e8b3f49efe88dd714682"
 
 [[resultados]]
-id = "sd20-2026-11-26"
-sondagem = "SD20"
+id = "snd20-2026-11-26"
+sondagem = "SND20"
 data_hora = "2026-11-26T16:22"
 consultas = [
   { texto = "title:ontology", retorno = 344 },
@@ -1097,36 +1097,36 @@ consultas = [
   { texto = "title:ontolog*", retorno = 0 },
 ]
 leitura = 1
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; os dois testes devolveram zero com a mesma mensagem; transcrição SD20_2026-11-26T1622.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. As duas mensagens são idênticas: o aviso é o padrão do retorno zero, e não uma recusa de sintaxe. É o que a leitura 1 do roteiro prevê, e o que permite ler o zero da SD8 como leitura 2. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T16:22, UTC-3). consulta 2: a interface exibiu \"No results matched your query.\" consulta 3: a interface exibiu \"No results matched your query.\""
-selo = "9aaf763c723146e075eec343776b93af627d5fd54490651f71b3b18e8699ec25"
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; os dois testes devolveram zero com a mesma mensagem; transcrição SD20_2026-11-26T1622.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. As duas mensagens são idênticas: o aviso é o padrão do retorno zero, e não uma recusa de sintaxe. É o que a leitura 1 do roteiro prevê, e o que permite ler o zero da SND8 como leitura 2. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T16:22, UTC-3). consulta 2: a interface exibiu \"No results matched your query.\" consulta 3: a interface exibiu \"No results matched your query.\""
+selo = "4e8906d692ed0249840b88579554b0da06e4530222cb2e9a84a5b2c4e3d8497f"
 
 [[resultados]]
-id = "sd21-2026-11-26"
-sondagem = "SD21"
+id = "snd21-2026-11-26"
+sondagem = "SND21"
 data_hora = "2026-11-26T17:41"
 consultas = [
   { texto = "ontology", retorno = 1507 },
   { texto = "abstract:ontology", retorno = 1418 },
 ]
 leitura = 1
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; o controle repetiu o 1.507 da SD1; transcrição SD21_2026-11-26T1741.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. O controle é a mesma consulta que serviu de controle à SD1, e veio no mesmo valor (1.507), o que indica a mesma sessão e o mesmo estado da interface. A diferença de 89 registros entre a busca livre e a restrita ao resumo é o que o prefixo `abstract:` deixa de fora. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T17:41, UTC-3). Mensagem de erro: não relatada."
-selo = "68d9840f32e9782e4579fb13b9dce8c25d644473dc717332f42cafdce0fcbdcb"
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; o controle repetiu o 1.507 da SND1; transcrição SD21_2026-11-26T1741.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. O controle é a mesma consulta que serviu de controle à SND1, e veio no mesmo valor (1.507), o que indica a mesma sessão e o mesmo estado da interface. A diferença de 89 registros entre a busca livre e a restrita ao resumo é o que o prefixo `abstract:` deixa de fora. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T17:41, UTC-3). Mensagem de erro: não relatada."
+selo = "ae97396537f8d6cfcf654a7d16aa6e6f339021bf8e2417f7d5aad44b1326b542"
 
 [[resultados]]
-id = "sd3-2026-11-26"
-sondagem = "SD3"
+id = "snd3-2026-11-26"
+sondagem = "SND3"
 data_hora = "2026-11-26T12:35"
 consultas = [
   { texto = "(title:ontology OR title:ontologies) AND abstract:education", retorno = 101 },
   { texto = "(title:ontology OR title:ontologies)", retorno = 344 },
 ]
 leitura = 2
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; mensagem de erro não relatada; teste > 0, a regra não se confirma; teste = 344, igual ao title:ontology sozinho da SD1; transcrição SD3_2026-11-26T1235.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Teste = 344 > 0: o grupo com `OR` sozinho devolve registros — a regra de que o grupo precisa de condição fora dele não se confirma na ERIC (leitura 2). O retorno do teste é igual ao de `title:ontology` sozinho na SD1 (344), o que também não distingue se o acréscimo de `title:ontologies` contribui. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T12:35, UTC-3). Mensagem de erro: não relatada."
-selo = "1799b883c0032940a0d0293cec56c193579d22dde564428f72dcdba9224c5ec5"
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; mensagem de erro não relatada; teste > 0, a regra não se confirma; teste = 344, igual ao title:ontology sozinho da SND1; transcrição SD3_2026-11-26T1235.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Teste = 344 > 0: o grupo com `OR` sozinho devolve registros — a regra de que o grupo precisa de condição fora dele não se confirma na ERIC (leitura 2). O retorno do teste é igual ao de `title:ontology` sozinho na SND1 (344), o que também não distingue se o acréscimo de `title:ontologies` contribui. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T12:35, UTC-3). Mensagem de erro: não relatada."
+selo = "3b474062f59baba17fc4aabbe926ec248755ac3e3467de21868dc134547cf2be"
 
 [[resultados]]
-id = "sd4-2026-11-26"
-sondagem = "SD4"
+id = "snd4-2026-11-26"
+sondagem = "SND4"
 data_hora = "2026-11-26T13:22"
 consultas = [
   { texto = "(title:ontology OR title:ontologies) AND abstract:education", retorno = 101 },
@@ -1135,48 +1135,48 @@ consultas = [
   { texto = "(title:ontology OR title:ontologies) AND (abstract:education OR abstract:learning)", retorno = 205 },
 ]
 leitura = 1
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; mensagem de erro não relatada; transcrição SD4-SD8_2026-11-26T1322.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem `Peer reviewed only`; o filtro de data só onde a sondagem pede. Notas de leitura: Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T13:22, UTC-3). Mensagem de erro: não relatada, além da mensagem de zero resultado da SD8."
-selo = "15f3236208ed4a0672f368726216951663bdb674c016dcbf50ecb17c255f9746"
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; mensagem de erro não relatada; transcrição SD4-SD8_2026-11-26T1322.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem `Peer reviewed only`; o filtro de data só onde a sondagem pede. Notas de leitura: Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T13:22, UTC-3). Mensagem de erro: não relatada, além da mensagem de zero resultado da SND8."
+selo = "25e6966d104cbac47bbe975cb830375c654101cdcd46bd8a25bb7f1e65995de6"
 
 [[resultados]]
-id = "sd5-2026-11-26"
-sondagem = "SD5"
+id = "snd5-2026-11-26"
+sondagem = "SND5"
 data_hora = "2026-11-26T13:22"
 consultas = [
   { texto = "(title:ontology OR title:ontologies) AND abstract:education", retorno = 101 },
   { texto = "(title:ontology OR abstract:ontologies) AND abstract:education", retorno = 644 },
 ]
 leitura = 2
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; teste > 0, a regra de que o grupo não mistura campos não se confirma; transcrição SD4-SD8_2026-11-26T1322.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem `Peer reviewed only`; o filtro de data só onde a sondagem pede. Notas de leitura: Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T13:22, UTC-3). Mensagem de erro: não relatada, além da mensagem de zero resultado da SD8."
-selo = "2f296ff58a64fddc96d98da8c1f1696db40ffa8afbd24cd73d128799a50e88ba"
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; teste > 0, a regra de que o grupo não mistura campos não se confirma; transcrição SD4-SD8_2026-11-26T1322.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem `Peer reviewed only`; o filtro de data só onde a sondagem pede. Notas de leitura: Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T13:22, UTC-3). Mensagem de erro: não relatada, além da mensagem de zero resultado da SND8."
+selo = "2eec59b28d5d60f5a19158ae09781e25351b7b51f8b6226aa3d347af6741121c"
 
 [[resultados]]
-id = "sd6-2026-11-26"
-sondagem = "SD6"
+id = "snd6-2026-11-26"
+sondagem = "SND6"
 data_hora = "2026-11-26T13:22"
 consultas = [
   { texto = "(title:ontology OR title:ontologies) AND abstract:education", retorno = 101 },
   { texto = "(title:ontology OR title:ontologies) AND abstract:education AND pubyearmin:2017 AND pubyearmax:2026", retorno = 142 },
 ]
 leitura = 2
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; teste 142 > controle 101, fora da faixa declarada na leitura 2 (0 < teste <= controle); registrada a leitura 2 por ser a inconclusiva, e o aumento não é explicado pelo desenho; transcrição SD4-SD8_2026-11-26T1322.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem `Peer reviewed only`; o filtro de data só onde a sondagem pede. Notas de leitura: SD6: o teste (142) é **maior** que o controle (101), resultado que a leitura 2 do roteiro não previu (ela cobre `0 < teste ≤ controle`). Acrescentar condições em conjunção não deveria aumentar o retorno. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T13:22, UTC-3). Mensagem de erro: não relatada, além da mensagem de zero resultado da SD8."
-selo = "1ca529339853dbadb71583a3f56cf4d84a0e70559f08022e32ad068339c7330c"
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; teste 142 > controle 101, fora da faixa declarada na leitura 2 (0 < teste <= controle); registrada a leitura 2 por ser a inconclusiva, e o aumento não é explicado pelo desenho; transcrição SD4-SD8_2026-11-26T1322.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem `Peer reviewed only`; o filtro de data só onde a sondagem pede. Notas de leitura: SND6: o teste (142) é **maior** que o controle (101), resultado que a leitura 2 do roteiro não previu (ela cobre `0 < teste ≤ controle`). Acrescentar condições em conjunção não deveria aumentar o retorno. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T13:22, UTC-3). Mensagem de erro: não relatada, além da mensagem de zero resultado da SND8."
+selo = "4bb369f9f659d2501e693bd0f36dab82bb78f194c9ce178f969fb6bbf2d60d5f"
 
 [[resultados]]
-id = "sd7-2026-11-26"
-sondagem = "SD7"
+id = "snd7-2026-11-26"
+sondagem = "SND7"
 data_hora = "2026-11-26T13:22"
 consultas = [
   { texto = "title:ontology AND abstract:education", retorno = 101 },
   { texto = "title:ontology AND abstract:education AND pubyearmin:2017 AND pubyearmax:2026", retorno = 142 },
 ]
 leitura = 2
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; controle com o filtro de data da página de 2017 a 2026; teste 142 != controle 101, sem filtro da página; transcrição SD4-SD8_2026-11-26T1322.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem `Peer reviewed only`; o filtro de data só onde a sondagem pede. Notas de leitura: SD7: o teste, sem filtro da página e com os campos de ano na consulta, devolveu 142, contra 101 do controle com o filtro da página aplicado: os campos de ano na consulta não recortam como o filtro da página. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T13:22, UTC-3). Mensagem de erro: não relatada, além da mensagem de zero resultado da SD8."
-selo = "c810bc4d1b11f0721ec6ab6b8207f52198bcd4349a8460e046498dfa23619be2"
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; controle com o filtro de data da página de 2017 a 2026; teste 142 != controle 101, sem filtro da página; transcrição SD4-SD8_2026-11-26T1322.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem `Peer reviewed only`; o filtro de data só onde a sondagem pede. Notas de leitura: SND7: o teste, sem filtro da página e com os campos de ano na consulta, devolveu 142, contra 101 do controle com o filtro da página aplicado: os campos de ano na consulta não recortam como o filtro da página. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T13:22, UTC-3). Mensagem de erro: não relatada, além da mensagem de zero resultado da SND8."
+selo = "abd9fefe18b4d6dce82f38eb95606cdbfc755b82304fbb22032b365811bd8719"
 
 [[resultados]]
-id = "sd8-2026-11-26-2"
-sondagem = "SD8"
+id = "snd8-2026-11-26-2"
+sondagem = "SND8"
 data_hora = "2026-11-26T16:16"
 consultas = [
   { texto = "title:ontology", retorno = 344 },
@@ -1185,24 +1185,24 @@ consultas = [
   { texto = "title:on*", retorno = 224913 },
 ]
 leitura = 2
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; repetição com os mesmos retornos de BD3/sd8-2026-11-26; os três registros abertos são do controle (o primeiro teste devolveu zero) e trazem Ontology e Ontologies nos títulos, o que interessa à SD10; retificado em 2026-11-26T16:22: a leitura 3, registrada antes, tomou o aviso 'No results matched your query.' como mensagem; a SD20 (BD3/sd20-2026-11-26) mostrou que o aviso é o padrão de todo retorno zero, não recusa, e a leitura passa a 2; da rodada anterior, na transcrição SD4-SD8_2026-11-26T1322.md: SD8: o primeiro teste devolveu zero **com** a mensagem \"No results matched your query.\", e não o zero silencioso que a leitura 2 exige; o segundo teste devolveu 8 e o terceiro, 224.913.; transcrição SD8_2026-11-26T1616.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Títulos dos três registros abertos, todos da **consulta 1** (controle): 1. \"Ontology of the Serpent\" 2. \"Why Ontologies Are Important in Mathematics Education\" 3. \"Beyond Anthropocentrism: Hybrid Epistemologies and Ontologies for Transformative Qualitative Research\" Os registros abertos são do controle, e não do primeiro teste: este devolveu zero, e por isso não há registro dele para abrir. Os títulos mostram o singular e o plural nos registros que a consulta pelo singular recupera — o que interessa à SD10, não ao truncamento. Os quatro retornos são iguais aos da sondagem de 2026-11-26T13:22 (BD3/sd8-2026-11-26): a repetição reproduziu o resultado. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T16:16, UTC-3). consulta 1, registros abertos: três, com os títulos abaixo consulta 2: a interface exibiu \"No results matched your query.\" consulta 2, registros abertos: — consulta 3, registros abertos: — consulta 4, registros abertos: —"
-selo = "c5935af45677d76b4f58f0324b102ebca7a73428dceef5d98e9c2993578d6d62"
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; repetição com os mesmos retornos de BD3/snd8-2026-11-26; os três registros abertos são do controle (o primeiro teste devolveu zero) e trazem Ontology e Ontologies nos títulos, o que interessa à SND10; retificado em 2026-11-26T16:22: a leitura 3, registrada antes, tomou o aviso 'No results matched your query.' como mensagem; a SND20 (BD3/snd20-2026-11-26) mostrou que o aviso é o padrão de todo retorno zero, não recusa, e a leitura passa a 2; da rodada anterior, na transcrição SD4-SD8_2026-11-26T1322.md: SND8: o primeiro teste devolveu zero **com** a mensagem \"No results matched your query.\", e não o zero silencioso que a leitura 2 exige; o segundo teste devolveu 8 e o terceiro, 224.913.; transcrição SD8_2026-11-26T1616.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Títulos dos três registros abertos, todos da **consulta 1** (controle): 1. \"Ontology of the Serpent\" 2. \"Why Ontologies Are Important in Mathematics Education\" 3. \"Beyond Anthropocentrism: Hybrid Epistemologies and Ontologies for Transformative Qualitative Research\" Os registros abertos são do controle, e não do primeiro teste: este devolveu zero, e por isso não há registro dele para abrir. Os títulos mostram o singular e o plural nos registros que a consulta pelo singular recupera — o que interessa à SND10, não ao truncamento. Os quatro retornos são iguais aos da sondagem de 2026-11-26T13:22 (BD3/snd8-2026-11-26): a repetição reproduziu o resultado. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T16:16, UTC-3). consulta 1, registros abertos: três, com os títulos abaixo consulta 2: a interface exibiu \"No results matched your query.\" consulta 2, registros abertos: — consulta 3, registros abertos: — consulta 4, registros abertos: —"
+selo = "9b67065b85255a76e2b47df57f34fe17b53d829abfc66a0d33cf979fd1eae30a"
 
 [[resultados]]
-id = "sd9-2026-11-26"
-sondagem = "SD9"
+id = "snd9-2026-11-26"
+sondagem = "SND9"
 data_hora = "2026-11-26T14:33"
 consultas = [
   { texto = "abstract:knowledge AND abstract:organization", retorno = 10008 },
   { texto = "abstract:\"knowledge organization\"", retorno = 465 },
 ]
 leitura = 1
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; três registros só do controle conferidos, com as duas palavras separadas; transcrição SD9-SD12_2026-11-26T1433.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Conferências nos registros e no texto, informadas pelo pesquisador: SD9: três registros que estão só no controle trazem `knowledge` e `organization` separadas. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T14:33, UTC-3). Mensagem de erro: não relatada."
-selo = "988669d12f2760d6ecc69b23cb791d94507dfcf59e5637bd6a23ccc2bc2e966a"
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; três registros só do controle conferidos, com as duas palavras separadas; transcrição SD9-SD12_2026-11-26T1433.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Conferências nos registros e no texto, informadas pelo pesquisador: SND9: três registros que estão só no controle trazem `knowledge` e `organization` separadas. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T14:33, UTC-3). Mensagem de erro: não relatada."
+selo = "b01679c66e390adced2a506f1c76c92c7424012f02a71ad41ec3f5160e257569"
 
 [[resultados]]
-id = "sd10-2026-12-03"
-sondagem = "SD10"
+id = "snd10-2026-12-03"
+sondagem = "SND10"
 data_hora = "2026-12-03T09:25"
 consultas = [
   { texto = "title:ontology", retorno = 344 },
@@ -1211,12 +1211,12 @@ consultas = [
 ]
 leitura = 2
 leitura_origem = "declarada"
-observacao = "evidência: transcrição dos retornos e das formas nos títulos pelo pesquisador, sem captura de tela; repetição da SD10 de 2026-11-26T14:33 com os mesmos retornos (344, 344, 243). Consulta 1 (controle, title:ontology): 344; três registros abertos com as formas ontology, ontologies, ontologies no título. Consulta 2 (title:ontologies): 344; três registros abertos com as formas ontology, ontologies, ontologies no título — o plural recupera registro com o singular no título. Consulta 3 (title:ontological): 243; três registros abertos com a forma ontological no título. Leitura 2: teste = controle, e os registros do primeiro teste trazem ontology no título. Filtros e mensagem de erro: não relatados nesta rodada. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-12-03T09:25, UTC-3)."
-selo = "2b9904d3bc5c58afcae4ffed48dc004733a37b0a8942fffc7c5071f8dbf8265d"
+observacao = "evidência: transcrição dos retornos e das formas nos títulos pelo pesquisador, sem captura de tela; repetição da SND10 de 2026-11-26T14:33 com os mesmos retornos (344, 344, 243). Consulta 1 (controle, title:ontology): 344; três registros abertos com as formas ontology, ontologies, ontologies no título. Consulta 2 (title:ontologies): 344; três registros abertos com as formas ontology, ontologies, ontologies no título — o plural recupera registro com o singular no título. Consulta 3 (title:ontological): 243; três registros abertos com a forma ontological no título. Leitura 2: teste = controle, e os registros do primeiro teste trazem ontology no título. Filtros e mensagem de erro: não relatados nesta rodada. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-12-03T09:25, UTC-3)."
+selo = "7f5fa6356c9602ba4c0a376de3112a424f58c48d4b957280aee148843ae4c531"
 
 [[resultados]]
-id = "sd22-2026-12-03"
-sondagem = "SD22"
+id = "snd22-2026-12-03"
+sondagem = "SND22"
 data_hora = "2026-12-03T09:46"
 consultas = [
   { texto = "title:ontology", retorno = 344 },
@@ -1225,11 +1225,11 @@ consultas = [
 leitura = 1
 leitura_origem = "calculada"
 observacao = "evidência: transcrição dos retornos e das formas nos títulos pelo pesquisador, sem captura de tela. Consulta 1 (controle, title:ontology): 344; os três primeiros títulos trazem as formas ontology, ontologies, ontologies. Consulta 2 (title:ontologies): 344; os três primeiros títulos trazem as mesmas formas ontology, ontologies, ontologies — o plural recupera título só com o singular, e o singular recupera título só com o plural. Conferência confirmada: há, em cada consulta, título só com uma das formas. Mensagem de erro: não relatada. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato."
-selo = "9515b75ba94fb15a8b20dbe31437f00857d64ea39d1bd02e675128b66d096292"
+selo = "31d04d94e72311ba84b7dff65f273b32b9199dc1a087e19cc7f009c3183f5e58"
 
 [[resultados]]
-id = "sd12-2026-12-03"
-sondagem = "SD12"
+id = "snd12-2026-12-03"
+sondagem = "SND12"
 data_hora = "2026-12-03T11:08-03:00"
 consultas = [
   { texto = "(title:ontology OR title:ontologies) AND abstract:education", retorno = 101 },
@@ -1238,11 +1238,11 @@ consultas = [
 leitura = 1
 leitura_origem = "declarada"
 observacao = "evidência: retornos transcritos pelo pesquisador, sem captura de tela; depois da submissão, a caixa de busca mostrou as consultas inteiras, informado pelo pesquisador; nenhuma mensagem da interface. Data e hora: informadas pelo pesquisador como \"agora menos 10 minutos\", no momento do relato."
-selo = "ead3e37367cbc9e192c1629d11c007d6fb4ac2fdb4c63236148a520d02a13706"
+selo = "487842af5871263711ebc5bd7dc0731a32de6335b95262c2d610c73eafbaab08"
 
 [[resultados]]
-id = "sd23-2026-12-03"
-sondagem = "SD23"
+id = "snd23-2026-12-03"
+sondagem = "SND23"
 data_hora = "2026-12-03T11:37-03:00"
 consultas = [
   { texto = "title:\"learning activity\"", retorno = 1644 },
@@ -1251,11 +1251,11 @@ consultas = [
 leitura = 1
 leitura_origem = "calculada"
 observacao = "evidência: retornos e formas nos títulos transcritos pelo pesquisador, sem captura de tela. Consulta 1 (controle, title:\"learning activity\"): 1644; três primeiros títulos: learning activity, learning activities, learning activities. Consulta 2 (title:\"learning activities\"): 1644; os mesmos três títulos. Conferência confirmada: o teste traz título só com o singular, e o controle, títulos só com o plural. Nenhuma mensagem da interface. Data e hora: informadas pelo pesquisador como \"agora menos 10 minutos\", no momento do relato."
-selo = "dfb5b1bd2333a089ea06a3377e0815334100062dc43095e6d50d6d005c6f0c84"
+selo = "f2cecc7a15e14519a3bce0e45e35672969f37d5af98541108acb7068cd55c875"
 
 [[resultados]]
-id = "sd24-2026-12-03"
-sondagem = "SD24"
+id = "snd24-2026-12-03"
+sondagem = "SND24"
 data_hora = "2026-12-03T11:37-03:00"
 consultas = [
   { texto = "title:thesaurus", retorno = 160 },
@@ -1264,11 +1264,11 @@ consultas = [
 leitura = 2
 leitura_origem = "calculada"
 observacao = "evidência: retornos e formas nos títulos transcritos pelo pesquisador, sem captura de tela. Consulta 1 (controle, title:thesaurus): 160; os cinco primeiros títulos trazem thesaurus. Consulta 2 (title:thesauri): 39; os cinco primeiros títulos trazem thesauri. Conferência confirmada: as formas se separam nos títulos abertos. Nenhuma mensagem da interface. Data e hora: informadas pelo pesquisador como \"agora menos 10 minutos\", no momento do relato."
-selo = "d6071b2d030f0acd47d5faaf8d7fdb6b9633033f4dbf340a736f1ff5af2698dc"
+selo = "01668640e9ec2fad6592f68f613477822efcb1121bc54f107abd32b15e80f627"
 
 [[resultados]]
-id = "sd25-2026-12-03"
-sondagem = "SD25"
+id = "snd25-2026-12-03"
+sondagem = "SND25"
 data_hora = "2026-12-03T21:32-03:00"
 consultas = [
   { texto = "abstract:education AND title:ontology", retorno = 101 },
@@ -1279,11 +1279,11 @@ consultas = [
 leitura = 1
 leitura_origem = "calculada"
 observacao = "conferência feita nos três primeiros registros de cada consulta, inclusive do teste (não 3 com ontology e 3 com taxonomy no título, como pede o roteiro); todos trazem education no resumo. Coerência aritmética: R1 + R2 − R3 = 2, compatível com a união dos dois membros sob a mesma condição"
-selo = "ac7ef381e780f79d8398f47f739905c9fec7bcfa8fc40b65e84f7c7bfc9005dc"
+selo = "39b42a0bf9c69fd27a49ca8f9db980710b7061acde7a4672f75a590f7b5110ae"
 
 [[resultados]]
-id = "sd26-2026-12-03"
-sondagem = "SD26"
+id = "snd26-2026-12-03"
+sondagem = "SND26"
 data_hora = "2026-12-03T21:32-03:00"
 consultas = [
   { texto = "(title:thesaurus OR title:thesauri OR title:\"controlled vocabulary\" OR title:\"controlled vocabularies\" OR title:taxonomy OR title:taxonomies OR title:\"classification scheme\" OR title:\"classification schemes\" OR title:ontology OR title:ontologies OR title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)", retorno = 1515 },
@@ -1293,11 +1293,11 @@ consultas = [
 leitura = 1
 leitura_origem = "calculada"
 observacao = "conferência dos registros abertos e do texto inteiro na caixa confirmada pelo pesquisador"
-selo = "3c8767b961e4be861a2fd22c9b63843070ba23070f342bfc7e7a2aae54614532"
+selo = "55f3c68553bac8cfe1128a84d32bf8fe01e857da2c53afd81aa88595330e170c"
 
 [[resultados]]
-id = "sd27-2026-12-03"
-sondagem = "SD27"
+id = "snd27-2026-12-03"
+sondagem = "SND27"
 data_hora = "2026-12-03T21:32-03:00"
 consultas = [
   { texto = "(abstract:\"controlled vocabulary\" OR abstract:\"controlled vocabularies\" OR abstract:\"metadata schema\" OR abstract:thesauri OR abstract:\"ontology engineering\" OR abstract:\"ontology design pattern\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)", retorno = 130 },
@@ -1306,5 +1306,5 @@ consultas = [
 leitura = 3
 leitura_origem = "declarada"
 observacao = "a página não oferece o intervalo 2017–2026: o filtro aplicado no teste foi o disponível, rotulado 'Since 2018 (last 10 years)'. Com ele, 130 → 14, e os registros conferidos têm ano entre 2018 e 2026: o filtro recorta pelo ano, mas não alcança 2017 (CE1). Inconclusiva quanto ao recorte previsto; decisão sobre 2017 com o pesquisador"
-selo = "0da4cadf9e81bf3321937a50705a6609e1f1fd8a591ba3ade295fe2c37293398"
+selo = "e11c6f16341ed5de4c43e2e2287ad39cdb5c5b870deb44cf27eb42dbd43c9d58"
 # <<< fim dos resultados registrados

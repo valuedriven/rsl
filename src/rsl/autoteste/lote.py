@@ -24,16 +24,19 @@ from .procedimentos import _codigo, _copia_da_pasta, _desligada, _no_disco
 P, U, R, DADOS = (Saida.PROTOCOLO_ILEGIVEL, Saida.USO, Saida.REPROVADO, Saida.DADOS)
 QUANDO = "2026-01-01T10:00"
 CONFERIR = "os registros abertos trazem as duas palavras (autoteste)"
+RET = AD.I_RET.prefixo
+SDN = f"{AD.I_SD.prefixo}n"
 
 
 def _leituras(sinteticas_l3=True):
     """Leituras sintéticas: 1 calculável com `conferir`, 2 inconclusiva, 3 calculável."""
-    return [{"resultado": "R1 positivo", "conclusao": "c1", "estado": AD.SITUACAO_MEDICAO,
-             "relacao": "R1 > 0", "conferir": CONFERIR},
+    return [{"resultado": f"{RET}1 positivo", "conclusao": "c1",
+             "estado": AD.SITUACAO_MEDICAO,
+             "relacao": f"{RET}1 > 0", "conferir": CONFERIR},
             {"resultado": "indecidível", "conclusao": "c2",
              "estado": AD.SITUACAO_NAO_VERIFICADO},
-            {"resultado": "R1 nulo", "conclusao": "c3", "estado": "inexistente",
-             **({"relacao": "R1 = 0"} if sinteticas_l3 else {})}]
+            {"resultado": f"{RET}1 nulo", "conclusao": "c3", "estado": "inexistente",
+             **({"relacao": f"{RET}1 = 0"} if sinteticas_l3 else {})}]
 
 
 class _Ambiente:
@@ -109,12 +112,13 @@ def leitura_calculada(ctx, g):
                 s["leituras"][k - 1].update(campos)
             return mutar
         reprova("relação cita consulta inexistente",
-                leitura(1, relacao=f"R{n + 1} > 0"), (sd, "leitura 1", f"R{n + 1}"))
-        reprova("relação na leitura inconclusiva", leitura(2, relacao="R1 >= 0"),
+                leitura(1, relacao=f"{RET}{n + 1} > 0"),
+                (sd, "leitura 1", f"{RET}{n + 1}"))
+        reprova("relação na leitura inconclusiva", leitura(2, relacao=f"{RET}1 >= 0"),
                 (sd, "leitura 2", "inconclusiva"))
-        reprova("operador fora do conjunto", leitura(1, relacao="R1 == 0"),
+        reprova("operador fora do conjunto", leitura(1, relacao=f"{RET}1 == 0"),
                 (sd, "leitura 1", "'=='"))
-        reprova("relação que não se lê", leitura(1, relacao="R1 + 1 > 0"),
+        reprova("relação que não se lê", leitura(1, relacao=f"{RET}1 + 1 > 0"),
                 (sd, "leitura 1", "não se lê"))
 
         def conferir_sem_relacao(s):
@@ -182,7 +186,7 @@ def leitura_calculada(ctx, g):
 
         def ambiguo(s):
             _com_relacoes(s)
-            s["leituras"][2]["relacao"] = "R1 >= 0"
+            s["leituras"][2]["relacao"] = f"{RET}1 >= 0"
         recusou("roteiro ambíguo: duas relações verificadas", R, ("[1, 3]", "ambíguo"),
                 "leitura_calculada", lambda sd_, s, ret, msg, *a, **k: 1, mutar=ambiguo,
                 conferido=True)
@@ -264,7 +268,7 @@ def sondagens_em_lote(ctx, g):
         cod, _ = _codigo(lambda: SO.folha(cx, alvo, [todas[-1]], substituir=True))
         so_uma = [x["sondagem"] for x in tomllib.loads(
             destino.read_text(encoding="utf-8"))["sondagens"]]
-        g.testa("--folha SDn --substituir grava só a sondagem pedida",
+        g.testa(f"--folha {SDN} --substituir grava só a sondagem pedida",
                 cod == Saida.OK and so_uma == [todas[-1]], f"{cod.name} {so_uma}")
 
         # Lote: preenche duas sondagens e deixa as demais em branco.
@@ -352,13 +356,13 @@ def sondagens_em_lote(ctx, g):
         g.testa("com a gravação por sondagem, sem o tudo ou nada, o caso falharia",
                 A.gravados() != [], f"{A.gravados()}")
 
-        # Uso: --lote com SDn ou opção individual; sem SDn nem --folha nem --lote.
+        # Uso: --lote com id de sondagem ou opção individual; sem id nem --folha nem --lote.
         A.limpa()
         cx = A.contexto(_com_relacoes)
         arq = preenche(validos)
         cod, texto = _codigo(lambda: SO.sonda(cx, alvo, sd, lote_=arq))
-        g.testa("--lote com SDn sai com USO, nada gravado",
-                cod == U and "SDn" in texto and A.gravados() == [], f"{cod.name} {texto}")
+        g.testa(f"--lote com {SDN} sai com USO, nada gravado",
+                cod == U and SDN in texto and A.gravados() == [], f"{cod.name} {texto}")
         cod, texto = _codigo(lambda: SO.sonda(cx, alvo, None, retornos=[1], lote_=arq))
         g.testa("--lote com --retorno sai com USO, nada gravado",
                 cod == U and "--retorno" in texto and A.gravados() == [], f"{cod.name}")
@@ -366,9 +370,10 @@ def sondagens_em_lote(ctx, g):
                             lambda: SO.sonda(cx, alvo, sd, lote_=arq))
         A.limpa()
         cx = A.contexto(_com_relacoes)
-        g.testa("com a recusa do lote com SDn desligada, o caso falharia", cod != U, f"{cod}")
+        g.testa(f"com a recusa do lote com {SDN} desligada, o caso falharia", cod != U,
+                f"{cod}")
         cod, texto = _codigo(lambda: SO.sonda(cx, alvo, None))
-        g.testa("sigla sem SDn, --folha nem --lote sai com USO, nomeando os três",
-                cod == U and all(x in texto for x in ("SDn", "--folha", "--lote")),
+        g.testa(f"sigla sem {SDN}, --folha nem --lote sai com USO, nomeando os três",
+                cod == U and all(x in texto for x in (SDN, "--folha", "--lote")),
                 f"{cod.name} {texto}")
         A.limpa()

@@ -14,6 +14,8 @@ import argparse
 import dataclasses
 import importlib
 
+from .adaptadores import I_SD
+
 NAO_DECLARADO = object()
 
 
@@ -102,8 +104,9 @@ DECLARACOES = {
         "--retorno", metavar=("NIVEL", "RETORNO"), nargs=2, tipo=_nivel_ou_x, acao="append",
         padrao=[], ajuda=""),
     "leitura": Declaracao("--leitura", metavar="LEITURA", tipo=int, ajuda=""),
-    "sondagem": Declaracao("--sondagem", metavar="SDn", ajuda=""),
-    "folha": Declaracao("--folha", metavar="SDn", nargs="*", padrao=None, ajuda=""),
+    "sondagem": Declaracao("--sondagem", metavar=f"{I_SD.prefixo}n", ajuda=""),
+    "folha": Declaracao("--folha", metavar=f"{I_SD.prefixo}n", nargs="*", padrao=None,
+                        ajuda=""),
     "lote": Declaracao("--lote", metavar="MANIFESTO", ajuda=""),
     "data-hora": Declaracao("--data-hora", metavar="DATA_HORA", ajuda=""),
     "texto": Declaracao("--texto", metavar="TEXTO", ajuda=""),
@@ -645,7 +648,8 @@ COMANDOS = (
             "sondagens", "cmd_executar",
             opcoes=(
                 op("base", "sigla da tabela de bases"),
-                op("sondagem", "SDn da sondagem no roteiro da base; sem ele, --folha ou --lote"),
+                op("sondagem", f"{I_SD.prefixo}n da sondagem no roteiro da base; sem ele, "
+                   "--folha ou --lote"),
                 op("retorno_consulta", "retorno RETORNO exibido pela consulta CONSULTA "
                    "submetida; uma vez por consulta declarada, com ele o comando registra"),
                 op("leitura", "número da leitura observada (1, 2, …); dispensado quando a leitura é "

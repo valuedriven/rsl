@@ -35,7 +35,8 @@ from .esquema import (ARQUIVOS_DA_PASTA, ARQUIVOS_DO_FLUXO, ARQUIVOS_EDITAVEIS,
                       DESTINO_TEXTO, ESQUELETO, ESTADOS_APLICAVEIS, ESTADO_DA_SITUACAO,
                       ESTADO_DOCUMENTADO, ESTADO_MEDIDO, ESTADO_NAO_VERIFICADO,
                       ESTATUTOS_COM_BLOCO, F, FORMA_ID_RES_SONDAGEM, F_CITACAO,
-                      IDS_COM_SUFIXO_ACEITOS, I_SD, LEITURA_CALCULADA, LEITURA_DECLARADA,
+                      IDS_COM_SUFIXO_ACEITOS, I_RET, I_SD, LEITURA_CALCULADA,
+                      LEITURA_DECLARADA,
                       LINHA_EXECUCAO, LOCUCAO_REFERENCIA, MARCA_FORA_DO_PROTOCOLO,
                       METADE_PARTES, MOTIVO_PENDENTE, MOTIVO_RADICAL, NEGACAO,
                       NOMES_DA_PASTA, OPERADORES_NEGACAO, PENDENTE, PLURAL_EXPLICITO,
@@ -142,7 +143,8 @@ class Base:
         return roteiro_da_sondagem(self.fonte, self.comp, sd, com_resultado=com_resultado)
 
     def bloqueiam(self):
-        """{SDn: [capacidade]} das sondagens sem resultado que sustentam capacidade usada."""
+        """{id de sondagem: [capacidade]} das sondagens sem resultado que sustentam
+        capacidade usada."""
         from .procedimento import sondagens_que_bloqueiam               # noqa: PLC0415
         return sondagens_que_bloqueiam(self.fonte, self.comp)
 

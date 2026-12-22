@@ -549,6 +549,27 @@ def _no_arquivo(chave, funcao, *args):
         raise ProtocoloInvalido(e.elemento, e.detalhe, DOC[chave]) from None
 
 
+def prefixos_compartilhados():
+    """{prefixo: [identificadores]} dos prefixos de identificador usados por mais de uma
+    família da gramática."""
+    por_prefixo = {}
+    for e in ELEMENTOS:
+        if isinstance(e, Identificador):
+            por_prefixo.setdefault(e.prefixo, []).append(e)
+    return {p: es for p, es in por_prefixo.items() if len(es) > 1}
+
+
+def confere_prefixos():
+    """Reprova o prefixo de identificador que serve a duas famílias da gramática."""
+    repetidos = prefixos_compartilhados()
+    if repetidos:
+        prefixo, elementos = next(iter(repetidos.items()))
+        familias = ", ".join(f"{e.nome} ({e.rotulo})" for e in elementos)
+        raise ProtocoloInvalido(
+            elementos[-1],
+            f"prefixo {prefixo!r} serve a mais de uma família: {familias}")
+
+
 def exigidos(documento=None):
     """Os elementos exigidos, de um documento ou de todos."""
     return [e for e in ELEMENTOS if e.exigido and (documento is None or

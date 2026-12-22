@@ -126,7 +126,7 @@ observacao = "**caso-teste de cobertura de campo**: o artefato está fora do tí
 [prosa]
 como_executar = '''
 1. Aplicar a regra de execução da seção 1.
-2. **Comprimento.** Executar antes a SD4 da seção 1 e registrá-la; a consulta longa não aceita inteira vai ao pesquisador, conforme a leitura da SD4.
+2. **Comprimento.** Executar antes a SND4 da seção 1 e registrá-la; a consulta longa não aceita inteira vai ao pesquisador, conforme a leitura da SND4.
 3. Executar o bloco de EB4 como está. Retorno de exatamente 1.000: partir, conforme as variantes.
 4. Exportar em RIS ou BibTeX; sem exportação, registrar os metadados no Zotero e anotar a entrada manual como risco de transcrição.
 5. Importar: `python3 -m rsl buscas importar --base brapci --expressao EB4 --arquivo <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, com a justificativa do teto de 1.000 quando for o caso; rodar `expressoes contar` e `indicadores medir --sensibilidade`.

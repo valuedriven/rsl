@@ -21,7 +21,7 @@ from ..dominio.instrumentos import I_FERR
 from ..dominio.esquema import (AVALIACAO, CHAVES_PROTOCOLO, DOC, DOCUMENTOS, INSTANTANEO,
                                PROTOCOLO, valida_esquema)
 from ..dominio.expressoes import PARAMETROS_QUALIDADE, T_E_PARAMETROS
-from ..dominio.revocacao import T_R_DIMENSOES, T_R_ESCADA
+from ..dominio.revocacao import I_DEGRAU_R, T_R_DIMENSOES, T_R_ESCADA
 from ..dominio.sementes import TT_SEMENTES
 from ..avaliacao import esquema as AE
 from ..coerencia import conferir
@@ -168,8 +168,17 @@ def defeito_toml(e, dado):
         lista = dado.get("sondagens") or []
         if not lista:
             return None
-        lista[0]["id"] = f"{A.I_SD.prefixo}99"
+        # Forma antiga da sondagem: o prefixo SD, sem a letra que o distingue do degrau.
+        lista[0]["id"] = "SD" + lista[0]["id"].removeprefix(A.I_SD.prefixo)
         return dado
+    if e is A.I_RET:
+        for s in dado.get("sondagens") or []:
+            for l in s.get("leituras") or []:
+                if "relacao" in l:
+                    l["relacao"] = l["relacao"].replace(A.I_RET.prefixo,
+                                                        I_DEGRAU_R.prefixo)
+                    return dado
+        return None
     return None
 
 
@@ -177,17 +186,37 @@ def _casos_toml(ctx, g, d, e):
     """Elemento de arquivo TOML de esquema fechado: fonte, exceções ou resultado de
     sondagem."""
     if e.documento == A.F:
-        alvo = next((b["sigla"] for b in d["bases"]
-                     if _primeiro(fonte_de(ctx, d, b["sigla"]),
-                                  getattr(e, "tabela", e) if not isinstance(e, DE.Identificador)
-                                  else A.T_SONDAGENS, cria=False) is not None),
-                    d["bases"][0]["sigla"])
+        if e is A.I_RET:
+            def tem_relacao(sigla):
+                return any("relacao" in l
+                           for s in fonte_de(ctx, d, sigla).get("sondagens") or []
+                           for l in s.get("leituras") or [])
+            alvo = next((b["sigla"] for b in d["bases"] if tem_relacao(b["sigla"])), None)
+            if alvo is None:
+                g.falha(f"mutação não aplicada: {e.rotulo} (nenhuma base declara `relacao`)")
+                return
+        else:
+            alvo = next((b["sigla"] for b in d["bases"]
+                         if _primeiro(fonte_de(ctx, d, b["sigla"]),
+                                      getattr(e, "tabela", e)
+                                      if not isinstance(e, DE.Identificador)
+                                      else A.T_SONDAGENS, cria=False) is not None),
+                        d["bases"][0]["sigla"])
         dado = fonte_de(ctx, d, alvo)
         mutante = defeito_toml(e, dado)
+        trechos = (e.rotulo,)
+        if e is A.I_SD:
+            trechos = (e.rotulo, alvo, mutante["sondagens"][0]["id"],
+                       f"fora da forma {A.I_SD.prefixo}n")
+        elif e is A.I_RET:
+            sd = next(s["id"] for s in dado.get("sondagens") or []
+                      if any("relacao" in l for l in s.get("leituras") or []))
+            trechos = (e.rotulo, alvo, sd, f"{A.I_RET.prefixo}<k>")
+
         def executa(m):
             return conferir(com_fonte(ctx, alvo, m))
         g.espera(f"{e.rotulo} [{alvo}] retirado ou deformado", mutante, dado, executa,
-                 Saida.PROTOCOLO_ILEGIVEL, (e.rotulo,))
+                 Saida.PROTOCOLO_ILEGIVEL, trechos)
         return
     if e.documento == TE.X:
         import tomllib
@@ -572,6 +601,26 @@ def casos_contrato(ctx, g):
     g.testa("gramatica mostrar traz as formas de identificador FERn e FORn",
             all(x.forma() in contrato for x in (I_FERR, I_FOR)),
             "falta a forma FERn ou FORn")
+    # Prefixo único por família: o contrato aprova no estado corrente e reprova com um
+    # prefixo repetido plantado, nomeando o prefixo e as famílias.
+    compartilhados = DE.prefixos_compartilhados()
+    g.testa("gramatica mostrar: nenhum prefixo de identificador serve a duas famílias",
+            not compartilhados, f"{compartilhados}")
+    original_elementos = list(DE.ELEMENTOS)
+    try:
+        repetido = DE.Identificador("sintetico_repetido", A.F, None, A.I_SD.prefixo)
+        cod_rep, msgs_rep = resultado(CT.contrato)
+        cod_direto, msgs_direto = resultado(DE.confere_prefixos)
+    finally:
+        DE.ELEMENTOS[:] = original_elementos
+    g.testa("prefixo repetido plantado reprova o contrato, nomeando o prefixo e as famílias",
+            cod_rep == Saida.PROTOCOLO_ILEGIVEL
+            and cod_direto == Saida.PROTOCOLO_ILEGIVEL
+            and any(A.I_SD.prefixo in m and "sintetico_repetido" in m
+                    and A.I_SD.rotulo in m for m in (*msgs_rep, *msgs_direto)),
+            f"{cod_rep.name} {msgs_rep[:1]} {msgs_direto[:1]}")
+    g.testa("prefixo repetido não permanece entre famílias depois do caso",
+            not DE.prefixos_compartilhados(), f"{DE.prefixos_compartilhados()}")
     # A pasta da base: os nomes fixos, um a um, e a natureza de cada arquivo. O cabeçalho
     # deriva a contagem de `ARQUIVOS_DA_PASTA`; um arquivo novo sem natureza declarada, ou um
     # cabeçalho com contagem fixa, reprovam.
