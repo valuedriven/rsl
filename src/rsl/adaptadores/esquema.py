@@ -37,6 +37,9 @@ I_SD = Identificador("sd", F, None, "SND",
 I_RET = Identificador("retorno", F, None, "RET", sequencia=False,
                       descricao="retorno de consulta citado em `relacao`, pela ordem da "
                                 "consulta")
+# Forma do id da execução registrada: composta por `busca/registro.py`, não lida de arquivo.
+I_EX = Identificador("execucao", F, None, "EX", exigencia=OPCIONAL,
+                     descricao="id da execução registrada, alocado em sequência por base")
 
 # Arquivos da pasta da base: papel → (nome fixo, natureza). Os três primeiros se editam; o
 # procedimento é saída de geração; o registro das execuções é escrito só pelo fluxo de

@@ -50,11 +50,11 @@ Regras que valem para todos os blocos:
 
 ## 3. Formas na gramática e prefixos compostos
 
-- [ ] 3.1 `src/rsl/busca/registro.py`: `Identificador` da execução (`I_EX`), declarado junto
+- [x] 3.1 `src/rsl/busca/registro.py`: `Identificador` da execução (`I_EX`), declarado junto
   das outras formas. O próximo id de execução passa a ser composto dele, sem `"EX"` literal
   (D2). Pronto: grupo `busca`, mais um caso que troca o prefixo numa cópia e registra a
   execução com o prefixo novo.
-- [ ] 3.2 Prefixo fixado sem número passa a vir do `Identificador`:
+- [x] 3.2 Prefixo fixado sem número passa a vir do `Identificador`:
   - `avaliacao/registro.py`, em `_mesma_familia`;
   - `avaliacao/rubrica.py`, no conjunto de prefixos;
   - `coerencia.py:577`;
@@ -62,7 +62,7 @@ Regras que valem para todos os blocos:
   - metavars em `interface.py`.
   Mensagens com `STRX` literal passam a usar `ID_STR_EXCLUIDOS`: `coerencia.py`, `geracao.py`
   e `busca/recuperacao.py`. Pronto: grupos `avaliacao`, `coerencia`, `geracao` e `busca`.
-- [ ] 3.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 3.3 Rodar o autoteste completo e commitar o bloco.
 
 ## 4. Ajudas, mensagens, docstrings e config
 

@@ -1,7 +1,7 @@
 """Recuperação das sementes, sobre as consultas registradas."""
 
 from ..dominio import comum as C
-from ..dominio.expressoes import exclusao_de
+from ..dominio.expressoes import ID_STR_EXCLUIDOS, exclusao_de
 from ..dominio.termos import FACETA_EXCLUIDOS
 from ..dados import CMD_IMPORTAR
 from ..erros import DadosInvalidos
@@ -223,8 +223,8 @@ def recuperacao(b):
               f"NÃO contabilizada(s):")
         for sid in sorted(indicios_exclusao):
             termos = ", ".join(f"{t!r}" for t in indicios_exclusao[sid])
-            print(f"    {sid}: título, resumo ou palavras-chave casam {termos} da STRX; "
-                  f"rever `[excluidos]` sem alterá-lo")
+            print(f"    {sid}: título, resumo ou palavras-chave casam {termos} da "
+                  f"{ID_STR_EXCLUIDOS}; rever `[excluidos]` sem alterá-lo")
     print("\n  ATENÇÃO: a razão acima é sobre as sementes informadas. A indexação declarada de")
     print("  cada semente é o campo `bases` do arquivo de sementes; semente ausente por não ser")
     print("  indexada não conta contra a string. Cada ausência acima exige diagnóstico")

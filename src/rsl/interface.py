@@ -15,6 +15,7 @@ import re
 
 from . import tabela_de_comandos as T
 from .adaptadores import I_SD
+from .dominio.questoes import I_FCT
 
 # Lista fechada de componentes e ações da interface.
 COMPONENTES = frozenset({
@@ -30,7 +31,8 @@ VERBOS = frozenset({
 })
 
 PLACEHOLDERS = frozenset({
-    "BASE", "EXPRESSAO", f"{I_SD.prefixo}n", "FACETA", "FCTn", "IDIOMA", "TERMO",
+    "BASE", "EXPRESSAO", f"{I_SD.prefixo}n", "FACETA", f"{I_FCT.prefixo}n", "IDIOMA",
+    "TERMO",
     "COMPONENTE", "ID",
     "ARQUIVO", "MANIFESTO", "RETORNO", "NIVEL", "CONSULTA", "LEITURA", "DATA_HORA", "TEXTO",
     "CHAVE", "CAMPO=VALOR", "BIBLIOTECA", "CAMPOS",

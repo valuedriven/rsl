@@ -10,6 +10,9 @@ import re
 from dataclasses import dataclass, field
 
 from ..dominio import comum as C
+from ..dominio.controle_terminologico import I_CT
+from ..dominio.expressoes import I_EB, I_STR
+from ..dominio.questoes import I_FCT
 from .. import adaptadores as A
 from ..config import relativo
 
@@ -76,16 +79,16 @@ def _mesma_familia(a, fa, b, fb, exigir_mesmo_numero=True):
 
 
 def _impoe_fct_ct(de, para, d=None):
-    return _mesma_familia(de, "FCT", para, "QT")
+    return _mesma_familia(de, I_FCT.prefixo, para, I_CT.prefixo)
 
 
 def _impoe_ct_str(de, para, d=None):
-    return _mesma_familia(de, "QT", para, "STR")
+    return _mesma_familia(de, I_CT.prefixo, para, I_STR.prefixo)
 
 
 def _impoe_str_eng(de, para, d=None):
-    return (de in ("STR",) or (isinstance(de, str) and de.startswith("STR")
-                               and de[3:].isdigit())) and para == "ENG"
+    return (de == I_STR.prefixo or (isinstance(de, str) and de.startswith(I_STR.prefixo)
+                                    and de[len(I_STR.prefixo):].isdigit())) and para == "ENG"
 
 
 def _impoe_eng_adp(de, para, d=None):
@@ -107,9 +110,9 @@ def _impoe_str_eb(de, para, d=None):
     if d is None:
         return False
     # A aresta genérica STR -> EB é o resumo da composição: qualquer EB é feita de STRs.
-    if de == "STR" and para == "EB":
+    if de == I_STR.prefixo and para == I_EB.prefixo:
         return bool(d.get("expressoes"))
-    if not _mesma_familia(de, "STR", para, "EB", exigir_mesmo_numero=False):
+    if not _mesma_familia(de, I_STR.prefixo, para, I_EB.prefixo, exigir_mesmo_numero=False):
         return False
     return any(de in grupo for grupo in d.get("expressoes", {}).get(para, []))
 

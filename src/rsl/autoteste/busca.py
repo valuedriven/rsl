@@ -6074,3 +6074,20 @@ def registro_como_modulo(ctx, g):
     e5b = next((e for e in ARQ.le_toml(gravado)["execucoes"] if e.get("id") == "EX2"), {})
     g.testa("a segunda salva do mesmo alvo, na mesma execução, é aceita (o texto gravado "
             "traz o estado novo)", e5b.get("estado") == "vencido", str(e5b))
+
+    # O id da próxima execução sai da forma declarada da execução: trocado o prefixo numa
+    # cópia da forma, `registra` aloca o id com o prefixo novo, sem outra alteração.
+    forma_original = A.I_EX
+    copia = copy.copy(forma_original)
+    copia.prefixo = "ZX"
+    A.I_EX = copia
+    try:
+        cx6 = com_registros({sigla1: texto1, sigla2: texto2})
+        r6, _ = R.Registro.le(cx6, bases)
+        nova = r6.registra(sigla1, campos("idex2", texto="c"))
+    finally:
+        A.I_EX = forma_original
+    id_novo = f"{copia.prefixo}1"
+    g.testa("forma da execução com o prefixo trocado numa cópia: `registra` aloca o id com "
+            "o prefixo novo e o registro o acha", nova["id"] == id_novo
+            and r6.entrada(sigla1, id_novo) is nova, f"{nova['id']}")
