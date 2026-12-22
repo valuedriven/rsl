@@ -127,6 +127,22 @@ ou do prefixo da gramática.
   retirada removidas; as da antiga conjunção passam ao id da geral), conferir com `buscas validar`
   e `indicadores gerar`, e commitar com a decisão na mensagem.
 
+## 8. Correções da verificação
+
+- [ ] 8.1 Delta `analise-da-sensibilidade`: sem recusa de execução defasada na perda da restrição
+  nem na simulação, coerente com "Defasagem registrada sem interrupção" (vigência): só a geral é
+  lida e a defasagem vai ao relato.
+- [ ] 8.2 Nome "geral" na ajuda (`tabela_de_comandos.py`, "simula a restrição ampliada"), nas
+  mensagens e saídas (`anatomia.py`, `cobertura.py`, `esquema.py`, `avaliacao/registro.py`) e em
+  `CAUSA_PRESENTE` ("presente na geral"), com o delta `anatomia-da-perda` alinhado (REMOVED+ADDED
+  para cenário renomeado); procedimentos regenerados.
+- [ ] 8.3 `config.toml` e `README.md` sem "expressão de controle" nem "executada" (pendência da 7.1).
+- [ ] 8.4 Deltas de limpeza, no padrão do bloco 6, das specs principais que citam "executada" ou a
+  expressão de controle.
+- [ ] 8.5 Autoteste: caso de perda vazia que grava e relê o arquivo de sensibilidade e reprova sem
+  `amostra = []`.
+- [ ] 8.6 Rodar o autoteste completo e commitar o bloco.
+
 ## Workflow follow-up
 
 - Arquivar conforme `OPENCODE.md`, "Git das changes". Depois da sincronização: `Purpose` de
