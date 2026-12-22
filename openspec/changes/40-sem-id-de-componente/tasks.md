@@ -150,12 +150,12 @@ Regras para os blocos 8 a 11:
 
 ## 11. Deltas: busca e indicadores
 
-- [ ] 11.1 Deltas de `analise-da-sensibilidade`, `cobertura-por-base`,
+- [x] 11.1 Deltas de `analise-da-sensibilidade`, `cobertura-por-base`,
   `geracao-dos-procedimentos`, `anatomia-da-perda`, `derivacao-das-expressoes`,
   `registro-das-execucoes` e `vigencia-das-execucoes`.
   - Pronto como na 8.1.
   - Também numa cópia sincronizada: nenhuma das 24 specs tem id concreto.
-- [ ] 11.2 Rodar o autoteste completo e commitar o bloco.
+- [x] 11.2 Rodar o autoteste completo e commitar o bloco.
 
 ## 12. Guarda por família
 
