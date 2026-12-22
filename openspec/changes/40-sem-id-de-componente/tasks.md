@@ -126,12 +126,12 @@ Regras para os blocos 8 a 11:
 - formas renomeadas (D7): `SDn` vira `SNDn`, a forma do procedimento vira `PRDn` e o retorno de
   consulta vira `RETn`; os degraus `Pn` e `Rn` ficam.
 
-- [ ] 8.1 Deltas de `sondagens-por-base`, `estado-calculado-da-sintaxe`,
+- [x] 8.1 Deltas de `sondagens-por-base`, `estado-calculado-da-sintaxe`,
   `pasta-de-busca-por-base`, `adaptador-de-base` e `fonte-do-procedimento`. Pronto:
   - `openspec validate` aprova;
   - numa cópia em `/tmp`, a sincronização deixa essas specs sem id concreto;
   - a cópia é apagada.
-- [ ] 8.2 Rodar o autoteste completo e commitar o bloco.
+- [x] 8.2 Rodar o autoteste completo e commitar o bloco.
 
 ## 9. Deltas: protocolo e interface
 
