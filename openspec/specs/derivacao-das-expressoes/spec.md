@@ -15,9 +15,9 @@ fixar lista nem mapa de bases. A base é escolhida na linha de comando pela sigl
 identificador.
 
 #### Scenario: Sigla de uma base
-- **WHEN** a tabela declara `BD3` com sigla `eric`
+- **WHEN** a tabela declara uma base com identificador `BDn` e sigla `eric`
 - **THEN** a derivação e o instrumento de recuperação das sementes usam `eric` para a base, e
-  `--base eric` e `--base BD3` selecionam a mesma base
+  `--base eric` e `--base BDn` selecionam a mesma base
 
 #### Scenario: Base desconhecida na linha de comando
 - **WHEN** se pede uma base que não é sigla nem identificador da tabela
@@ -29,12 +29,13 @@ declarada, e as âncoras SHALL vir da marca de âncora dessas facetas; o código
 fixar a lista de facetas nem a de âncoras.
 
 #### Scenario: Facetas lidas
-- **WHEN** o protocolo declara FCT1 a FCT4
-- **THEN** o instrumento usa FCT1 a FCT4, nessa ordem
+- **WHEN** o protocolo declara as quatro facetas
+- **THEN** o instrumento usa as quatro facetas, nessa ordem
 
 #### Scenario: Âncoras lidas
-- **WHEN** o protocolo marca FCT1 e FCT2 como âncoras
-- **THEN** a cobertura lexical usa FCT1 e FCT1 AND FCT2, sem lista fixa no código
+- **WHEN** o protocolo marca duas facetas como âncoras
+- **THEN** a cobertura lexical usa a STR da primeira âncora e a conjunção das STRs das duas
+  âncoras, sem lista fixa no código
 
 ### Requirement: Casamento por prefixo é indício
 
@@ -440,7 +441,7 @@ marcado, como na regra geral. Nas demais bases, a leitura não muda.
 - **THEN** ele é mantido e marcado `ano ausente`, como nas demais bases
 
 #### Scenario: Base com filtro na consulta
-- **WHEN** a WoS declara CE1 com `destino = "consulta"`
+- **WHEN** a WoS declara um critério com `destino = "consulta"`
 - **THEN** a leitura das exportações da WoS não retira registro, e registro fora do intervalo
   segue relatado pela conferência do recorte
 
@@ -525,9 +526,9 @@ palavras-chave casam termo da STRX, com o termo casado.
 - **THEN** o registro não entra nessa complementar derivada localmente
 
 #### Scenario: Semente negada pela exclusão
-- **WHEN** a semente SE3 não está na exportação da geral, e o seu título traz `child rearing`,
+- **WHEN** uma semente não está na exportação da geral, e o seu título traz `child rearing`,
   termo da STRX
-- **THEN** a recuperação das sementes relata SE3 como indício de perda pela exclusão, com o
+- **THEN** a recuperação das sementes relata essa semente como indício de perda pela exclusão, com o
   termo casado, sem alterar a contagem
 
 #### Scenario: Sem termo excluído

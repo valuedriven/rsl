@@ -26,7 +26,8 @@ from ..adaptadores.derivado import _chave_derivacao
 from ..dominio.termos import Indecidivel, le_excecoes, plural_por_regra
 from .. import geracao as GE
 from ..geracao import analisa_termo, esperada_str, idiomas_do_termo, nucleo, texto_str
-from . import ident_eb
+from ..dominio.expressoes import I_EB
+from . import ident
 from . import dado_protocolo as DP
 from ..adaptadores import Composicao, gera_base
 from ..memo import Memo
@@ -587,13 +588,13 @@ def casos(ctx, g):
                 texto)
         original = CO.maior_consulta
         try:
-            CO.maior_consulta = lambda base: (123, ident_eb(4), "4a2")
+            CO.maior_consulta = lambda base: (123, ident(I_EB, 4), "4a2")
             texto_r = next(str(x) for x in CO.relatos_bases(ctx, d)
                            if x.tipo == AH.TETO and x.sigla == alvo_rotulo)
         finally:
             CO.maior_consulta = original
         g.testa(f"relato do teto [{alvo_rotulo}]: rótulo diferente do número da expressão "
-                f"mantém o rótulo", f"({ident_eb(4)}, '4a2')" in texto_r, texto_r)
+                f"mantém o rótulo", f"({ident(I_EB, 4)}, '4a2')" in texto_r, texto_r)
     else:
         g.falha("mutação não aplicada: rótulo do teto igual ao número da expressão")
 

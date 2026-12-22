@@ -34,8 +34,9 @@ análise de avaliação, alinhamento, reuso, manutenção e lacunas. As questõe
 representação descrevem **o que** os artefatos representam, e não o foco da comparação.
 
 Artefato que não identifica métodos — nem os distingue de prática, estratégia, técnica,
-atividade, intervenção e abordagem — tem isso registrado como achado ou lacuna (QER2;
-`[protocolo] analise`, Cobertura conceitual), e não como dado faltante a ignorar.
+atividade, intervenção e abordagem — tem isso registrado como achado ou lacuna (questão
+específica das práticas do processo de ensino-aprendizagem; `[protocolo] analise`, Cobertura
+conceitual), e não como dado faltante a ignorar.
 
 ## 3. A análise da distribuição é achado, não metadado
 

@@ -24,7 +24,7 @@ chave. Pasta ausente MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a bas
 
 #### Scenario: Pasta ausente
 - **WHEN** a tabela de bases traz `eric` e a pasta `eric` de `[execucao] buscas` não existe
-- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando BD3, `eric` e o caminho
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando o id da base, `eric` e o caminho
 
 ### Requirement: Arquivos de nome fixo
 A pasta da base SHALL conter `adaptador.toml`, `sondagens.toml` e `estrategia.toml`, que se

@@ -13,7 +13,7 @@ que a fonte da base declara: campo, frase, truncamento, número, vocabulário co
 filtros, execução e partição. Capacidade não declarada MUST NOT ser aplicada.
 
 #### Scenario: Campo e frase
-- **WHEN** a fonte declara FCT1 com campo `title:` e `aspas = "locucao"`
+- **WHEN** a fonte declara a faceta dos artefatos de representação e organização do conhecimento com campo `title:` e `aspas = "locucao"`
 - **THEN** o adaptador escreve o bloco com o campo e as aspas declarados
 
 #### Scenario: Capacidade não declarada
@@ -52,7 +52,8 @@ tratados como livres.
 #### Scenario: Separação adiada
 - **WHEN** `vocabulario_controlado` está `nao_verificado`
 - **THEN** o adaptador trata todos os termos como livres; a separação por termo dos cenários
-  `Descritor medido` e `Termo livre` fica condicionada a SD11/SD10 medidas e à decisão do ReT
+  `Descritor medido` e `Termo livre` fica condicionada às sondagens de vocabulário controlado
+  medidas e à decisão do ReT
 
 #### Scenario: Descritor medido
 - **WHEN** a base declara o campo de descritor medido e o termo é descritor autorizado

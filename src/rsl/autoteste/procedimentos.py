@@ -17,8 +17,10 @@ import tomllib
 from ..dominio.controle_terminologico import MARCADOR_DOI
 from ..dominio.expressoes import I_EB
 from ..dominio.fontes import I_BD
-from ..dominio.revocacao import CATEGORIAS_MINIMAS, I_DEGRAU_P
+from ..dominio.questoes import I_FCT
+from ..dominio.revocacao import CATEGORIAS_MINIMAS, I_DEGRAU_P, I_DEGRAU_R
 from ..dominio.sementes import I_SE
+from ..adaptadores import I_EX
 from .. import adaptadores as A
 from ..config import RAIZ as C_RAIZ, Configuracao
 from ..dados import (problemas_citacoes_execucoes,
@@ -31,7 +33,7 @@ from ..adaptadores import (da_base, _ensaio_derivacoes, _ensaio_flexoes, gera, g
                            variantes_previstas)
 from ..saida import Saida
 from .. import dados as DA
-from . import acoes_de
+from . import acoes_de, ident
 from ..adaptadores import pasta as F
 from ..adaptadores import capacidades as CA
 from ..adaptadores import composicao as CO
@@ -224,7 +226,7 @@ def fonte(ctx, g):
         g.falha("mutação não aplicada: base sem radical para testar classes")
 
     # Redução: a forma derivada de um termo reduzido não entra na string da base.
-    fid_red = "FCT3"
+    fid_red = ident(I_FCT, 3)
     alvo_red = base_com(ctx, d, lambda x: "pt" in x["cobertura"]["idiomas"].get(fid_red, []))
     if fid_red in d["strings"] and alvo_red:
         d_red = copy.deepcopy(d)
@@ -245,7 +247,7 @@ def fonte(ctx, g):
                 "prática autoteste" not in comp_red.strings[fid_red]["termos"],
                 f"{comp_red.strings[fid_red]['termos'][-3:]}")
     else:
-        g.falha("mutação não aplicada: base com FCT3 em pt para testar a redução")
+        g.falha(f"mutação não aplicada: base com {fid_red} em pt para testar a redução")
 
     # Capacidade não verificada: lida e não aplicada (o estado é calculado do elemento).
     nv = next(((b["sigla"], c, x) for b in d["bases"]
@@ -1205,7 +1207,8 @@ def geracao(ctx, g):
             if not sds:
                 g.nao_executa("negação não medida: base sem sondagens", quantos=1)
             else:
-                sd_id = f"SD{max(int(s['id'][2:]) for s in sds) + 1}"
+                sd_id = (f"{A.I_SD.prefixo}"
+                         f"{max(int(s['id'][len(A.I_SD.prefixo):]) for s in sds) + 1}")
                 sd_nova = copy.deepcopy(sds[0])
                 sd_nova["id"] = sd_id
                 sd_nova["elementos"] = [el_nv]
@@ -1255,7 +1258,7 @@ def _variantes_da_fonte(ctx, g, d, alvo, dado0, caso):
                                                   disparo="recuperacao_sementes")),
          trechos=(titulo, "falta o `degrau`"), desliga=sem_valida)
     caso("degrau em contingência",
-         lambda x: x["variantes"][k_sem].update(classe="contingencia", degrau="R1",
+         lambda x: x["variantes"][k_sem].update(classe="contingencia", degrau=ident(I_DEGRAU_R, 1),
                                                  disparo="teto_retorno"),
          trechos=(vs[k_sem]["titulo"], "proibido"), desliga=sem_valida)
     caso("título de variante repetido",
@@ -1504,7 +1507,7 @@ def sondagens(ctx, g):
                         f"{candidatas[:4]}")
 
             ids_w = [s_["id"] for s_ in dado_w.get("sondagens", [])]
-            sd_reg = next((sd_ for sd_ in ("SD9", *ids_w)
+            sd_reg = next((sd_ for sd_ in (f"{A.I_SD.prefixo}9", *ids_w)
                            if sd_ in feitas_w and sd_ != sd_ret), None)
             g.testa(f"sondagem com resultado vigente não é relatada como sem resultado "
                     f"[{alvo}/{sd_reg}]",
@@ -1597,7 +1600,7 @@ def sondagens(ctx, g):
         tenta("leitura inexistente", U, leitura=len(sd["leituras"]) + 1)
         tenta("mensagem de consulta inexistente", U, f"consulta {n + 1}",
               mensagens=[(str(n + 1), "No results matched your query.")])
-        em_data = f"{ctx.config.valor('execucao.pasta')}/SD8.ris"
+        em_data = f"{ctx.config.valor('execucao.pasta')}/{A.I_SD.prefixo}8.ris"
         tenta("exportação fora de `[temporarios] pasta`", U, "[temporarios] pasta",
               exportacao=em_data)
         original = SO.exportacao_nos_temporarios
@@ -1938,9 +1941,9 @@ def sondagens(ctx, g):
                 sem_calculo)
 
     confere("id fora da forma de resultado de sondagem",
-            lambda lista: lista[-1].update(id="EX9"), "fora da forma")
+            lambda lista: lista[-1].update(id=ident(I_EX, 9)), "fora da forma")
     desligada("forma do id", A, "e_id_de_sondagem", lambda *a: True,
-              lambda lista: lista[-1].update(id="EX9"), "fora da forma")
+              lambda lista: lista[-1].update(id=ident(I_EX, 9)), "fora da forma")
     sufixado = f"{dado_r[T][-1]['id'].split('-')[0]}-2026-01-01-7"
     confere("id com sufixo fora dos aceitos",
             lambda lista: lista[-1].update(id=sufixado), "fora da forma")
@@ -1983,10 +1986,12 @@ def sondagens(ctx, g):
     g.testa(f"citação de sondagem registrada aprova, sem o registro das execuções [{sigla}]",
             not na_nota(f"medido ({bd0}/{rid})", cs),
             f"{na_nota(f'medido ({bd0}/{rid})', cs)[:1]}")
-    inex = na_nota(f"medido ({bd0}/sd99-2026-01-01)", cs)
+    inexistente = f"{A.I_SD.prefixo.lower()}99-2026-01-01"
+    inex = na_nota(f"medido ({bd0}/{inexistente})", cs)
     g.testa(f"reprovou: citação de sondagem inexistente no bloco, nomeando a referência e o "
             f"{A.arquivo('sondagens')} [{sigla}]",
-            bool(inex) and "sd99-2026-01-01" in inex[0] and A.arquivo("sondagens") in inex[0],
+            bool(inex) and inexistente in inex[0]
+            and A.arquivo("sondagens") in inex[0],
             f"{inex[:1]}")
     g.testa(f"reprovou: citação de sondagem de outra base [{sigla}]",
             any("outra base" in x for x in na_nota(f"medido ({outra}/{rid})", cs)))
@@ -2212,7 +2217,8 @@ def flexao(ctx, g):
         cod, msg = _codigo(lambda: le_excecoes(ctx.com_termos(texto)))
         g.testa(f"contagem inválida reprova: {nome}", cod == P and trecho in msg,
                 f"{cod.name} {msg[-120:]}")
-    um = '[[termos]]\nfaceta = "FCT1"\nidioma = "en"\ntermo = "education"\n'
+    um = (f'[[termos]]\nfaceta = "{ident(I_FCT, 1)}"\nidioma = "en"\n'
+          'termo = "education"\n')
     declaracao("sem origem", um + 'contagem = "nao_contavel"\n', "origem")
     declaracao("contagem fora do domínio", um + 'contagem = "raro"\norigem = "x"\n',
                "fora do domínio")
@@ -2231,7 +2237,7 @@ def flexao(ctx, g):
                + 'contagem = "nao_contavel"\norigem = "x"\n', "repetida")
     declaracao("palavra com `origem` vazia", pal + 'contagem = "nao_contavel"\norigem = ""\n',
                "origem")
-    e = le_excecoes(ctx.com_termos('[[termos]]\nfaceta = "FCT1"\nidioma = "en"\n'
+    e = le_excecoes(ctx.com_termos(f'[[termos]]\nfaceta = "{ident(I_FCT, 1)}"\nidioma = "en"\n'
                                    'termo = "termo-orfao-autoteste"\n'
                                    'contagem = "nao_contavel"\norigem = "x"\n'))
     g.testa("contagem de termo órfão é relatada", orfas(e, d) == [("termo-orfao-autoteste", "en")])
@@ -2456,7 +2462,8 @@ def referencias(ctx, g):
             le(*na_ref(metade={"faceta": d["facetas"][0]["id"], "parte": 3})),
             (sd, cons, "parte 3"), sigla)
     reprova("`metade` de faceta inexistente",
-            le(*na_ref(metade={"faceta": "FCT99", "parte": 1})), (sd, cons, "FCT99"), sigla)
+            le(*na_ref(metade={"faceta": ident(I_FCT, 99), "parte": 1})),
+            (sd, cons, ident(I_FCT, 99)), sigla)
     reprova("`metade` fora da forma", le(*na_ref(metade={"faceta": d["facetas"][0]["id"]})),
             (sd, cons, "exige `faceta`"), sigla)
     sem = acha(lambda x, c: isinstance(x["composicao"]["proximidade"], str))
@@ -2996,7 +3003,7 @@ def restricao_as_sementes(ctx, g):
             not confere_sem_doi(IncluiSemDoi))
 
     # O grupo acompanha o arquivo de sementes, sem edição da fonte.
-    novo = {"id": "SE99", "doi": "10.9999/autoteste.semente", "bases": [sigla],
+    novo = {"id": ident(I_SE, 99), "doi": "10.9999/autoteste.semente", "bases": [sigla],
             "referencia_curta": "Autoteste 2026: semente acrescentada"}
     d4 = copy.deepcopy(d)
     d4["sementes"].append(novo)

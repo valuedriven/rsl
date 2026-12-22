@@ -49,11 +49,11 @@ fixo. Os cenários dão a correspondência.
   | §7 sondagens registradas | bloco de resultados do `sondagens.toml`, com a leitura e a conclusão lidas do roteiro |
 
 #### Scenario: Semente com DOI no arquivo de sementes
-- **WHEN** a SE1 tem `doi` no arquivo de sementes e `bases = ["brapci"]`
-- **THEN** a linha da SE1 no procedimento da BRAPCI traz o DOI
+- **WHEN** uma semente tem `doi` no arquivo de sementes e `bases = ["brapci"]`
+- **THEN** a linha dessa semente no procedimento da BRAPCI traz o DOI
 
 #### Scenario: Resultado registrado sem o registro das execuções
-- **WHEN** a SD1 da Scopus tem resultado no `sondagens.toml` da Scopus e
+- **WHEN** uma sondagem da Scopus tem resultado no `sondagens.toml` da Scopus e
   nenhuma base tem `execucoes.toml`
 - **THEN** a tabela das sondagens registradas da Scopus traz a citação e a data do
   resultado: o gerador não lê o registro das execuções
@@ -88,7 +88,7 @@ O bloco de cada expressão que se executa SHALL ser a composição do protocolo,
 Expressão derivada que não se executa MUST NOT ter bloco.
 
 #### Scenario: Filtros da seção 2
-- **WHEN** a fonte da WoS declara CE1 com `destino = "consulta"` e `clausula =
+- **WHEN** a fonte da WoS declara um critério com `destino = "consulta"` e `clausula =
   "PY=(2017-2026)"`, e um critério com `destino = "variante"`
 - **THEN** os blocos das expressões que se executam trazem `AND PY=(2017-2026)`, com o `AND` posto pela
   composição, e a cláusula da variante não entra em bloco nenhum
@@ -105,13 +105,15 @@ termos que declara. Termo de subconjunto ou de forma radical que não está na S
 nem é subsumido por termo dela, MUST reprovar a base.
 
 #### Scenario: Duas consultas de campo
-- **WHEN** a fonte da ERIC declara `a` = STR1 em `title` e `b` = STR1b em `abstract`, com
-  `disjuncao = "em_linha"`
-- **THEN** a geral é escrita nas consultas `<n>a…` e `<n>b…`, com a faceta FCT2 idêntica em todas
+- **WHEN** a fonte da ERIC declara `a` = a STR da faceta dos artefatos de representação e
+  organização do conhecimento em `title` e `b` = o subconjunto `b` dessa STR em `abstract`,
+  com `disjuncao = "em_linha"`
+- **THEN** a geral é escrita nas consultas `<n>a…` e `<n>b…`, com a faceta do domínio
+  educacional idêntica em todas
 
 #### Scenario: Disjunção em consultas separadas
 - **WHEN** a fonte da ERIC declara as consultas de campo `a` e `b` e `[composicao] disjuncao
-  = "consultas_separadas"`, e a expressão é `STR1 AND STR2 AND (STR3 OR STR4)`
+  = "consultas_separadas"`, e a expressão é `STRn AND STRn AND (STRn OR STRn)`
 - **THEN** a expressão é escrita nas consultas `<n>a`, `<n>b`, `<n>c` e `<n>d`, uma por par de consulta de
   campo e alternativa da disjunção, rotuladas "<rótulo da consulta de campo> × <rótulo da
   faceta>"; a disjunção não aparece dentro de nenhuma consulta
@@ -161,7 +163,7 @@ ser recusada quando:
 - **THEN** o procedimento anterior permanece intacto
 
 #### Scenario: Flexão indecidível
-- **WHEN** a STR1 tem `classificação facetada`, sem exceção, e a base declara plural
+- **WHEN** uma STR tem `classificação facetada`, sem exceção, e a base declara plural
   explícito em pt
 - **THEN** `buscas gerar --gravar` reprova, nomeando o termo, e não grava
 
@@ -229,10 +231,11 @@ ressalvas; 7. sondagens pendentes e registradas.
   traz só a composição, a tabela de execução e os blocos das expressões
 
 #### Scenario: Sondagens na §7
-- **WHEN** a WoS tem a SD9 sem resultado, sem sustentar capacidade usada pela estratégia, e
-  oito sondagens registradas
-- **THEN** a §7 traz `### Sondagens a executar` com a SD9 e `### Sondagens registradas` com
-  as oito, e a §1 traz só a tabela de sintaxe e a de capacidades
+- **WHEN** a WoS tem uma sondagem sem resultado, sem sustentar capacidade usada pela
+  estratégia, e oito sondagens registradas
+- **THEN** a §7 traz `### Sondagens a executar` com essa sondagem e
+  `### Sondagens registradas` com as oito, e a §1 traz só a tabela de sintaxe e a de
+  capacidades
 
 ### Requirement: Variantes ordenadas pela escada
 A subseção "Variantes previstas" da §6 SHALL abrir com a orientação geral do protocolo e
@@ -242,8 +245,9 @@ declaração; o título SHALL trazer o degrau e o ajuste. A ordem de declaraçã
 a ordem gerada. Base sem variantes não traz a subseção.
 
 #### Scenario: Ordem pela escada
-- **WHEN** a WoS declara, nesta ordem, variantes nos degraus `P3`, `P1` e `R3`
-- **THEN** a §6 traz `R3` na revocação e, na precisão, `P1` antes de `P3`
+- **WHEN** a WoS declara, nesta ordem, variantes nos degraus de precisão e de revocação
+- **THEN** a §6 traz o degrau de revocação na revocação e, na precisão, o degrau de precisão
+  de menor ordem antes do de maior
 
 #### Scenario: Base sem variantes
 - **WHEN** a fonte de uma base não declara `[[variantes]]`
@@ -275,30 +279,31 @@ da string genérica, cada uma logo depois do seu termo. Termo repetido entra uma
 a forma do campo e as aspas SHALL ser os de `[composicao]`.
 
 #### Scenario: Termo novo na STR
-- **WHEN** a string genérica de FCT2 ganha `plataforma educacional`, sem exceção, e a fonte
-  da Scopus declara FCT2 em pt com plural explícito
-- **THEN** o ensaio de `buscas gerar --base scopus` lista, em STR2 e em cada expressão com
-  FCT2, `"plataforma educacional"` e `"plataformas educacionais"` a acrescentar
+- **WHEN** a string genérica da faceta do domínio educacional ganha `plataforma educacional`,
+  sem exceção, e a fonte da Scopus declara essa faceta em pt com plural explícito
+- **THEN** o ensaio de `buscas gerar --base scopus` lista, na STR dessa faceta e em cada
+  expressão com ela, `"plataforma educacional"` e `"plataformas educacionais"` a acrescentar
 
 #### Scenario: Variante de padrão
-- **WHEN** a string genérica de FCT3 traz `prática educacional` e a base declara a classe
-  `padrao`
-- **THEN** o bloco de STR3 traz também `prática de ensino`, no mesmo idioma do termo, com a
-  origem da variante
+- **WHEN** a string genérica da faceta das práticas do processo de ensino-aprendizagem traz
+  `prática educacional` e a base declara a classe `padrao`
+- **THEN** o bloco de STR dessa faceta traz também `prática de ensino`, no mesmo idioma do
+  termo, com a origem da variante
 
 #### Scenario: Classe não declarada
 - **WHEN** a base não declara a classe `padrao`
-- **THEN** o bloco de STR3 não traz as variantes de padrão
+- **THEN** o bloco de STR dessa faceta não traz as variantes de padrão
 
 #### Scenario: Termo reduzido
-- **WHEN** a tabela de `massive open online course` (FCT2) em `[protocolo] termos` traz
+- **WHEN** a tabela de `massive open online course` (faceta do domínio educacional) em
+  `[protocolo] termos` traz
   `reducao = { eric = "…" }`
 - **THEN** nenhum bloco da ERIC o contém
 
 #### Scenario: Prefixo por termo e aspas só na locução
-- **WHEN** a fonte da ERIC declara FCT3 com campo `abstract`, `forma = "prefixa"` e
-  `aspas = "locucao"`
-- **THEN** o bloco de STR3 traz `abstract:pedagogy` e `abstract:"teaching strategy"`
+- **WHEN** a fonte da ERIC declara a faceta das práticas do processo de ensino-aprendizagem
+  com campo `abstract`, `forma = "prefixa"` e `aspas = "locucao"`
+- **THEN** o bloco de STR dessa faceta traz `abstract:pedagogy` e `abstract:"teaching strategy"`
 
 ### Requirement: Selo do quadro no procedimento
 O procedimento gerado de cada base SHALL registrar, no aviso de geração, o selo do quadro
@@ -330,7 +335,7 @@ SHALL nomear cada base defasada e mandar executar `buscas gerar --gravar` e, em 
 gravado SHALL ser nomeada como defasada.
 
 #### Scenario: Termo retirado do quadro
-- **WHEN** o pesquisador retira `learning` do quadro da FCT2 em en e não regenera as bases
+- **WHEN** o pesquisador retira `learning` do quadro da faceta do domínio educacional em en e não regenera as bases
 - **THEN** `protocolo validar` termina com REPROVADO, nomeando as bases cujo procedimento foi
   gerado do quadro anterior, e manda executar `buscas gerar --gravar` e `buscas validar`
 

@@ -19,7 +19,10 @@ from ..config import Configuracao
 from ..contexto import Contexto
 from ..erros import DadosInvalidos, ProtocoloInvalido
 from ..saida import ACAO_NAO_DECLARADA, Saida, bloco_acoes, em_acoes
-from . import ident_eb
+from ..dominio.controle_terminologico import I_CT
+from ..dominio.expressoes import I_EB, I_STR
+from ..dominio.questoes import I_FCT
+from . import ident
 from . import dado_protocolo as DP
 
 
@@ -44,14 +47,14 @@ def casos(ctx, g):
     d = ctx.protocolo()
     base = _dado(ctx)
 
-    # Regra de componente: FCT9 não existe no protocolo.
+    # Regra de componente: faceta que não existe no protocolo.
     m = _mutado(ctx)
-    m["componentes"][0]["id"] = "FCT9"
+    m["componentes"][0]["id"] = ident(I_FCT, 9)
     r = _rubrica(m)
     on = RUB.regra_componentes(ctx, d, r, ligada=True)
     off = RUB.regra_componentes(ctx, d, r, ligada=False)
-    g.testa("rubrica reprova componente FCT9 e a regra desligada não vê",
-            _problema(on, "FCT9", "protocolo") and not off,
+    g.testa(f"rubrica reprova componente {ident(I_FCT, 9)} e a regra desligada não vê",
+            _problema(on, ident(I_FCT, 9), "protocolo") and not off,
             f"on={on[:1]} off={off[:1]}")
 
     # Regra de verificação do critério: id desconhecido.
@@ -104,25 +107,26 @@ def casos(ctx, g):
             _problema(on, "ENG", "PROC", "não impõe") and not off,
             f"on={on[:1]} off={off[:1]}")
 
-    # Aresta de composição falsa: STR4 não participa da expressão de composição 1 AND 2 AND 3, então
-    # `coerencia_expressoes` não a impõe, ainda que a família STR -> EB seja a mesma.
+    # Aresta de composição falsa: a string não participa da expressão de composição 1 AND 2
+    # AND 3, então `coerencia_expressoes` não a impõe, ainda que a família STR -> EB seja a mesma.
     m = _mutado(ctx)
-    m["arestas"].append({"de": "STR4", "para": ident_eb(2), "tipo": "construcao",
+    m["arestas"].append({"de": ident(I_STR, 4), "para": ident(I_EB, 2), "tipo": "construcao",
                          "verificacao": "coerencia_expressoes", "acao": "regenerar"})
     r = _rubrica(m)
     on = RUB.regra_arestas(ctx, r, d, ligada=True)
     off = RUB.regra_arestas(ctx, r, d, ligada=False)
-    g.testa(f"aresta STR4 -> {ident_eb(2)} fora da composição reprova",
-            _problema(on, "STR4", ident_eb(2), "não impõe") and not off,
+    g.testa(f"aresta {ident(I_STR, 4)} -> {ident(I_EB, 2)} fora da composição reprova",
+            _problema(on, ident(I_STR, 4), ident(I_EB, 2), "não impõe") and not off,
             f"on={on[:1]} off={off[:1]}")
 
     # A mesma família, mas uma STR que participa da expressão de composição 1 AND 2 AND 4, continua válida.
     m = _mutado(ctx)
-    alvo = next(a for a in m["arestas"] if a["de"] == "STR4" and a["para"] == ident_eb(3))
+    alvo = next(a for a in m["arestas"] if a["de"] == ident(I_STR, 4)
+                and a["para"] == ident(I_EB, 3))
     alvo["verificacao"] = "coerencia_expressoes"
     r = _rubrica(m)
     on = RUB.regra_arestas(ctx, r, d, ligada=True)
-    g.testa(f"aresta STR4 -> {ident_eb(3)} dentro da composição não reprova", not on,
+    g.testa(f"aresta {ident(I_STR, 4)} -> {ident(I_EB, 3)} dentro da composição não reprova", not on,
             f"on={on[:1]}")
 
     # Aresta manual com verificação automática: não é skill nem verificação manual.
@@ -360,15 +364,17 @@ def cascata(ctx, g):
     ordem = RUB.ordem_topologica(r)
     g.testa("ordem topológica cobre todos os componentes e põe a fonte antes do dependente",
             len(ordem) == len(r.componentes)
-            and ordem.index("FCT3") < ordem.index("QT3") < ordem.index("STR3")
+            and ordem.index(ident(I_FCT, 3)) < ordem.index(ident(I_CT, 3))
+            < ordem.index(ident(I_STR, 3))
             < ordem.index("ENG") < ordem.index("ADP") < ordem.index("PROC"),
             f"{ordem}")
 
-    fecho = RUB.fecho(r, "QT3") or []
+    fecho = RUB.fecho(r, ident(I_CT, 3)) or []
     nomes = [x for x, _ in fecho]
-    g.testa("fecho de QT3 inclui STR3, ENG, ADP e PROC",
-            all(x in nomes for x in ("QT3", "STR3", "ENG", "ADP", "PROC")), f"{nomes}")
-    g.testa("componente desconhecido não tem fecho", RUB.fecho(r, "FCT9") is None)
+    g.testa(f"fecho de {ident(I_CT, 3)} inclui {ident(I_STR, 3)}, ENG, ADP e PROC",
+            all(x in nomes for x in (ident(I_CT, 3), ident(I_STR, 3), "ENG", "ADP", "PROC")),
+            f"{nomes}")
+    g.testa("componente desconhecido não tem fecho", RUB.fecho(r, ident(I_FCT, 9)) is None)
 
     manual = next(a for a in r.arestas if a.tipo == "manual")
     estado, evid = C.estado_aresta(ctx, r, manual, ctx.protocolo())
@@ -404,13 +410,14 @@ def cascata(ctx, g):
             {("ENG", "ADP"), ("ENG", "PROC"), ("ADP", "PROC"),
              ("PROC", "EXEC"), ("EXEC", "MET")} <= pares, f"{pares}")
 
-    # STR3 defasada: `documentos validar` reprova a aresta de construção.
+    # A string defasada: `documentos validar` reprova a aresta de construção.
     from ..coerencia import conferir                                # noqa: PLC0415
     d = ctx.protocolo()
-    mutante = DP.troca_string(DP.textos(ctx), "FCT3", lambda _: '("termo inventado sem origem")')
+    mutante = DP.troca_string(DP.textos(ctx), ident(I_FCT, 3),
+                              lambda _: '("termo inventado sem origem")')
     problemas = R.CHECKS["estrutura_str"].executa(DP.com_dados(ctx, mutante))
     conferido = conferir(DP.com_dados(ctx, mutante))
-    g.testa("STR3 defasada reprova a aresta de construção em documentos validar",
+    g.testa(f"{ident(I_STR, 3)} defasada reprova a aresta de construção em documentos validar",
             bool(problemas) and bool(conferido),
             f"{problemas[:1]} / {[str(x) for x in conferido[:1]]}")
 
@@ -456,13 +463,13 @@ def acoes_corretivas(ctx, g):
     # Métrica defasada: ação nomeia as execuções, importa e remede, e declara a parte do
     # pesquisador. Métrica vigente fora do limiar: diagnostica, sem reexecutar a busca.
     m_def = R.Medida(0.5, 0.8, estado="defasado",
-                     defasagens=(("wos", ident_eb(4), "texto antigo"),
-                                 ("scopus", ident_eb(4), "texto antigo")))
+                     defasagens=(("wos", ident(I_EB, 4), "texto antigo"),
+                                 ("scopus", ident(I_EB, 4), "texto antigo")))
     acao_def = R.acao_da_medida("recuperacao_sementes", m_def)
     g.testa("ação da recuperação defasada nomeia as execuções, manda importar e remedir, e "
             "diz que a execução nas bases é do pesquisador",
             all(t in acao_def for t in (
-                f"wos {ident_eb(4)}", f"scopus {ident_eb(4)}", "buscas importar",
+                f"wos {ident(I_EB, 4)}", f"scopus {ident(I_EB, 4)}", "buscas importar",
                 "indicadores medir --recuperacao",
                 "a execução nas bases é do pesquisador")),
             acao_def)
@@ -489,9 +496,9 @@ def acoes_corretivas(ctx, g):
 
     acao_fid_def = R.acao_da_medida("fidelidade", R.Medida(
         0.1, 0.2, estado="defasado", direcao="menor_melhor",
-        defasagens=(("wos", ident_eb(4), "texto antigo"),)))
+        defasagens=(("wos", ident(I_EB, 4), "texto antigo"),)))
     g.testa("ação da fidelidade defasada nomeia a execução e manda importar e remedir",
-            f"wos {ident_eb(4)}" in acao_fid_def
+            f"wos {ident(I_EB, 4)}" in acao_fid_def
             and "indicadores medir --fidelidade" in acao_fid_def
             and "a execução nas bases é do pesquisador" in acao_fid_def,
             acao_fid_def)
@@ -678,7 +685,7 @@ def defasagem(ctx, g):
     import tempfile
     from .busca import _cenario_sintetico                         # noqa: PLC0415
     antes_defasadas = R._defasadas
-    R._defasadas = lambda _b, _c: [("wos", ident_eb(4), "teste")]
+    R._defasadas = lambda _b, _c: [("wos", ident(I_EB, 4), "teste")]
     with tempfile.TemporaryDirectory() as tmp:
         cx, _ = _cenario_sintetico(ctx, pathlib.Path(tmp))
         try:
@@ -882,8 +889,8 @@ def cli_json(ctx, g):
         try:
             saida = io.StringIO()
             with contextlib.redirect_stdout(saida):
-                codigo = main(["projeto", "mostrar", "--dependencias", "--componente", "FCT9",
-                               "--copia"])
+                codigo = main(["projeto", "mostrar", "--dependencias", "--componente",
+                               ident(I_FCT, 9), "--copia"])
         finally:
             if antes is None:
                 del os.environ["RSL_CONFIG"]
@@ -1330,10 +1337,11 @@ def panorama(ctx, g):
     mapa = S.mapa(ctx, ctx.protocolo(), art=s["artefatos"], execs=s["execucoes"],
                   mets=s["metricas"],
                   checagens=[{"id": "estrutura_str", "estado": "reprovado",
-                              "problemas": ["STR1: exemplo"]}])
+                              "problemas": [f"{ident(I_STR, 1)}: exemplo"]}])
     estados = {x["id"]: x["estado"] for x in mapa["componentes"]}
-    g.testa("mapa marca STR1 e QT1 como defasados",
-            estados.get("STR1") == "defasado" and estados.get("QT1") == "defasado",
+    g.testa(f"mapa marca {ident(I_STR, 1)} e {ident(I_CT, 1)} como defasados",
+            estados.get(ident(I_STR, 1)) == "defasado"
+            and estados.get(ident(I_CT, 1)) == "defasado",
             f"{estados}")
 
     # O mapa atribui como a cascata: a reprovação de uma base (ADP) não marca QT nem STR;
@@ -1367,7 +1375,7 @@ def panorama(ctx, g):
     # W4: o painel mostra as conferências, o autoteste não executado e a causa do código.
     s_rep = dict(s)
     s_rep["checagens"] = [{"id": "documento_coerente", "estado": "reprovado",
-                           "problemas": ["STR1: exemplo"]}]
+                           "problemas": [f"{ident(I_STR, 1)}: exemplo"]}]
     s_rep["proximo_passo"] = dict(s["proximo_passo"],
                                   conferencias_reprovadas=["documento_coerente"])
     buf = io.StringIO()
@@ -1642,14 +1650,14 @@ def panorama(ctx, g):
             ctx.config.com("execucao.buscas", str(pathlib.Path(pasta) / "{sigla}")),
             ctx.config.arquivo))
         b6 = Busca(ctx6, com_zotero=False)
-        ident = CT._identificacao(b6)
+        identificacao = CT._identificacao(b6)
         por_base = S.execucoes(ctx6, ctx6.protocolo())["por_base"]
-        lote = next(x for x in ident["por_base"] if x["base"] == sigla)
+        lote = next(x for x in identificacao["por_base"] if x["base"] == sigla)
         g.testa("identificados do panorama iguais aos de `corpus contar`: soma dos "
                 "registros_lidos dos lotes ativos da executada",
-                por_base[sigla]["identificados"] == ident["total_registros_lidos"] == 4798
+                por_base[sigla]["identificados"] == identificacao["total_registros_lidos"] == 4798
                 and lote["execucoes"] == len(lidos) == 5,
-                f"{por_base} {ident}")
+                f"{por_base} {identificacao}")
 
         m_cont = R._medida_contagens(ctx6)
         g.testa("métrica contagens_busca: identificados iguais aos do panorama e de "

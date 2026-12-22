@@ -97,8 +97,9 @@ desconhecido reprova):
 - **`alinhamento_facetas` é juízo do pesquisador**: para cada `FCTn` que o estudo trata, uma
   frase curta com o motivo, julgada a partir do **resumo ou do texto completo** e **nunca do
   ensaio seco** (§6). A frase descreve o conceito e **não repete o termo** que o ensaio
-  procura: o valor do campo está em contrastar as duas coisas — semente alinhada a FCT3 sem
-  termo de FCT3 no título, nas palavras-chave ou no resumo indica lacuna de vocabulário —,
+  procura: o valor do campo está em contrastar as duas coisas — semente alinhada à faceta
+  de práticas sem termo dessa faceta no título, nas palavras-chave ou no resumo indica
+  lacuna de vocabulário —,
   e repetir o termo tornaria o contraste circular. O código não confere isso: é juízo.
   Ausente, vira pendência; semente sem nenhuma faceta âncora também é relatada, enquanto o
   pesquisador não decide a regra;
@@ -114,7 +115,7 @@ desconhecido reprova):
 
 A autoria com quatro ou mais autores se exibe como "primeiro autor et al.".
 
-O `id` é `SEn`, em **sequência a partir de SE1, sem lacuna**: lacuna ou `id` fora de
+O `id` é `SEn`, em **sequência contínua a partir de 1, sem lacuna**: lacuna ou `id` fora de
 sequência reprova a leitura.
 
 ### Retirar uma semente: sai de tudo, renumera as seguintes e regenera
@@ -122,8 +123,10 @@ sequência reprova a leitura.
 Semente retirada não fica guardada em lugar nenhum. A retirada tem cinco passos, no mesmo
 trabalho:
 
-1. **tirar a tabela `[[sementes]]` e renumerar as seguintes** — retirar SE3 faz SE4 a SE10
-   passarem a SE3 a SE9. Substituir uma semente no mesmo `id` não renumera;
+1. **tirar a tabela `[[sementes]]` e renumerar as seguintes** — retirar a terceira semente
+   faz a quarta e as seguintes subirem um id, cada uma para a posição anterior (a quarta
+   passa a terceira, a quinta a quarta, e assim por diante). Substituir uma semente no
+   mesmo `id` não renumera;
 2. **nenhuma evidência a remover nem a renomear**: a semente não tem arquivo versionado
    além da sua tabela. As respostas da OpenAlex e do Crossref são cache
    (`[temporarios] metadados`, na pasta de temporários), nomeadas pelo DOI e lidas só para os DOIs

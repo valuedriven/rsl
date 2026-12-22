@@ -17,8 +17,8 @@ em `[protocolo] controle_terminologico`, uma entrada `[[instrumentos]]` por inst
 instrumento são as do campo `facetas`, uma lista. O código MUST NOT fixar instrumento por idioma nem por faceta.
 
 #### Scenario: Faceta com vários instrumentos
-- **WHEN** o arquivo declara FCT2 nas entradas de `unesco`, `eric` e `brased`
-- **THEN** os termos de FCT2 são planejados para esses três instrumentos
+- **WHEN** o arquivo declara a faceta do domínio educacional nas entradas de `unesco`, `eric` e `brased`
+- **THEN** os termos da faceta do domínio educacional são planejados para esses três instrumentos
 
 #### Scenario: Instrumento retirado do protocolo
 - **WHEN** uma faceta deixa de constar do campo `facetas` de um instrumento
@@ -30,7 +30,7 @@ instrumento são as do campo `facetas`, uma lista. O código MUST NOT fixar inst
 - **THEN** a conferência reprova, nomeando a faceta, e nenhum instrumento padrão é presumido
 
 #### Scenario: Faceta inexistente na coluna FCTs
-- **WHEN** o campo `facetas` traz `FCT4s` ou outra grafia que não é faceta do protocolo
+- **WHEN** o campo `facetas` traz uma grafia de faceta inexistente ou outra que não é faceta do protocolo
 - **THEN** a leitura reprova, nomeando o instrumento e o valor
 
 ### Requirement: Instrumento sem cliente automatizado é pendência
@@ -282,7 +282,7 @@ aceite, em "Termo livre" ou em "Termos sinônimos ou relacionados", MUST NOT ser
 posição é do ReT.
 
 #### Scenario: Descritor em um instrumento
-- **WHEN** `ontology` (FCT1, en) tem `classificacao_recomendada = descritor` e `aceite_ReT = true`
+- **WHEN** `ontology` (faceta dos artefatos de representação e organização do conhecimento, en) tem `classificacao_recomendada = descritor` e `aceite_ReT = true`
 - **THEN** a linha esperada é "Descritores correspondentes"
 
 #### Scenario: Descritor aceito fora da linha
@@ -301,12 +301,12 @@ posição é do ReT.
   sem reprovar
 
 #### Scenario: Aceito sem recomendação
-- **WHEN** `modelo conceitual` (FCT1, pt) tem `aceite_ReT = true`, sem recomendação, e está
+- **WHEN** `modelo conceitual` (faceta dos artefatos de representação e organização do conhecimento, pt) tem `aceite_ReT = true`, sem recomendação, e está
   em "Termos sinônimos ou relacionados"
 - **THEN** nem `protocolo validar --termos` nem `termos validar` relatam o termo
 
 #### Scenario: Sugestão recusada
-- **WHEN** `contexto educacional` (FCT4, pt) só tem sugestões, `aceite_ReT = false`, e está
+- **WHEN** `contexto educacional` (faceta dos fatores situacionais, pt) só tem sugestões, `aceite_ReT = false`, e está
   em "Termos sinônimos ou relacionados"
 - **THEN** nem `protocolo validar --termos` nem `termos validar` relatam o termo, e nada é adotado
 
@@ -320,7 +320,7 @@ posição é do ReT.
   correspondentes" reprova
 
 #### Scenario: Instrumento manual pendente
-- **WHEN** `learning context` (FCT4, en) só tem instrumento `Manual` e a tabela dele não tem
+- **WHEN** `learning context` (faceta dos fatores situacionais, en) só tem instrumento `Manual` e a tabela dele não tem
   recomendação
 - **THEN** não há linha esperada, e a linha fica a decidir pelo ReT
 
@@ -558,7 +558,7 @@ quando o `--gravar` seria travado. Nenhum dos comandos MUST exigir sigla de inst
 
 #### Scenario: Buscar com pendência na etapa 1
 - **WHEN** se executa `termos buscar --gravar` e a célula `en` de "Termos sinônimos ou
-  relacionados" do QT1 está vazia, com termo em `pt` na mesma linha
+  relacionados" do quadro da faceta dos artefatos de representação e organização do conhecimento está vazia, com termo em `pt` na mesma linha
 - **THEN** a busca corre para os demais termos, os termos `pt` da linha ficam aguardando
   consulta e são nomeados como pulados, o protocolo não é editado, e o código é OK
 
@@ -604,15 +604,15 @@ pendência em bloco algum, SHALL dizer também "Nada pendente".
 - **THEN** a saída tem o código USO, e nada é consultado nem gravado
 
 #### Scenario: Ocorrência por bloco, QT e termo
-- **WHEN** `tesauro` está no QT1 em `pt` e em `es`, ambos ausentes do registro
-- **THEN** a listagem traz, no bloco 2, o QT1 e, sob ele, os nós `'tesauro' (pt)` e
+- **WHEN** `tesauro` está no quadro da faceta dos artefatos de representação e organização do conhecimento em `pt` e em `es`, ambos ausentes do registro
+- **THEN** a listagem traz, no bloco 2, o quadro da faceta dos artefatos de representação e organização do conhecimento e, sob ele, os nós `'tesauro' (pt)` e
   `'tesauro' (es)`, cada um com a dessincronia e a sugestão de `termos validar --gravar` e,
   depois, `termos buscar --gravar`
 
 #### Scenario: Célula pendente de idioma listada
-- **WHEN** a célula `es` de "Termos sinônimos ou relacionados" do QT2 está vazia e a de `pt`
+- **WHEN** a célula `es` de "Termos sinônimos ou relacionados" do quadro da faceta do domínio educacional está vazia e a de `pt`
   traz `educacional`
-- **THEN** a listagem traz, no Bloco 1.2 e sob o QT2, o nó da linha com `educacional` e `es`, e
+- **THEN** a listagem traz, no Bloco 1.2 e sob o quadro da faceta do domínio educacional, o nó da linha com `educacional` e `es`, e
   a célula vazia com as saídas (versão ou marcador) e as sugestões, e declara que a completude
   é conferida por célula
 
@@ -705,7 +705,7 @@ Sem descritor em nenhum, todos SHALL ser consultados e o que cada um devolveu SH
 `termos_localizados`, com o instrumento, e o pesquisador decide.
 
 #### Scenario: Descritor no primeiro instrumento
-- **WHEN** `educational environment` (FCT4, en) é preferido na UNESCO, que precede a ERIC
+- **WHEN** `educational environment` (faceta dos fatores situacionais, en) é preferido na UNESCO, que precede a ERIC
 - **THEN** a ERIC não é consultada para o termo, e a tabela traz o resultado da UNESCO
 
 #### Scenario: Descritor só no segundo
@@ -778,7 +778,7 @@ valor. O script MUST NOT recomendar termo livre.
   `sem sugestões`
 
 #### Scenario: Campo gravado no termo só com sugestões
-- **WHEN** `educacional` (FCT2, pt) é consultado e só recebe sugestões por prefixo
+- **WHEN** `educacional` (faceta do domínio educacional, pt) é consultado e só recebe sugestões por prefixo
 - **THEN** a tabela traz `classificacao_recomendada = "sugestão"`
 
 #### Scenario: Campo ausente em termo consultado
@@ -805,7 +805,7 @@ ações sobre o quadro".
 - **WHEN** `vocabulário controlado` tem `termo_adotado = "vocabulários controlados"` e o quadro
   ainda traz `vocabulário controlado`
 - **THEN** a listagem sem `--gravar` mostra a ação "substituir 'vocabulário controlado' por
-  'vocabulários controlados'" no QT1 pt, e nada é gravado
+  'vocabulários controlados'" no quadro da faceta dos artefatos de representação e organização do conhecimento, em pt, e nada é gravado
 
 #### Scenario: Ajuste feito à mão no quadro
 - **WHEN** o pesquisador troca `ontologias` por `ontologia` no quadro e roda `--gravar`
@@ -830,7 +830,7 @@ SHALL ser um termo único: a forma com hífen e a forma com espaço, e o termo c
 palavras que o compõem, MUST NOT ser tratados como repetição nem como duplicata.
 
 #### Scenario: Plural entre singulares
-- **WHEN** o QT1 pt traz `ontologias` ao lado de termos no singular
+- **WHEN** o quadro da faceta dos artefatos de representação e organização do conhecimento, em pt, traz `ontologias` ao lado de termos no singular
 - **THEN** a listagem recomenda a forma base `ontologia`, nada é gravado, e a consistência não
   reprova
 
@@ -843,7 +843,7 @@ palavras que o compõem, MUST NOT ser tratados como repetição nem como duplica
 - **THEN** a fase não relata termo por número
 
 #### Scenario: Singular terminado em s
-- **WHEN** o QT1 en traz `thesaurus`
+- **WHEN** o quadro da faceta dos artefatos de representação e organização do conhecimento, em en, traz `thesaurus`
 - **THEN** a fase não recomenda a falsa forma base `thesauru`
 
 #### Scenario: Caixa sem maioria em minúsculas
@@ -855,11 +855,11 @@ palavras que o compõem, MUST NOT ser tratados como repetição nem como duplica
 - **THEN** a listagem aponta as duas formas e propõe uma delas
 
 #### Scenario: Plural com exceção declarada
-- **WHEN** o QT3 en traz `teaching methods`, e o arquivo de flexões declara exceção para ele
+- **WHEN** o quadro da faceta das práticas do processo de ensino-aprendizagem, em en, traz `teaching methods`, e o arquivo de flexões declara exceção para ele
 - **THEN** a listagem recomenda a forma base `teaching method` no Bloco 1
 
 #### Scenario: Número indecidível
-- **WHEN** o QT4 pt traz `fatores de rendimento escolar`, e as regras dão os candidatos `fator
+- **WHEN** o quadro da faceta dos fatores situacionais, em pt, traz `fatores de rendimento escolar`, e as regras dão os candidatos `fator
   de rendimento escolar` e `fatore de rendimento escolar`
 - **THEN** a listagem aponta o termo no Bloco 1 com os dois candidatos, e `termos padronizar
   --gravar` não o troca
@@ -984,7 +984,7 @@ nova consulta. As STRs SHALL ser regeneradas na mesma gravação, e só os valor
 
 #### Scenario: Mudança de linha
 - **WHEN** `teaching` está em "Termo livre" com `aceite_ReT = true` + `descritor`
-- **THEN** o `--gravar` o leva para o fim da lista `en` de `descritores` de FCT2, a STR2 é
+- **THEN** o `--gravar` o leva para o fim da lista `en` de `descritores` da faceta do domínio educacional, a STR da faceta do domínio educacional é
   regenerada, e `protocolo validar --termos` deixa de reprovar o termo
 
 #### Scenario: Substituição com transferência
@@ -1000,7 +1000,7 @@ false`;
 SHALL listá-las como a decidir à mão, com o motivo.
 
 #### Scenario: Termo adotado já no quadro
-- **WHEN** `ontologia` tem `termo_adotado = "ontologias"` e `ontologias` já está no QT1 pt
+- **WHEN** `ontologia` tem `termo_adotado = "ontologias"` e `ontologias` já está no quadro da faceta dos artefatos de representação e organização do conhecimento, em pt
 - **THEN** o quadro e a tabela ficam como estão, e a listagem mostra a substituição como a
   decidir à mão, nomeando a linha em que `ontologias` está
 
@@ -1031,8 +1031,8 @@ assim, nenhum termo é sugerido pelo registro. Os candidatos dos instrumentos, q
 rede, seguem o requisito "Sugestão dos instrumentos para célula pendente".
 
 #### Scenario: Sugestão do registro
-- **WHEN** a célula `en` de "Termos sinônimos ou relacionados" do QT2 está vazia e o registro
-  tem a tabela de `educational` (FCT2, en) sem termo no quadro
+- **WHEN** a célula `en` de "Termos sinônimos ou relacionados" do quadro da faceta do domínio educacional está vazia e o registro
+  tem a tabela de `educational` (faceta do domínio educacional, en) sem termo no quadro
 - **THEN** a listagem sugere `educational` sob a célula, com o aviso
 
 #### Scenario: Tabela de outro idioma
@@ -1075,7 +1075,7 @@ A substituição do termo do quadro por um termo adotado que é só o plural del
 aplicada; a listagem SHALL relatá-la como dispensada.
 
 #### Scenario: Plural derivado por base
-- **WHEN** o QT1 pt traz `taxonomia`
+- **WHEN** o quadro da faceta dos artefatos de representação e organização do conhecimento, em pt, traz `taxonomia`
 - **THEN** `termos validar` não pede `taxonomias`, e a forma plural, quando a base a usa, sai
   da composição da base
 
@@ -1114,13 +1114,13 @@ A conferência é por célula e MUST NOT parear termos; a listagem SHALL declara
 - **THEN** nenhuma das três células é pendência de idioma
 
 #### Scenario: Termo livre sem versão
-- **WHEN** a célula `es` de "Termo livre" do QT2 está vazia e a de `pt` traz
+- **WHEN** a célula `es` de "Termo livre" do quadro da faceta do domínio educacional está vazia e a de `pt` traz
   `ensino-aprendizagem`
 - **THEN** a célula é pendência da etapa 1
 
 #### Scenario: Marcador sem equivalente
 - **WHEN** o ReT põe o marcador "sem equivalente" na célula `en` de "Termos sinônimos ou
-  relacionados" do QT4
+  relacionados" do quadro da faceta dos fatores situacionais
 - **THEN** a célula deixa de ser pendência de idioma
 
 #### Scenario: Célula preenchida sem versão de cada termo
@@ -1136,7 +1136,7 @@ encontrado e a linha sugerida. MUST NOT gravar o registro nem o protocolo, e MUS
 depender da etapa 1.
 
 #### Scenario: Candidato descritor
-- **WHEN** `teaching methods` é conferido em FCT3 `en` e o ERIC o devolve como rótulo
+- **WHEN** `teaching methods` é conferido na faceta das práticas do processo de ensino-aprendizagem, em `en` e o ERIC o devolve como rótulo
   preferido
 - **THEN** a saída sugere "Descritores correspondentes", e o registro e o protocolo ficam
   idênticos
@@ -1174,11 +1174,11 @@ Argumento fora disso MUST terminar com USO, sem requisição. A ajuda de `termos
 SHALL mostrar os argumentos e dizer que o comando não grava.
 
 #### Scenario: Idioma nativo
-- **WHEN** se executa `termos validar --versao --faceta FCT3 --idioma pt --termo "prática docente"`
+- **WHEN** se executa `termos validar --versao --faceta` com a faceta das práticas do processo de ensino-aprendizagem e `--idioma pt --termo "prática docente"`
 - **THEN** a saída tem o código USO, e nenhuma requisição é feita
 
 #### Scenario: Combinado com gravar
-- **WHEN** se executa `termos validar --versao --gravar --faceta FCT3 --idioma en --termo "teaching methods"`
+- **WHEN** se executa `termos validar --versao --gravar --faceta` com a faceta das práticas do processo de ensino-aprendizagem e `--idioma en --termo "teaching methods"`
 - **THEN** a saída tem o código USO, e nada é consultado nem gravado
 
 #### Scenario: Ajuda
@@ -1244,7 +1244,7 @@ do projeto, e vice-versa. A variante MUST valer só sem casamento pela grafia, e
 registrado SHALL ser o do instrumento, e o plural MUST NOT ser adotado no quadro.
 
 #### Scenario: Descritor no plural
-- **WHEN** `tesauro` (FCT1, pt) é consultado e o TBCI tem `tesauros` como rótulo preferido
+- **WHEN** `tesauro` (faceta dos artefatos de representação e organização do conhecimento, pt) é consultado e o TBCI tem `tesauros` como rótulo preferido
 - **THEN** a recomendação é `descritor`, com `tesauros (tbci)`, e o termo adotado não é
   preenchido com o plural
 
@@ -1259,8 +1259,8 @@ fica, e vale o movimento para a linha esperada. Em outro QT, a
 substituição SHALL ficar a decidir à mão (atribuição única).
 
 #### Scenario: Sinônimo com o descritor no quadro
-- **WHEN** `técnica de enseñanza` (QT3, es) tem `aceite_ReT = true`, recomendação `sinônimo` e termo
-  recomendado `Método de enseñanza`, que já está em "Descritores correspondentes" do QT3 es
+- **WHEN** `técnica de enseñanza` (faceta das práticas do processo de ensino-aprendizagem, es) tem `aceite_ReT = true`, recomendação `sinônimo` e termo
+  recomendado `Método de enseñanza`, que já está em "Descritores correspondentes" do quadro da faceta das práticas do processo de ensino-aprendizagem, em es
 - **THEN** a listagem não propõe substituição nem a deixa a decidir à mão, e o termo fica em
   "Termos sinônimos ou relacionados"
 
@@ -1275,9 +1275,9 @@ subsumidos e duplicidades. A seção é relato: MUST NOT alterar o código de sa
 gravar e SHALL recomendar `expressoes gerar` para o detalhe.
 
 #### Scenario: Diferença relatada sem reprovar
-- **WHEN** o QT3 deixou de ter `practice` e a STR3 do protocolo ainda o contém, sem outra
+- **WHEN** o quadro da faceta das práticas do processo de ensino-aprendizagem deixou de ter `practice` e a STR da faceta das práticas do processo de ensino-aprendizagem do protocolo ainda o contém, sem outra
   pendência nos blocos
-- **THEN** a seção mostra a STR3 com o termo a retirar, recomenda `expressoes gerar` e o código
+- **THEN** a seção mostra a STR da faceta das práticas do processo de ensino-aprendizagem com o termo a retirar, recomenda `expressoes gerar` e o código
   de saída é o dos blocos, sem reprovação por essa diferença
 
 #### Scenario: Seção não grava
@@ -1297,17 +1297,17 @@ pelo comando, como em qualquer `--gravar`. Com termo em mais de uma faceta, MUST
 com o protocolo alterado durante a execução, MUST NOT gravar.
 
 #### Scenario: STR editada à mão, sem ação no quadro
-- **WHEN** a STR3 do protocolo traz um termo que não está no quadro, e o quadro não tem ação a
+- **WHEN** a STR da faceta das práticas do processo de ensino-aprendizagem do protocolo traz um termo que não está no quadro, e o quadro não tem ação a
   aplicar
 - **THEN** `termos validar --gravar` regrava só as células de STR divergentes, relata a
-  regravação, deixa o quadro idêntico e `protocolo validar --expressoes` deixa de reprovar a STR3
+  regravação, deixa o quadro idêntico e `protocolo validar --expressoes` deixa de reprovar a STR da faceta das práticas do processo de ensino-aprendizagem
 
 #### Scenario: Ação no quadro também regenera
 - **WHEN** o `--gravar` move um termo para a linha esperada e a STR da faceta muda
 - **THEN** a STR é regravada na mesma execução, e o restante do protocolo fica idêntico
 
 #### Scenario: Atribuição única violada
-- **WHEN** `learning environment` consta do quadro de FCT2 e de FCT4 e se executa `termos
+- **WHEN** `learning environment` consta do quadro da faceta do domínio educacional e da faceta dos fatores situacionais e se executa `termos
   validar --gravar`
 - **THEN** a regeneração das STRs é recusada, a saída nomeia o termo e as duas facetas, o
   protocolo não muda e o código é REPROVADO
@@ -1397,7 +1397,7 @@ duplicata MUST reprovar na etapa 1 e em `protocolo validar --termos`, nomeando o
 células. A célula esvaziada pela retirada SHALL seguir a regra de completude de idiomas.
 
 #### Scenario: Mesma forma em dois idiomas
-- **WHEN** `educacional` consta da mesma linha do QT2 em `pt` e em `es`
+- **WHEN** `educacional` consta da mesma linha do quadro da faceta do domínio educacional em `pt` e em `es`
 - **THEN** a duplicata reprova, e o `--gravar` mantém a ocorrência de `pt` e retira a de `es`
 
 #### Scenario: Acento distingue
@@ -1422,7 +1422,7 @@ revalidar; as demais reprovações da etapa 1 continuam bloqueando a edição do
 
 #### Scenario: Descritor antes da linha
 - **WHEN** `ambiente educacional` está em "Termos sinônimos ou relacionados" no `pt` e em
-  "Descritores correspondentes" no `es` do QT4
+  "Descritores correspondentes" no `es` do quadro da faceta dos fatores situacionais
 - **THEN** a duplicata reprova, e o `--gravar` mantém a de `es` e retira a de `pt`
 
 #### Scenario: Retirada com a etapa 1 reprovada por duplicata
@@ -1476,7 +1476,7 @@ divergência só relatada e as ocorrências do Bloco 3 MUST NOT travar.
 - **THEN** o `termos buscar --gravar` consulta o termo
 
 #### Scenario: Célula pendente pula a linha
-- **WHEN** a célula `en` de "Termo livre" do QT1 está vazia, com `vocabulário controlado` em
+- **WHEN** a célula `en` de "Termo livre" do quadro da faceta dos artefatos de representação e organização do conhecimento está vazia, com `vocabulário controlado` em
   `pt` na mesma linha aguardando consulta, e se executa `termos buscar --gravar`
 - **THEN** os demais termos são consultados, e `vocabulário controlado` fica aguardando
   consulta, nomeado como pulado
@@ -1506,18 +1506,18 @@ consulta. MUST NOT adotar termo, gravar aceite nem consultar instrumento. Termin
 listagem de `termos validar`.
 
 #### Scenario: Forma base aplicada
-- **WHEN** o QT1 pt traz `ontologias`, sem `ontologia`, e se executa `termos padronizar
+- **WHEN** o quadro da faceta dos artefatos de representação e organização do conhecimento, em pt, traz `ontologias`, sem `ontologia`, e se executa `termos padronizar
   --gravar`
-- **THEN** o quadro passa a trazer `ontologia`, a STR do QT1 é regenerada, a tabela de
+- **THEN** o quadro passa a trazer `ontologia`, a STR da faceta dos artefatos de representação e organização do conhecimento é regenerada, a tabela de
   `ontologia` entra aguardando consulta e a de `ontologias` sai, e nenhuma requisição é feita
 
 #### Scenario: Caixa aplicada
-- **WHEN** o QT1 pt traz `Taxonomia` e `UNESCO`, e se executa `termos padronizar --gravar`
+- **WHEN** o quadro da faceta dos artefatos de representação e organização do conhecimento, em pt, traz `Taxonomia` e `UNESCO`, e se executa `termos padronizar --gravar`
 - **THEN** o quadro passa a trazer `taxonomia`, mantém `UNESCO`, e a tabela de `taxonomia`
   conserva consulta e aceite
 
 #### Scenario: Forma já no QT
-- **WHEN** o QT3 en traz `teaching methods` em "Descritores correspondentes" e `teaching
+- **WHEN** o quadro da faceta das práticas do processo de ensino-aprendizagem, em en, traz `teaching methods` em "Descritores correspondentes" e `teaching
   method` em "Termos sinônimos ou relacionados"
 - **THEN** a troca não é aplicada, e a listagem diz que fica a decidir à mão
 
@@ -1620,7 +1620,7 @@ registro, o registro de consultas ou a tabela do termo, trata-se dessa tabela. A
 escritos pelo script, salvo na consulta manual do termo interrompido.
 
 #### Scenario: Termo com descritor na tabela do termo
-- **WHEN** `teaching methods` (FCT3, en) foi consultado e a UNESCO o devolveu como preferido
+- **WHEN** `teaching methods` (faceta das práticas do processo de ensino-aprendizagem, en) foi consultado e a UNESCO o devolveu como preferido
 - **THEN** a tabela do termo no arquivo de termos traz `consultado_em`,
   `origem_da_consulta = "automática"`, `termos_localizados = ["Teaching methods (unesco)"]`,
   `termo_recomendado` e `classificacao_recomendada = "descritor"`, seguidos de
@@ -1632,7 +1632,7 @@ escritos pelo script, salvo na consulta manual do termo interrompido.
   consulta
 
 #### Scenario: Mesma forma em dois idiomas na tabela do termo
-- **WHEN** `ontologia` consta da FCT1 em `pt` e em `es`
+- **WHEN** `ontologia` consta da faceta dos artefatos de representação e organização do conhecimento em `pt` e em `es`
 - **THEN** há duas tabelas, uma por idioma, cada uma com a sua consulta, e nenhuma reprova por
   chave repetida
 
@@ -1648,7 +1648,7 @@ campos do pesquisador, os comentários nem `[[palavras]]`. A tabela sem termo no
 variante de caixa ou de número de um termo do quadro SHALL ser relatada como tal.
 
 #### Scenario: Consulta gravada sem tocar a decisão
-- **WHEN** `termos buscar --gravar` consulta `learning design` (FCT3, en), cuja tabela traz um
+- **WHEN** `termos buscar --gravar` consulta `learning design` (faceta das práticas do processo de ensino-aprendizagem, en), cuja tabela traz um
   comentário e `contagem = "nao_contavel"` com `origem`
 - **THEN** a tabela passa a trazer os campos da consulta, e o comentário, a contagem e a origem
   ficam byte a byte

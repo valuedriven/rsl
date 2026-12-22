@@ -14,12 +14,12 @@ SHALL ser marcada com a origem (`singular`, `padrão N+PREP+N`, `padrão ADJ+N` 
 e com o estado de revisão. A forma original MUST NOT ser sobrescrita.
 
 #### Scenario: N+ADJ deriva N+PREP+N
-- **WHEN** o QT3 traz `prática educacional` em pt, no padrão `N+ADJ`
+- **WHEN** o quadro da faceta das práticas do processo de ensino-aprendizagem traz `prática educacional` em pt, no padrão `N+ADJ`
 - **THEN** a string genérica traz `prática de ensino` como variante marcada, além de
   `prática educacional`
 
 #### Scenario: ADJ+N deriva N+PREP+N
-- **WHEN** o QT3 traz `educational practice` em en, no padrão `ADJ+N`
+- **WHEN** o quadro da faceta das práticas do processo de ensino-aprendizagem traz `educational practice` em en, no padrão `ADJ+N`
 - **THEN** a string genérica traz `practice of education` como variante marcada, além de
   `educational practice`
 
@@ -33,11 +33,11 @@ e registrar o termo como `indeterminado`. O engine MUST NOT inventar variante pa
 gerúndio, locução com preposição que muda o núcleo ou termo de classe ambígua.
 
 #### Scenario: Composto
-- **WHEN** o QT2 traz `ensino-aprendizagem`
+- **WHEN** o quadro da faceta do domínio educacional traz `ensino-aprendizagem`
 - **THEN** a string genérica mantém `ensino-aprendizagem` e não gera variante de padrão
 
 #### Scenario: Locução ambígua
-- **WHEN** o QT4 traz `fator de rendimento escolar`
+- **WHEN** o quadro da faceta dos fatores situacionais traz `fator de rendimento escolar`
 - **THEN** a string genérica mantém a forma e registra `indeterminado`
 
 ### Requirement: Ordenação e composição genérica
@@ -47,7 +47,7 @@ partir das strings genéricas das facetas. A composição genérica MUST NOT apl
 filtro ou sintaxe de base.
 
 #### Scenario: Composição genérica
-- **WHEN** o protocolo declara uma expressão com a composição `STR1 AND STR2 AND (STR3 OR STR4)`
+- **WHEN** o protocolo declara uma expressão com a composição das STRs de quatro facetas, em conjunção e em disjunção entre parênteses
 - **THEN** o engine produz a composição genérica correspondente, com as strings genéricas no
   lugar das STRs e sem sintaxe de base
 
@@ -82,8 +82,8 @@ de base, preservando todos esses termos e aplicando só transformações de form
 genérica MUST NOT conter campo, filtro, operador de proximidade nem qualquer sintaxe de base.
 
 #### Scenario: Termos preservados
-- **WHEN** o QT3 traz `prática educacional` e `práticas educacionais`
-- **THEN** a string genérica de FCT3 contém as duas formas, com a forma original preservada
+- **WHEN** o quadro da faceta das práticas do processo de ensino-aprendizagem traz `prática educacional` e `práticas educacionais`
+- **THEN** a string genérica da faceta das práticas do processo de ensino-aprendizagem contém as duas formas, com a forma original preservada
 
 #### Scenario: Sem sintaxe de base
 - **WHEN** a string genérica é produzida para qualquer faceta
@@ -98,13 +98,13 @@ A string de cada base MUST NOT depender das formas de plural que a STR traz. O p
 SHALL vir só da estratégia que ela declara em `[cobertura] plural` (`adaptador-de-base`).
 
 #### Scenario: Base que lematiza
-- **WHEN** a STR2 traz `"trilhas de aprendizagem"`, e a base declara plural pela lematização
+- **WHEN** a STR da faceta do domínio educacional traz `"trilhas de aprendizagem"`, e a base declara plural pela lematização
   em pt, com lematização medida
 - **THEN** a string da base traz `trilha de aprendizagem` e não traz
   `trilhas de aprendizagem`
 
 #### Scenario: Base com plural explícito
-- **WHEN** a STR2 traz `"trilhas de aprendizagem"`, e a base declara plural explícito em pt
+- **WHEN** a STR da faceta do domínio educacional traz `"trilhas de aprendizagem"`, e a base declara plural explícito em pt
 - **THEN** a string da base traz `trilhas de aprendizagem` uma única vez
 
 #### Scenario: Strings das bases inalteradas

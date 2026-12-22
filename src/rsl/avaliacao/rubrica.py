@@ -11,6 +11,11 @@ import re
 from dataclasses import dataclass, field
 
 from ..dominio.esquema import AVALIACAO, valida_esquema
+from ..dominio.controle_terminologico import I_CT
+from ..dominio.criterios import I_CE
+from ..dominio.expressoes import I_EB, I_STR
+from ..dominio.fontes import I_BD
+from ..dominio.questoes import I_FCT, I_QER
 from .. import adaptadores as A
 from .. import tabela_de_comandos as T
 from . import esquema as AE
@@ -156,20 +161,21 @@ def regra_faixas(rubrica, ligada=True):
 
 def _protocolo_tem(d, ident):
     """O componente numerado existe no protocolo; genérico é do vocabulário fixo."""
-    genericos = {"FCT", "QT", "STR", "EB", "QGR", "QER", "CE", "BD"}
+    genericos = {I_FCT.prefixo, I_CT.prefixo, I_STR.prefixo, I_EB.prefixo, "QGR",
+                 I_QER.prefixo, I_CE.prefixo, I_BD.prefixo}
     if ident in genericos:
         return True
     if len(ident) < 3 or not ident[-1].isdigit():
         return False
     # Família é o prefixo alfabético; o número pode ter mais de um dígito.
     familia = "".join(c for c in ident if c.isalpha())
-    if familia == "FCT":
+    if familia == I_FCT.prefixo:
         return ident in {f["id"] for f in d["facetas"]}
-    if familia == "QT":
+    if familia == I_CT.prefixo:
         return ident in {f["ct"] for f in d["tabelas"]}
-    if familia == "STR":
+    if familia == I_STR.prefixo:
         return ident in {s["id"] for s in d["strings"].values()}
-    if familia == "EB":
+    if familia == I_EB.prefixo:
         return ident in d["expressoes"]
     return False
 

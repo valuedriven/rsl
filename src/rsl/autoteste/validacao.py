@@ -18,10 +18,12 @@ import tempfile
 import tomllib
 import types
 
-from ..dominio.controle_terminologico import (D_MODO, LINHAS_CT, MARCADOR_IDIOMA,
+from ..dominio.controle_terminologico import (D_MODO, I_CT, LINHAS_CT, MARCADOR_IDIOMA,
                                               MODO_AUTOMATICO, MODO_MANUAL,
                                               R_DESCRITORES, R_LIVRE, R_RELACIONADOS,
                                               SEM_EQUIVALENTE, instrumentos_do_termo)
+from ..dominio.expressoes import I_STR
+from ..dominio.questoes import I_FCT
 from ..termos import esquema as TE
 from ..erros import FonteExterna
 from ..markdown import normaliza
@@ -33,7 +35,7 @@ from ..integracoes import tematres as TM
 from ..integracoes.memoria import METADADOS, VAZIO, rede_falsa
 from ..integracoes.tematres import Tematres
 from ..integracoes.tematres import item_exato
-from . import escreve
+from . import ident, escreve
 from . import dado_protocolo as DP
 
 DATA = "2026-01-01T00:00:00-03:00"
@@ -947,7 +949,9 @@ def orientacao(ctx, g):
     orientação é uma por tipo, não por ocorrência, não existe para medida e não muda o
     código de saída."""
     from .. import achados as A                                    # noqa: PLC0415
+    from .. import adaptadores as AD                               # noqa: PLC0415
     from ..coerencia import cmd_conferir, conferir                 # noqa: PLC0415
+    forma_sd = f"{AD.I_SD.prefixo}n"
 
     esperados = {A.CLASSIFICACAO: ("termos validar --gravar",),
                  A.FLEXAO_ORFA: ("[protocolo] termos",),
@@ -957,7 +961,8 @@ def orientacao(ctx, g):
                  A.PROTOCOLO_LEGIVEL_DEFASADO: ("protocolo gerar --gravar", "[protocolo]"),
                  A.SONDAGEM_SEM_ELEMENTO: ("buscas/eric/sondagens.toml", "`elementos`",
                                            'apura = "retorno"'),
-                 A.SONDAGEM_SEM_RESULTADO: ("buscas sondar --base eric --sondagem <SDn>",
+                 A.SONDAGEM_SEM_RESULTADO: (f"buscas sondar --base eric --sondagem "
+                                            f"<{forma_sd}>",
                                             "--retorno", "--folha", "--lote")}
     for tipo, trechos in esperados.items():
         texto = " ".join(A.orientacao([A.Relato("x", tipo, "eric")], cfg=ctx.config))
@@ -968,7 +973,7 @@ def orientacao(ctx, g):
             len(A.orientacao(tres)) == 1, f"{A.orientacao(tres)}")
     duas_sondagens = [A.Relato(f"eric: sondagem {sd} sem resultado registrado",
                                A.SONDAGEM_SEM_RESULTADO, "eric")
-                      for sd in ("SD11", "SD22")]
+                      for sd in (f"{AD.I_SD.prefixo}11", f"{AD.I_SD.prefixo}22")]
     linhas_duas = A.formata_bloco("RELATOS (não reprovam):", duas_sondagens, ctx.config)
     setas = [x.strip() for x in linhas_duas if x.strip().startswith("→")]
     texto_bloco = " ".join(x.strip() for x in linhas_duas)
@@ -990,7 +995,8 @@ def orientacao(ctx, g):
             not set(A.ORIENTACAO) & A.SEM_ACAO)
     bloco_medida = A.formata_bloco(
         "RELATOS (não reprovam):",
-        [A.Relato("eric: cobertura de FCT1 — STR visual 1/1 termos", A.COBERTURA, "eric"),
+        [A.Relato(f"eric: cobertura de {ident(I_FCT, 1)} — STR visual 1/1 termos",
+                  A.COBERTURA, "eric"),
          A.Relato("eric: contagem por idioma", A.CONTAGEM_REDUNDANTE, "eric")],
         ctx.config)
     g.testa("bloco RELATOS só de medida não traz orientação",
@@ -1538,7 +1544,7 @@ def registros(ctx, g):
     from . import resultado                                        # noqa: PLC0415
     d = ctx.protocolo()
 
-    tabela = {"faceta": "FCT1", "idioma": "pt", "termo_informado": 'ontologia "aspas" \\ #',
+    tabela = {"faceta": ident(I_FCT, 1), "idioma": "pt", "termo_informado": 'ontologia "aspas" \\ #',
               "consultado_em": DATA, "origem_da_consulta": R.ORIGEM_AUTOMATICA,
               "classificacao_recomendada": "sinônimo", "termos_localizados": ["rótulo\ncom quebra (tbci)", 'outro "termo" (eric)'],
               "aceite_ReT": True, "termo_adotado": "ontologia"}
@@ -1561,7 +1567,7 @@ def registros(ctx, g):
             R.ordena("teaching method", itens, fixo=1)[0] == itens[0])
     g.testa("ordenação desligada: a ordem do serviço difere da esperada (o caso falharia)",
             itens != list(reversed(itens)))
-    base_ad = {"faceta": "FCT1", "idioma": "pt", "termo_informado": "ontologia", "consultado_em": DATA, "origem_da_consulta": R.ORIGEM_AUTOMATICA,
+    base_ad = {"faceta": ident(I_FCT, 1), "idioma": "pt", "termo_informado": "ontologia", "consultado_em": DATA, "origem_da_consulta": R.ORIGEM_AUTOMATICA,
                "classificacao_recomendada": R.REC_SINONIMO,
                "termos_localizados": ["modelo ontológico (tbci)", "ontologia formal (tbci)"]}
     t1 = {**base_ad, "aceite_ReT": True}
@@ -1581,22 +1587,22 @@ def registros(ctx, g):
             "grafia", R.recomendado(dict(sem_rec)) == "ontologia formal",
             f"{R.recomendado(dict(sem_rec))}")
     g.testa("termo_recomendado: sem sugestões, o próprio `termo_informado`",
-            R.recomendado({"faceta": "FCT1", "idioma": "pt", "termo_informado": "ontologia",
+            R.recomendado({"faceta": ident(I_FCT, 1), "idioma": "pt", "termo_informado": "ontologia",
                            "termos_localizados": [R.SEM_SUGESTOES]}) == "ontologia")
-    grupo = {"faceta": "FCT1", "idioma": "en", "termo_informado": "ontology",
+    grupo = {"faceta": ident(I_FCT, 1), "idioma": "en", "termo_informado": "ontology",
              "consultado_em": DATA, "origem_da_consulta": R.ORIGEM_AUTOMATICA, "classificacao_recomendada": R.REC_DESCRITOR,
              "termos_localizados": ["Ontology (unesco)", "Ontologies (eric)"]}
     g.testa("termo_recomendado: grupo da recomendação — com `descritor`, o primeiro item "
             "(`ontology`), e não `Ontologies` da consulta anterior",
             R.recomendado(dict(grupo)) == "ontology", f"{R.recomendado(dict(grupo))}")
-    proxima = {"faceta": "FCT1", "idioma": "pt", "termo_informado": "taxonomia",
+    proxima = {"faceta": ident(I_FCT, 1), "idioma": "pt", "termo_informado": "taxonomia",
                "consultado_em": DATA, "origem_da_consulta": R.ORIGEM_AUTOMATICA, "aceite_ReT": True,
                "termos_localizados": ["Taxonomias (unesco)"]}
     g.testa("termo_recomendado: sugestão mais próxima adotada — `Taxonomias (unesco)` dá "
             "`taxonomia`, na forma base e em caixa baixa, e nada é adotado",
             R.recomendado(dict(proxima)) == "taxonomia"
             and R.adota(R.atualiza(dict(proxima))) is None, f"{R.recomendado(dict(proxima))}")
-    varios = {"faceta": "FCT3", "idioma": "en", "termo_informado": "teaching method",
+    varios = {"faceta": ident(I_FCT, 3), "idioma": "en", "termo_informado": "teaching method",
               "consultado_em": DATA, "origem_da_consulta": R.ORIGEM_AUTOMATICA,
               "termos_localizados": ["Teaching methods (unesco)",
                                      "Teaching method innovations (unesco)",
@@ -1613,7 +1619,7 @@ def registros(ctx, g):
     g.testa("termo_recomendado sem a forma base e a caixa baixa: ficaria a forma do "
             "instrumento (o caso falharia)", sem_fb == ("Teaching methods", "Taxonomias"),
             f"{sem_fb}")
-    auto = {"faceta": "FCT1", "idioma": "pt", "termo_informado": "ontologia",
+    auto = {"faceta": ident(I_FCT, 1), "idioma": "pt", "termo_informado": "ontologia",
             "termos_localizados": [R.SEM_SUGESTOES]}
     R.atualiza(auto)
     g.testa("`termo_recomendado`: `atualiza` preenche `aceite_ReT = true` no termo sem "
@@ -1658,12 +1664,12 @@ def registros(ctx, g):
                                "classificacao_recomendada": "descritor"}) == "eric"
             and R.instrumento({"termos_localizados": ["x (eric)"]}) == "")
     g.testa("tabela só com a identificação é termo aguardando consulta",
-            not R.consultado(R.le(escreve([{"faceta": "FCT1", "idioma": "pt",
+            not R.consultado(R.le(escreve([{"faceta": ident(I_FCT, 1), "idioma": "pt",
                                               "termo_informado": "x"}]), "registro")[0]))
-    consultada = R.bloco_novo({"faceta": "FCT1", "idioma": "pt", "termo_informado": "x",
+    consultada = R.bloco_novo({"faceta": ident(I_FCT, 1), "idioma": "pt", "termo_informado": "x",
                                "consultado_em": DATA, "origem_da_consulta": R.ORIGEM_AUTOMATICA,
                                "termos_localizados": [R.SEM_SUGESTOES]})
-    aguardando = R.bloco_novo({"faceta": "FCT1", "idioma": "pt", "termo_informado": "x"})
+    aguardando = R.bloco_novo({"faceta": ident(I_FCT, 1), "idioma": "pt", "termo_informado": "x"})
     g.testa("arquivo de termos: a tabela do termo consultado traz a consulta e "
             "`termo_adotado = \"\"`, sem `aceite_ReT` (sem sugestões a consulta é só a data e a "
             "origem); a do termo aguardando consulta, só a identificação",
@@ -1673,18 +1679,20 @@ def registros(ctx, g):
             and R.aceite(R.le(R.Textos(consultada), "registro")[0]) is True
             and not R.consultado(R.le(R.Textos(aguardando), "registro")[0]),
             consultada[-120:])
-    so_id = ('[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "ontologia"\n')
+    so_id = f'[[termos]]\nfaceta = "{ident(I_FCT, 1)}"\nidioma = "pt"\ntermo = "ontologia"\n'
     defeitos = [
         ("campo desconhecido `decisao_ReT`", so_id + 'decisao_ReT = "descritor"\n',
          ("campo desconhecido", "decisao_ReT", "termos[1]")),
         ("chave repetida", so_id + "\n" + so_id.replace("ontologia", "Ontologia"),
          ("tabela repetida", "termos[2]", "'Ontologia'")),
         ("chave de topo `decisoes`",
-         '[[decisoes]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "x"\ninstrumento = "tbci"\n',
+         f'[[decisoes]]\nfaceta = "{ident(I_FCT, 1)}"\nidioma = "pt"\ntermo = "x"\n'
+         'instrumento = "tbci"\n',
          ("chave desconhecida", "decisoes")),
         ("consulta sem origem", so_id + f'consultado_em = "{DATA}"\n',
          ("`consultado_em` sem `origem_da_consulta`", "termos[1]", "'ontologia'")),
-        ("identificação ausente", '[[termos]]\nfaceta = "FCT1"\ntermo = "x"\n',
+        ("identificação ausente",
+         f'[[termos]]\nfaceta = "{ident(I_FCT, 1)}"\ntermo = "x"\n',
          ("falta o campo obrigatório", "idioma")),
         ("recomendação `termo livre`", so_id + 'classificacao_recomendada = "termo livre"\n',
          ("fora do domínio", "'descritor'", "'sinônimo'", "termos[1]")),
@@ -1710,8 +1718,8 @@ def registros(ctx, g):
             sintaxe = False
         g.testa(f"registro: {rotulo} é TOML válido — sem a validação da forma, passaria (o "
                 f"caso falharia)", sintaxe)
-    termos_aceite = ('[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "ontologia"\n'
-                     'aceite_ReT = true\n')
+    termos_aceite = (f'[[termos]]\nfaceta = "{ident(I_FCT, 1)}"\nidioma = "pt"\n'
+                     'termo = "ontologia"\naceite_ReT = true\n')
     lido = R.le(R.Textos(termos_aceite), "registro")
     g.testa("arquivo de termos: `aceite_ReT = true` é lido como booleano verdadeiro, sem "
             "consulta", lido[0].get("aceite_ReT") is True and not R.consultado(lido[0]),
@@ -2453,8 +2461,9 @@ def comando(ctx, g):
         g.falha("escolha por base: a cópia do protocolo não retirou o termo")
         return
     escolha_fica = {"reducao": {"eric": "motivo do pesquisador"},
-                    "subconjuntos": {"eric": ["STR1b"]}}
-    escolha_sai = {"reducao": {"wos": "outro motivo"}, "subconjuntos": {"wos": ["STR2a"]}}
+                    "subconjuntos": {"eric": [f"{ident(I_STR, 1)}b"]}}
+    escolha_sai = {"reducao": {"wos": "outro motivo"},
+                   "subconjuntos": {"wos": [f"{ident(I_STR, 2)}a"]}}
 
     def com_escolha(base_t, escolhas):
         """`base_t` com a escolha por base nas tabelas dos termos citados (chave -> campos)."""
@@ -3120,9 +3129,9 @@ def fases(ctx, g):
     def quadro(termos, idioma="pt"):
         linhas = {r.interno: [] for r in LINHAS_CT}
         linhas[R_LIVRE.interno] = termos
-        return {"idiomas": [idioma], "tabelas": [{"id": "FCT1", "ct": "QT1",
-                                                  "linhas": {idioma: linhas},
-                                                  "termos": {idioma: termos}}]}
+        return {"idiomas": [idioma],
+                "tabelas": [{"id": ident(I_FCT, 1), "ct": ident(I_CT, 1),
+                             "linhas": {idioma: linhas}, "termos": {idioma: termos}}]}
 
     achados = propostas(quadro(["taxonomia", "ontologias", "tesauro", "folksonomia"]), {})
     g.testa("padronização: plural entre singulares propõe o singular",
@@ -3292,8 +3301,10 @@ def padronizacao_aplicada(ctx, g):
     # com exceção declarada é apontado.
     linhas = {r.interno: [] for r in LINHAS_CT}
     linhas[R_LIVRE.interno] = ["teaching methods", "didactics"]
-    dq = {"idiomas": ["en"], "tabelas": [{"id": "FCT1", "ct": "QT1", "linhas": {"en": linhas},
-                                          "termos": {"en": linhas[R_LIVRE.interno]}}]}
+    dq = {"idiomas": ["en"],
+          "tabelas": [{"id": ident(I_FCT, 1), "ct": ident(I_CT, 1),
+                       "linhas": {"en": linhas},
+                       "termos": {"en": linhas[R_LIVRE.interno]}}]}
     exc = {("teaching methods", "en"): {"tipo": TE.EXC_IRREGULAR,
                                         "formas": ["teaching methodss"]}}
     try:
@@ -3320,8 +3331,9 @@ def padronizacao_aplicada(ctx, g):
     def quadro_h(termos):
         lh = {r.interno: [] for r in LINHAS_CT}
         lh[R_LIVRE.interno] = termos
-        return {"idiomas": ["pt"], "tabelas": [{"id": "FCT1", "ct": "QT1",
-                                                "linhas": {"pt": lh}, "termos": {"pt": termos}}]}
+        return {"idiomas": ["pt"],
+                "tabelas": [{"id": ident(I_FCT, 1), "ct": ident(I_CT, 1),
+                             "linhas": {"pt": lh}, "termos": {"pt": termos}}]}
 
     def avalia_h():
         dh = quadro_h(["ensino-aprendizagem", "ensino aprendizagem", "didática"])
@@ -3590,8 +3602,8 @@ def excluidos(ctx, g):
                  ("termo_adotado", '"child"'),
                  ("aceite_ReT", "true"),
                  ("equivale", '["child (pt)"]'),
-                 ("reducao", '{ "FCT1" = "motivo" }'),
-                 ("subconjuntos", '{ "FCT1" = ["S1"] }'))
+                 ("reducao", f'{{ "{ident(I_FCT, 1)}" = "motivo" }}'),
+                 ("subconjuntos", f'{{ "{ident(I_FCT, 1)}" = ["S1"] }}'))
     faltam = []
     for campo, valor in proibidos:
         try:
@@ -3750,13 +3762,13 @@ def excluidos(ctx, g):
     # Funções internas de padronização, consistência, idiomas e quadro ignoram o excluído.
     lh = {r.interno: [] for r in LINHAS_CT}
     lh[R_LIVRE.interno] = ["childs"]
-    d_no_qt = {"idiomas": ["en"], "tabelas": [{"id": "FCT1", "ct": "QT1",
-                                               "linhas": {"en": lh},
-                                               "termos": {"en": ["childs"]}}]}
+    d_no_qt = {"idiomas": ["en"],
+               "tabelas": [{"id": ident(I_FCT, 1), "ct": ident(I_CT, 1),
+                            "linhas": {"en": lh}, "termos": {"en": ["childs"]}}]}
     lh2 = {r.interno: [] for r in LINHAS_CT}
-    d_ex_sint = {"idiomas": ["en"], "tabelas": [{"id": "FCT1", "ct": "QT1",
-                                                 "linhas": {"en": lh2},
-                                                 "termos": {"en": []}}],
+    d_ex_sint = {"idiomas": ["en"],
+                 "tabelas": [{"id": ident(I_FCT, 1), "ct": ident(I_CT, 1),
+                              "linhas": {"en": lh2}, "termos": {"en": []}}],
                  "excluidos": {"en": ["childs"]}}
     tabs_ex_sint = R.sincroniza(d_ex_sint, [])
     propostas_qt = P.propostas(d_no_qt, {})

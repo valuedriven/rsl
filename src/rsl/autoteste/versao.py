@@ -28,7 +28,7 @@ from ..termos import registro as R
 from ..termos.planejamento import automaticos
 from ..dominio import controle_terminologico as CT
 from . import dado_protocolo as DP
-from . import escreve, resultado
+from . import ident, escreve, resultado
 from ..integracoes.memoria import rede_falsa
 from ..integracoes.tematres import Tematres
 from .validacao import (bytes_de, com_celula_vazia, _ctx_temp, grava_textos, le_dos_arquivos,
@@ -947,7 +947,7 @@ def relatorio(ctx, g):
     campos = C.consulta_termo("tesauro", inst, TM.Rede(chamar, pausa=0), idioma="pt")
     g.testa("casamento pela grafia vem antes da variante de número",
             campos.get("termos_localizados") == ["tesauro (tbci)"], f"{campos}")
-    tab = {"faceta": "FCT1", "idioma": "pt", "termo_informado": "tesauro", "consultado_em": "x",
+    tab = {"faceta": ident(I_FCT, 1), "idioma": "pt", "termo_informado": "tesauro", "consultado_em": "x",
            "termos_localizados": ["tesauros (tbci)", "tesauros facetados (tbci)"],
            "aceite_ReT": True}
     adotavel = {**tab, "classificacao_recomendada": R.REC_DESCRITOR, "termos_localizados": ["tesauros (tbci)"]}

@@ -24,7 +24,7 @@ onde = "`capacidade_filtragem`"
 id = "D"
 situacao = "Mecanismos compensatórios: *backward search* e conjunto-semente."
 orientacao = "Equilíbrio"
-onde = "Conjunto-semente; P11"
+onde = "Conjunto-semente; PRD11"
 
 [[dimensoes]]
 id = "E"

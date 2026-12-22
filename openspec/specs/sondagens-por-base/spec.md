@@ -18,7 +18,7 @@ sem consulta, ou com papel fora do domínio, MUST reprovar a base com PROTOCOLO_
 em `depende_de` também MUST reprovar.
 
 #### Scenario: Ciclo de dependência
-- **WHEN** a SD1 depende da SD2, e a SD2 depende da SD1
+- **WHEN** uma sondagem depende de outra, e a outra depende da primeira
 - **THEN** a leitura reprova, nomeando as duas sondagens
 
 ### Requirement: Consulta por referência a uma expressão
@@ -28,11 +28,11 @@ Quando a expressão tem mais de uma consulta, `consulta` SHALL dizer qual: o ide
 dela ou `mais_longa`. Com uma só, `consulta` é dispensável.
 
 #### Scenario: Expressão de consulta única
-- **WHEN** a SD5 da WoS declara `expressao` com a geral, e a geral tem uma só consulta
+- **WHEN** uma sondagem da WoS declara `expressao` com a geral, e a geral tem uma só consulta
 - **THEN** o roteiro traz, no bloco da consulta, o mesmo texto do bloco da geral da seção 4
 
 #### Scenario: Expressão particionada
-- **WHEN** a SD12 da ERIC declara `expressao` com a geral e `consulta = "mais_longa"`, e a geral tem
+- **WHEN** uma sondagem da ERIC declara `expressao` com a geral e `consulta = "mais_longa"`, e a geral tem
   várias consultas
 - **THEN** o roteiro traz o texto da consulta da geral com mais caracteres e o identificador
   dela
@@ -54,13 +54,13 @@ origem da consulta SHALL nomear cada transformação, e os termos de `restricao`
 listados com a marca "fora do protocolo".
 
 #### Scenario: Controle sem proximidade
-- **WHEN** a SD2 da Scopus declara, no controle, `expressao` com a geral e
+- **WHEN** uma sondagem da Scopus declara, no controle, `expressao` com a geral e
   `sem_proximidade = true`
 - **THEN** o controle é o texto da geral com `AND` entre os grupos das âncoras, e o teste
   com `expressao` com a geral é o texto dela com `W/5`; os dois diferem só nesse operador
 
 #### Scenario: Metades de uma faceta
-- **WHEN** a SD4 da BRAPCI declara dois controles com `expressao` com a geral e `metade` da
+- **WHEN** uma sondagem da BRAPCI declara dois controles com `expressao` com a geral e `metade` da
   faceta 🟦, partes 1 e 2
 - **THEN** cada controle traz a geral com metade dos termos da faceta 🟦, e a união dos termos
   das duas metades, na ordem, é a string inteira da faceta
@@ -79,8 +79,8 @@ listados com a marca "fora do protocolo".
   lista os dois termos como fora do protocolo
 
 #### Scenario: Strings alteradas depois da declaração
-- **WHEN** o quadro terminológico da FCT2 muda, e o procedimento da WoS é regenerado
-- **THEN** as consultas com `distancia` e com `restricao` trazem a STR2 nova, sem edição da
+- **WHEN** o quadro terminológico da faceta do domínio educacional muda, e o procedimento da WoS é regenerado
+- **THEN** as consultas com `distancia` e com `restricao` trazem a string nova da faceta, sem edição da
   fonte
 
 ### Requirement: Referência inválida reprova
@@ -94,8 +94,8 @@ nomeando a sondagem e a consulta, quando a consulta:
 - declara `restricao` com lista vazia.
 
 #### Scenario: Expressão inexistente
-- **WHEN** a SD5 da WoS declara `expressao` com um identificador que o protocolo não declara
-- **THEN** a leitura da WoS reprova, nomeando SD5, a consulta 1 e o identificador
+- **WHEN** uma sondagem da WoS declara `expressao` com um identificador que o protocolo não declara
+- **THEN** a leitura da WoS reprova, nomeando a sondagem, a consulta 1 e o identificador
 
 #### Scenario: Sem proximidade na base que não a usa
 - **WHEN** uma consulta da BRAPCI declara `sem_proximidade = true`, e a BRAPCI não declara
@@ -122,12 +122,12 @@ uma faceta ou "procedimento gerado". Isso reprova a base com PROTOCOLO_ILEGIVEL,
 sondagem, a consulta e a marca, e indicando o uso de `expressao`.
 
 #### Scenario: Consulta em prosa
-- **WHEN** a SD4 da Scopus declara em `texto` o identificador da geral seguido de "no procedimento gerado"
-- **THEN** a leitura da Scopus reprova, nomeando SD4, a consulta 1 e a marca (o identificador), e
+- **WHEN** uma sondagem da Scopus declara em `texto` o identificador da geral seguido de "no procedimento gerado"
+- **THEN** a leitura da Scopus reprova, nomeando a sondagem, a consulta 1 e a marca (o identificador), e
   indica `expressao`
 
 #### Scenario: Consulta literal comum
-- **WHEN** a SD1 da WoS declara `texto = "TS=(ontology AND education)"`
+- **WHEN** uma sondagem da WoS declara `texto = "TS=(ontology AND education)"`
 - **THEN** essa consulta não reprova
 
 ### Requirement: Leituras da sondagem
@@ -137,8 +137,8 @@ fora do domínio de `situacao`, ou a falta da leitura inconclusiva, MUST reprova
 PROTOCOLO_ILEGIVEL.
 
 #### Scenario: Sondagem sem leitura inconclusiva
-- **WHEN** a SD3 da ERIC tem só as leituras "retorno > 0" e "retorno = 0"
-- **THEN** a leitura da ERIC reprova, nomeando SD3 e a leitura inconclusiva ausente
+- **WHEN** uma sondagem da ERIC tem só as leituras "retorno > 0" e "retorno = 0"
+- **THEN** a leitura da ERIC reprova, nomeando a sondagem e a leitura inconclusiva ausente
 
 ### Requirement: Elemento não verificado aponta sondagem
 Todo elemento de `[[sintaxe]]` e toda regra de `[[regras_de_montagem]]` SHALL ter um destes
@@ -162,18 +162,18 @@ PROTOCOLO_ILEGIVEL. A sondagem que não lista nenhum elemento SHALL ser relatada
 
 ### Requirement: Roteiro escrito no procedimento
 O procedimento gerado SHALL trazer, na tabela de sintaxe da §1, a coluna "Sondagem", com o
-`SDn` ou o motivo de `sem_sondagem`. Quando houver sondagem sem resultado registrado que não
+`SNDn` ou o motivo de `sem_sondagem`. Quando houver sondagem sem resultado registrado que não
 bloqueie a base, a §7 SHALL trazer a subseção `### Sondagens a executar`, só com essas
 sondagens, aberta pela linha fixa de segurança: uma consulta por vez, sem nova tentativa
 automática, parada diante de captcha, aviso de atividade atípica ou bloqueio. As sondagens
 SHALL vir na ordem de `depende_de` e, dentro dela, na ordem do `id`. Dependência de sondagem
-registrada SHALL aparecer como "SDn (registrada)". A sondagem que sustenta capacidade usada
+registrada SHALL aparecer como "SNDn (registrada)". A sondagem que sustenta capacidade usada
 sem lastro não integra procedimento gerado — a base reprova na geração — e o roteiro dela
-sai por `buscas sondar --base <base> --sondagem SDn`, ou pela folha de sessão (`--folha`).
+sai por `buscas sondar --base <base> --sondagem SNDn`, ou pela folha de sessão (`--folha`).
 
 #### Scenario: Ordem por dependência
-- **WHEN** a SD1 depende da SD4
-- **THEN** a SD4 aparece antes da SD1 no roteiro
+- **WHEN** uma sondagem depende de outra
+- **THEN** a sondagem da qual ela depende aparece antes no roteiro
 
 #### Scenario: Sondagem pendente que não bloqueia
 - **WHEN** uma base tem sondagens registradas e uma sem resultado que não sustenta
@@ -181,12 +181,12 @@ sai por `buscas sondar --base <base> --sondagem SDn`, ou pela folha de sessão (
 - **THEN** `### Sondagens a executar`, na §7, traz só essa sondagem
 
 #### Scenario: Sondagem que bloqueia a base
-- **WHEN** a SD22 da ERIC sustenta `numero` e não tem resultado
-- **THEN** `buscas gerar --base eric` reprova, e `buscas sondar --base eric --sondagem SD22` imprime o roteiro completo,
+- **WHEN** a sondagem da ERIC que sustenta `numero` não tem resultado
+- **THEN** `buscas gerar --base eric` reprova, e `buscas sondar --base eric --sondagem SNDn` imprime o roteiro completo,
   sem gerar procedimento
 
 ### Requirement: Forma de cada sondagem no roteiro
-Cada sondagem SHALL vir em `#### SDn — <objetivo>`, nesta ordem:
+Cada sondagem SHALL vir em `#### SNDn — <objetivo>`, nesta ordem:
 1. os elementos verificados, com a situação atual;
 2. os pré-requisitos;
 3. cada consulta em bloco cercado que contém só a consulta, pronta para colar, precedida do
@@ -202,33 +202,33 @@ O roteiro MUST NOT pedir evidência a guardar em arquivo: o que se registra é o
 `buscas sondar`.
 
 #### Scenario: Sondagem de proximidade
-- **WHEN** a fonte da WoS declara a SD1, com o teste `TS=(ontology NEAR/5 education)`, o
+- **WHEN** a fonte da WoS declara uma sondagem com o teste `TS=(ontology NEAR/5 education)`, o
   controle `TS=(ontology AND education)` e três leituras
-- **THEN** o procedimento da WoS traz `#### SD1 — …` com os dois blocos rotulados "teste"
-  e "controle", a tabela com as três leituras e a linha "NEAR/x entre grupos" com SD1 na
-  coluna "Sondagem"
+- **THEN** o procedimento da WoS traz `#### SNDn — …` com os dois blocos rotulados "teste"
+  e "controle", a tabela com as três leituras e a linha "NEAR/x entre grupos" com essa
+  sondagem na coluna "Sondagem"
 
 #### Scenario: Consulta por referência no roteiro
-- **WHEN** a SD5 da WoS declara `expressao` com a geral
+- **WHEN** uma sondagem da WoS declara `expressao` com a geral
 - **THEN** a linha que precede o bloco diz que a consulta é a geral e o seu número de
   caracteres, e o bloco contém só o texto da geral
 
 #### Scenario: Strings alteradas
 - **WHEN** o quadro terminológico muda, as strings e o procedimento da WoS são regenerados
-- **THEN** o bloco da SD5 acompanha o novo texto da geral sem edição da fonte, e o
+- **THEN** o bloco da sondagem que referencia a geral acompanha o novo texto da geral sem edição da fonte, e o
   procedimento não gerado de novo reprova em `buscas validar`
 
 #### Scenario: Resultado registrado no roteiro
-- **WHEN** a SD1 da Scopus tem `sd1-2026-11-27` e a SD3 continua sem resultado
-- **THEN** o procedimento gravado traz a SD1 na tabela das sondagens registradas, com
-  `(BD2/sd1-2026-11-27)`, e a SD3 no roteiro, sem resultado
+- **WHEN** uma sondagem da Scopus tem resultado registrado e outra da mesma base continua sem resultado
+- **THEN** o procedimento gravado traz a sondagem com resultado na tabela das sondagens registradas, com
+  a citação calculada do resultado, e a outra no roteiro, sem resultado
 
 #### Scenario: Sem evidência a registrar
 - **WHEN** o procedimento de qualquer base é gerado
 - **THEN** nenhuma sondagem traz o bloco "Evidência a registrar"
 
 ### Requirement: Registro do resultado por comando
-`python3 -m rsl buscas sondar --base <base> --sondagem <SDn>`, com `--retorno`, SHALL gravar, de forma atômica, o
+`python3 -m rsl buscas sondar --base <base> --sondagem <SNDn>`, com `--retorno`, SHALL gravar, de forma atômica, o
 resultado de uma sondagem no bloco de resultados do `sondagens.toml` da base, criando o bloco
 quando não existe. O registro da mesma sondagem SHALL substituir o resultado anterior.
 Recebe `--retorno CONSULTA RETORNO` uma vez por consulta declarada, em qualquer ordem, `--leitura` (número da leitura
@@ -239,7 +239,7 @@ registro”), `--data-hora` ISO 8601 obrigatório e, opcionais, `--conferido`, `
 nenhum arquivo de transcrição o acompanha.
 
 #### Scenario: Registro criado pelo comando
-- **WHEN** o `sondagens.toml` da ERIC não tem bloco de resultados e se registra a SD1
+- **WHEN** o `sondagens.toml` da ERIC não tem bloco de resultados e se registra uma sondagem
 - **THEN** o arquivo ganha o bloco com o resultado, e `buscas validar` não o reprova
 
 #### Scenario: Ajuda do registro
@@ -249,26 +249,25 @@ nenhum arquivo de transcrição o acompanha.
   calculada
 
 #### Scenario: Sondagem refeita substitui a anterior
-- **WHEN** a Scopus já tem `sd1-2026-11-25` e se registra a SD1 de novo em 2026-11-27
-- **THEN** o bloco da Scopus passa a ter um único resultado de SD1, com o id
-  `sd1-2026-11-27`, e o anterior não é conservado
+- **WHEN** a Scopus já tem resultado registrado de uma sondagem e se registra a mesma sondagem de novo em outra data
+- **THEN** o bloco da Scopus passa a ter um único resultado dessa sondagem, com o id da data nova, e o anterior não é conservado
 
 #### Scenario: Refeita no mesmo dia
-- **WHEN** se registra a SD1 de novo na mesma data do resultado vigente
-- **THEN** o resultado é substituído e mantém o id do vigente: `sd1-<data>`, ou o id com
-  sufixo, quando é esse o vigente (`sd1-2026-11-25-2`), porque a prosa da fonte pode citá-lo
+- **WHEN** se registra de novo a mesma sondagem na mesma data do resultado vigente
+- **THEN** o resultado é substituído e mantém o id do vigente, no formato de id de resultado da sondagem, ou o id com
+  sufixo, quando é esse o vigente, porque a prosa da fonte pode citá-lo
 
 #### Scenario: Registro sem arquivo de evidência
-- **WHEN** se executa `buscas sondar --base eric --sondagem SD3 --retorno 1 0 --retorno 2 214 --leitura 2 --data-hora 2026-11-12T15:40`
+- **WHEN** se executa `buscas sondar --base eric --sondagem SNDn --retorno 1 0 --retorno 2 214 --leitura 2 --data-hora 2026-11-12T15:40`
 - **THEN** o resultado é gravado no `sondagens.toml` da ERIC, e nenhum outro arquivo do
   projeto é criado ou alterado
 
 #### Scenario: Mensagem da interface
-- **WHEN** se registra a SD8 da ERIC com `--mensagem 2 "No results matched your query."`
+- **WHEN** se registra uma sondagem da ERIC com `--mensagem 2 "No results matched your query."`
 - **THEN** a segunda consulta do resultado traz essa mensagem, ao lado do texto e do retorno
 
 ### Requirement: Forma do resultado registrado
-O resultado gravado SHALL ter `id` (`sd<n>-<data>`), `sondagem`, `data_hora`, `consultas`
+O resultado gravado SHALL ter `id` (`snd<n>-<data>`), `sondagem`, `data_hora`, `consultas`
 (texto submetido, retorno e, quando houver, mensagem da interface de cada uma), `leitura` (o
 número da leitura observada), `leitura_origem` (`calculada` ou `declarada`), `observacao` e
 `selo`, e, quando houver exportação,
@@ -280,18 +279,17 @@ ele sustenta, a situação e o estado calculados. O comando MUST NOT alterar o r
 `adaptador.toml` nem o `estrategia.toml`.
 
 #### Scenario: Sondagem já feita registrada depois
-- **WHEN** se executa `buscas sondar --base eric --sondagem SD3 --retorno 1 0 --retorno 2 214 --leitura 2 --data-hora 2026-11-12T15:40`
-- **THEN** o bloco da ERIC ganha o resultado `sd3-2026-11-12`, com as duas consultas, os
-  retornos, a leitura `2` e o selo. A saída mostra `BD3/sd3-2026-11-12` e os elementos de SD3
+- **WHEN** se executa `buscas sondar --base eric --sondagem SNDn --retorno 1 0 --retorno 2 214 --leitura 2 --data-hora 2026-11-12T15:40`
+- **THEN** o bloco da ERIC ganha o resultado da sondagem, com as duas consultas, os
+  retornos, a leitura `2` e o selo. A saída mostra a citação calculada do resultado e os elementos dessa sondagem
   com a situação da leitura 2
 
 #### Scenario: Registro de consulta por referência
-- **WHEN** se registra a SD5 da WoS, cuja consulta declara `expressao` com a geral
+- **WHEN** se registra da WoS uma sondagem cuja consulta declara `expressao` com a geral
 - **THEN** o texto gravado da consulta é o literal da geral naquele momento, não a referência
 
 #### Scenario: Leitura lida da fonte
-- **WHEN** o resultado `sd3-2026-11-12` aponta a leitura 2 e a leitura 2 do roteiro da ERIC
-  passa a ter outro `estado`
+- **WHEN** um resultado da ERIC aponta uma leitura e essa leitura do roteiro passa a ter outro `estado`
 - **THEN** a situação calculada dos elementos acompanha o `estado` novo, sem alteração do
   resultado nem do selo
 
@@ -309,7 +307,7 @@ resultado de sondagem que a gramática declara; fora dela, reprova só aquela ba
   execuções não reprova
 
 #### Scenario: Id fora da forma
-- **WHEN** um resultado da WoS tem `id = "EX9"`
+- **WHEN** um resultado da WoS tem `id` fora da forma de id de resultado de sondagem
 - **THEN** `buscas validar` reprova a WoS, nomeando o resultado e a forma exigida
 
 ### Requirement: Exportação de sondagem identificada por hash
@@ -320,12 +318,12 @@ com DOI. `buscas validar` MUST reprovar a base quando o arquivo existe e o SHA-2
 ausência do arquivo não reprova.
 
 #### Scenario: Exportação registrada
-- **WHEN** se registra a SD8 da WoS com `--exportacao tmp/sondagens/wos/SD8_2026-11-25T1912.ris`
+- **WHEN** se registra uma sondagem da WoS com `--exportacao` para um arquivo em `[temporarios] pasta`
 - **THEN** o resultado traz o nome do arquivo, o SHA-256 e as contagens calculadas dele, e o
   arquivo não entra no controle de versão
 
 #### Scenario: Arquivo ausente num clone
-- **WHEN** o resultado de SD8 traz `exportacao` e o arquivo não existe em `[temporarios] pasta`
+- **WHEN** o resultado de uma sondagem traz `exportacao` e o arquivo não existe em `[temporarios] pasta`
 - **THEN** `buscas validar` não reprova por isso
 
 #### Scenario: Arquivo alterado
@@ -336,30 +334,30 @@ ausência do arquivo não reprova.
 A §7 do procedimento gerado SHALL trazer a subseção `### Sondagens registradas`, quando
 houver sondagem com resultado registrado, com uma linha por sondagem: sondagem, objetivo,
 leitura, conclusão e estado da leitura e a citação `(BDn/<id>)`. A subseção SHALL remeter a
-`buscas sondar --base <base> --sondagem SDn` para o roteiro completo.
+`buscas sondar --base <base> --sondagem SNDn` para o roteiro completo.
 
 #### Scenario: Linha da sondagem registrada
-- **WHEN** a SD1 da ERIC tem `sd1-2026-11-26` com a leitura 1
-- **THEN** a tabela da §7 traz SD1, o objetivo, a leitura 1, a conclusão e o estado dessa
-  leitura e `(BD3/sd1-2026-11-26)`
+- **WHEN** uma sondagem da ERIC tem resultado registrado com a leitura 1
+- **THEN** a tabela da §7 traz a sondagem, o objetivo, a leitura 1, a conclusão e o estado dessa
+  leitura e a citação calculada do resultado
 
 #### Scenario: Nenhuma registrada
 - **WHEN** nenhuma sondagem da base tem resultado registrado
 - **THEN** o procedimento não tem a subseção `### Sondagens registradas`
 
 ### Requirement: Roteiro de sondagem registrada sob pedido
-`buscas sondar --base <base> --sondagem SDn`, sem `--retorno`, SHALL imprimir o roteiro completo da sondagem,
+`buscas sondar --base <base> --sondagem SNDn`, sem `--retorno`, SHALL imprimir o roteiro completo da sondagem,
 na forma de cada sondagem no roteiro, com o resultado vigente, e MUST NOT gravar. Sondagem
 inexistente na fonte da base MUST sair com USO, nomeando a sondagem e a base.
 
 #### Scenario: Refazer uma sondagem
-- **WHEN** se executa `buscas sondar --base eric --sondagem SD8`
-- **THEN** a saída traz o roteiro completo da SD8 com o resultado vigente, e nenhum arquivo
+- **WHEN** se executa `buscas sondar --base eric --sondagem SNDn`
+- **THEN** a saída traz o roteiro completo dessa sondagem com o resultado vigente, e nenhum arquivo
   muda
 
 #### Scenario: Sondagem inexistente
-- **WHEN** se executa `buscas sondar --base eric --sondagem SD99`
-- **THEN** o comando sai com USO, nomeando SD99 e a ERIC
+- **WHEN** se executa `buscas sondar --base eric --sondagem SNDn` e a sondagem não existe na base
+- **THEN** o comando sai com USO, nomeando a sondagem e a ERIC
 
 ### Requirement: Bloco de resultados delimitado no arquivo de sondagens
 Os resultados registrados SHALL ficar, no `sondagens.toml` da base, num único bloco no fim
@@ -369,7 +367,7 @@ que o comando MUST preservar byte a byte. Marcador ausente com resultado present
 repetido ou fora de ordem, ou `[[resultados]]` fora do bloco, MUST reprovar a base com DADOS.
 
 #### Scenario: Roteiro preservado
-- **WHEN** se registra a SD9 da WoS e o roteiro do `sondagens.toml` tem comentários e
+- **WHEN** se registra uma sondagem da WoS e o roteiro do `sondagens.toml` tem comentários e
   alinhamento próprios
 - **THEN** o arquivo muda só dentro do bloco de resultados
 
@@ -388,36 +386,36 @@ tem selo ausente ou divergente, nomeando o resultado e dizendo que o resultado s
 `buscas sondar`, e não à mão.
 
 #### Scenario: Retorno editado à mão
-- **WHEN** o retorno da consulta 2 de `sd1-2026-11-25` da WoS é alterado à mão
-- **THEN** `buscas validar` reprova a WoS, nomeando `sd1-2026-11-25`
+- **WHEN** o retorno da consulta 2 de um resultado da WoS é alterado à mão
+- **THEN** `buscas validar` reprova a WoS, nomeando esse resultado
 
 #### Scenario: Selo desligado
 - **WHEN** a reprovação do selo divergente é desligada no autoteste
 - **THEN** o caso do retorno editado à mão falha
 
 ### Requirement: Roteiro e registro no mesmo comando
-`buscas sondar --base <base> --sondagem <SDn>` SHALL imprimir o roteiro quando chamado sem `--retorno` e
+`buscas sondar --base <base> --sondagem <SNDn>` SHALL imprimir o roteiro quando chamado sem `--retorno` e
 registrar o resultado quando chamado com `--retorno`. Sem `--retorno`, as opções próprias do
 registro (`--leitura`, `--data-hora`, `--conferido`, `--mensagem`, `--submetido`,
-`--exportacao`, `--observacao`) MUST sair com USO, sem gravar, nomeando a opção. Sem `SDn`,
+`--exportacao`, `--observacao`) MUST sair com USO, sem gravar, nomeando a opção. Sem `SNDn`,
 o comando SHALL exigir `--folha` ou `--lote`, com USO.
 
 #### Scenario: Roteiro antes da sondagem
-- **WHEN** se executa `buscas sondar --base wos --sondagem SD9`
-- **THEN** a saída traz o roteiro da SD9 sem resultado, e nenhum arquivo muda
+- **WHEN** se executa `buscas sondar --base wos --sondagem SNDn`
+- **THEN** a saída traz o roteiro dessa sondagem sem resultado, e nenhum arquivo muda
 
 #### Scenario: Opção de registro sem retorno
-- **WHEN** se executa `buscas sondar --base wos --sondagem SD9 --leitura 1 --data-hora 2026-12-02T10:00`
+- **WHEN** se executa `buscas sondar --base wos --sondagem SNDn --leitura 1 --data-hora 2026-12-02T10:00`
 - **THEN** a saída tem o código USO, nomeando `--leitura` e `--data-hora`, e nada é gravado
 
 #### Scenario: Sigla sem sondagem nem lote
 - **WHEN** se executa `buscas sondar --base wos`
-- **THEN** a saída tem o código USO e nomeia `SDn`, `--folha` e `--lote`
+- **THEN** a saída tem o código USO e nomeia `SNDn`, `--folha` e `--lote`
 
 ### Requirement: Leitura declarada como relação entre retornos
 Uma leitura de `[[sondagens.leituras]]` SHALL poder declarar `relacao`, uma conjunção de
 comparações (`<`, `<=`, `=`, `!=`, `>=`, `>`) entre os retornos das consultas da sondagem,
-citados por `R<k>` na ordem das consultas, e inteiros não negativos, e, opcional, `conferir`,
+citados por `RET<k>` na ordem das consultas, e inteiros não negativos, e, opcional, `conferir`,
 o texto da verificação qualitativa que o retorno não decide. A leitura inconclusiva MUST NOT
 declarar `relacao`. `relacao` que cite consulta inexistente, use operador fora do conjunto ou
 não se deixe ler, e `conferir` em leitura sem `relacao`, MUST reprovar a base com
@@ -425,17 +423,16 @@ PROTOCOLO_ILEGIVEL, nomeando a sondagem e a leitura. Leitura sem `relacao` conti
 é decidida pelo pesquisador.
 
 #### Scenario: Relação válida
-- **WHEN** a leitura 1 da SD1 da BRAPCI declara `relacao = "0 < R2 < R1 <= R3, 0 < R4 <= R3"`
-  e `conferir = "os registros abertos trazem as duas palavras"`
+- **WHEN** uma leitura de uma sondagem da BRAPCI declara `relacao` com comparações encadeadas entre os retornos de quatro consultas existentes e inteiros não negativos e `conferir = "os registros abertos trazem as duas palavras"`
 - **THEN** a leitura da BRAPCI não reprova
 
 #### Scenario: Consulta inexistente na relação
-- **WHEN** a SD1 da BRAPCI tem quatro consultas e uma leitura declara `relacao = "R5 > 0"`
-- **THEN** a leitura da BRAPCI reprova com PROTOCOLO_ILEGIVEL, nomeando SD1, a leitura e `R5`
+- **WHEN** uma sondagem da BRAPCI tem quatro consultas e uma leitura declara `relacao` que cita o retorno de uma consulta inexistente
+- **THEN** a leitura da BRAPCI reprova com PROTOCOLO_ILEGIVEL, nomeando a sondagem, a leitura e o retorno citado
 
 #### Scenario: Relação na leitura inconclusiva
-- **WHEN** a leitura inconclusiva da SD3 da ERIC declara `relacao`
-- **THEN** a leitura da ERIC reprova com PROTOCOLO_ILEGIVEL, nomeando SD3 e a leitura
+- **WHEN** a leitura inconclusiva de uma sondagem da ERIC declara `relacao`
+- **THEN** a leitura da ERIC reprova com PROTOCOLO_ILEGIVEL, nomeando a sondagem e a leitura
 
 ### Requirement: Leitura calculada no registro
 Quando toda leitura não inconclusiva da sondagem declara `relacao`, `buscas sondar` SHALL
@@ -453,16 +450,16 @@ Sondagem com alguma leitura não inconclusiva sem `relacao` SHALL continuar exig
 `declarada`.
 
 #### Scenario: Leitura calculada sem conferência
-- **WHEN** a SD3 da ERIC tem relações nas leituras e se executa `buscas sondar --base eric --sondagem SD3 --retorno 1 0 --retorno 2 214 --data-hora 2026-11-12T15:40`
+- **WHEN** uma sondagem da ERIC tem relações nas leituras e se executa `buscas sondar --base eric --sondagem SNDn --retorno 1 0 --retorno 2 214 --data-hora 2026-11-12T15:40`
 - **THEN** o resultado é gravado com a leitura cuja relação se verifica e
   `leitura_origem = "calculada"`
 
 #### Scenario: Conferência qualitativa exigida
-- **WHEN** a leitura calculada da SD1 da BRAPCI declara `conferir` e falta `--conferido`
+- **WHEN** a leitura calculada de uma sondagem da BRAPCI declara `conferir` e falta `--conferido`
 - **THEN** nada é gravado, e a saída tem o código USO e mostra o texto a conferir
 
 #### Scenario: Conferência qualitativa que falhou
-- **WHEN** os retornos verificam a leitura 1 da SD1 da BRAPCI, mas os registros abertos não
+- **WHEN** os retornos verificam a leitura 1 de uma sondagem da BRAPCI, mas os registros abertos não
   trazem as duas palavras, e se passa `--leitura 2 --observacao "registros sem a segunda
   palavra"`, sendo a 2 a inconclusiva
 - **THEN** o resultado é gravado com a leitura 2 e `leitura_origem = "declarada"`
@@ -478,9 +475,9 @@ Sondagem com alguma leitura não inconclusiva sem `relacao` SHALL continuar exig
 - **THEN** nada é gravado, e a saída tem o código REPROVADO, nomeando as duas leituras
 
 ### Requirement: Folha de sessão das sondagens
-`buscas sondar --base <base> --folha [<SDn> ...]` SHALL gravar, no arquivo de
+`buscas sondar --base <base> --folha [<SNDn> ...]` SHALL gravar, no arquivo de
 `[saidas] folha_sondagens` da pasta de `[saidas]`, a folha de sessão da base: para cada
-sondagem pedida ou, sem `SDn`, para cada sondagem sem resultado registrado, na ordem das
+sondagem pedida ou, sem `SNDn`, para cada sondagem sem resultado registrado, na ordem das
 dependências (`depende_de` e, dentro dela, o `id`), o texto de cada consulta e os campos a preencher
 (`retorno`, `mensagem`, `submetido`, `data_hora`, `leitura`, `conferido`, `exportacao`,
 `observacao`), com o texto de `conferir` de cada leitura. O comando MUST NOT alterar a pasta
@@ -503,16 +500,16 @@ nenhum `retorno` preenchido SHALL ser ignorada e listada. Se alguma sondagem pre
 recusada, o comando MUST NOT gravar nenhuma, MUST listar todas as recusas e MUST terminar
 com o código mais grave entre elas. Sem recusa, SHALL gravar todas numa só escrita atômica do
 bloco de resultados e exibir, por sondagem, a citação e a situação calculada. `--lote` com
-`SDn` ou com opção de registro individual MUST sair com USO.
+`SNDn` ou com opção de registro individual MUST sair com USO.
 
 #### Scenario: Lote aceito
-- **WHEN** a folha da BRAPCI traz SD1 a SD4 preenchidas e SD5 a SD9 em branco
-- **THEN** o bloco ganha os quatro resultados numa só gravação, e a saída lista SD5 a SD9 como
+- **WHEN** a folha da BRAPCI traz quatro sondagens preenchidas e as demais em branco
+- **THEN** o bloco ganha os quatro resultados numa só gravação, e a saída lista as demais como
   ignoradas
 
 #### Scenario: Lote com uma recusa
-- **WHEN** a SD2 da folha tem menos retornos que consultas
-- **THEN** nenhum resultado é gravado, e a saída lista a recusa da SD2 e termina com USO
+- **WHEN** uma sondagem preenchida da folha tem menos retornos que consultas
+- **THEN** nenhum resultado é gravado, e a saída lista a recusa dessa sondagem e termina com USO
 
 ### Requirement: Grupo das sementes esperadas na base
 Uma consulta de sondagem SHALL poder declarar `sementes = true`. O grupo das sementes é a
@@ -538,9 +535,9 @@ depois das demais transformações e antes das cláusulas de filtro, e SHALL com
 #### Scenario: Expressão com distância e sementes
 - **WHEN** uma consulta da Scopus declara `expressao` com a geral, `distancia = 3` e
   `sementes = true`, a fonte declara `doi = "DOI({doi})"`, e o arquivo de sementes espera na
-  Scopus SE2 e SE9, ambas com DOI
+  Scopus duas sementes, ambas com DOI
 - **THEN** o texto é o da geral com `W/3` entre as âncoras e com
-  `AND (DOI(<doi de SE2>) OR DOI(<doi de SE9>))` antes das cláusulas de filtro
+  `AND (DOI(<doi de uma>) OR DOI(<doi de outra>))` das duas sementes, antes das cláusulas de filtro
 
 ### Requirement: Controle só com as sementes
 Sem `texto` nem `expressao`, a consulta com `sementes = true` SHALL ser o grupo das sementes
@@ -559,10 +556,10 @@ listar os identificadores das sementes do grupo; as esperadas na base sem DOI SH
 listadas como fora do grupo.
 
 #### Scenario: Origem com as sementes
-- **WHEN** a consulta da geral com `distancia = 3` e `sementes = true` da Scopus inclui SE2 e
-  SE9, e a Scopus espera também SE5, sem DOI
-- **THEN** a origem nomeia a distância, a restrição às sementes, SE2 e SE9, e lista SE5 como
-  fora do grupo
+- **WHEN** a consulta da geral com `distancia = 3` e `sementes = true` da Scopus inclui duas sementes
+  com DOI, e a Scopus espera também uma semente sem DOI
+- **THEN** a origem nomeia a distância, a restrição às sementes e os identificadores das duas
+  sementes do grupo, e lista a semente sem DOI como fora do grupo
 
 ### Requirement: Restrição às sementes sem lastro reprova
 A leitura da fonte ou a composição da base MUST reprovar a base com PROTOCOLO_ILEGIVEL,
@@ -616,20 +613,20 @@ cada caso MUST falhar com a composição ou a recusa correspondente desligada.
 
 ### Requirement: Sondagem declarada em roteiro executável
 Cada `[[sondagens]]` da fonte da base SHALL ter os campos que a gramática declara: `id`
-(`SDn`, em sequência por base), `elementos` (elementos de `[[sintaxe]]` ou regras de
+(`SNDn`, em sequência por base), `elementos` (elementos de `[[sintaxe]]` ou regras de
 `[[regras_de_montagem]]` da mesma fonte), `objetivo`, `pre_requisitos`, `consultas`,
 `passos`, `observar` e `leituras`; `depende_de` e `apura` são opcionais. O campo ausente, o
 campo desconhecido ou o elemento que não existe, MUST reprovar a base com
 PROTOCOLO_ILEGIVEL, nomeando a sondagem e o campo.
 
 #### Scenario: Elemento inexistente
-- **WHEN** a SD2 da WoS aponta o elemento "Proximidade entre frases", que não está em
+- **WHEN** uma sondagem da WoS aponta o elemento "Proximidade entre frases", que não está em
   `[[sintaxe]]`
-- **THEN** a leitura da WoS reprova, nomeando SD2 e o elemento
+- **THEN** a leitura da WoS reprova, nomeando a sondagem e o elemento
 
 #### Scenario: Campo fora do conjunto no roteiro
-- **WHEN** a SD1 da WoS declara campo fora do conjunto
-- **THEN** a leitura da WoS reprova com PROTOCOLO_ILEGIVEL, nomeando SD1 e o campo
+- **WHEN** uma sondagem da WoS declara campo fora do conjunto
+- **THEN** a leitura da WoS reprova com PROTOCOLO_ILEGIVEL, nomeando a sondagem e o campo
   desconhecido
 
 ### Requirement: Registro de sondagem recusado sem lastro
@@ -647,25 +644,25 @@ PROTOCOLO_ILEGIVEL, nomeando a sondagem e o campo.
   DADOS.
 
 #### Scenario: Retorno faltando na sondagem
-- **WHEN** se executa `buscas sondar --base eric --sondagem SD3 --retorno 1 0
+- **WHEN** se executa `buscas sondar --base eric --sondagem SNDn --retorno 1 0
   --leitura 2 --data-hora 2026-11-12T15:40`
 - **THEN** nada é gravado, e a saída tem o código USO, nomeando as consultas sem retorno
 
 #### Scenario: Opção desconhecida no registro
-- **WHEN** se executa `buscas sondar --base eric --sondagem SD3 --retorno 1 0 --retorno 2 214 --leitura 2 --data-hora 2026-11-12T15:40 --inexistente x`
+- **WHEN** se executa `buscas sondar --base eric --sondagem SNDn --retorno 1 0 --retorno 2 214 --leitura 2 --data-hora 2026-11-12T15:40 --inexistente x`
 - **THEN** nada é gravado, e a saída tem o código USO e nomeia a opção como desconhecida
 
 #### Scenario: Exportação em data/
-- **WHEN** se executa `buscas sondar --base wos --sondagem SD8 ... --exportacao data/SD8.ris`
+- **WHEN** se executa `buscas sondar --base wos --sondagem SNDn ... --exportacao data/SNDn.ris`
 - **THEN** nada é gravado, e a saída tem o código USO e diz que a exportação fica em
   `[temporarios] pasta`
 
 #### Scenario: Mensagem de consulta inexistente
-- **WHEN** a SD3 da ERIC declara duas consultas e se passa `--mensagem 3 "..."`
+- **WHEN** uma sondagem da ERIC declara duas consultas e se passa `--mensagem 3 "..."`
 - **THEN** nada é gravado, e a saída tem o código USO, nomeando a consulta 3
 
 #### Scenario: Bloco adulterado
-- **WHEN** um resultado da WoS foi editado à mão e se registra a SD9 da WoS
+- **WHEN** um resultado da WoS foi editado à mão e se registra uma sondagem da WoS
 - **THEN** nada é gravado, e a saída tem o código DADOS, nomeando o resultado de selo
   divergente
 
@@ -680,23 +677,21 @@ PROTOCOLO_ILEGIVEL, nomeando a sondagem e o campo.
 - tem selo ausente ou divergente.
 
 #### Scenario: Resultado de sondagem inexistente
-- **WHEN** o bloco da ERIC tem um resultado com `sondagem = "SD99"`, e o roteiro da ERIC não
-  tem SD99
-- **THEN** `buscas validar` reprova a ERIC, nomeando o resultado e SD99
+- **WHEN** o bloco da ERIC tem um resultado que aponta uma sondagem que o roteiro da ERIC não tem
+- **THEN** `buscas validar` reprova a ERIC, nomeando o resultado e a sondagem
 
 #### Scenario: Campo fora do conjunto no resultado
 - **WHEN** um resultado da WoS traz campo fora do conjunto
 - **THEN** `buscas validar` reprova a WoS, nomeando o resultado e o campo desconhecido
 
 #### Scenario: Resultado ainda não levado à fonte
-- **WHEN** `sd3-2026-11-12` registra a leitura de estado `medicao` e o `adaptador.toml` da
+- **WHEN** um resultado registrado de uma sondagem da ERIC tem a leitura de estado `medicao` e o `adaptador.toml` da
   ERIC não foi editado
-- **THEN** os elementos de SD3 já têm a situação `medicao` calculada, e `buscas validar` não
+- **THEN** os elementos dessa sondagem já têm a situação `medicao` calculada, e `buscas validar` não
   reprova por isso: não há mudança a levar à fonte
 
 #### Scenario: Citação de outro resultado
-- **WHEN** a prosa da WoS cita `BD1/sd1-2026-11-25`, e o resultado vigente de SD1 é
-  `sd1-2026-11-27`
+- **WHEN** a prosa da WoS cita uma citação de sondagem que não resolve no bloco de resultados, e há resultado vigente dessa sondagem
 - **THEN** `buscas validar` reprova a WoS, nomeando a citação que não resolve no bloco de
   resultados e o resultado vigente
 
@@ -761,7 +756,7 @@ guardar resultado de sondagem.
 - **THEN** nenhuma base reprova por isso, e o roteiro sai sem resultado registrado
 
 #### Scenario: Resultado repetido da mesma sondagem
-- **WHEN** o bloco da Scopus tem dois resultados de SD1
+- **WHEN** o bloco da Scopus tem dois resultados da mesma sondagem
 - **THEN** `buscas validar` reprova a Scopus, nomeando a sondagem repetida
 
 #### Scenario: Resultado de sondagem fora da pasta da base
@@ -777,21 +772,21 @@ elemento, MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a sondagem. `bus
 SHALL relatar como sem elemento só a sondagem de sintaxe com `elementos` vazio.
 
 #### Scenario: Sondagem de retorno sem elemento
-- **WHEN** a SD9 da WoS declara `apura = "retorno"` e `elementos = []`
-- **THEN** `buscas validar` não relata a SD9
+- **WHEN** uma sondagem da WoS declara `apura = "retorno"` e `elementos = []`
+- **THEN** `buscas validar` não relata essa sondagem
 
 #### Scenario: Sondagem de sintaxe sem elemento
-- **WHEN** a SD9 da WoS não declara `apura` e tem `elementos = []`
-- **THEN** `buscas validar` relata a SD9 como sondagem sem elemento, e o código não muda por
+- **WHEN** uma sondagem da WoS não declara `apura` e tem `elementos = []`
+- **THEN** `buscas validar` relata essa sondagem como sondagem sem elemento, e o código não muda por
   esse relato
 
 #### Scenario: Sondagem de retorno com elemento
-- **WHEN** a SD9 da WoS declara `apura = "retorno"` e lista um elemento
-- **THEN** a leitura da WoS reprova com PROTOCOLO_ILEGIVEL, nomeando SD9
+- **WHEN** uma sondagem da WoS declara `apura = "retorno"` e lista um elemento
+- **THEN** a leitura da WoS reprova com PROTOCOLO_ILEGIVEL, nomeando a sondagem
 
 #### Scenario: Valor fora do domínio
-- **WHEN** a SD9 da WoS declara `apura = "volume"`
-- **THEN** a leitura da WoS reprova com PROTOCOLO_ILEGIVEL, nomeando SD9 e o domínio de `apura`
+- **WHEN** uma sondagem da WoS declara `apura = "volume"`
+- **THEN** a leitura da WoS reprova com PROTOCOLO_ILEGIVEL, nomeando a sondagem e o domínio de `apura`
 
 ### Requirement: Autoteste prova o campo apura
 O autoteste SHALL provar os quatro cenários de "O que a sondagem apura", e SHALL falhar se a
@@ -808,8 +803,8 @@ resultado vigente MUST NOT ser relatada. O relato MUST NOT alterar o código de 
 `--base` e sai também em `--json`.
 
 #### Scenario: Sondagem de retorno pendente
-- **WHEN** a SD11 da WoS declara `apura = "retorno"` e não tem resultado no bloco de resultados
-- **THEN** `buscas validar` relata a SD11 da WoS como sondagem sem resultado registrado, e o
+- **WHEN** uma sondagem da WoS declara `apura = "retorno"` e não tem resultado no bloco de resultados
+- **THEN** `buscas validar` relata essa sondagem da WoS como sondagem sem resultado registrado, e o
   código de saída é o mesmo sem esse relato
 
 #### Scenario: Sondagem de sintaxe pendente
@@ -818,8 +813,8 @@ resultado vigente MUST NOT ser relatada. O relato MUST NOT alterar o código de 
 - **THEN** `buscas validar` relata essa sondagem como sem resultado registrado
 
 #### Scenario: Sondagem registrada
-- **WHEN** a SD9 da WoS tem resultado vigente no bloco de resultados
-- **THEN** `buscas validar` não relata a SD9 como sem resultado registrado
+- **WHEN** uma sondagem da WoS tem resultado vigente no bloco de resultados
+- **THEN** `buscas validar` não relata essa sondagem como sem resultado registrado
 
 #### Scenario: Restrição à base
 - **WHEN** a WoS e a Scopus têm sondagem sem resultado e se executa
@@ -829,7 +824,7 @@ resultado vigente MUST NOT ser relatada. O relato MUST NOT alterar o código de 
 ### Requirement: Orientação da sondagem sem resultado
 Quando o bloco RELATOS de `buscas validar` trouxer sondagem sem resultado registrado, SHALL
 terminar com uma só orientação para o tipo, que nomeia `buscas sondar --base <sigla>
---sondagem <SDn>` para o roteiro e o registro por `--retorno` ou pela folha (`--folha`,
+--sondagem <SNDn>` para o roteiro e o registro por `--retorno` ou pela folha (`--folha`,
 `--lote`). A orientação MUST NOT alterar o código de saída.
 
 #### Scenario: Orientação da sondagem pendente

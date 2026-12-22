@@ -48,7 +48,7 @@ fonte = "Clarivate, *Advanced Search examples*"
 [[sintaxe]]
 elemento = "Aspas desligam a lematização e o localizador interno de sinônimos"
 categoria = "frase"
-sondagem = "SD3"
+sondagem = "SND3"
 nota = "afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23; conferir também na documentação oficial"
 
 [[sintaxe]]
@@ -72,57 +72,57 @@ fonte = "ausência na página de *field tags*"
 [[sintaxe]]
 elemento = "Valores exatos admitidos em `DT=` e `LA=`"
 categoria = "filtros"
-sondagem = "SD4"
+sondagem = "SND4"
 
 [[sintaxe]]
 elemento = "`NEAR/x` entre grupos entre parênteses"
 categoria = "proximidade"
-sondagem = "SD2"
+sondagem = "SND2"
 
 [[sintaxe]]
 elemento = "Distância padrão de `NEAR` sem número"
 categoria = "proximidade"
-sondagem = "SD2"
+sondagem = "SND2"
 
 [[sintaxe]]
 elemento = "Comprimento máximo da consulta"
 categoria = "limite_consulta"
-sondagem = "SD5"
+sondagem = "SND5"
 nota = "a maior consulta executável é medida por `python3 -m rsl buscas validar`, no relato do teto de caracteres"
 
 [[sintaxe]]
 elemento = "Tratamento de diacríticos"
 categoria = "idioma_indexacao"
-sondagem = "SD6"
+sondagem = "SND6"
 nota = "medido só com `educação` (til e cedilha); acento agudo e `ñ` sem sondagem"
 
 [[sintaxe]]
 elemento = "Teto de retorno exibido"
 categoria = "limite_retorno"
-sondagem = "SD7"
+sondagem = "SND7"
 nota = "a navegação só chega ao registro 100000"
 
 [[sintaxe]]
 elemento = "Teto de exportação por lote"
 categoria = "limite_exportacao"
-sondagem = "SD8"
+sondagem = "SND8"
 nota = "1000 registros por lote"
 
 [[sintaxe]]
 elemento = "Operadores booleanos `AND` e `OR`"
 categoria = "operadores"
-sondagem = "SD1"
+sondagem = "SND1"
 
 [[sintaxe]]
 elemento = "Parênteses para agrupamento"
 categoria = "agrupamento"
-sondagem = "SD1"
+sondagem = "SND1"
 
 [[sintaxe]]
 elemento = "Lematização"
 categoria = "lematizacao"
-nota = "medida só em inglês, com `ontology`/`ontologies`; português e espanhol sem sondagem, sem efeito na busca: todo termo vai entre aspas, que desligam a lematização (SD3), e o plural é explícito"
-sondagem = "SD3"
+nota = "medida só em inglês, com `ontology`/`ontologies`; português e espanhol sem sondagem, sem efeito na busca: todo termo vai entre aspas, que desligam a lematização (SND3), e o plural é explícito"
+sondagem = "SND3"
 
 [[sintaxe]]
 elemento = "Vocabulário controlado de assunto"
@@ -133,7 +133,7 @@ sem_sondagem = "verificação documental: a Core Collection não foi conferida q
 [[sintaxe]]
 elemento = "Exportação em RIS com todos os campos"
 categoria = "exportacao"
-sondagem = "SD8"
+sondagem = "SND8"
 
 [[sintaxe]]
 elemento = "Agrupamento de vários `DO=` por `OR`"
@@ -144,7 +144,7 @@ sem_sondagem = "medido no nível 1 de `indicadores diagnosticar --recuperacao --
 [[sintaxe]]
 elemento = "Negação por `NOT` antes de grupo entre parênteses"
 categoria = "negacao"
-sondagem = "SD12"
+sondagem = "SND12"
 
 # ------------------------------------------------------------------ capacidades do adaptador
 [adaptador.campo]

@@ -12,6 +12,8 @@ import datetime
 import re
 import sys
 
+from ..dominio.controle_terminologico import I_CT
+from ..dominio.expressoes import I_STR
 from ..erros import Reprovado, Uso
 from ..saida import Saida, imprime_json, mais_grave, registra_acao, reprova
 from . import etapa as E
@@ -1268,7 +1270,7 @@ def cmd_mostrar(ctx, a=None):
     if getattr(a, "dependencias", False):
         if not getattr(a, "componente", None):
             raise Uso("`projeto mostrar --dependencias` exige --componente (id do componente "
-                      "no grafo, ex.: QT3, STR3, ENG)")
+                      f"no grafo, ex.: {I_CT.prefixo}n, {I_STR.prefixo}n, ENG)")
         return cmd_impacto(ctx, a)
     return cmd_panorama(ctx, a)
 

@@ -227,7 +227,7 @@ aplica, e elemento inexistente reprova. Enquanto a capacidade não está medida 
 documentada, a estratégia não a usa — na ERIC, `vocabulario_controlado` fica sem lastro e
 todos os termos continuam livres; a base bloqueada se desbloqueia registrando a sondagem que
 sustenta a capacidade. Enquanto ela não tem resultado, a geração reprova e o procedimento não
-se produz; o roteiro dela sai por `buscas sondar --base <sigla> --sondagem SDn` ou pela folha de sessão.
+se produz; o roteiro dela sai por `buscas sondar --base <sigla> --sondagem SNDn` ou pela folha de sessão.
 
 **Composição.** `[composicao]` declara as aspas (em todo termo ou só na locução), a
 proximidade entre as âncoras e se a disjunção de grupos vai na mesma consulta ou em

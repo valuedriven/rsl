@@ -365,16 +365,16 @@ class Registro:
                     None)
 
     def registra(self, sigla, campos):
-        """Acrescenta a entrada `campos` à base, com o próximo `EXn` livre alocado, e
-        devolve a entrada nova. Marca a base como alterada."""
+        """Acrescenta a entrada `campos` à base, com o próximo id livre alocado na forma
+        declarada da execução, e devolve a entrada nova. Marca a base como alterada."""
         base = self._base(sigla, criar=True)
         ocupados = {e.get("id") for e in base.get("execucoes") or []
                     if isinstance(e, dict)}
         n = 1
-        while f"EX{n}" in ocupados:
+        while f"{AD.I_EX.prefixo}{n}" in ocupados:
             n += 1
         entrada = dict(campos)
-        entrada["id"] = f"EX{n}"
+        entrada["id"] = f"{AD.I_EX.prefixo}{n}"
         base.setdefault("execucoes", []).append(entrada)
         self._alteradas.add(sigla)
         return entrada

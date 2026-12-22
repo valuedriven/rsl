@@ -24,7 +24,7 @@ from ..dominio.controle_terminologico import I_CT, NIVEL_CT
 from ..dominio.criterios import T_C_CRITERIOS
 from ..dominio.esquema import CHAVES_PROTOCOLO
 from ..dominio.fontes import T_F_BASES
-from ..dominio.procedimentos import T_P_PROCEDIMENTOS
+from ..dominio.procedimentos import I_PROC, T_P_PROCEDIMENTOS
 from ..dominio.questoes import I_FCT, T_Q_FACETAS
 from .. import protocolo_legivel as PL
 from .. import arquivos as A
@@ -190,7 +190,8 @@ def conteudo(ctx, g):
         T_Q_FACETAS.exibicao: (len(dados["questoes"]["facetas"]), "| FCT"),
         T_C_CRITERIOS.exibicao: (len(dados["criterios"]["criterios"]), "| CE"),
         T_F_BASES.exibicao: (len(dados["fontes"]["bases"]), "| BD"),
-        T_P_PROCEDIMENTOS.exibicao: (len(dados["procedimentos"]["procedimentos"]), "| P"),
+        T_P_PROCEDIMENTOS.exibicao: (len(dados["procedimentos"]["procedimentos"]),
+                                     f"| {I_PROC.prefixo}"),
     }
     for nome, (esperado, prefixo) in contagens.items():
         lidas = _linhas_da_tabela(linhas, nome, prefixo)

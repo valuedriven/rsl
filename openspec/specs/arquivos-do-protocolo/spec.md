@@ -29,8 +29,9 @@ terminológico e o da tabela de instrumentos, sem acréscimo. Os idiomas do proj
 os declarados nos quadros, o mesmo conjunto em todas as facetas.
 
 #### Scenario: Quadro atual
-- **WHEN** o quadro de FCT1 traz `livre.pt = ["vocabulário controlado", "esquema de classificação", "thesaurus"]`
-- **THEN** os três termos são lidos como termos livres em `pt` de FCT1, cada um em separado
+- **WHEN** o quadro da faceta dos artefatos de representação e organização do conhecimento traz
+  `livre.pt = ["vocabulário controlado", "esquema de classificação", "thesaurus"]`
+- **THEN** os três termos são lidos como termos livres em `pt` dessa faceta, cada um em separado
 
 ### Requirement: Quadro terminológico fora da forma reprova
 MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a faceta: quadro ausente ou repetido, faceta
@@ -38,8 +39,8 @@ fora da tabela de facetas, linha ausente, idioma divergente entre facetas e camp
 sobre termo, que pertence a `[protocolo] termos`.
 
 #### Scenario: Faceta sem quadro
-- **WHEN** a tabela de facetas declara FCT4 e não há quadro para FCT4
-- **THEN** a leitura reprova, nomeando FCT4
+- **WHEN** a tabela de facetas declara a faceta dos fatores situacionais e não há quadro para ela
+- **THEN** a leitura reprova, nomeando essa faceta
 
 #### Scenario: Decisão no quadro
 - **WHEN** um quadro traz `aceite = true`
@@ -47,8 +48,9 @@ sobre termo, que pertence a `[protocolo] termos`.
   `[protocolo] termos`
 
 #### Scenario: Idioma divergente
-- **WHEN** o quadro de FCT4 declara só `pt` e `en` e os demais `pt`, `en` e `es`
-- **THEN** a leitura reprova, nomeando FCT4 e os idiomas divergentes
+- **WHEN** o quadro da faceta dos fatores situacionais declara só `pt` e `en` e os demais `pt`,
+  `en` e `es`
+- **THEN** a leitura reprova, nomeando essa faceta e os idiomas divergentes
 
 ### Requirement: Prosa do protocolo é texto humano
 Os campos de texto declarados como prosa na gramática (explicação da estrutura da questão,
@@ -73,7 +75,8 @@ do quadro, no esquema de `gestao-dos-termos`, e MUST NOT trazer lista de termos 
 quadro. A sincronia entre os dois arquivos SHALL ser a de `termos validar --gravar`.
 
 #### Scenario: Termo novo no quadro
-- **WHEN** o pesquisador acrescenta um termo à lista `relacionados.en` de FCT2
+- **WHEN** o pesquisador acrescenta um termo à lista `relacionados.en` do quadro da faceta do
+  domínio educacional
 - **THEN** `termos validar --gravar` cria a tabela vazia do termo em `[protocolo] termos`, sem
   alterar `[protocolo] controle_terminologico`
 

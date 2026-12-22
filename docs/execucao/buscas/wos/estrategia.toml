@@ -4,7 +4,7 @@
 
 ressalvas = [
   "Todos os termos são **termos livres**; não apresentá-los como descritores autorizados.",
-  "**`LA=`** vai na consulta, porque os valores English, Portuguese e Spanish foram aceitos (BD1/sd4-2026-11-25); valor recusado leva à variante \"Idioma recusado\".",
+  "**`LA=`** vai na consulta, porque os valores English, Portuguese e Spanish foram aceitos (BD1/snd4-2026-11-25); valor recusado leva à variante \"Idioma recusado\".",
   "**Texto completo** não é filtro de busca nesta base: o critério opera na 2ª filtragem.",
   "**Teses e dissertações** não são cobertas pela Core Collection: ficam a cargo da BRAPCI e, se necessário, da BDTD.",
 ]
@@ -177,7 +177,7 @@ classe = "contingencia"
 disparo = "recusa_interface"
 nota_disparo = '''Na WoS, a recusa de algum valor de `LA=` da consulta, ou o valor que some da lista de refinamento.'''
 forma = '''
-Tirar o valor da cláusula, aplicar o limite por refinamento de idioma, anotar a troca no registro e repetir a SD4.
+Tirar o valor da cláusula, aplicar o limite por refinamento de idioma, anotar a troca no registro e repetir a SND4.
 '''
 
 [[variantes]]

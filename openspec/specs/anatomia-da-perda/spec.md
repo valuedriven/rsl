@@ -33,9 +33,9 @@ exato por título nos registros da geral). As esperadas sem DOI SHALL ser listad
 não diagnosticáveis por DOI, com o identificador.
 
 #### Scenario: Sementes perdidas na Scopus
-- **WHEN** a geral da Scopus recuperou SE9 e não recuperou SE2, SE3, SE4, SE7 e SE8,
+- **WHEN** a geral da Scopus recuperou uma semente e não recuperou as outras cinco,
   todas com DOI
-- **THEN** o diagnóstico cobre SE2, SE3, SE4, SE7 e SE8, e não SE9
+- **THEN** o diagnóstico cobre as cinco não recuperadas, e não a recuperada
 
 #### Scenario: Semente sem DOI
 - **WHEN** uma semente esperada na base não tem DOI no arquivo de sementes
@@ -88,7 +88,7 @@ para registrar o resultado. Nesse modo, MUST NOT gravar.
 #### Scenario: Roteiro da Scopus
 - **WHEN** se executa `indicadores diagnosticar --recuperacao --base scopus`
 - **THEN** o terminal traz o texto dos níveis a submeter, a indicação de que o nível da geral vem
-  de BD2/EX1, e o exemplo da chamada com `--retorno`, `--exportacao` e
+  da execução registrada da geral na base, e o exemplo da chamada com `--retorno`, `--exportacao` e
   `--data-hora`; nenhum arquivo é gravado
 
 ### Requirement: Resultado de cada nível submetido
@@ -119,7 +119,7 @@ nível pode trazer DOI fora delas. A violação sai com REPROVADO, nomeando o n�
 sem gravar: é sinal de consulta submetida diferente da montada.
 
 #### Scenario: DOI que reaparece
-- **WHEN** o DOI de SE3 falta no nível 2 e aparece no nível 3
+- **WHEN** o DOI de uma semente falta no nível 2 e aparece no nível 3
 - **THEN** o comando sai com REPROVADO, nomeando o nível 3 e o DOI
 
 #### Scenario: DOI estranho
@@ -160,17 +160,17 @@ nível, se ele é submetido ou lido de execução registrada, com a execução.
 
 #### Scenario: Geral registrada
 - **WHEN** a Scopus tem a geral registrada com o texto vigente
-- **THEN** o nível da geral é lido de BD2/EX1, e o pesquisador submete só os níveis
+- **THEN** o nível da geral é lido da execução registrada da geral, e o pesquisador submete só os níveis
   anteriores
 
 #### Scenario: Geral com texto anterior
-- **WHEN** a WoS tem a geral registrada com o texto anterior à mudança da STR2
+- **WHEN** a WoS tem a geral registrada com o texto anterior à mudança da STR da faceta do domínio educacional
 - **THEN** o nível da geral não é lido da execução: o roteiro o pede, dizendo que a
   execução foi registrada com texto diferente do vigente
 
 #### Scenario: Geral sem texto registrado
 - **WHEN** a Scopus tem a geral registrada sem o campo `texto`
-- **THEN** o nível da geral não é lido de BD2/EX1: o roteiro o pede, dizendo que a
+- **THEN** o nível da geral não é lido da execução registrada da geral: o roteiro o pede, dizendo que a
   igualdade ao texto vigente não se confere
 
 ### Requirement: Causa atribuída pelo primeiro nível sem o DOI
@@ -180,18 +180,18 @@ Presente em todos os níveis, inclusive no da geral, SHALL relatar `presente na 
 indício de falha do casamento por título.
 
 #### Scenario: Semente não indexada
-- **WHEN** o DOI de SE4 não aparece no nível 1
-- **THEN** a causa de SE4 é `não indexada`, e o relato sugere `indexada = não` na planilha
+- **WHEN** o DOI de uma semente não aparece no nível 1
+- **THEN** a causa dessa semente é `não indexada`, e o relato sugere `indexada = não` na planilha
   de recuperação das sementes, sem preenchê-la
 
 #### Scenario: Semente filtrada
-- **WHEN** o DOI de SE2 aparece no nível 1 e não no 2
-- **THEN** a causa de SE2 é `filtro`, com o ano, o idioma e o tipo documental lidos da
+- **WHEN** o DOI de uma semente aparece no nível 1 e não no 2
+- **THEN** a causa dessa semente é `filtro`, com o ano, o idioma e o tipo documental lidos da
   exportação do nível 1
 
 #### Scenario: Semente perdida pela proximidade
-- **WHEN** o DOI de SE7 aparece até o nível 3 e não no 4
-- **THEN** a causa de SE7 é `proximidade`
+- **WHEN** o DOI de uma semente aparece até o nível 3 e não no 4
+- **THEN** a causa dessa semente é `proximidade`
 
 #### Scenario: Semente presente na geral
 - **WHEN** o DOI de uma semente aparece em todos os níveis, inclusive no da geral
@@ -199,6 +199,6 @@ indício de falha do casamento por título.
   o casamento por título da recuperação das sementes
 
 #### Scenario: Semente perdida pela exclusão
-- **WHEN** o DOI de SE5 aparece no nível 4 e não no nível X
-- **THEN** a causa de SE5 é `exclusão`, e o relato sugere rever os termos de `[excluidos]`, sem
+- **WHEN** o DOI de uma semente aparece no nível 4 e não no nível X
+- **THEN** a causa dessa semente é `exclusão`, e o relato sugere rever os termos de `[excluidos]`, sem
   alterá-los

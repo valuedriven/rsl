@@ -29,7 +29,7 @@ MODO_MANUAL, MODO_AUTOMATICO = D_MODO.valores
 S_CONTROLE = Secao("controle", P, "Controle terminológico", 2)
 # Cada tabela do controle terminológico (QT) fica sob um título de nível 4, filho da seção
 # "Controle terminológico" (nível 3 no consolidado), que a liga a uma única faceta, com o
-# mesmo número: `#### QT2 (FCT2)`.
+# mesmo número: o título traz o id da tabela seguido do id da faceta entre parênteses.
 NIVEL_CT = 4
 I_CT = Identificador("qt", P, S_CONTROLE, "QT", sequencia=False,
                      descricao="QTn tem o número da faceta FCTn do título; QT repetido "

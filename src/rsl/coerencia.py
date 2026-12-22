@@ -14,7 +14,8 @@ import re
 from . import config as _config
 from .dominio.controle_terminologico import LINHAS_CT
 from .dominio.criterios import COLUNA_JUSTIFICATIVA
-from .dominio.expressoes import FACETA_EXCLUIDOS, grupos_em_facetas, prova_da_composicao
+from .dominio.expressoes import (FACETA_EXCLUIDOS, ID_STR_EXCLUIDOS, I_EB, I_STR,
+                                 grupos_em_facetas, prova_da_composicao)
 from . import adaptadores as AD
 from . import achados as A
 from .achados import Problema, Relato, Resultado
@@ -386,9 +387,10 @@ def _problemas_expressoes(ctx, d):
             if normaliza_termo(termo) not in quadro.get(n, set()):
                 if n == FACETA_EXCLUIDOS:
                     problemas.append(Problema(
-                        f"STRX: termo {termo!r} da STR de exclusão não consta da seção "
-                        f"[excluidos]",
-                        acao=f"corrigir a STRX no arquivo de expressões do protocolo "
+                        f"{ID_STR_EXCLUIDOS}: termo {termo!r} da STR de exclusão não consta "
+                        f"da seção [excluidos]",
+                        acao=f"corrigir a {ID_STR_EXCLUIDOS} no arquivo de expressões do "
+                             f"protocolo "
                              f"(`{ctx.config.valor('protocolo.expressoes')}`) ou a seção "
                              f"[excluidos] no "
                              f"`{ctx.config.valor('protocolo.controle_terminologico')}`, e "
@@ -574,11 +576,11 @@ def relatos_bases(ctx, d):
             continue
         for fid, sid, termo, por in subsumidos_na_base(base, d):
             saida.append(Relato(f"{sigla}: {sid} ({fid}): {termo!r} subsumido por {por!r} da "
-                                f"STR", A.SUBSUMIDO, sigla))
+                                f"{I_STR.prefixo}", A.SUBSUMIDO, sigla))
         maior = maior_consulta(base)
         if base["declaracao"].get("teto") is None and maior:
             n, ident, rotulo = maior
-            extra = "" if rotulo == ident.removeprefix("EB") else f", {rotulo[:50]!r}"
+            extra = "" if rotulo == ident.removeprefix(I_EB.prefixo) else f", {rotulo[:50]!r}"
             saida.append(Relato(f"{sigla}: teto de caracteres {AD.TETO_NENHUM!r}; a maior "
                                 f"consulta executável tem {n} caracteres ({ident}{extra})",
                                 A.TETO, sigla))

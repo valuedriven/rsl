@@ -9,7 +9,8 @@ termos, o arquivo de avaliação e o guia de procedimentos.
 from . import config as _config
 from . import dominio as _D
 from .dominio.esquema import (CALCULADO, CHAVES_PROTOCOLO, DOC, DOCUMENTOS, ELEMENTOS,
-                              FONTE, PROCEDIMENTO, PROSA, PROTOCOLO, SONDAGEM)
+                              FONTE, PROCEDIMENTO, PROSA, PROTOCOLO, SONDAGEM,
+                              confere_prefixos)
 from . import adaptadores as E
 from .avaliacao import esquema as _A
 from .auditoria_corpus import esquema as _C
@@ -73,7 +74,9 @@ def _grupo_do_modelo_do_plano():
 
 def contrato():
     """O contrato legível, a partir das declarações, agrupado por documento; a fonte do
-    procedimento de busca, por arquivo da pasta da base."""
+    procedimento de busca, por arquivo da pasta da base. Prefixo repetido entre famílias
+    reprova antes de montar o texto."""
+    confere_prefixos()
     linhas = []
     for doc in DOCUMENTOS:
         if doc == SONDAGEM:

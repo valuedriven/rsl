@@ -10,6 +10,9 @@ import re
 from dataclasses import dataclass, field
 
 from ..dominio import comum as C
+from ..dominio.controle_terminologico import I_CT
+from ..dominio.expressoes import I_EB, I_STR
+from ..dominio.questoes import I_FCT
 from .. import adaptadores as A
 from ..config import relativo
 
@@ -76,16 +79,16 @@ def _mesma_familia(a, fa, b, fb, exigir_mesmo_numero=True):
 
 
 def _impoe_fct_ct(de, para, d=None):
-    return _mesma_familia(de, "FCT", para, "QT")
+    return _mesma_familia(de, I_FCT.prefixo, para, I_CT.prefixo)
 
 
 def _impoe_ct_str(de, para, d=None):
-    return _mesma_familia(de, "QT", para, "STR")
+    return _mesma_familia(de, I_CT.prefixo, para, I_STR.prefixo)
 
 
 def _impoe_str_eng(de, para, d=None):
-    return (de in ("STR",) or (isinstance(de, str) and de.startswith("STR")
-                               and de[3:].isdigit())) and para == "ENG"
+    return (de == I_STR.prefixo or (isinstance(de, str) and de.startswith(I_STR.prefixo)
+                                    and de[len(I_STR.prefixo):].isdigit())) and para == "ENG"
 
 
 def _impoe_eng_adp(de, para, d=None):
@@ -107,9 +110,9 @@ def _impoe_str_eb(de, para, d=None):
     if d is None:
         return False
     # A aresta genérica STR -> EB é o resumo da composição: qualquer EB é feita de STRs.
-    if de == "STR" and para == "EB":
+    if de == I_STR.prefixo and para == I_EB.prefixo:
         return bool(d.get("expressoes"))
-    if not _mesma_familia(de, "STR", para, "EB", exigir_mesmo_numero=False):
+    if not _mesma_familia(de, I_STR.prefixo, para, I_EB.prefixo, exigir_mesmo_numero=False):
         return False
     return any(de in grupo for grupo in d.get("expressoes", {}).get(para, []))
 
@@ -627,10 +630,10 @@ _ID_NO_TEXTO = re.compile(r"\b[A-Z]{2,5}\d*\b")
 
 def componentes_nomeados(v, problema, componentes, bases):
     """O componente do grafo de que a reprovação `problema` da verificação `v` trata: o
-    primeiro que ela nomeia, o sujeito da mensagem (`STR4: difere da gerada do quadro de
-    FCT4` trata de STR4, e FCT4 é só a origem citada). Conta como nomeado o id do grafo
-    citado no texto (FCTn, QTn, STRn, EBn…) e a base (`<sigla>:` no início ou a pasta da
-    base), que vale o componente da base da verificação (`v.componente_da_base`, ou PROC
+    primeiro que ela nomeia, o sujeito da mensagem (no exemplo `<id>: difere da gerada do
+    quadro de <id da faceta>`, o primeiro id é o sujeito e a faceta é só a origem citada).
+    Conta como nomeado o id do grafo citado no texto (FCTn, QTn, STRn, EBn…) e a base
+    (`<sigla>:` no início ou a pasta da base), que vale o componente da base da verificação (`v.componente_da_base`, ou PROC
     quando cita o procedimento). `bases` é {sigla: pasta}. Vazio: não localizada. Nomeada
     para que o autoteste a desligue e prove que o caso falharia."""
     texto = str(problema)
@@ -651,6 +654,7 @@ def componentes_nomeados(v, problema, componentes, bases):
 
 def casa(componente, lado):
     """O componente nomeado pela reprovação é o lado da aresta ou membro numerado da família
-    genérica que o lado nomeia (QT2 casa com QT; QT não casa com QT2)."""
+    genérica que o lado nomeia (o membro numerado casa com a família; a família não casa
+    com o membro numerado)."""
     return componente == lado or (lado.isalpha() and componente.startswith(lado)
                                   and componente[len(lado):].isdigit())

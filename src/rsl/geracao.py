@@ -637,7 +637,8 @@ def _insere_str_excluidos(texto, nova):
     try:
         return antes + bloco + ("\n" if corte < len(texto) else "") + texto[corte:]
     except Exception as e:                                      # noqa: BLE001
-        raise ProtocoloInvalido(T_E_STRINGS, f"STRX não isolável para a gravação ({e})")
+        raise ProtocoloInvalido(T_E_STRINGS,
+                                f"{ID_STR_EXCLUIDOS} não isolável para a gravação ({e})")
 
 
 def _retira_str_excluidos(texto, indice):
@@ -645,7 +646,8 @@ def _retira_str_excluidos(texto, indice):
     cab = A.cabecalhos(texto)
     alvo = next((pos for p, pos in cab if p == ("strings", indice)), None)
     if alvo is None:
-        raise ProtocoloInvalido(T_E_STRINGS, "STRX: bloco não localizado para a retirada")
+        raise ProtocoloInvalido(T_E_STRINGS,
+                                f"{ID_STR_EXCLUIDOS}: bloco não localizado para a retirada")
     fim = min((pos for p, pos in cab if pos > alvo), default=len(texto))
     if fim < len(texto):
         return texto[:alvo] + texto[fim:]

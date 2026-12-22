@@ -20,6 +20,8 @@ from .questoes import T_Q_FACETAS
 # O caminho do arquivo vem do config.toml (`[protocolo] sementes`), não da gramática.
 A = DE.SEMENTES
 
+I_SE = Identificador("se", A, None, "SE", descricao="id fora da sequência reprova")
+
 TT_SEMENTES = TabelaToml(
     "sementes", A, "sementes",
     descricao="TOML inválido, tabela ausente ou vazia e campo desconhecido reprovam, "
@@ -35,8 +37,9 @@ _OPC = "campo opcional: ausente equivale a vazio; presente e de outro tipo, repr
 # Esquema mínimo: o controle e o juízo do pesquisador. Os dados bibliográficos, o resumo e as
 # palavras-chave vêm do item da cópia da coleção do Zotero (`[temporarios] zotero`), ligado pelo
 # DOI; os campos bibliográficos, `facetas` e `veiculo_conferido` reprovam como desconhecidos.
-C_ID = _campo("id", "texto", "ausente, de outro tipo, fora da forma SEn, repetido ou fora "
-                             "da sequência a partir de SE1, sem lacuna, reprova")
+C_ID = _campo("id", "texto", f"ausente, de outro tipo, fora da forma {I_SE.prefixo}n, "
+                             "repetido ou fora da sequência a partir do primeiro, sem lacuna, "
+                             "reprova")
 C_DOI = _campo("doi", "texto", "liga a semente ao item da cópia da coleção do Zotero "
                                "(`[temporarios] zotero`); ausente, vazio, fora da forma 10.x/… ou "
                                "repetido (sem distinção de caixa) reprova")
@@ -66,7 +69,6 @@ C_NOTA = _campo("nota", "texto", _OPC, DE.OPCIONAL)
 # Campos bibliográficos: lidos do item do Zotero, nunca do arquivo.
 BIBLIOGRAFICOS = ("autores", "ano", "titulo", "veiculo", "volume", "numero", "paginas")
 
-I_SE = Identificador("se", A, None, "SE", descricao="id fora da sequência reprova")
 F_DOI = FrasePadrao("doi", A, None, "10.<prefixo>/<sufixo>  (no campo doi, sem `DOI:` nem "
                                     "URL)",
                     r"^10\.\d{4,9}/\S+$", exigencia=DE.OPCIONAL,
@@ -101,7 +103,7 @@ def sementes(texto, siglas, facetas_, locais):
     campo de outro tipo ou campo desconhecido — inclusive os bibliográficos —
     reprova, nomeando a semente e o campo. Cada base citada tem de ser sigla da tabela de
     bases, e cada faceta do alinhamento, `FCTn` da tabela de facetas; o `id`, em sequência a
-    partir de SE1; o DOI, na forma e sem repetição. Os dados bibliográficos vêm depois, da
+    partir do primeiro; o DOI, na forma e sem repetição. Os dados bibliográficos vêm depois, da
     cópia da coleção do Zotero (`junta_zotero`). Campo opcional ausente vale vazio.
     """
     T = TT_SEMENTES

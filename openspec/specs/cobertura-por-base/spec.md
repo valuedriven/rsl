@@ -25,8 +25,10 @@ base, sem reprovar.
 - **THEN** a conferência daquela base reprova, nomeando o termo
 
 #### Scenario: Subsumido em campo próprio
-- **WHEN** o procedimento de busca da ERIC usa `"ontology engineering"` no resumo (`STR1b`), e a STR1 tem
-  `ontology` e não tem `ontology engineering`, que está no quadro de FCT1
+- **WHEN** o procedimento de busca da ERIC usa `"ontology engineering"` no resumo, no
+  subconjunto `b` da STR da faceta dos artefatos de representação e organização do
+  conhecimento, e a STR dessa faceta tem `ontology` e não tem `ontology engineering`, que está
+  no quadro dessa faceta
 - **THEN** a conferência da ERIC não reprova por esse termo, e o relata como subsumido por
   `ontology`
 
@@ -85,7 +87,7 @@ Na forma curada do procedimento de busca, a faceta de cada consulta SHALL ser id
 `FCTn`. Símbolo gráfico (emoji, cor) MUST NOT identificar faceta.
 
 #### Scenario: Consulta marcada só por emoji
-- **WHEN** a célula de facetas de uma consulta curada traz `🟦` sem `FCT1`
+- **WHEN** a célula de facetas de uma consulta curada traz `🟦` sem o código `FCTn`
 - **THEN** a consulta é lida sem faceta atribuída
 
 ### Requirement: Expressão executada é bloco literal
@@ -124,7 +126,7 @@ contar como termo. Termo ausente ou termo estranho MUST reprovar a conferência 
 base, nomeando expressão e termo.
 
 #### Scenario: Bloco defasado por emenda na seção 3
-- **WHEN** um termo da STR3 é alterado e o bloco da geral mantém o termo anterior
+- **WHEN** um termo da STR da faceta das práticas do processo de ensino-aprendizagem é alterado e o bloco da geral mantém o termo anterior
 - **THEN** a conferência daquela base reprova, nomeando o termo ausente e o termo que
   deixou de ser vigente
 
@@ -159,7 +161,7 @@ campo ou a linha e a referência, nestes casos:
 - o `id` de execução não existe nas `[[execucoes]]` do `execucoes.toml` da base.
 
 #### Scenario: Citação sem identificador de execução
-- **WHEN** `[prosa] notas_sintaxe` da WoS diz "medido em (BD1)", sem o `id`
+- **WHEN** `[prosa] notas_sintaxe` da WoS diz "medido em (BDn)", sem o `id`
 - **THEN** `buscas validar` reprova a WoS, nomeando o arquivo, o campo e a falta do
   identificador, e as demais bases não são afetadas
 
@@ -169,22 +171,22 @@ campo ou a linha e a referência, nestes casos:
   não são afetadas
 
 #### Scenario: Base trocada na citação
-- **WHEN** a prosa da ERIC cita `BD1/EX2-near`
+- **WHEN** a prosa da ERIC cita uma execução de outra base na forma `BDn/EXn-near`
 - **THEN** `buscas validar` reprova a ERIC, nomeando a citação de outra base
 
 #### Scenario: Citação de sondagem registrada
-- **WHEN** a prosa da WoS cita `BD1/sd1-2026-12-02`, na forma de resultado de sondagem
+- **WHEN** a prosa da WoS cita `BDn/sndn-2026-12-02`, na forma de resultado de sondagem
 - **THEN** esta exigência não a procura no registro das execuções: a citação resolve no
   `sondagens.toml` da WoS, e a falta ou a presença dela no registro das execuções não muda o
   resultado
 
 #### Scenario: Execução citada inexistente
-- **WHEN** a prosa da Scopus cita `BD2/EX3-w5` e o registro das execuções não tem esse
-  `id` em BD2
+- **WHEN** a prosa da Scopus cita `BDn/EXn-w5` e o registro das execuções não tem esse
+  `id` nessa base
 - **THEN** `buscas validar` reprova a Scopus, nomeando a referência ausente
 
 #### Scenario: Execução citada só no arquivo de sondagens
-- **WHEN** a prosa da Scopus cita `BD2/EX3-w5`, o bloco de resultados da Scopus tem um
+- **WHEN** a prosa da Scopus cita `BDn/EXn-w5`, o bloco de resultados da Scopus tem um
   resultado com esse `id` e o registro das execuções não
 - **THEN** `buscas validar` reprova a Scopus: a citação de execução não resolve no bloco de
   sondagens
@@ -198,7 +200,7 @@ campo ou a linha e a referência, nestes casos:
 - **THEN** essa dimensão não reprova
 
 #### Scenario: Citação válida
-- **WHEN** a prosa da WoS cita `BD1/EX2-near` e o `execucoes.toml` da base
+- **WHEN** a prosa da WoS cita `BDn/EXn-near` e o `execucoes.toml` da base
   tem esse `id` em `[[execucoes]]`
 - **THEN** essa dimensão não reprova
 
@@ -208,7 +210,7 @@ execução inexistente no procedimento de busca de uma única base, e exigir que
 o registro das execuções, esses casos SHALL constar como não executados, com o motivo.
 
 #### Scenario: Defeito injetado numa base
-- **WHEN** o autoteste injeta `(BD1)` sem identificador no procedimento de busca da WoS, com registro
+- **WHEN** o autoteste injeta `(BDn)` sem identificador no procedimento de busca da WoS, com registro
   presente
 - **THEN** a conferência da WoS reprova e as das demais bases não reprovam
 
@@ -229,7 +231,7 @@ e o ID.
   protocolo e o vigente como ausente da fonte; as demais bases, já corrigidas, não reprovam
 
 #### Scenario: Critério agrupado numa linha
-- **WHEN** uma linha de `[[criterios]]` tem `ids = ["CE1", "CE2"]`
+- **WHEN** uma linha de `[[criterios]]` tem `ids` com dois critérios
 - **THEN** os dois IDs contam como citados
 
 #### Scenario: Procedimentos de busca em dia
@@ -289,13 +291,13 @@ não há elemento medido com citação.
 
 #### Scenario: Lematização medida
 - **WHEN** a fonte declara `plural = "pela lematização"` e o elemento de `lematizacao`, sem
-  `idioma`, é `medicao` com `citacao = "BD3/EX4-plural"`
+  `idioma`, é `medicao` com `citacao = "BDn/EXn-plural"`
 - **THEN** essa dimensão não reprova em `buscas validar`, porque a medição vale para
-  todos os idiomas, e a existência de `BD3/EX4-plural` é conferida por `buscas validar`
+  todos os idiomas, e a existência de `BDn/EXn-plural` é conferida por `buscas validar`
 
 #### Scenario: Lematização medida num idioma só
 - **WHEN** a fonte da WoS declara en `pela lematização`, e o elemento de `lematizacao` com
-  `idioma = "en"` é `medicao` com `citacao = "BD1/sd5-2026-12-02"`
+  `idioma = "en"` é `medicao` com `citacao = "BDn/sndn-2026-12-02"`
 - **THEN** essa dimensão não reprova em `buscas validar`, e a existência da citação é
   conferida por `buscas validar`
 
@@ -315,15 +317,17 @@ A regra vale também para a forma curada e para os subconjuntos, que são as par
 onde se escrevem termos à mão.
 
 #### Scenario: Plural esquecido
-- **WHEN** a ERIC declara plural explícito em en, e o subconjunto `STR1b` da fonte traz
-  `metadata schema` sem `metadata schemas` e sem exceção
-- **THEN** `buscas validar` reprova a ERIC, nomeando `metadata schema`, FCT1 e en; as
-  demais bases passam
+- **WHEN** a ERIC declara plural explícito em en, e o subconjunto `b` da STR da faceta dos
+  artefatos de representação e organização do conhecimento na fonte traz `metadata schema`
+  sem `metadata schemas` e sem exceção
+- **THEN** `buscas validar` reprova a ERIC, nomeando `metadata schema`, a faceta dos artefatos
+  de representação e organização do conhecimento e en; as demais bases passam
 
 #### Scenario: Plural esquecido na forma curada
 - **WHEN** uma consulta de `[[curadas]]` da fonte traz `"teaching strategy"` sem `"teaching
   strategies"` e sem exceção, e a base declara plural explícito em en
-- **THEN** `buscas validar` reprova a base, nomeando `teaching strategy`, FCT3 e en;
+- **THEN** `buscas validar` reprova a base, nomeando `teaching strategy`, a faceta das
+  práticas do processo de ensino-aprendizagem e en;
   as demais bases passam
 
 #### Scenario: Não contável
@@ -421,11 +425,13 @@ e de `[[criterios]]`, e MUST NOT ser reconhecidos pelo texto do bloco.
   `[[curadas]]`
 
 #### Scenario: Campo declarado, não inferido
-- **WHEN** o `estrategia.toml` da ERIC declara FCT1 no campo `title`
-- **THEN** a conferência trata FCT1 da ERIC como campo `title`, sem ler o prefixo do bloco
+- **WHEN** o `estrategia.toml` da ERIC declara a faceta dos artefatos de representação e
+  organização do conhecimento no campo `title`
+- **THEN** a conferência trata essa faceta da ERIC como campo `title`, sem ler o prefixo do
+  bloco
 
 #### Scenario: Invariante protege contra gerador errado
-- **WHEN** o autoteste faz o compositor omitir um termo da STR3 no bloco da geral de uma base
+- **WHEN** o autoteste faz o compositor omitir um termo da STR da faceta das práticas do processo de ensino-aprendizagem no bloco da geral de uma base
 - **THEN** a conferência "Termos do bloco conferem com as facetas declaradas" reprova só
   aquela base
 
@@ -443,27 +449,27 @@ cenários.
   não são afetadas
 
 #### Scenario: Citação de sondagem registrada
-- **WHEN** a prosa da WoS cita `BD1/sd1-2026-12-02` e o bloco de resultados da WoS tem esse
+- **WHEN** a prosa da WoS cita `BDn/sndn-2026-12-02` e o bloco de resultados da WoS tem esse
   `id`
 - **THEN** essa dimensão não reprova, ainda que o registro das execuções não exista
 
 #### Scenario: Sondagem citada inexistente
-- **WHEN** a prosa da Scopus cita `BD2/sd5-2026-11-25` e o bloco de resultados da Scopus não
+- **WHEN** a prosa da Scopus cita `BDn/sndn-2026-11-25` e o bloco de resultados da Scopus não
   tem esse `id`
 - **THEN** `buscas validar` reprova a Scopus, nomeando a referência e o `sondagens.toml`
 
 #### Scenario: Sondagem citada só no registro das execuções
-- **WHEN** a prosa da Scopus cita `BD2/sd5-2026-11-25`, o registro das execuções tem uma
+- **WHEN** a prosa da Scopus cita `BDn/sndn-2026-11-25`, o registro das execuções tem uma
   entrada com esse `id` e o bloco de resultados da Scopus não
 - **THEN** `buscas validar` reprova a Scopus: a citação de sondagem não resolve no registro
   das execuções
 
 #### Scenario: Sondagem de outra base
-- **WHEN** a prosa da ERIC cita `BD1/sd1-2026-11-25`
+- **WHEN** a prosa da ERIC cita uma citação de outra base na forma `BDn/sndn-2026-11-25`
 - **THEN** `buscas validar` reprova a ERIC, nomeando a citação de outra base
 
 #### Scenario: Arquivo de sondagens ausente
-- **WHEN** a prosa cita `BD3/sd8-2026-11-26` e o `sondagens.toml` da ERIC não tem bloco de
+- **WHEN** a prosa cita `BDn/sndn-2026-11-26` e o `sondagens.toml` da ERIC não tem bloco de
   resultados
 - **THEN** `buscas validar` reprova a ERIC pela citação sem lastro
 
@@ -509,8 +515,8 @@ continuar por faceta, também quando a base está completa.
 
 #### Scenario: Cobertura completa
 - **WHEN** as quatro facetas da WoS têm todos os termos e todas as classes cobertos
-- **THEN** a forma textual traz uma só linha de cobertura para a WoS, que nomeia FCT1 a FCT4
-  e as classes, e o `--json` traz quatro relatos de cobertura da WoS
+- **THEN** a forma textual traz uma só linha de cobertura para a WoS, que nomeia as quatro
+  facetas e as classes, e o `--json` traz quatro relatos de cobertura da WoS
 
 ### Requirement: Vocabulário da cobertura é a string do protocolo
 O termo vigente de uma faceta SHALL ser o que consta da STR correspondente no protocolo, sem
@@ -534,6 +540,6 @@ por linha do QT SHALL ser aplicado.
 - **THEN** a leitura da fonte reprova o campo como desconhecido, nomeando a base e o campo
 
 #### Scenario: Plural da STR em base que lematiza
-- **WHEN** a STR2 traz `"trilhas de aprendizagem"`, e a base declara plural pela lematização
+- **WHEN** a STR da faceta do domínio educacional traz `"trilhas de aprendizagem"`, e a base declara plural pela lematização
   em pt, com lematização medida, e não traz essa forma
 - **THEN** a conferência daquela base não reprova pela ausência de `trilhas de aprendizagem`

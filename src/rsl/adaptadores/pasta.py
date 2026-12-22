@@ -130,8 +130,8 @@ def resultado_admitido(r, sondagens):
 
 
 def resultados_vigentes(resultados, sondagens):
-    """{SDn: resultado} dos resultados admitidos; sondagem com mais de um resultado não
-    entra (a repetição reprova em `buscas validar`)."""
+    """{id de sondagem: resultado} dos resultados admitidos; sondagem com mais de um
+    resultado não entra (a repetição reprova em `buscas validar`)."""
     vezes = collections.Counter(r.get("sondagem") for r in resultados if isinstance(r, dict))
     return {r["sondagem"]: r for r in resultados
             if resultado_admitido(r, sondagens) and vezes[r["sondagem"]] == 1}
@@ -281,13 +281,13 @@ def _valida_sondagens(lista, nomes, doc):
     for i, s in enumerate(lista, 1):
         sd = s["id"]
         if not A.I_SD.casa(sd):
-            raise ProtocoloInvalido(A.I_SD, f"sondagens[{i}]: id {sd!r} fora da forma SDn",
-                                    doc)
+            raise ProtocoloInvalido(A.I_SD, f"sondagens[{i}]: id {sd!r} fora da forma "
+                                           f"{A.I_SD.prefixo}n", doc)
         if sd in sondagens:
             raise ProtocoloInvalido(A.T_SONDAGENS, f"sondagem {sd} repetida", doc)
         sondagens[sd] = s
     esperado = [f"{A.I_SD.prefixo}{n}" for n in range(1, len(lista) + 1)]
-    if sorted(sondagens, key=lambda x: int(x[2:])) != esperado:
+    if sorted(sondagens, key=lambda x: int(x[len(A.I_SD.prefixo):])) != esperado:
         raise ProtocoloInvalido(A.I_SD, f"ids {sorted(sondagens)} fora da sequência "
                                         f"{esperado}", doc)
     for sd, s in sondagens.items():
@@ -327,7 +327,8 @@ def _leitura_inconclusiva(sd, s, doc):
 
 
 
-_TOKEN_RELACAO = re.compile(r"\s*(?:(R\d+)|(\d+)|([<>=!]+)|(\S))")
+_PREFIXO_RET = re.escape(A.I_RET.prefixo)
+_TOKEN_RELACAO = re.compile(rf"\s*(?:({_PREFIXO_RET}\d+)|(\d+)|([<>=!]+)|(\S))")
 
 
 class RelacaoIlegivel(ValueError):
@@ -335,9 +336,11 @@ class RelacaoIlegivel(ValueError):
 
 
 def le_relacao(texto, n_consultas):
-    """A `relacao` como lista de cadeias [termo, op, termo, op, …], com termo `("R", k)` ou
-    `("N", inteiro)`. Recusa, com RelacaoIlegivel, consulta inexistente, operador fora de
-    `A.OPERADORES_RELACAO`, cadeia sem comparação ou sem `R<k>` e texto que não se lê."""
+    """A `relacao` como lista de cadeias [termo, op, termo, op, …], com termo
+    `(A.I_RET.prefixo, k)` ou `("N", inteiro)`. Recusa, com RelacaoIlegivel, consulta
+    inexistente, operador fora de `A.OPERADORES_RELACAO`, cadeia sem comparação ou sem o
+    retorno da forma declarada e texto que não se lê."""
+    forma = f"{A.I_RET.prefixo}<k>"
     cadeias = []
     for i, parte in enumerate(texto.split(","), 1):
         tokens, pos = [], 0
@@ -349,19 +352,19 @@ def le_relacao(texto, n_consultas):
             pos = m.end()
             r, num, op, outro = m.groups()
             if outro is not None:
-                raise RelacaoIlegivel(f"comparação {i}: {outro!r} não se lê (só R<k>, inteiros "
-                                      f"e {list(A.OPERADORES_RELACAO)})")
+                raise RelacaoIlegivel(f"comparação {i}: {outro!r} não se lê (só {forma}, "
+                                      f"inteiros e {list(A.OPERADORES_RELACAO)})")
             if op is not None:
                 if op not in A.OPERADORES_RELACAO:
                     raise RelacaoIlegivel(f"comparação {i}: operador {op!r} fora do conjunto "
                                           f"{list(A.OPERADORES_RELACAO)}")
                 tokens.append(op)
             elif r is not None:
-                k = int(r[1:])
+                k = int(r[len(A.I_RET.prefixo):])
                 if not 1 <= k <= n_consultas:
                     raise RelacaoIlegivel(f"{r} cita consulta inexistente (a sondagem tem as "
                                           f"consultas 1 a {n_consultas})")
-                tokens.append(("R", k))
+                tokens.append((A.I_RET.prefixo, k))
             else:
                 tokens.append(("N", int(num)))
         forma_ok = (len(tokens) >= 3 and len(tokens) % 2 == 1
@@ -370,8 +373,9 @@ def le_relacao(texto, n_consultas):
         if not forma_ok:
             raise RelacaoIlegivel(f"comparação {i} ({parte.strip()!r}) não se lê como termo "
                                   f"operador termo [operador termo …]")
-        if not any(x[0] == "R" for x in tokens[::2]):
-            raise RelacaoIlegivel(f"comparação {i} ({parte.strip()!r}) não cita retorno R<k>")
+        if not any(x[0] == A.I_RET.prefixo for x in tokens[::2]):
+            raise RelacaoIlegivel(f"comparação {i} ({parte.strip()!r}) não cita retorno "
+                                  f"{forma}")
         cadeias.append(tokens)
     return cadeias
 
@@ -381,8 +385,9 @@ _COMPARA = {"<": int.__lt__, "<=": int.__le__, "=": int.__eq__, "!=": int.__ne__
 
 
 def relacao_verificada(cadeias, retornos):
-    """Toda comparação de toda cadeia se verifica com os `retornos` (R1 é o primeiro)."""
-    valor = lambda x: retornos[x[1] - 1] if x[0] == "R" else x[1]       # noqa: E731
+    """Toda comparação de toda cadeia se verifica com os `retornos` (o primeiro é o da
+    consulta 1)."""
+    valor = lambda x: retornos[x[1] - 1] if x[0] == A.I_RET.prefixo else x[1]  # noqa: E731
     return all(_COMPARA[c[j]](valor(c[j - 1]), valor(c[j + 1]))
                for c in cadeias for j in range(1, len(c), 2))
 
@@ -403,8 +408,8 @@ def valida_relacoes(sd, s, doc):
         try:
             le_relacao(l["relacao"], len(s["consultas"]))
         except RelacaoIlegivel as e:
-            raise ProtocoloInvalido(A.T_SOND_LEITURAS, f"{sd}, leitura {k}: `relacao` "
-                                                        f"{l['relacao']!r}: {e}", doc) from None
+            raise ProtocoloInvalido(A.I_RET, f"{sd}, leitura {k}: `relacao` "
+                                             f"{l['relacao']!r}: {e}", doc) from None
 
 
 def marcas_de_referencia(texto, cores):

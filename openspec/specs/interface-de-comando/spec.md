@@ -333,7 +333,7 @@ falhar.
 
 ### Requirement: Lista fechada de placeholders
 Todo placeholder exibido pela ajuda, de posicional ou de valor de opção, SHALL ser um desta
-lista: `BASE`, `EXPRESSAO`, `SDn`, `FACETA`, `FCTn`, `IDIOMA`, `TERMO`, `COMPONENTE`, `ID`,
+lista: `BASE`, `EXPRESSAO`, `SNDn`, `FACETA`, `FCTn`, `IDIOMA`, `TERMO`, `COMPONENTE`, `ID`,
 `ARQUIVO`, `MANIFESTO`, `RETORNO`, `NIVEL`, `CONSULTA`, `LEITURA`, `DATA_HORA`, `TEXTO`,
 `CHAVE`, `CAMPO=VALOR`, `BIBLIOTECA` e `CAMPOS`. `BASE` designa só base de busca, e `SIGLA`
 não é placeholder. Placeholder novo exige incluí-lo nesta lista e no parser.
@@ -478,7 +478,7 @@ repetível e trazer o identificador da consulta antes do valor (`--retorno CONSU
 ser um único arquivo (`--exportacao ARQUIVO`).
 
 #### Scenario: Retorno por consulta na sondagem
-- **WHEN** se executa `buscas sondar --base wos --sondagem SD3 --retorno 1 1 --retorno 2 15
+- **WHEN** se executa `buscas sondar --base wos --sondagem SNDn --retorno 1 1 --retorno 2 15
   --retorno 3 0 --data-hora 2026-12-10T10:00 --gravar`
 - **THEN** cada retorno é registrado para a consulta indicada, na ordem declarada
 
@@ -520,7 +520,7 @@ com o código de sucesso. Saída regenerável de `[saidas]` e cache de `[tempora
 exigem `--gravar`.
 
 #### Scenario: Registro de sondagem sem --gravar
-- **WHEN** se executa `buscas sondar --base wos --sondagem SD3 --retorno 1 40
+- **WHEN** se executa `buscas sondar --base wos --sondagem SNDn --retorno 1 40
   --data-hora 2026-12-10T10:00`
 - **THEN** a saída mostra o registro que seria gravado, e as sondagens da pasta `wos` não
   mudam
@@ -635,7 +635,7 @@ componente.
   próximo passo, sem exigir outra conferência
 
 #### Scenario: Impacto canônico
-- **WHEN** se executa `python3 -m rsl projeto mostrar --dependencias --componente QT3`
+- **WHEN** se executa `python3 -m rsl projeto mostrar --dependencias --componente QTn`
 - **THEN** a saída lista os dependentes do componente, com a ação de cada aresta
 
 #### Scenario: Cascata canônica

@@ -17,7 +17,9 @@ Prova de que reprova: um módulo sintético com cada proibição, injetado no co
 import ast
 import pathlib
 
+from ..adaptadores import I_EX
 from ..saida import Saida
+from . import ident
 from .sintaxe import nos
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
@@ -138,7 +140,7 @@ def casos(ctx, g):
     bases, geral = d["bases"], d["expressao_geral"]
     bd, sigla = bases[0]["id"], bases[0]["sigla"]
     declarada = {bd: {"execucoes": [
-        entrada_do_registro("EX1", "2026-01-01T10:00", "ativa", expressao=geral,
+        entrada_do_registro(ident(I_EX, 1), "2026-01-01T10:00", "ativa", expressao=geral,
                             ctx=ctx, sigla=sigla)]}}
     g.testa("registro com expressão declarada: nenhum problema por expressão",
             not [x for x in problemas_registro(ctx, declarada, bases) if "ausente do protocolo" in x],
@@ -150,5 +152,5 @@ def casos(ctx, g):
         achado = [x for x in probs if "ausente do protocolo" in x]
         g.testa(f"execução `{estado}` de expressão ausente do protocolo reprova com DADOS, "
                 "nomeando a base, a execução e a expressão",
-                len(achado) == 1 and sigla in achado[0] and "EX1" in achado[0]
+                len(achado) == 1 and sigla in achado[0] and ident(I_EX, 1) in achado[0]
                 and "XX0" in achado[0] and achado[0].codigo == Saida.DADOS, str(achado))

@@ -13,8 +13,8 @@ import unicodedata
 
 from .. import achados as A
 from ..achados import Problema, Relato
-from ..dominio.controle_terminologico import (LINHAS, R_DESCRITORES, R_LIVRE, R_RELACIONADOS,
-                                              SEM_EQUIVALENTE, lingua_nativa)
+from ..dominio.controle_terminologico import (I_CT, LINHAS, R_DESCRITORES, R_LIVRE,
+                                              R_RELACIONADOS, SEM_EQUIVALENTE, lingua_nativa)
 from ..erros import DadosInvalidos
 from ..markdown import normaliza_termo
 from ..saida import Saida
@@ -204,7 +204,7 @@ def problemas_duplicata(d):
             saida.append(Problema(
                 f"{MARCA_DUPLICATA}: faceta {f['id']} ({f['ct']}): a forma {sobrevive[2]!r} "
                 f"aparece mais de uma vez — {detalhe}; a mesma forma consta uma única vez do "
-                f"QT",
+                f"{I_CT.prefixo}",
                 tipo=A.DUPLICATA_NO_QUADRO))
     return saida
 

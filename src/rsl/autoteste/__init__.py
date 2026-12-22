@@ -37,7 +37,6 @@ from ..config import DENTRO_DE_TEMPORARIOS
 from ..erros import ErroRSL
 from ..saida import Saida, registra_acao, reprova
 from .. import adaptadores as A
-from ..dominio.expressoes import I_EB
 
 
 class Grupo:
@@ -178,10 +177,10 @@ def resultado(funcao):
     return Saida.OK, []
 
 
-def ident_eb(n):
-    """Identificador de expressão da fixture, montado pelo prefixo da gramática: a fixture
-    não grava o identificador da composição real."""
-    return f"{I_EB.prefixo}{n}"
+def ident(identificador, n):
+    """Identificador da fixture, montado pelo prefixo da gramática: a fixture não grava o
+    identificador da composição real."""
+    return f"{identificador.prefixo}{n}"
 
 
 def acoes_de(funcao):
@@ -443,8 +442,9 @@ def grupos():
         ("panorama: resumo e falhas", "atualizacao", atualizacao.panorama_resumo_falhas),
         ("catálogo de apoio", "catalogo", catalogo.casos),
         ("mensagem da recusa de uso", "nomes-antigos", nomes_antigos.mensagens_de_uso),
-        ("nenhum id de expressão nem papel antigo literal", "nomes-antigos", nomes_antigos.sem_nome_antigo),
-        ("nenhum id de expressão em skill, spec, delta nem config", "nomes-antigos",
+        ("nenhum id concreto nem papel antigo literal", "nomes-antigos",
+         nomes_antigos.sem_nome_antigo),
+        ("nenhum id concreto em skill, spec, delta nem config", "nomes-antigos",
          nomes_antigos.sem_nome_antigo_em_texto),
         ("garantia por construção da interface de comando", "interface", interface.casos),
         ("acesso à rede só em `integracoes/`", "interface", rede.casos),
@@ -459,7 +459,7 @@ def grupos():
 
 
 def lastro_sintetico(ctx):
-    """(contexto, {sigla: [SDn]}) com lastro sintético: para cada base bloqueada por
+    """(contexto, {sigla: [id de sondagem]}) com lastro sintético: para cada base bloqueada por
     capacidade usada sem lastro, um resultado sintético, em memória, da primeira leitura de
     medição de cada sondagem que a sustentaria, e o procedimento dela gerado em memória.
     Decisão do pesquisador (2026-12-01), como o registro da validação sintético: a base

@@ -126,8 +126,8 @@ def _situacoes(fonte):
 
 
 def roteiro_da_sondagem(fonte, comp, sd, com_resultado=False):
-    """Linhas do roteiro completo de uma sondagem, `#### SDn — <objetivo>`. A dependência de
-    sondagem com resultado registrado vem marcada "(registrada)". O texto de cada consulta
+    """Linhas do roteiro completo de uma sondagem, `#### <id> — <objetivo>`. A dependência
+    de sondagem com resultado registrado vem marcada "(registrada)". O texto de cada consulta
     vem da composição: o literal, ou a consulta da expressão referida, com a origem e o
     número de caracteres na linha que precede o bloco. `com_resultado` acrescenta o
     resultado registrado vigente (só no roteiro impresso por `buscas sondar`)."""
@@ -173,7 +173,7 @@ def _linha_registrada(fonte, sd, feitos):
 
 def sondagens_que_bloqueiam(fonte, comp):
     """Sondagens sem resultado que sustentam capacidade usada pela estratégia, na ordem do
-    id, com as capacidades: {SDn: [capacidade]}."""
+    id, com as capacidades: {id da sondagem: [capacidade]}."""
     saida = {}
     for cap in comp.usadas:
         calc = (fonte.get("capacidades") or {}).get(cap) or {}
@@ -555,7 +555,7 @@ def imprime_sondagem(ctx, sigla, sd, saida=print):
     fonte, comp = composicao_da_base(ctx, d, sigla, lastro=False)
     if sd not in fonte["sondagens"]:
         raise Uso(f"sondagem {sd!r} não existe no roteiro de {b['id']} {sigla!r} "
-                  f"({sorted(fonte['sondagens'], key=lambda x: int(x[2:]))})")
+                  f"({sorted(fonte['sondagens'], key=lambda x: int(x[len(A.I_SD.prefixo):]))})")
     for linha in roteiro_da_sondagem(fonte, comp, sd, com_resultado=True):
         saida(linha)
     return Saida.OK

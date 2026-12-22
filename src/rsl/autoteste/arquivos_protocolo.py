@@ -28,13 +28,13 @@ from ..dominio.expressoes import (D_PARAMETRO, F_STRING, I_STR, PARAMETROS_QUALI
 from ..dominio.fontes import F_ORDEM, TRECHO_REGRA, T_F_BASES
 from ..dominio.instrumentos import I_FERR, I_INSTR, T_I_FERRAMENTAS, T_I_INSTRUMENTOS
 from ..dominio.procedimentos import I_PROC, T_P_PROCEDIMENTOS
-from ..dominio.questoes import I_QER, T_Q_FACETAS, T_Q_RAIZ
+from ..dominio.questoes import I_FCT, I_QER, T_Q_FACETAS, T_Q_RAIZ
 from ..dominio.revocacao import (D_CLASSE_DEGRAU, D_DIMENSAO, I_DEGRAU_P, I_DEGRAU_R,
                                  TRECHO_ESCADA, T_R_DIMENSOES, T_R_ESCADA)
 from .. import dominio as D
 from .. import arquivos as A
 from ..saida import Saida
-from . import resultado
+from . import ident, resultado
 from .gramatica import defeito_toml
 
 CODIGO = Saida.PROTOCOLO_ILEGIVEL
@@ -195,7 +195,7 @@ def _casos(dados):
         d["quadros"].append(copy.deepcopy(d["quadros"][0]))
 
     def ct_faceta_inexistente(d):
-        d["quadros"][0]["faceta"] = "FCT99"
+        d["quadros"][0]["faceta"] = ident(I_FCT, 99)
 
     def ct_marcador_com_termo(d):
         d["quadros"][0]["livre"][outro] = [SEM_EQUIVALENTE, "termo"]
@@ -229,7 +229,7 @@ def _casos(dados):
         d["strings"][0]["string"] = "sem aspas"
 
     def e_string_descasada(d):
-        d["strings"][0]["id"] = "STR99"
+        d["strings"][0]["id"] = ident(I_STR, 99)
 
     def e_string_faltando(d):
         # A última string de faceta, não a STRX: sem a STRX, a faceta continua com a sua.
@@ -238,7 +238,7 @@ def _casos(dados):
                              if x.get("id") != ID_STR_EXCLUIDOS))
 
     def e_composicao_com_mais(d):
-        d["expressoes"][0]["composicao"] = "STR1 + STR2"
+        d["expressoes"][0]["composicao"] = f"{ident(I_STR, 1)} + {ident(I_STR, 2)}"
 
     def e_valor_ilegivel(d):
         d["parametros"][0]["valor"] = "muito"
@@ -321,7 +321,7 @@ def _casos(dados):
         d["conjunto_semente"] += "\n- Regra de ajuste: abaixo de 80% revisar."
 
     def p_registro_inexistente(d):
-        d["procedimentos"][0]["registro"] = ["I99"]
+        d["procedimentos"][0]["registro"] = [ident(I_INSTR, 99)]
 
     def p_definir_com_id(d):
         d["procedimentos"][0]["ferramenta"] = [DE.A_DEFINIR, f"{I_FERR.prefixo}1"]
@@ -334,6 +334,11 @@ def _casos(dados):
 
     def p_lacuna(d):
         d["procedimentos"].pop(0)
+
+    def p_id_na_forma_antiga(d):
+        procedimento = d["procedimentos"][0]
+        procedimento["id"] = (I_DEGRAU_P.prefixo
+                              + procedimento["id"].removeprefix(I_PROC.prefixo))
 
     def i_fora_da_forma(d):
         d["instrumentos"][0]["id"] = "X1"
@@ -366,7 +371,7 @@ def _casos(dados):
         _caso("quadro repetido", ct, ct_repetido, ("repetido",),
               _sem_o_elemento(T_CT_QUADROS)),
         _caso("quadro de faceta fora da tabela de facetas", ct, ct_faceta_inexistente,
-              ("FCT99",), _sem_o_elemento(T_CT_QUADROS)),
+              (ident(I_FCT, 99),), _sem_o_elemento(T_CT_QUADROS)),
         _caso("marcador sem equivalente ao lado de termo", ct, ct_marcador_com_termo,
               ("ao lado de termo",), _sem_o_elemento(M_SEM_EQUIVALENTE)),
         _caso("marcador sem equivalente no idioma nativo", ct, ct_marcador_no_nativo,
@@ -387,12 +392,12 @@ def _casos(dados):
               ("fora do padrão",), _sem_o_elemento(F_STRING)),
         _caso("string sem termos entre aspas", e, e_string_sem_termos, ("sem termos",),
               _sem_o_elemento(F_STRING)),
-        _caso("string e faceta com números diferentes", e, e_string_descasada, ("STR99",),
-              _sem_o_elemento(I_STR)),
+        _caso("string e faceta com números diferentes", e, e_string_descasada,
+              (ident(I_STR, 99),), _sem_o_elemento(I_STR)),
         _caso("faceta sem string", e, e_string_faltando, ("uma string por faceta",),
               _sem_o_elemento(T_E_STRINGS)),
         _caso("composição fora da forma estrita", e, e_composicao_com_mais, ("`+`",),
-              nada(EX, "grupos_de_composicao", lambda *a, **k: [["STR1"]])),
+              nada(EX, "grupos_de_composicao", lambda *a, **k: [[ident(I_STR, 1)]])),
         _caso("valor de parâmetro ilegível", e, e_valor_ilegivel, ("ilegível",),
               nada(EX, "_valor_do_parametro", lambda *a, **k: 0.5)),
         _caso("faixa de sensibilidade invertida", e, e_faixa_invertida, ("invertida",),
@@ -440,7 +445,7 @@ def _casos(dados):
         _caso("percentual na regra de ajuste do conjunto-semente", f, f_regra_com_percentual,
               ("percentual", TRECHO_REGRA.texto), nada(D, "trechos_de_prosa")),
         _caso("registro de procedimento com instrumento inexistente", p, p_registro_inexistente,
-              ("I99",), _sem_o_elemento(DE._campo(T_P_PROCEDIMENTOS, "registro"))),
+              (ident(I_INSTR, 99),), _sem_o_elemento(DE._campo(T_P_PROCEDIMENTOS, "registro"))),
         _caso("`A definir` ao lado de um id", p, p_definir_com_id, ("só vale sozinho",),
               _sem_o_elemento(DE._campo(T_P_PROCEDIMENTOS, "ferramenta"))),
         _caso("lista de registro vazia em vez de `A definir`", p, p_lista_vazia, ("lista vazia",),
@@ -449,6 +454,9 @@ def _casos(dados):
               ("campo desconhecido", "campo_alheio"), nada(DE, "valida_esquema")),
         _caso("procedimentos com lacuna na numeração", p, p_lacuna, ("numeração",),
               nada(DC, "numeracao")),
+        _caso("procedimento com id na forma antiga", p, p_id_na_forma_antiga,
+              (I_PROC.rotulo, f"fora da forma {I_PROC.prefixo}n"),
+              [_sem_o_elemento(I_PROC), nada(DC, "numeracao")]),
         _caso("instrumento fora da forma In", i, i_fora_da_forma, (I_INSTR.rotulo,),
               [_sem_o_elemento(I_INSTR), nada(DC, "numeracao")]),
         _caso("ferramenta F1 fora da forma FERn", i, i_fer_fora_da_forma, (I_FERR.rotulo,),

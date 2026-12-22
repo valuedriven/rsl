@@ -30,6 +30,17 @@ from ..dominio.revocacao import CATEGORIAS, CATEGORIAS_MINIMAS
 # Nenhum valor de base entra aqui: só a forma.
 F = FONTE
 
+# Formas citadas na fonte da base: a sondagem e o retorno de consulta da relação. Declaradas
+# cedo porque as descrições e as constantes da fonte derivam delas.
+I_SD = Identificador("sd", F, None, "SND",
+                     descricao="sondagem declarada em sequência por base")
+I_RET = Identificador("retorno", F, None, "RET", sequencia=False,
+                      descricao="retorno de consulta citado em `relacao`, pela ordem da "
+                                "consulta")
+# Forma do id da execução registrada: composta por `busca/registro.py`, não lida de arquivo.
+I_EX = Identificador("execucao", F, None, "EX", exigencia=OPCIONAL,
+                     descricao="id da execução registrada, alocado em sequência por base")
+
 # Arquivos da pasta da base: papel → (nome fixo, natureza). Os três primeiros se editam; o
 # procedimento é saída de geração; o registro das execuções é escrito só pelo fluxo de
 # execução e pode faltar.
@@ -158,8 +169,8 @@ CampoFonte(T_SINTAXE, "fonte", "texto", OPCIONAL,
            descricao="fonte da verificação ou da ausência; exigida com `situacao` "
                      "declarada em `oficial`, `secundaria` ou `inexistente`")
 CampoFonte(T_SINTAXE, "sondagem", "texto", OPCIONAL,
-           descricao="`SDn` existente que lista o elemento; com ela, a situação e a "
-                     "citação são calculadas do resultado registrado")
+           descricao=f"`{I_SD.prefixo}n` existente que lista o elemento; com ela, a situação "
+                     f"e a citação são calculadas do resultado registrado")
 CampoFonte(T_SINTAXE, "sem_sondagem", "texto", OPCIONAL,
            descricao="motivo de não haver sondagem; exigido com `situacao = "
                      "\"nao_verificado\"` declarada")
@@ -358,8 +369,7 @@ CampoFonte(T_SEMENTES_F, "observacao", "texto")
 T_SONDAGENS = TabelaFonte("fonte.sondagens", F, "sondagens", multipla=True,
                           exigencia=OPCIONAL, minimo=0,
                           descricao="roteiro executável; ciclo em `depende_de` reprova")
-I_SD = Identificador("sd", F, None, "SD", descricao="SDn em sequência por base")
-CampoFonte(T_SONDAGENS, "id", "texto", descricao="SDn")
+CampoFonte(T_SONDAGENS, "id", "texto", descricao=f"{I_SD.prefixo}n")
 CampoFonte(T_SONDAGENS, "elementos", "lista de textos",
            descricao="elementos de [[sintaxe]] ou textos de [[regras_de_montagem]]")
 CampoFonte(T_SONDAGENS, "objetivo", "texto")
@@ -446,17 +456,19 @@ CampoFonte(T_SOND_LEITURAS, "conclusao", "texto")
 CampoFonte(T_SOND_LEITURAS, "estado", "texto", dominio=SITUACOES,
            descricao="a situação que o elemento passa a ter")
 # Leitura calculada: conjunção de comparações encadeadas, separadas por vírgula, só entre
-# `R<k>` (retorno da consulta k da sondagem, na ordem) e inteiros não negativos. Sem
+# o retorno da consulta (`RET<k>`, k da sondagem, na ordem) e inteiros não negativos. Sem
 # aritmética nem disjunção: o que não cabe nisso fica como leitura declarada.
 OPERADORES_RELACAO = ("<=", ">=", "!=", "<", ">", "=")
 CampoFonte(T_SOND_LEITURAS, "relacao", "texto", OPCIONAL,
-           descricao="conjunção de comparações entre os retornos (`R<k>`, k da consulta na "
-                     "ordem) e inteiros não negativos, com os operadores "
+           descricao=f"conjunção de comparações entre os retornos "
+                     f"(`{I_RET.prefixo}<k>`, k da consulta na ordem) e inteiros não "
+                     f"negativos, com os operadores "
                      f"{{{', '.join(OPERADORES_RELACAO)}}}, encadeadas e separadas por "
-                     "vírgula (ex.: \"0 < R2 < R1 <= R3, 0 < R4 <= R3\"); com ela em toda "
-                     "leitura não inconclusiva, `buscas sondar` calcula a leitura. Proibida na "
-                     "leitura inconclusiva; consulta inexistente, operador fora do conjunto ou "
-                     "texto ilegível reprova a base")
+                     f"vírgula (ex.: \"0 < {I_RET.prefixo}n <= 3, "
+                     f"0 <= {I_RET.prefixo}n\"); com ela "
+                     f"em toda leitura não inconclusiva, `buscas sondar` calcula a leitura. "
+                     f"Proibida na leitura inconclusiva; consulta inexistente, operador fora "
+                     f"do conjunto ou texto ilegível reprova a base")
 CampoFonte(T_SOND_LEITURAS, "conferir", "texto", OPCIONAL,
            descricao="verificação qualitativa que o retorno não decide; só com `relacao`. "
                      "Com ela, o registro da leitura calculada exige `--conferido`")
@@ -623,10 +635,11 @@ TEXTO_FIXO = {
     "s7_registradas": "Uma linha por sondagem com resultado registrado vigente, no bloco de "
                       "resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para "
                       "refazê-la, sai impresso, sem gravar, por `python3 -m rsl buscas sondar "
-                      "--base {sigla} --sondagem SDn`.",
+                      f"--base {{sigla}} --sondagem {I_SD.prefixo}n`.",
     "s7_seguranca": "Uma consulta por vez, sem nova tentativa automática; parar diante de "
                     "captcha, aviso de atividade atípica ou bloqueio, e registrar com "
-                    "`python3 -m rsl buscas sondar --base {sigla} --sondagem SDn --retorno …`.",
+                    f"`python3 -m rsl buscas sondar --base {{sigla}} --sondagem "
+                    f"{I_SD.prefixo}n --retorno …`.",
     "s7_nenhuma": "Nenhuma sondagem declarada em `sondagens.toml` da pasta da base (`[execucao] buscas`).",
     "fidelidade": "- **Fidelidade:** divergência acima de `divergencia_fidelidade` "
                   "(`python3 -m rsl projeto mostrar --configuracao`) entre {expressoes} executadas e "
@@ -720,23 +733,26 @@ NATUREZA_INICIO = {"adaptador": "Sintaxe e capacidades", "sondagens": "Sondagens
 
 # ======================================================= resultado de sondagem registrado
 R = SONDAGEM
-# Forma do `id` de resultado de sondagem: `sd<n>-<data>`. O sufixo `-<k>` só é aceito em
-# dois ids enumerados e congelados: `buscas sondar` não o gera, e nenhum se acrescenta. Roteia a citação `BDn/<id>`: nessa forma, resolve só no bloco de
-# resultados do `sondagens.toml` da base; fora dela, só no registro das execuções, cujo `id`
-# não pode tê-la.
-ID_RES_SONDAGEM = re.compile(r"sd\d+-\d{4}-\d{2}-\d{2}")
-IDS_COM_SUFIXO_ACEITOS = frozenset({"sd1-2026-11-25-2", "sd8-2026-11-26-2"})
+# Forma do `id` de resultado de sondagem: `<prefixo minúsculo><n>-<data>`. O sufixo `-<k>`
+# só é aceito em dois ids enumerados e congelados: `buscas sondar` não o gera, e nenhum se
+# acrescenta. Roteia a citação `BDn/<id>`: nessa forma, resolve só no bloco de resultados do
+# `sondagens.toml` da base; fora dela, só no registro das execuções, cujo `id` não pode tê-la.
+_SD_MINUSCULA = I_SD.prefixo.lower()
+ID_RES_SONDAGEM = re.compile(rf"{re.escape(_SD_MINUSCULA)}\d+-\d{{4}}-\d{{2}}-\d{{2}}")
+IDS_COM_SUFIXO_ACEITOS = frozenset({f"{_SD_MINUSCULA}1-2026-11-25-2",
+                                    f"{_SD_MINUSCULA}8-2026-11-26-2"})
 
 
 def e_id_de_sondagem(ident):
     """O `id` tem a forma de resultado de sondagem (citação que resolve no bloco de
-    resultados): `sd<n>-<data>`, ou um dos dois ids com sufixo aceitos."""
+    resultados): a citada pelo prefixo minúsculo e a data, ou um dos dois ids com sufixo
+    aceitos."""
     return isinstance(ident, str) and (ID_RES_SONDAGEM.fullmatch(ident) is not None
                                        or ident in IDS_COM_SUFIXO_ACEITOS)
 
 
-FORMA_ID_RES_SONDAGEM = (f"`sd<n>-<data>` ({ID_RES_SONDAGEM.pattern}); com sufixo, só os "
-                         f"ids aceitos {sorted(IDS_COM_SUFIXO_ACEITOS)}")
+FORMA_ID_RES_SONDAGEM = (f"`{_SD_MINUSCULA}<n>-<data>` ({ID_RES_SONDAGEM.pattern}); com "
+                         f"sufixo, só os ids aceitos {sorted(IDS_COM_SUFIXO_ACEITOS)}")
 
 M_BLOCO_INICIO = Marcador("bloco_resultados_inicio", R, None, BLOCO_RESULTADOS_INICIO,
                           rf"^{re.escape(BLOCO_RESULTADOS_INICIO)}$", exigencia=OPCIONAL,
@@ -754,7 +770,8 @@ T_RES_SONDAGEM = TabelaFonte(f"{arquivo('sondagens')}.resultados", R, TABELA_RES
 CampoFonte(T_RES_SONDAGEM, "id", "texto",
            descricao=f"forma {FORMA_ID_RES_SONDAGEM}; fora dela reprova, e a citação nessa "
                      f"forma resolve só no bloco de resultados da base")
-CampoFonte(T_RES_SONDAGEM, "sondagem", "texto", descricao="SDn existente no roteiro da base")
+CampoFonte(T_RES_SONDAGEM, "sondagem", "texto",
+           descricao=f"{I_SD.prefixo}n existente no roteiro da base")
 CampoFonte(T_RES_SONDAGEM, "data_hora", "texto", descricao="ISO 8601")
 CampoFonte(T_RES_SONDAGEM, "consultas", "lista de tabelas",
            descricao="lista de {texto, retorno, mensagem}, na ordem das consultas declaradas; "
@@ -784,7 +801,8 @@ CampoFonte(T_RES_SONDAGEM, "selo", "texto",
 
 
 # Elementos da fonte que não são tabela nem campo, com o arquivo da pasta a que pertencem.
-_ARQUIVO_POR_NOME = {"sd": "sondagens", "fonte.marca_referencia": "sondagens"}
+_ARQUIVO_POR_NOME = {"sd": "sondagens", "retorno": "sondagens",
+                     "fonte.marca_referencia": "sondagens"}
 
 
 def arquivo_do_elemento(e):
