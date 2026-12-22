@@ -6,14 +6,14 @@ from . import esquema as DE
 from .esquema import DOC, PROSA, CampoFonte, Identificador, TabelaFonte, _campo
 from .instrumentos import I_FERR, I_INSTR
 
-I_PROC = Identificador("procedimento", DOC["procedimentos"], None, "P")
+I_PROC = Identificador("procedimento", DOC["procedimentos"], None, "PRD")
 
 # ---- [protocolo] procedimentos
 T_P_RAIZ = TabelaFonte("procedimentos.raiz", DOC["procedimentos"], "",
                        descricao="campos do nível do arquivo")
 T_P_PROCEDIMENTOS = TabelaFonte("procedimentos.procedimentos", DOC["procedimentos"],
                                 "procedimentos", multipla=True, exibicao="Procedimentos",
-                                descricao="identificador fora de Pn ou da sequência reprova")
+                                descricao="identificador fora de PRDn ou da sequência reprova")
 CampoFonte(T_P_PROCEDIMENTOS, "id", "texto", descricao=I_PROC.forma())
 CampoFonte(T_P_PROCEDIMENTOS, "etapa", "texto")
 CampoFonte(T_P_PROCEDIMENTOS, "acao", "texto", descricao=PROSA)
@@ -44,7 +44,7 @@ def _lista_de_ids(item, campo, tabela_ids, rotulo, chave):
 
 
 def procedimentos(dado, instrumentos_, ferramentas_):
-    """Procedimentos Pn, cada um com os instrumentos e as ferramentas que existem."""
+    """Procedimentos PRDn, cada um com os instrumentos e as ferramentas que existem."""
     c, itens = "procedimentos", dado["procedimentos"]
     for i in itens:
         if not I_PROC.casa(i["id"]):

@@ -14,11 +14,11 @@ Regras que valem para todos os blocos:
 
 ## 1. Procedimento na forma PRD
 
-- [ ] 1.1 `I_PROC` (`dominio/procedimentos.py`) com o prefixo `PRD`. O degrau de precisão
+- [x] 1.1 `I_PROC` (`dominio/procedimentos.py`) com o prefixo `PRD`. O degrau de precisão
   (`I_DEGRAU_P`) fica `P` (D7). Fixtures e casos que citam o procedimento pela forma antiga
   passam a montá-lo pelo prefixo. Caso novo: reprovar procedimento com `id` na forma antiga,
   nomeando a forma `PRDn`.
-- [ ] 1.2 Migrar os dados (D8). Ids de `docs/protocolo/procedimentos.toml`; referências a
+- [x] 1.2 Migrar os dados (D8). Ids de `docs/protocolo/procedimentos.toml`; referências a
   procedimento em `niveis_revocacao.toml` (`onde`), em `glossario.toml` e nas
   `docs/execucao/buscas/*/estrategia.toml`, distinguindo o degrau, que fica, pelo campo.
   Comentário de `config.toml`. Regenerar o protocolo legível, os procedimentos e o catálogo com
@@ -26,7 +26,7 @@ Regras que valem para todos os blocos:
   - `protocolo validar` aprova;
   - `projeto validar --dependencias` não reprova por forma;
   - os grupos `gramatica`, `protocolo` e `procedimentos` aprovam.
-- [ ] 1.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 1.3 Rodar o autoteste completo e commitar o bloco.
 
 ## 2. Sondagem na forma SND e retorno na forma RET
 

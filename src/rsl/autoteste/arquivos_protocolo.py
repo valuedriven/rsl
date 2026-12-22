@@ -335,6 +335,11 @@ def _casos(dados):
     def p_lacuna(d):
         d["procedimentos"].pop(0)
 
+    def p_id_na_forma_antiga(d):
+        procedimento = d["procedimentos"][0]
+        procedimento["id"] = (I_DEGRAU_P.prefixo
+                              + procedimento["id"].removeprefix(I_PROC.prefixo))
+
     def i_fora_da_forma(d):
         d["instrumentos"][0]["id"] = "X1"
 
@@ -449,6 +454,9 @@ def _casos(dados):
               ("campo desconhecido", "campo_alheio"), nada(DE, "valida_esquema")),
         _caso("procedimentos com lacuna na numeração", p, p_lacuna, ("numeração",),
               nada(DC, "numeracao")),
+        _caso("procedimento com id na forma antiga", p, p_id_na_forma_antiga,
+              (I_PROC.rotulo, f"fora da forma {I_PROC.prefixo}n"),
+              [_sem_o_elemento(I_PROC), nada(DC, "numeracao")]),
         _caso("instrumento fora da forma In", i, i_fora_da_forma, (I_INSTR.rotulo,),
               [_sem_o_elemento(I_INSTR), nada(DC, "numeracao")]),
         _caso("ferramenta F1 fora da forma FERn", i, i_fer_fora_da_forma, (I_FERR.rotulo,),

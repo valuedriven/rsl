@@ -114,7 +114,7 @@ criterios = "docs/protocolo/criterios_elegibilidade.toml"
 revocacao = "docs/protocolo/niveis_revocacao.toml"
 # Bases de dados, acervos e regras do conjunto-semente.
 fontes = "docs/protocolo/fontes_informacao.toml"
-# Procedimentos P1..Pn.
+# Procedimentos PRD1..PRDn.
 procedimentos = "docs/protocolo/procedimentos.toml"
 # Instrumentos, ferramentas e extração dos dados.
 instrumentos = "docs/protocolo/instrumentos_ferramentas.toml"
