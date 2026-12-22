@@ -76,7 +76,7 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 
 #### Questões específicas de revisão
 
-- QER1: Que tipos de artefatos de representação são propostos, especificados, aplicados ou avaliados para representar práticas educacionais e/ou fatores situacionais, e quais são sua cobertura conceitual (escopo), granularidade e grau de formalização?
+- QER1: Que tipos de artefatos de representação são propostos, especificados, aplicados ou avaliados para representar o domínio educacional e quais são a cobertura conceitual (escopo), granularidade e grau de formalização?
 - QER2: Como os artefatos representam as práticas do processo de ensino-aprendizagem, como distinguem e relacionam entre si prática, estratégia, método, técnica, atividade, intervenção e abordagem pedagógica, e que definições adotam para cada uma?
 - QER3: Que fatores situacionais do domínio educacional são formalizados e de que modo se vinculam às práticas, inclusive sob a forma de regras, dependências e restrições?
 - QER4: Quais limitações, lacunas, incompatibilidades e insuficiências de integração entre práticas educacionais e fatores situacionais são identificadas nos artefatos?
