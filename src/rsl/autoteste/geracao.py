@@ -483,7 +483,7 @@ def engine(ctx, g):
     siglas = tuple(b["sigla"] for b in d["bases"])
     g.testa("composição genérica não contém sintaxe nem sigla de base",
             all(_prova_separacao(t, siglas) for t in comp.values()),
-            f"{comp.get(d['executada'], '')[:120]}")
+            f"{comp.get(d['expressao_geral'], '')[:120]}")
     g.testa("com uma sintaxe de base injetada, a prova de separação falha",
             not _prova_separacao("TS=(ontology) AND TITLE-ABS-KEY(education)", siglas),
             "a prova aceitou marca de sintaxe")

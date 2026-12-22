@@ -33,16 +33,15 @@ CAUSA_FILTRO = "filtro"
 CAUSA_ANCORAS = "âncoras"
 CAUSA_PROXIMIDADE = "proximidade"
 CAUSA_EXCLUSAO = "exclusão"
-CAUSA_FACETA = "faceta não âncora"
 CAUSA_PRESENTE = "presente na executada"
 CAUSAS = (CAUSA_NAO_INDEXADA, CAUSA_FILTRO, CAUSA_ANCORAS, CAUSA_PROXIMIDADE,
-          CAUSA_EXCLUSAO, CAUSA_FACETA)
+          CAUSA_EXCLUSAO)
 NIVEL_EXCLUSAO = "X"
 
 
 def _ordem_nivel(nivel):
-    """Chave de ordenação dos níveis: o `X` fica entre o 4 e o 5."""
-    return 4.5 if nivel == NIVEL_EXCLUSAO else float(nivel)
+    """Chave de ordenação dos níveis: o `X` fica depois do 4."""
+    return 5.0 if nivel == NIVEL_EXCLUSAO else float(nivel)
 
 
 def selecao(b, sigla, sementes=None, leitura=None):
@@ -55,9 +54,9 @@ def selecao(b, sigla, sementes=None, leitura=None):
     vem da `Leitura` (as últimas informações disponíveis, com a defasagem registrada)."""
     sementes = b.d["sementes"] if sementes is None else sementes
     esperadas = [s for s in sementes if sigla in s["bases"]]
-    leitura = leitura or b.registro.leitura(sigla, b.executada)
+    leitura = leitura or b.registro.leitura(sigla, b.geral)
     if not leitura.execucoes:
-        raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.executada} (a "
+        raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.geral} (a "
                              f"executada); sem ela não se sabe que sementes a base perdeu")
     regs = leitura.registros()
     recuperadas = {e["id"] for e, exatas, _ in casa_sementes(esperadas, regs) if exatas}
@@ -81,7 +80,7 @@ def monta_niveis(b, sigla, sementes):
     identificador da expressão cuja execução registrada pode ser lida, ou None quando o nível
     se submete; `texto_expressao`, o texto vigente dela, que a execução registrada tem de
     trazer para ser lida.
-    Base sem `[composicao] doi` ou com a expressão de controle/executada particionada reprova.
+    Base sem `[composicao] doi` ou com a geral particionada reprova.
     """
     base = da_base(b.ctx, b.d, sigla)
     fonte, comp = base.fonte, base.composicao
@@ -101,42 +100,31 @@ def monta_niveis(b, sigla, sementes):
                    "rotulo": "mais as cláusulas de filtro"})
 
     tem_exclusao = bool(getattr(comp, "exclusao", None))
-    controle = comp.texto_da_expressao(b.controle)
-    controle_sem = (comp.texto_da_expressao(b.controle, sem_exclusao=True)
-                    if tem_exclusao else controle)
-    executada = comp.texto_da_expressao(b.executada)
+    geral = comp.texto_da_expressao(b.geral)
+    geral_sem = (comp.texto_da_expressao(b.geral, sem_exclusao=True)
+                 if tem_exclusao else geral)
+
+    def _nivel(numero, texto, rotulo, ultimo=False):
+        n = {"nivel": numero, "texto": f"{dois} AND {texto}", "expressao": None,
+             "rotulo": rotulo}
+        if ultimo:
+            n.update(expressao=b.geral, texto_expressao=geral)
+        return n
+
+    sem_x = " sem exclusão" if tem_exclusao else ""
     if fonte["proximidade"] is not None:
-        sem = comp.texto_da_expressao(b.controle, sem_proximidade=True)
-        sem_sem = (comp.texto_da_expressao(b.controle, sem_proximidade=True,
-                                           sem_exclusao=True)
-                   if tem_exclusao else sem)
-        niveis.append({"nivel": 3, "texto": f"{dois} AND {sem_sem}", "expressao": None,
-                       "rotulo": "mais as âncoras, sem proximidade"
-                                 + (" e sem exclusão" if tem_exclusao else "")})
-        nivel4 = {"nivel": 4, "texto": f"{dois} AND {controle_sem}", "expressao": None,
-                  "rotulo": "mais a proximidade"
-                            + (" sem exclusão" if tem_exclusao else "")}
-        if not tem_exclusao:
-            nivel4.update(expressao=b.controle, texto_expressao=controle)
-        niveis.append(nivel4)
-        if tem_exclusao:
-            niveis.append({"nivel": NIVEL_EXCLUSAO, "texto": f"{dois} AND {controle}",
-                           "expressao": b.controle, "texto_expressao": controle,
-                           "rotulo": "mais a exclusão"})
+        sem = comp.texto_da_expressao(b.geral, sem_proximidade=True,
+                                      sem_exclusao=tem_exclusao)
+        niveis.append(_nivel(3, sem, "mais a geral, sem proximidade"
+                             + (" e sem exclusão" if tem_exclusao else "")))
+        niveis.append(_nivel(4, geral_sem, "mais a proximidade" + sem_x,
+                             ultimo=not tem_exclusao))
     else:
-        # Sem proximidade, os níveis 3 e 4 coincidem: um só nível de âncoras.
-        nivel3 = {"nivel": 3, "texto": f"{dois} AND {controle_sem}", "expressao": None,
-                  "rotulo": "mais as âncoras (a base não declara proximidade)"
-                            + (" sem exclusão" if tem_exclusao else "")}
-        if not tem_exclusao:
-            nivel3.update(expressao=b.controle, texto_expressao=controle)
-        niveis.append(nivel3)
-        if tem_exclusao:
-            niveis.append({"nivel": NIVEL_EXCLUSAO, "texto": f"{dois} AND {controle}",
-                           "expressao": b.controle, "texto_expressao": controle,
-                           "rotulo": "mais a exclusão"})
-    niveis.append({"nivel": 5, "texto": f"{dois} AND {executada}", "expressao": b.executada,
-                   "texto_expressao": executada, "rotulo": "mais a executada"})
+        # Sem proximidade, os níveis 3 e 4 coincidem: um só nível da geral.
+        niveis.append(_nivel(3, geral_sem, "mais a geral (a base não declara proximidade)"
+                             + sem_x, ultimo=not tem_exclusao))
+    if tem_exclusao:
+        niveis.append(_nivel(NIVEL_EXCLUSAO, geral, "mais a exclusão", ultimo=True))
     return fonte, comp, niveis
 
 
@@ -215,7 +203,7 @@ def roteiro(b, sigla, fonte, niveis, lidos, teto, sementes, sem_doi, motivos=Non
 
 
 MAPA_CAUSA = {1: CAUSA_NAO_INDEXADA, 2: CAUSA_FILTRO, 3: CAUSA_ANCORAS,
-              4: CAUSA_PROXIMIDADE, NIVEL_EXCLUSAO: CAUSA_EXCLUSAO, 5: CAUSA_FACETA}
+              4: CAUSA_PROXIMIDADE, NIVEL_EXCLUSAO: CAUSA_EXCLUSAO}
 
 
 def _data(texto):
@@ -379,8 +367,6 @@ def atribui(resultados, sementes, quando, datas_lidas):
                        "da consulta (o comando não os altera)")
             elif causa == CAUSA_PROXIMIDADE:
                 obs = ""
-            elif causa == CAUSA_FACETA:
-                obs = ""
             else:
                 obs = ""
         datas = {d[:10] for d in datas_lidas if d}
@@ -421,7 +407,7 @@ def _grava(b, sigla, niveis, resultados, linhas):
 def diagnosticar(b, base, retornos=(), exportacoes=(), data_hora=None, sementes=None):
     """Roteiro (sem resultado) ou resultado do diagnóstico da perda numa base."""
     bd, sigla = b.exige_bd(base)
-    leitura_exec = b.registro.leitura(sigla, b.executada)
+    leitura_exec = b.registro.leitura(sigla, b.geral)
     sel = selecao(b, sigla, sementes, leitura=leitura_exec)
     if not sel["diagnosticaveis"]:
         if sel["sem_doi"]:
@@ -436,7 +422,7 @@ def diagnosticar(b, base, retornos=(), exportacoes=(), data_hora=None, sementes=
     for n in niveis:
         if n["expressao"] is None:
             continue
-        if n["expressao"] == b.executada:
+        if n["expressao"] == b.geral:
             leitura = leitura_exec
         else:
             leitura = b.registro.leitura(sigla, n["expressao"])

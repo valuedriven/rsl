@@ -8,7 +8,6 @@ from ..erros import ProtocoloInvalido
 from ..markdown import desescapa
 from . import comum as C
 from . import esquema as DE
-from .comum import EXPRESSAO_CONTROLE
 from .esquema import (DOC, OPCIONAL, PROSA, CampoFonte, Dominio, FrasePadrao,
                       Identificador, Secao, Tabela, TabelaFonte, TrechoRegra)
 from .questoes import I_FCT, T_Q_FACETAS
@@ -17,9 +16,10 @@ from .termos import FACETA_EXCLUIDOS
 # A STR de exclusão: id fixo `STRX`, faceta `excluidos` (design, decisão 3).
 ID_STR_EXCLUIDOS = "STRX"
 
-# Papéis da expressão: nome na chave e no JSON, e forma por extenso na ajuda e nos relatórios.
-PAPEL_EXECUTADA = "executada"
-PAPEL_CONTROLE = "controle"
+# Papéis da expressão, lidos da classe declarada: nome na chave e no JSON. A forma por extenso
+# na ajuda e nos relatórios é `C.NOME_DA_CLASSE`.
+PAPEL_GERAL = "expressao_geral"
+PAPEL_COMPLEMENTARES = "expressoes_complementares"
 
 P = "protocolo"
 
@@ -40,8 +40,8 @@ T_EXPRESSOES = Tabela(
     modo="exato",
     descricao="cabeçalho diferente reprova: as colunas são lidas pela posição. A composição "
               "está na coluna 'Expressão'; as demais são texto livre, de que nada se lê. "
-              f"Executada e {EXPRESSAO_CONTROLE} são identificadas pela composição: nenhuma ou mais de uma "
-              "candidata reprova")
+              "A classe de cada expressão é declarada em `classe`: exatamente uma geral; "
+              "nenhuma ou mais de uma reprova")
 I_EB = Identificador("eb", P, S_EXPRESSOES, "EB")
 F_COMPOSICAO = FrasePadrao(
     "composicao", P, S_EXPRESSOES, "STRn AND STRn AND (STRn OR STRn)", r"STR\d+",
@@ -72,17 +72,15 @@ D_PARAMETRO = Dominio("parametro_qualidade", P, S_PARAMETROS, "Parâmetro",
 # Trechos que remetem à tabela: percentual neles reprova, porque seria segunda fonte. A
 # coluna "Uso dos resultados" é a quinta da tabela de expressões (posição lida do cabeçalho).
 COLUNA_USO = T_EXPRESSOES.colunas.index("Uso dos resultados")
-TRECHO_USO_EB4 = TrechoRegra(
-    "uso_eb4", P, S_EXPRESSOES, "coluna 'Uso dos resultados' da EB4",
-    rf"^\|\s*{I_EB.prefixo}4\s*\|", coluna=COLUNA_USO, parametro="sensibilidade",
+# Os dois trechos da expressão geral são localizados pela classe declarada, e não pelo id.
+_LINHA_DE_EXPRESSAO = rf"^\|\s*{I_EB.prefixo}\d+\s*\|"
+TRECHO_USO_GERAL = TrechoRegra(
+    "uso_geral", P, S_EXPRESSOES, "coluna 'Uso dos resultados' da expressão geral",
+    _LINHA_DE_EXPRESSAO, coluna=COLUNA_USO, parametro="sensibilidade",
     descricao="a célula remete à tabela de parâmetros; percentual nela reprova")
-TRECHO_USO_EB5 = TrechoRegra(
-    "uso_eb5", P, S_EXPRESSOES, "coluna 'Uso dos resultados' da EB5",
-    rf"^\|\s*{I_EB.prefixo}5\s*\|", coluna=COLUNA_USO, parametro="sensibilidade",
-    descricao="a célula remete à tabela de parâmetros; percentual nela reprova")
-TRECHO_NOTA_EB4 = TrechoRegra(
-    "nota_eb4", P, S_NOTAS, "nota operacional da EB4",
-    rf"^\|\s*{I_EB.prefixo}4\s*\|", coluna=1, parametro="sensibilidade",
+TRECHO_NOTA_GERAL = TrechoRegra(
+    "nota_geral", P, S_NOTAS, "nota operacional da expressão geral",
+    _LINHA_DE_EXPRESSAO, coluna=1, parametro="sensibilidade",
     descricao="a nota remete à tabela de parâmetros; percentual nela reprova")
 
 # Parâmetros que a regra de decisão cita pelo nome: sem o nome, a regra não remete à tabela.
@@ -104,14 +102,20 @@ T_E_EXPRESSOES = TabelaFonte("expressoes.expressoes", DOC["expressoes"], "expres
 CampoFonte(T_E_EXPRESSOES, "id", "texto", descricao=I_EB.forma())
 CampoFonte(T_E_EXPRESSOES, "composicao", "texto",
            descricao=f"composição por STR, `AND`, `OR` e parênteses; {F_COMPOSICAO.texto}")
+D_CLASSE = Dominio("classe_da_expressao", P, S_EXPRESSOES, "classe",
+                   {c: c for c in C.CLASSES}, formas={c: C.NOME_DA_CLASSE[c] for c in C.CLASSES},
+                   descricao="`geral` compõe o portfólio e é única; `complementar` não o compõe "
+                             "e serve às métricas; o papel não se deduz da composição")
+CampoFonte(T_E_EXPRESSOES, "classe", "texto", dominio=D_CLASSE.valores,
+           descricao=f"classe da expressão: {D_CLASSE.forma()}; exatamente uma {C.CLASSE_GERAL}")
 CampoFonte(T_E_EXPRESSOES, "finalidade", "texto", descricao=PROSA)
 CampoFonte(T_E_EXPRESSOES, "modo_execucao", "texto", descricao=PROSA)
 CampoFonte(T_E_EXPRESSOES, "uso_resultados", "texto",
-           descricao=f"{PROSA}; o da EB4 e o da EB5 citam o parâmetro `sensibilidade` pelo "
+           descricao=f"{PROSA}; o da expressão geral cita o parâmetro `sensibilidade` pelo "
                      f"nome, sem repetir o valor")
 T_E_NOTAS = TabelaFonte("expressoes.notas", DOC["expressoes"], "notas", multipla=True,
                         exigencia=OPCIONAL, minimo=0, exibicao="Notas operacionais",
-                        descricao="opcional; a nota da EB4 cita o parâmetro `sensibilidade` "
+                        descricao="opcional; a nota da expressão geral cita o parâmetro `sensibilidade` "
                                   "pelo nome, sem repetir o valor")
 CampoFonte(T_E_NOTAS, "item", "texto",
            descricao="a expressão ou a faixa de expressões a que a nota se refere")
@@ -191,36 +195,24 @@ def grupos_de_composicao(comb, ident):
     return grupos
 
 
-ORIGEM_COMPOSICAO = "protocolo (composição)"
+ORIGEM_CLASSE = "protocolo (classe)"
 
 
-def _papel_pela_composicao(papel, candidatas, criterio):
-    """O único candidato; nenhum ou mais de um reprova, nomeando os candidatos e o papel
-    pela sua forma por extenso (`papel`)."""
-    if len(candidatas) == 1:
-        return candidatas[0]
-    achado = (f"nenhuma candidata a {papel}" if not candidatas
-              else f"{len(candidatas)} candidatas a {papel}: {candidatas}")
-    raise ProtocoloInvalido(T_EXPRESSOES, f"{achado}; a {papel} é a única expressão "
-                                          f"{criterio}")
-
-
-def papeis_das_expressoes(params, comp, ancoras_, strings_):
-    """(executada, controle) pela composição e pelas âncoras; registra os dois papéis em
-    `params`. Nenhum texto de documento entra: é o que as duas formas do protocolo, a de hoje
-    e a decomposta, têm em comum."""
-    executada = _papel_pela_composicao(
-        PAPEL_EXECUTADA, sorted(k for k, v in comp.items() if any(len(g) > 1 for g in v)),
-        "com grupo OR")
-    str_de = {fid: s_["id"] for fid, s_ in strings_.items()
-              if fid != FACETA_EXCLUIDOS}
-    alvo = sorted([str_de[a]] for a in ancoras_ if a in str_de)
-    controle = _papel_pela_composicao(
-        EXPRESSAO_CONTROLE, sorted(k for k, v in comp.items() if sorted(v) == alvo),
-        f"formada só pelas âncoras ({' AND '.join(g[0] for g in alvo)})")
-    for nome, valor in ((PAPEL_EXECUTADA, executada), (PAPEL_CONTROLE, controle)):
-        params[nome] = {"valor": valor, "origem": ORIGEM_COMPOSICAO}
-    return executada, controle
+def papeis_das_expressoes(params, dado):
+    """(geral, complementares) pela classe declarada; registra os dois papéis em `params`.
+    Nenhuma composição entra: exatamente uma geral, e as demais são complementares."""
+    classes = {item["id"]: item["classe"] for item in dado["expressoes"]}
+    gerais = [k for k, v in classes.items() if v == C.CLASSE_GERAL]
+    if not gerais:
+        raise ProtocoloInvalido(T_EXPRESSOES, f"falta a {C.NOME_DA_CLASSE[C.CLASSE_GERAL]}: "
+                                f"nenhuma expressão declara classe = {C.CLASSE_GERAL!r}")
+    if len(gerais) > 1:
+        raise ProtocoloInvalido(T_EXPRESSOES, f"{len(gerais)} expressões declaradas gerais: "
+                                f"{gerais}; a {C.NOME_DA_CLASSE[C.CLASSE_GERAL]} é única")
+    complementares = [k for k, v in classes.items() if v == C.CLASSE_COMPLEMENTAR]
+    for nome, valor in ((PAPEL_GERAL, gerais[0]), (PAPEL_COMPLEMENTARES, complementares)):
+        params[nome] = {"valor": valor, "origem": ORIGEM_CLASSE}
+    return gerais[0], complementares
 
 
 # Formas do valor na tabela de parâmetros de qualidade: percentual único ou faixa de dois.
@@ -347,9 +339,9 @@ def exclusao_de(protocolo):
     return saida
 
 
-def expressoes(dado, params, ancoras_, strings_):
-    """Composição das expressões, a executada e a de controle: (composição, executada,
-    controle)."""
+def expressoes(dado, params):
+    """Composição das expressões, a geral e as complementares: (composição, geral,
+    complementares)."""
     c, composicao = "expressoes", {}
     for item in dado["expressoes"]:
         ident = item["id"]
@@ -361,7 +353,7 @@ def expressoes(dado, params, ancoras_, strings_):
         composicao[ident] = DE._no_arquivo(c, grupos_de_composicao, comb, ident)
     C.numeracao(list(composicao), I_EB, "expressões", DOC[c])
     comp = C._estrutural(params, "composicao", composicao)
-    return (comp, *DE._no_arquivo(c, papeis_das_expressoes, params, comp, ancoras_, strings_))
+    return (comp, *DE._no_arquivo(c, papeis_das_expressoes, params, dado))
 
 
 def parametros_de_qualidade(ctx, dado, params):
@@ -379,39 +371,23 @@ def parametros_de_qualidade(ctx, dado, params):
 
 
 def papeis(d):
-    """Papéis das expressões, calculados uma única vez a partir da composição e das âncoras.
+    """Papéis das expressões, calculados uma única vez a partir da classe e das âncoras.
 
-    Função pura sobre o resultado de `carrega` (precisa de `expressoes`, `executada`,
-    `controle`, `ancoras` e `strings`). Devolve:
+    Função pura sobre o resultado de `carrega` (precisa de `expressao_geral`,
+    `expressoes_complementares`, `ancoras` e `strings`). Devolve:
       ancoras             grupos unitários das STR das facetas-âncora, na ordem declarada
       ancoras_sem_string  âncoras que não são faceta com string (a conferência reprova)
-      especificas         {expressão: STR distintiva} — exceto executada e controle, com
-                          exatamente um grupo unitário além das âncoras
-      gerais              {expressão: grupos além das âncoras} — exceto executada e controle,
-                          com mais de um grupo além das âncoras
-      executada, controle    os identificadores declarados
+      geral               o identificador da expressão geral
+      complementares      os identificadores das complementares, na ordem declarada
     É este cálculo que a conferência de coerência e a derivação usam; não se recalcula.
     """
-    comp, exec_, controle = d["expressoes"], d[PAPEL_EXECUTADA], d[PAPEL_CONTROLE]
     str_de = {fid: s["id"] for fid, s in d["strings"].items()
               if fid != FACETA_EXCLUIDOS}
-    ancora = [[str_de[a]] for a in d["ancoras"] if a in str_de]
-    especificas, gerais = {}, {}
-    for k, v in comp.items():
-        if k in (exec_, controle):
-            continue
-        alem = [g for g in v if g not in ancora]
-        if len(alem) == 1 and len(alem[0]) == 1:
-            especificas[k] = alem[0][0]
-        elif len(alem) > 1:
-            gerais[k] = alem
     return {
-        "ancoras": ancora,
+        "ancoras": [[str_de[a]] for a in d["ancoras"] if a in str_de],
         "ancoras_sem_string": [a for a in d["ancoras"] if a not in str_de],
-        "especificas": especificas,
-        "gerais": gerais,
-        PAPEL_EXECUTADA: exec_,
-        PAPEL_CONTROLE: controle,
+        "geral": d[PAPEL_GERAL],
+        "complementares": list(d[PAPEL_COMPLEMENTARES]),
     }
 
 
@@ -436,67 +412,35 @@ def satisfaz_em(grupos, ident, fac):
     return all(any(f in fac for f in grupo) for grupo in grupos[ident])
 
 
-def derivaveis(grupos, executada, facetas):
-    """Expressões cujo conjunto está contido na executada, provado sobre as combinações.
-
-    A expressão de controle é superconjunto da executada: a pertinência a ela NÃO se calcula sobre a
-    exportação da executada, porque os registros que só a expressão de controle recupera não estão nesse
-    arquivo. Ela entra com execução própria, e por isso fica fora desta lista.
-    """
-    conjuntos = {eb: set() for eb in grupos}
-    for fac in combinacoes(facetas):
-        for eb in grupos:
-            if satisfaz_em(grupos, eb, fac):
-                conjuntos[eb].add(frozenset(fac))
-    alvo = conjuntos[executada]
-    return {eb for eb, s in conjuntos.items() if eb != executada and s <= alvo}
+def derivaveis(papeis_):
+    """Expressões deriváveis: as complementares, calculadas localmente sobre a exportação da
+    geral. Nenhuma complementar compõe o portfólio, e o número delas não é fixado."""
+    return set(papeis_["complementares"])
 
 
 def prova_da_composicao(grupos, papeis_, faceta_de):
     """Confere a álgebra das expressões sobre todas as combinações de faceta.
 
-    As relações vêm dos papéis: a executada é a união das específicas; a expressão de controle contém toda
-    expressão; cada geral está contida em cada específica cuja string distintiva ela exige;
-    as deriváveis são a composição menos a executada e a expressão de controle.
-
-    A prova existe porque o caso degenerado passa em silêncio: com a lista de facetas
-    errada, todas as combinações dão falso, a união vale trivialmente e o erro só aparece
-    quando a busca roda. Por isso toda expressão precisa ser satisfeita por ao menos uma
-    combinação, além das contenções.
+    Duas relações: cada complementar está contida na geral, e toda expressão é satisfeita por
+    ao menos uma combinação. A segunda existe porque o caso degenerado passa em silêncio: com
+    a lista de facetas errada, todas as combinações dão falso e a contenção vale trivialmente;
+    o erro só apareceria quando a busca roda. A complementar fora da geral é reportada com a
+    combinação de facetas em que a contenção falha.
     """
-    exec_, controle = papeis_[PAPEL_EXECUTADA], papeis_[PAPEL_CONTROLE]
-    especificas = {eb: faceta_de[s] for eb, s in papeis_["especificas"].items()}
-    gerais = {eb: {faceta_de[g[0]] for g in alem if len(g) == 1}
-              for eb, alem in papeis_["gerais"].items()}
-    facetas = set(faceta_de.values())
-    combos = combinacoes(facetas)
-    problemas = []
-    faltam = sorted(({exec_, controle} | set(especificas) | set(gerais)) - set(grupos))
+    geral, complementares = papeis_["geral"], papeis_["complementares"]
+    combos = combinacoes(set(faceta_de.values()))
+    faltam = sorted(({geral} | set(complementares)) - set(grupos))
     if faltam:
         return [f"expressões dos papéis ausentes da composição: {faltam}"]
-    if not especificas:
-        problemas.append(f"nenhuma expressão específica: a executada {exec_} não tem de "
-                         f"que ser a união")
+    problemas = []
     for eb in grupos:
         if not any(satisfaz_em(grupos, eb, f) for f in combos):
             problemas.append(f"{eb} não é satisfeita por nenhuma combinação de facetas — "
                              f"mapeamento de faceta provavelmente errado")
-    for f in combos:
-        s = {eb: satisfaz_em(grupos, eb, f) for eb in grupos}
-        uniao = any(s[e] for e in especificas)
-        if especificas and s[exec_] != uniao:
-            problemas.append(f"{exec_} ≠ {' ∪ '.join(sorted(especificas))} em {sorted(f)}")
-        for eb in grupos:
-            if eb != controle and s[eb] and not s[controle]:
-                problemas.append(f"{controle} não contém {eb} em {sorted(f)}")
-        for g, exige in gerais.items():
-            contem = [e for e, fac in especificas.items() if fac in exige]
-            if s[g] and not all(s[e] for e in contem):
-                problemas.append(f"{g} não está contida em {' e '.join(sorted(contem))} "
-                                 f"em {sorted(f)}")
-    esperadas = set(grupos) - {exec_, controle}
-    deriv = derivaveis(grupos, exec_, facetas)
-    if deriv != esperadas:
-        problemas.append(f"deriváveis de {exec_} deveriam ser {sorted(esperadas)} "
-                         f"(composição menos a executada e a {EXPRESSAO_CONTROLE}), não {sorted(deriv)}")
+    for comp in complementares:
+        for f in combos:
+            if satisfaz_em(grupos, comp, f) and not satisfaz_em(grupos, geral, f):
+                problemas.append(f"{comp} não está contida na {C.NOME_DA_CLASSE[C.CLASSE_GERAL]} "
+                                 f"{geral} em {sorted(f)}")
+                break
     return problemas

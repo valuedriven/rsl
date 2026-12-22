@@ -1,5 +1,5 @@
 """Teste de fidelidade: o conjunto derivado localmente comparado com a execução direta da
-mesma expressão na base."""
+mesma complementar na base."""
 
 import csv
 import io
@@ -22,7 +22,7 @@ from .registro import (chave_dedup, recorta_local, relata_corpus,
 
 
 def mede_divergencia(b, base, expr, caminho=None, saida=print):
-    """Mede a divergência simétrica de uma expressão de conferência numa base, sem imprimir
+    """Mede a divergência simétrica de uma complementar numa base, sem imprimir
     nem gravar. É a mesma conta de `fidelidade`, exposta para o dossiê e o panorama não
     reimplementarem a comparação.
 
@@ -30,13 +30,9 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
     """
     ident = b.exige_expressao(expr)
     bd, sigla = b.exige_bd(base)
-    if ident == b.controle:
-        raise Uso(f"{b.controle} é a {C.EXPRESSAO_CONTROLE} de sensibilidade, não expressão de conferência: o "
-                  f"conjunto dela é superconjunto de {b.executada} e não se deriva da "
-                  f"exportação da executada. Use  python3 -m rsl indicadores medir --sensibilidade <base>.")
-    if ident == b.executada:
-        raise Uso(f"{b.executada} é a executada: o conjunto derivado é ela mesma. Confira "
-                  f"uma expressão derivável.")
+    if ident == b.geral:
+        raise Uso(f"{b.geral} é a geral: o conjunto derivado é ela mesma. Confira uma "
+                  f"complementar: {', '.join(b.complementares)}.")
 
     data = ""
     leitura_corpus = b.registro.corpus()
@@ -47,9 +43,9 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
         relata_corpus(leitura_corpus, saida)
     if not lidas:
         raise DadosInvalidos(
-            f"{sigla} ({bd}) sem execução de {b.executada} (a executada) registrada: o "
-            f"conjunto derivado vem só da executada da mesma base.\n"
-            f"  {CMD_IMPORTAR} --base {sigla} --expressao {b.executada} --arquivo <arquivo> "
+            f"{sigla} ({bd}) sem execução de {b.geral} (a geral) registrada: o "
+            f"conjunto derivado vem só da geral da mesma base.\n"
+            f"  {CMD_IMPORTAR} --base {sigla} --expressao {b.geral} --arquivo <arquivo> "
             f"--retorno <n> --data-hora <data-hora>")
     if caminho is None:
         leitura_direta = b.registro.leitura(sigla, ident)
@@ -103,8 +99,8 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
 
 
 def fidelidade(b, base, expr, caminho=None):
-    """Compara, numa base, a execução direta de uma expressão de conferência com o conjunto
-    derivado das exportações da executada DAQUELA base. A base é argumento obrigatório: o
+    """Compara, numa base, a execução direta de uma complementar com o conjunto
+    derivado das exportações da geral DAQUELA base. A base é argumento obrigatório: o
     corpus de outra base não entra no derivado, porque a execução direta só pode conter
     registros da sua própria base, e os da outra contariam como divergência.
 
@@ -118,7 +114,7 @@ def fidelidade(b, base, expr, caminho=None):
     div = m["divergencia"]
 
     print(f"Base da conferência: {sigla} ({m['bd']}) — o conjunto derivado usa só as "
-          f"exportações de {b.executada} desta base.")
+          f"exportações de {b.geral} desta base.")
     print(f"\nTESTE DE FIDELIDADE — {ident} em {sigla}")
     print(f"  execução direta lida de: {m['origem']}")
     print(f"  execução direta na base : {len(direto)}")
@@ -144,7 +140,7 @@ def fidelidade(b, base, expr, caminho=None):
             f"`{relativo(rel)}`) e a emenda ao protocolo — decisão do pesquisador, com as "
             f"alternativas na skill `avaliar-busca` — e repetir `{achados.CMD} indicadores "
             f"medir --fidelidade --base {sigla} --expressao {ident}`")
-    print("\n  APROVADO para esta expressão. Repita para a outra expressão de conferência "
+    print("\n  APROVADO para esta expressão. Repita para as demais complementares "
           "antes de aceitar as contagens derivadas.")
     return Saida.OK
 

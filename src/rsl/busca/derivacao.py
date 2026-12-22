@@ -1,4 +1,4 @@
-"""Derivação local: a pertinência de cada registro da exportação da executada às demais
+"""Derivação local: a pertinência de cada registro da exportação da geral às demais
 expressões, as contagens da busca e a ordem de filtragem."""
 
 import csv
@@ -178,12 +178,8 @@ def facetas_atingidas(reg, vocabulario, memo=None):
 
 
 def expressoes_de(b, fac):
-    """Expressões do corpus a que o registro pertence — a expressão de controle fica de fora.
-
-    A expressão de controle não compõe o corpus e só se mede contra a exportação própria; listá-la aqui
-    diria que todo registro da executada pertence a ela, o que é verdade e não informa nada.
-    """
-    return [n for n in b.grupos if n != b.controle and satisfaz_em(b.grupos, n, fac)]
+    """Expressões do portfólio a que o registro pertence: a geral e as complementares."""
+    return [n for n in b.grupos if satisfaz_em(b.grupos, n, fac)]
 
 
 def chave_ordem(b, reg, exprs):
@@ -211,7 +207,7 @@ def derivar(b, saidas=None):
     leitura = b.registro.corpus()
     lidas = relata_corpus(leitura)
     facetas = carrega_facetas(b, (c["base"] for c in lidas))
-    print("\nLendo as exportações da executada:")
+    print("\nLendo as exportações da geral:")
     retirados_local = []
     regs = leitura.identificados(retirados=retirados_local, relatar=False)
     lidos_por_base = {}
@@ -240,11 +236,11 @@ def derivar(b, saidas=None):
     for r in regs:
         fac = facetas_atingidas(r, facetas, memo=getattr(b, "memo", None))
         exprs = expressoes_de(b, fac)
-        if FACETA_EXCLUIDOS not in fac and b.executada not in exprs:
-            # O registro veio da executada na base, mas o casamento local não confirma as
+        if FACETA_EXCLUIDOS not in fac and b.geral not in exprs:
+            # O registro veio da geral na base, mas o casamento local não confirma as
             # âncoras: é divergência esperada (Keywords Plus, lematização), não descarte.
             # Negado pela exclusão, não pertence a expressão nenhuma.
-            exprs = sorted(set(exprs) | {b.executada})
+            exprs = sorted(set(exprs) | {b.geral})
         por_registro[r["registro"]] = (fac, exprs, chave_ordem(b, r, exprs))
 
     unicos.sort(key=lambda r: por_registro[r["registro"]][2])
@@ -291,10 +287,7 @@ def derivar(b, saidas=None):
                 composicao = " AND ".join(
                     grupo[0] if len(grupo) == 1 else "(" + " OR ".join(grupo) + ")"
                     for grupo in b.grupos[n])
-                if n == b.controle:
-                    w.writerow([base, n, composicao, "", "",
-                                f"{C.EXPRESSAO_CONTROLE.upper()} — fora do corpus, executada à parte"])
-                elif n == b.executada:
+                if n == b.geral:
                     w.writerow([base, n, composicao, contagens.get((base, n), 0),
                                 brutas.get((base, n), 0), "EXECUTADA"])
                 else:
@@ -323,7 +316,7 @@ def derivar(b, saidas=None):
               "as âncoras. É divergência esperada — a base casou por Keywords Plus ou por "
               "lematização. Nenhum registro foi descartado. Se esse percentual for alto, o teste "
               "de fidelidade tende a reprovar.")
-    print("\nAs contagens das expressões não executadas são DERIVADAS. Declará-las como tal "
+    print("\nAs contagens das complementares são DERIVADAS. Declará-las como tal "
           "nas contagens da busca e no relatório, "
           "e só aceitá-las após o teste de fidelidade (python3 -m rsl indicadores medir --fidelidade).")
     return Saida.OK

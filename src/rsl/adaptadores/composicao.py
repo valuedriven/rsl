@@ -11,7 +11,7 @@ import string
 
 from .. import achados
 from ..dominio.controle_terminologico import LINHAS, MARCADOR_DOI
-from ..dominio.expressoes import (I_EB, PAPEL_CONTROLE, PAPEL_EXECUTADA, exclusao_de)
+from ..dominio.expressoes import (I_EB, PAPEL_GERAL, exclusao_de)
 from . import esquema as A
 from ..erros import ProtocoloInvalido, Reprovado
 from ..dominio.termos import (FACETA_EXCLUIDOS, Indecidivel, formas, formas_de_numero,
@@ -289,12 +289,8 @@ class Composicao:
         if declarado:
             return declarado
         p = self.d["papeis"]
-        if ident == p[PAPEL_EXECUTADA]:
-            return PAPEL_EXECUTADA
-        if ident == p[PAPEL_CONTROLE]:
-            return PAPEL_CONTROLE
-        if ident in p["especificas"]:
-            return "fidelidade"
+        if ident == p["geral"]:
+            return PAPEL_GERAL
         return "derivada"
 
     def _rotulo_faceta(self, fid):
@@ -457,7 +453,7 @@ class Composicao:
 
     def _curada(self, ident):
         return self.fonte["dado"]["execucao"]["forma"] == "curada" and \
-            ident == self.d[PAPEL_EXECUTADA]
+            ident == self.d[PAPEL_GERAL]
 
     def _expressao(self, ident):
         estatuto = self.estatuto(ident)

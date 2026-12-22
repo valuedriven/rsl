@@ -109,7 +109,7 @@ DIRETOS = (
 )
 PELO_MODULO = (
     "from . import registro\nregistro.coleta([])\n",
-    "from ..busca import registro as R\nR.mais_recentes([], 'EB4')\n",
+    "from ..busca import registro as R\nR.mais_recentes([], 'expressao')\n",
 )
 SINTETICO = "busca/sintetico.py"
 

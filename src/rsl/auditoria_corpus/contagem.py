@@ -234,7 +234,7 @@ def _identificacao(b):
     exige_ativa(sem_ativa)
     # O corpus é só a executada (spec `fluxograma-prisma`): as ativas das expressões de
     # controle e de conferência saem da identificação, como em `_selecao_do_corpus`.
-    ativas = [c for c in ativas if c.get("expressao") == b.executada]
+    ativas = [c for c in ativas if c.get("expressao") == b.geral]
     por_base = {}
     for c in ativas:
         k = por_base.setdefault(c["base"], {"base": c["base"], "execucoes": 0,

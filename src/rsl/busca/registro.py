@@ -24,7 +24,6 @@ from .. import arquivos as A
 from .. import cache
 from .. import adaptadores as AD
 from ..dominio.comum import normaliza as normaliza_doi
-from ..dominio.expressoes import PAPEL_CONTROLE
 from ..achados import Problema
 from ..config import relativo
 from ..dados import CMD_IMPORTAR
@@ -454,7 +453,7 @@ class Registro:
         return self._leitura(b, alvo, fora, {sigla})
 
     def corpus(self):
-        """A `Leitura` do corpus: só a expressão executada, com as de fora e o motivo."""
+        """A `Leitura` do corpus: só a geral, com as de fora e o motivo."""
         b = self._busca()
         todas = self.consultas()
         ativas, _, _, sem_ativa = versao_ativa(todas)
@@ -669,10 +668,10 @@ def une_defasagens(leituras):
 
 def relata_corpus(leitura, saida=print):
     """Relata as execuções lidas e as deixadas de fora do corpus, e as defasagens; DADOS só
-    quando nenhuma execução da executada está registrada (a ausência de exportação é
+    quando nenhuma execução da geral está registrada (a ausência de exportação é
     defasagem registrada, com o que houver)."""
     b = leitura.b
-    saida(f"Execuções lidas (expressão executada, {b.executada}):")
+    saida(f"Execuções lidas (geral, {b.geral}):")
     for c in leitura.execucoes:
         saida(f"  {c['execucao']}  {c['base']} {c['expressao']}")
     if leitura.fora:
@@ -682,9 +681,9 @@ def relata_corpus(leitura, saida=print):
     leitura.relata(saida)
     if not leitura.execucoes:
         raise DadosInvalidos(
-            f"nenhuma execução de {b.executada} (a executada) registrada em "
+            f"nenhuma execução de {b.geral} (a geral) registrada em "
             f"`{nome_do_arquivo('execucoes')}` das pastas das bases: o corpus é só a "
-            f"executada.\n  {CMD_IMPORTAR} --base <base> --expressao {b.executada} --arquivo "
+            f"geral.\n  {CMD_IMPORTAR} --base <base> --expressao {b.geral} --arquivo "
             f"<arquivo> --retorno <n> --data-hora <data-hora>")
     return leitura.execucoes
 
@@ -752,23 +751,21 @@ def defasagens(b, consultas):
     return achados
 
 
-MOTIVO_CONTROLE = PAPEL_CONTROLE
-MOTIVO_CONFERENCIA = "execução direta de conferência"
+MOTIVO_DIRETA = "execução direta de complementar"
 
 
 def _selecao_do_corpus(b, validas):
-    """(lidas, deixadas de fora): o corpus é só a expressão executada.
+    """(lidas, deixadas de fora): o corpus é só a geral.
 
-    A expressão de controle fica fora do corpus pelo protocolo, e as execuções diretas das expressões de
-    conferência são subconjuntos da executada: lidas, inflariam as contagens brutas e a
-    coluna `duplicata_de` sem acrescentar registro. Cada deixada de fora leva o motivo."""
+    As execuções diretas das complementares são subconjuntos da geral: lidas, inflariam as
+    contagens brutas e a coluna `duplicata_de` sem acrescentar registro. Cada deixada de fora
+    leva o motivo."""
     lidas, fora = [], []
     for c in validas:
-        if c.get("expressao") == b.executada:
+        if c.get("expressao") == b.geral:
             lidas.append(c)
         else:
-            motivo = MOTIVO_CONTROLE if c.get("expressao") == b.controle else MOTIVO_CONFERENCIA
-            fora.append((c, motivo))
+            fora.append((c, MOTIVO_DIRETA))
     return lidas, fora
 
 
@@ -1161,8 +1158,31 @@ def problemas_registro(ctx, arquivos, bases):
                 problemas.append(f"{onde}: {bd}/{e.get('id')} com estado {estado!r} fora de "
                                  f"{list(ESTADOS)}")
     sigla_de = {b["id"]: b["sigla"] for b in bases}
+    problemas += _problemas_expressao_declarada(ctx, arquivos, bases)
     problemas += _problemas_versao_ativa(agregado, sigla_de, nome)
     return problemas
+
+
+def _problemas_expressao_declarada(ctx, arquivos, bases):
+    """DADOS para a execução, em qualquer `estado`, cuja `expressao` o protocolo não declara:
+    o registro precisa migrar para uma expressão declarada."""
+    declaradas = set(ctx.protocolo()["expressoes"])
+    nome = nome_do_arquivo("execucoes")
+    achados_ = []
+    for b in bases:
+        base = arquivos.get(b["id"])
+        if not isinstance(base, dict) or not isinstance(base.get("execucoes"), list):
+            continue
+        onde = relativo(caminho_do_registro(ctx.config, b["sigla"]))
+        for e in base["execucoes"]:
+            if isinstance(e, dict) and e.get("expressao") not in declaradas:
+                achados_.append(Problema(
+                    f"{onde}: {b['sigla']}/{e.get('id')}: expressão {e.get('expressao')!r} "
+                    f"ausente do protocolo (declaradas: {', '.join(sorted(declaradas))})",
+                    Saida.DADOS,
+                    acao=f"migrar a execução no {nome} para uma expressão declarada no "
+                         "protocolo; nada se apaga do registro sem a migração"))
+    return achados_
 
 
 def _problemas_versao_ativa(dado, sigla_de, nome):

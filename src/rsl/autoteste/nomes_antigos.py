@@ -1,15 +1,18 @@
-"""Autoteste das mensagens de recusa de uso do parser e do literal do papel da expressão de
-controle. Nome fora da lista de comandos termina com USO pela recusa do parser, sem teste
+"""Autoteste das mensagens de recusa de uso do parser e da guarda dos nomes antigos (id de
+expressão literal, papel que a classe substituiu). Nome fora da lista de comandos termina com USO pela recusa do parser, sem teste
 próprio por nome.
 """
 
 import contextlib
 import io
 import pathlib
+import re
+import shutil
+import tempfile
 import tokenize
 
 from .. import __main__ as M
-from ..dominio import comum as C
+from ..dominio.expressoes import I_EB
 from ..saida import Saida
 
 
@@ -54,24 +57,64 @@ def literais_do_nome(fonte, nome):
     return achados
 
 
-def papel_sem_literal(_ctx, g):
-    """O nome por extenso do papel da expressão de controle está declarado no domínio e em
-    nenhum outro literal de texto do código: ajuda, mensagem e relatório o importam. A
-    conferência reprova um literal repetido (a prova é o trecho sintético)."""
-    nome = C.EXPRESSAO_CONTROLE
-    g.testa("conferência do literal do papel: um literal repetido é achado",
-            literais_do_nome(f'x = "a {nome} do protocolo"\n', nome) == [1]
-            and literais_do_nome(f'x = f"a {{y}} {nome}"\n', nome) == [1])
-    g.testa("conferência do literal do papel: docstring e comentário não são achado",
-            literais_do_nome(f'def f():\n    """A {nome}."""\n    # a {nome}\n', nome) == [])
-    raiz = pathlib.Path(__file__).resolve().parents[1]
-    fora = []
+# O padrão do identificador vem da gramática; este arquivo não o grava por extenso.
+_ID_EXPRESSAO = re.compile(rf"{I_EB.prefixo}\d")
+# Nomes do papel que a classe declarada substituiu, procurados nos literais de texto (a
+# saída): a forma por extenso, a chave e o nome interno.
+_PAPEL_ANTIGO = ("expressão de " + "controle", "expressao de " + "controle",
+                 "expressao_" + "controle", "expressoes_" + "controle")
+
+
+def achados_de_nomes_antigos(raiz):
+    """[`arquivo:linha: o quê`] do código sob `raiz`: identificador de expressão literal em
+    qualquer parte do texto (inclusive comentário e docstring, que ficariam errados com a
+    troca de id) e o nome do papel antigo em literal de texto."""
+    achados = []
     for arq in sorted(raiz.rglob("*.py")):
-        if "autoteste" in arq.parts:
-            continue
-        achados = literais_do_nome(arq.read_text(encoding="utf-8"), nome)
-        if arq.parts[-2:] == ("dominio", "comum.py"):
-            achados = achados[1:] if achados else achados        # a declaração
-        fora += [f"{arq.name}:{n}" for n in achados]
-    g.testa(f"o nome \"{nome}\" só consta, como literal de texto, da declaração do "
-            f"domínio", not fora, f"{fora[:5]}")
+        fonte = arq.read_text(encoding="utf-8")
+        rel = arq.relative_to(raiz)
+        for n, linha in enumerate(fonte.splitlines(), 1):
+            if _ID_EXPRESSAO.search(linha):
+                achados.append(f"{rel}:{n}: identificador de expressão literal")
+        for nome in _PAPEL_ANTIGO:
+            achados += [f"{rel}:{n}: papel antigo {nome!r}"
+                        for n in literais_do_nome(fonte, nome)]
+    return achados
+
+
+def achados_em_texto(fonte):
+    """Os achados de um trecho de código isolado, pela mesma conferência dos arquivos."""
+    with tempfile.TemporaryDirectory() as tmp:
+        raiz = pathlib.Path(tmp)
+        (raiz / "trecho.py").write_text(fonte, encoding="utf-8")
+        return achados_de_nomes_antigos(raiz)
+
+
+def sem_nome_antigo(_ctx, g):
+    """Nenhum identificador de expressão literal nem nome do papel antigo em `src/rsl`. A
+    conferência reprova o literal plantado: a prova é uma cópia do código com o literal."""
+    raiz = pathlib.Path(__file__).resolve().parents[1]
+    pre, antigo = I_EB.prefixo, _PAPEL_ANTIGO[0]
+    g.testa("conferência: literal de identificador em texto de saída é achado",
+            bool(achados_em_texto(f'x = "{pre}4"\n')))
+    g.testa("conferência: literal de identificador em comentário é achado",
+            bool(achados_em_texto(f"# a {pre}2 executada\n")))
+    g.testa("conferência: o prefixo sem número não é achado",
+            not achados_em_texto(f'x = "{pre}"\n'))
+    g.testa("conferência: nome do papel antigo em texto de saída é achado",
+            bool(achados_em_texto(f'x = "a {antigo} do protocolo"\n')))
+    g.testa("conferência: nome do papel antigo em docstring e comentário não é achado",
+            not achados_em_texto(f'def f():\n    """A {antigo}."""\n    # a {antigo}\n'))
+    reais = achados_de_nomes_antigos(raiz)
+    g.testa("o código de `src/rsl` não tem identificador de expressão nem nome do papel antigo",
+            not reais, f"{reais[:5]}")
+    with tempfile.TemporaryDirectory() as tmp:
+        copia = pathlib.Path(tmp) / "rsl"
+        shutil.copytree(raiz, copia, ignore=shutil.ignore_patterns("__pycache__"))
+        limpa = achados_de_nomes_antigos(copia)
+        (copia / "dominio" / "plantado.py").write_text(
+            f'MSG = "{pre}4 executada"\nPAPEL = "{antigo}"\n', encoding="utf-8")
+        com = achados_de_nomes_antigos(copia)
+    g.testa("a cópia sem alteração aprova e a cópia com os dois literais plantados reprova",
+            not limpa and len(com) == 2 and all("plantado.py" in a for a in com),
+            f"limpa={limpa[:2]} com={com[:3]}")

@@ -58,7 +58,7 @@ Sintaxe não documentada em fonte alguma.
 | Intervalo temporal — 2017 até a data de execução | CE1 / CE2 | **No filtro da interface** | ano inicial 2017 e final 2026, antes de executar; conferir o ano no retorno |
 | Idiomas — português, inglês e espanhol | CE3 | **Dispensado** | strings em português, e em inglês na faceta 🟦; sem filtro de idioma |
 | Tipo documental | CE4 / CE5 | **Não** | filtro de tipo não usado |
-| Adequação temática — regra de inclusão | CE6 | Aproximado | EB4 exige termo de prática (STR3) ou de fator situacional (STR4); a formalização se decide na triagem |
+| Adequação temática — regra de inclusão | CE6 | Aproximado | EB4 é a conjunção das âncoras e não exige termo de prática (STR3) nem de fator situacional (STR4); a formalização e a presença de práticas ou fatores se decidem na triagem |
 | Adequação temática — não pertinência e contra-escopo | CE6 | **Não** | exclusões temáticas manifestas na 2ª filtragem; aplicação integral na 3ª, com justificativa por ID |
 | Domínio de aplicação educacional | CE7 / CE8 | **Sim**, por âncora | faceta 🟨 (FCT2) nas cinco expressões |
 | Outros tipos documentais | CE9 | **Não** | 2ª filtragem |
@@ -118,16 +118,13 @@ Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertu
 EB1 = #1 AND #2 AND #3 AND #4
 EB2 = #1 AND #2 AND #3
 EB3 = #1 AND #2 AND #4
-EB4 = #1 AND #2 AND (#3 OR #4)     (executada)
-EB5 = #1 AND #2                    (expressão de controle de sensibilidade)
+EB4 = #1 AND #2                   (executada)
 ```
 
 | Expressão | Execução |
 | :--- | :--- |
 | **EB4** | executar e exportar: é o corpus desta base |
-| **EB5** | executar uma única vez, na mesma data; não compõe o corpus |
-| **EB2**, **EB3** | executar só para o teste de fidelidade da derivação |
-| **EB1** | não executar; derivação local |
+| **EB1**, **EB2**, **EB3** | não executar; derivação local |
 
 ### EB1 (as quatro facetas)
 
@@ -135,31 +132,15 @@ EB5 = #1 AND #2                    (expressão de controle de sensibilidade)
 
 ### EB2 (modelos e ontologias que representam práticas do processo de ensino-aprendizagem)
 
-*Derivada localmente — executar apenas no teste de fidelidade.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT3 (🟥)
-
-```
-("vocabulário controlado" OR "vocabulários controlados" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "meta-modelo" OR "meta-modelos" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "conceptual model" OR "conceptual models" OR "meta-model" OR "meta-models") AND ("ensino-aprendizagem" OR "ensino" OR "educação" OR "escola" OR "escolas" OR "pedagogia" OR "pedagogias" OR "aprendizagem escolar" OR "formação de professores" OR "formação docente" OR "educacional" OR "educacionais" OR "pedagógico" OR "pedagógicos" OR "trilha de aprendizagem" OR "trilhas de aprendizagem") AND ("técnica instrucional" OR "técnicas instrucionais" OR "prática pedagógica" OR "práticas pedagógicas" OR "prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "prática docente" OR "práticas docentes" OR "processo de ensino-aprendizagem" OR "processos de ensino-aprendizagem" OR "aprendizagem baseada em problemas" OR "prática instrucional" OR "práticas instrucionais" OR "design instrucional" OR "técnica de ensino" OR "técnicas de ensino" OR "método de ensino" OR "métodos de ensino" OR "método educacional" OR "métodos educacionais" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes" OR "método instrucional" OR "métodos instrucionais" OR "método de aprendizagem" OR "métodos de aprendizagem" OR "estratégia educacional" OR "estratégias educacionais" OR "estratégia de ensino" OR "estratégias de ensino" OR "estratégia instrucional" OR "estratégias instrucionais" OR "estratégia de aprendizagem" OR "estratégias de aprendizagem" OR "metodologia ativa" OR "metodologias ativas" OR "aprendizagem baseada em projetos" OR "gamificação") NOT ("taxonomia de bloom" OR "taxonomias de bloom" OR "bloom's taxonomy" OR "bloom's taxonomies" OR "bloom taxonomy" OR "bloom taxonomies" OR "taxonomía de bloom")
-```
+*Derivada localmente — não executar.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT3 (🟥)
 
 ### EB3 (artefatos que formalizam os fatores situacionais do domínio educacional)
 
-*Derivada localmente — executar apenas no teste de fidelidade.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT4 (🟧)
+*Derivada localmente — não executar.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT4 (🟧)
 
-```
-("vocabulário controlado" OR "vocabulários controlados" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "meta-modelo" OR "meta-modelos" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "conceptual model" OR "conceptual models" OR "meta-model" OR "meta-models") AND ("ensino-aprendizagem" OR "ensino" OR "educação" OR "escola" OR "escolas" OR "pedagogia" OR "pedagogias" OR "aprendizagem escolar" OR "formação de professores" OR "formação docente" OR "educacional" OR "educacionais" OR "pedagógico" OR "pedagógicos" OR "trilha de aprendizagem" OR "trilhas de aprendizagem") AND ("fator situacional" OR "fatores situacionais" OR "fator de interferência" OR "fatores de interferência" OR "ambiente de aprendizagem" OR "ambientes de aprendizagem" OR "fator de rendimento escolar" OR "fatores de rendimento escolar" OR "contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais") NOT ("taxonomia de bloom" OR "taxonomias de bloom" OR "bloom's taxonomy" OR "bloom's taxonomies" OR "bloom taxonomy" OR "bloom taxonomies" OR "taxonomía de bloom")
-```
+### EB4 (geral — as duas âncoras, sem exigir prática nem fator situacional)
 
-### EB4 (de cobertura restrita — artefatos de representação no domínio educacional que mencionam prática ou fator situacional)
-
-*Executada e exportada nesta base.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND (FCT3 (🟥) OR FCT4 (🟧))
-
-```
-("vocabulário controlado" OR "vocabulários controlados" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "meta-modelo" OR "meta-modelos" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "conceptual model" OR "conceptual models" OR "meta-model" OR "meta-models") AND ("ensino-aprendizagem" OR "ensino" OR "educação" OR "escola" OR "escolas" OR "pedagogia" OR "pedagogias" OR "aprendizagem escolar" OR "formação de professores" OR "formação docente" OR "educacional" OR "educacionais" OR "pedagógico" OR "pedagógicos" OR "trilha de aprendizagem" OR "trilhas de aprendizagem") AND (("técnica instrucional" OR "técnicas instrucionais" OR "prática pedagógica" OR "práticas pedagógicas" OR "prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "prática docente" OR "práticas docentes" OR "processo de ensino-aprendizagem" OR "processos de ensino-aprendizagem" OR "aprendizagem baseada em problemas" OR "prática instrucional" OR "práticas instrucionais" OR "design instrucional" OR "técnica de ensino" OR "técnicas de ensino" OR "método de ensino" OR "métodos de ensino" OR "método educacional" OR "métodos educacionais" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes" OR "método instrucional" OR "métodos instrucionais" OR "método de aprendizagem" OR "métodos de aprendizagem" OR "estratégia educacional" OR "estratégias educacionais" OR "estratégia de ensino" OR "estratégias de ensino" OR "estratégia instrucional" OR "estratégias instrucionais" OR "estratégia de aprendizagem" OR "estratégias de aprendizagem" OR "metodologia ativa" OR "metodologias ativas" OR "aprendizagem baseada em projetos" OR "gamificação") OR ("fator situacional" OR "fatores situacionais" OR "fator de interferência" OR "fatores de interferência" OR "ambiente de aprendizagem" OR "ambientes de aprendizagem" OR "fator de rendimento escolar" OR "fatores de rendimento escolar" OR "contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais")) NOT ("taxonomia de bloom" OR "taxonomias de bloom" OR "bloom's taxonomy" OR "bloom's taxonomies" OR "bloom taxonomy" OR "bloom taxonomies" OR "taxonomía de bloom")
-```
-
-### EB5 (verificação de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional)
-
-*Expressão de controle de sensibilidade — executada uma única vez; não compõe o corpus.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨)
+*Executada e exportada nesta base.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨)
 
 ```
 ("vocabulário controlado" OR "vocabulários controlados" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "meta-modelo" OR "meta-modelos" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "conceptual model" OR "conceptual models" OR "meta-model" OR "meta-models") AND ("ensino-aprendizagem" OR "ensino" OR "educação" OR "escola" OR "escolas" OR "pedagogia" OR "pedagogias" OR "aprendizagem escolar" OR "formação de professores" OR "formação docente" OR "educacional" OR "educacionais" OR "pedagógico" OR "pedagógicos" OR "trilha de aprendizagem" OR "trilhas de aprendizagem") NOT ("taxonomia de bloom" OR "taxonomias de bloom" OR "bloom's taxonomy" OR "bloom's taxonomies" OR "bloom taxonomy" OR "bloom taxonomies" OR "taxonomía de bloom")
@@ -201,23 +182,20 @@ declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
 ## 6. Instruções de execução, exportação, registro, variantes e ressalvas
 
 - Execução: única
-- **Fidelidade:** divergência acima de `divergencia_fidelidade` (`python3 -m rsl projeto mostrar --configuracao`) entre EB2/EB3 executadas e derivadas reprova a derivação.
-- **Sensibilidade:** fração elegível de `EB5 \ EB4` abaixo do limite inferior da faixa `sensibilidade` (`python3 -m rsl projeto mostrar --configuracao`) mantém EB4; acima do superior, leva à reconsideração, com emenda.
-- **Retorno zero:** EB4 = 0 ou EB5 = 0 é defeito de execução até prova em contrário; contagem derivada próxima de zero exige execução direta antes do relato.
+- **Retorno zero:** EB4 = 0 é defeito de execução até prova em contrário; contagem derivada próxima de zero exige execução direta antes do relato.
 
 **Forma de execução.** Submeter o bloco de EB4 da seção 4 como está, sem definir conjunto.
 
-**Retorno zero.** EB4 = 0 ou EB5 = 0 é defeito de execução até provado que a consulta longa foi aceita inteira. Contagem derivada nula, com execução válida, registra-se como achado; não relaxar a âncora 🟦 por causa dela.
+**Retorno zero.** EB4 = 0 é defeito de execução até provado que a consulta longa foi aceita inteira. Contagem derivada nula, com execução válida, registra-se como achado; não relaxar a âncora 🟦 por causa dela.
 
 ### Como executar
 
 1. Aplicar a regra de execução da seção 1.
 2. **Comprimento.** Executar antes a SD4 da seção 1 e registrá-la; a consulta longa não aceita inteira vai ao pesquisador, conforme a leitura da SD4.
 3. Executar o bloco de EB4 como está. Retorno de exatamente 1.000: partir, conforme as variantes.
-4. Executar EB5 uma única vez, na mesma data.
-5. Exportar em RIS ou BibTeX; sem exportação, registrar os metadados no Zotero e anotar a entrada manual como risco de transcrição.
-6. Importar: `python3 -m rsl buscas importar --base brapci --expressao EB4 --arquivo <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`, com a justificativa do teto de 1.000 quando for o caso; rodar `expressoes contar` e `indicadores medir --sensibilidade`.
-7. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl indicadores diagnosticar --recuperacao --base brapci`, que exige `[composicao] doi` na fonte.
+4. Exportar em RIS ou BibTeX; sem exportação, registrar os metadados no Zotero e anotar a entrada manual como risco de transcrição.
+5. Importar: `python3 -m rsl buscas importar --base brapci --expressao EB4 --arquivo <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, com a justificativa do teto de 1.000 quando for o caso; rodar `expressoes contar` e `indicadores medir --sensibilidade`.
+6. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl indicadores diagnosticar --recuperacao --base brapci`, que exige `[composicao] doi` na fonte.
 
 ### Variantes previstas
 
@@ -230,7 +208,7 @@ Orientação geral do protocolo: Revocação. Ordem pela escada de ajuste e regr
 - **Disparo:** o retorno excede o teto de exibição ou de exportação da base (§1). Na BRAPCI, também a consulta recusada ou truncada pelo comprimento, ou o retorno de exatamente 1.000.
 - **Regra:** a forma se registra como adaptação, e a união das partes é por deduplicação.
 
-Em ordem: (1) executar os blocos literais de EB2 e de EB3; (2) partir a faceta 🟦 em português e em inglês, com o resto idêntico; (3) subintervalos de anos. Unir por deduplicação, nunca por soma. A emenda declara `- Execução: particionada` e escreve as partes literais.
+Em ordem: (1) partir a faceta 🟦 em português e em inglês, com o resto idêntico; (2) subintervalos de anos. Unir por deduplicação, nunca por soma. A emenda declara `- Execução: particionada` e escreve as partes literais.
 
 #### Medição
 
@@ -239,7 +217,7 @@ Em ordem: (1) executar os blocos literais de EB2 e de EB3; (2) partir a faceta �
 - **Disparo:** medição prevista no procedimento. Medir o custo da âncora 🟨 nesta base.
 - **Regra:** executada fora do corpus, nunca como forma de execução.
 
-A string da faceta 🟦 sozinha, com o filtro de ano, uma única vez. Amostrar e classificar à mão os registros da faceta 🟦 fora de EB5; fração elegível acima do limite superior da faixa `sensibilidade` (`python3 -m rsl projeto mostrar --configuracao`) leva a emenda.
+A string da faceta 🟦 sozinha, com o filtro de ano, uma única vez. Amostrar e classificar à mão os registros da faceta 🟦 fora de EB4; fração elegível acima do limite superior da faixa `sensibilidade` (`python3 -m rsl projeto mostrar --configuracao`) leva a emenda.
 
 ##### Partição por *Título*
 
@@ -252,7 +230,7 @@ Repetir em *Título* para estimar o ruído do excedente.
 
 1. Alterar as consultas exige repetir as sondagens pertinentes da seção 1.
 2. Todos os termos são **termos livres**; não apresentá-los como descritores autorizados.
-3. No relato, declarar que o corpus desta base é a EB4, com o custo da âncora 🟨 medido por EB5 e pela varredura da faceta 🟦 isolada.
+3. No relato, declarar que o corpus desta base é a EB4, com o custo da âncora 🟨 medido pela varredura da faceta 🟦 isolada.
 
 ---
 

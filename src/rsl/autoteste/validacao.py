@@ -216,10 +216,10 @@ def cliente(ctx, g):
         "107": {"term_id": 107, "string": "Access to Education",
                 "no_term_string": "Educational Access"}}}
     got = item_exato(eric, "demonstrations (educational)")
-    g.testa("TemaTres (payload da expressão de controle): rótulo preferido, forma preferido",
+    g.testa("TemaTres (payload de consulta): rótulo preferido, forma preferido",
             got == ("Demonstrations (Educational)", "6259", FORMA_PREFERIDO), f"{got}")
     got = item_exato(eric, "Educational  access")
-    g.testa("TemaTres (payload da expressão de controle): rótulo não preferido devolve o preferido e o "
+    g.testa("TemaTres (payload de consulta): rótulo não preferido devolve o preferido e o "
             "identificador dele, forma não preferido",
             got == ("Access to Education", "107", FORMA_NAO_PREFERIDO), f"{got}")
     g.testa("TemaTres: o `string` de uma entrada de não preferido não conta como casamento "

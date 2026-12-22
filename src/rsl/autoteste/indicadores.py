@@ -29,15 +29,16 @@ from ..dominio.expressoes import satisfaz_em
 from ..dominio.termos import FACETA_EXCLUIDOS
 from ..busca.derivacao import carrega_facetas, facetas_atingidas
 from ..contexto import Contexto
-from ..erros import DadosInvalidos, ErroRSL
+from ..erros import DadosInvalidos, ErroRSL, Reprovado
 from ..arquivos import le_toml
 from ..memo import Memo
 from ..adaptadores import da_base
 from ..saida import Saida
 from ..integracoes.zotero import copia as ZP
 from .busca import (_SemResposta, _base_que_compoe, _cenario_sintetico, _em_cache,
-                    _ris, _ris_sim, _roda_analise)
+                    _ris, _ris_sim, _roda_analise, _titulo_que_satisfaz)
 from .fontes import com_registro, contexto_com_exclusao_e_negacao
+from . import ident_eb
 from . import dado_protocolo as DP, resultado
 
 
@@ -46,16 +47,13 @@ def _calcula(b):
 
 
 # ---------------------------------------------------------------- ensaio sintético
-def _titulo_que_satisfaz(b, sigla, expressao, vocab):
-    """Título com um termo de cada grupo da expressão, pelo vocabulário da base."""
-    partes = []
-    for grupo in b.grupos[expressao]:
-        termo = next((t for fid in grupo
-                      for t in vocab.get(fid, {}).get("termos", []) if "*" not in t), None)
-        if termo is None:
-            return None
-        partes.append(termo)
-    return " ".join(partes)
+def _texto_da_direta(comp, expressao):
+    """Texto da execução direta de complementar: o vigente da expressão na base; sem consulta
+    no procedimento (o piloto de fidelidade não a prevê), um texto fixo do ensaio."""
+    try:
+        return comp.texto_da_expressao(expressao)
+    except Reprovado:
+        return f"texto de ensaio da execução direta de {expressao}"
 
 
 def _fora_do_documento(texto, nome, documento, margem=25):
@@ -121,11 +119,25 @@ def _sintetico(ctx, g):
     semente_em_calibracao = satisfaz_em(b0.grupos, I._expr_calibracao(b0), fac_semente)
     semente_em_fidelidade = satisfaz_em(b0.grupos, fidelidade, fac_semente)
     calibracao_esperada = 1 + int(semente_em_calibracao)
+    # Perda da restrição esperada: os registros da geral fora de toda complementar, pela
+    # pertinência independente do casamento local (a semente casa pelo título).
+    perda_esperada = 1 + int(not any(satisfaz_em(b0.grupos, c, fac_semente)
+                                     for c in b0.complementares))
     bd = b0.bd_de[sigla]
     rec2_doi = "10.0000/autoteste.indicador.rec2"
     perda_doi = "10.0000/autoteste.indicador.perda1"
     ano = b0.ano_min
-    titulo_perda = titulo2 + " registro da perda do autoteste"
+    # Registro da geral que nenhuma complementar alcança: só as âncoras, sem prática nem
+    # fator. O que uma complementar alcança fica fora da perda.
+    titulo_ancoras = _titulo_que_satisfaz(b0, sigla, b0.geral, vocab)
+    titulo_perda = f"{titulo_ancoras} registro da perda do autoteste"
+    fac_perda = facetas_atingidas({"titulo": titulo_perda, "resumo": "", "palavras_chave": "",
+                                   "base": sigla}, {sigla: vocab})
+    if titulo_ancoras is None or any(satisfaz_em(b0.grupos, c, fac_perda)
+                                     for c in b0.complementares):
+        g.nao_executa(f"ensaio sintético: {sigla} sem registro que satisfaça só a geral",
+                      quantos=31)
+        return
     registros = [
         {"titulo": semente["titulo"], "ano": str(ano), "doi": semente["doi"]},
         {"titulo": titulo2, "ano": str(ano + 1), "doi": rec2_doi},
@@ -154,32 +166,26 @@ def _sintetico(ctx, g):
 
     with tempfile.TemporaryDirectory() as tmp:
         pasta = pathlib.Path(tmp)
-        eb4 = registros[:2]
-        eb5 = registros
+        # Só a geral se exporta: a perda sai da exportação dela.
+        geral = registros
         # A execução direta entra na divergência simétrica: se a semente já casa a
         # expressão derivada, a direta traz só o segundo registro; se não casa, traz os dois.
-        eb2 = [registros[1]] if semente_em_fidelidade else registros[:2]
-        for nome, linhas in (("eb4.ris", eb4), ("eb5.ris", eb5), ("eb2.ris", eb2)):
+        direta = [registros[1]] if semente_em_fidelidade else registros[:2]
+        for nome, linhas in (("geral.ris", geral), ("direta.ris", direta)):
             (pasta / nome).write_text(risco(linhas), encoding="utf-8")
         registro = {"bases": {bd: {"base": sigla, "execucoes": [
-            {"id": "EX1", "expressao": b0.executada,
-             "texto": comp.texto_da_expressao(b0.executada),
+            {"id": "EX1", "expressao": b0.geral,
+             "texto": comp.texto_da_expressao(b0.geral),
              "filtros": {}, "data_hora": "2026-01-01T10:00",
-             "retorno": len(eb4), "registros_lidos": len(eb4),
+             "retorno": len(geral), "registros_lidos": len(geral),
              "colecao_zotero": "AUTOCOL1", "duplicatas_removidas": 0,
-             "status": "valida", "arquivo": str(pasta / "eb4.ris")},
-            {"id": "EX2", "expressao": b0.controle,
-             "texto": comp.texto_da_expressao(b0.controle),
-             "filtros": {}, "data_hora": "2026-01-01T10:01",
-             "retorno": len(eb5), "registros_lidos": len(eb5),
-             "colecao_zotero": "AUTOCOL2", "duplicatas_removidas": 0,
-             "status": "valida", "arquivo": str(pasta / "eb5.ris")},
-            {"id": "EX3", "expressao": fidelidade,
-             "texto": comp.texto_da_expressao(fidelidade),
+             "status": "valida", "arquivo": str(pasta / "geral.ris")},
+            {"id": "EX2", "expressao": fidelidade,
+             "texto": _texto_da_direta(comp, fidelidade),
              "filtros": {}, "data_hora": "2026-01-01T10:02",
-             "retorno": len(eb2), "registros_lidos": len(eb2),
+             "retorno": len(direta), "registros_lidos": len(direta),
              "colecao_zotero": "AUTOCOL3", "duplicatas_removidas": 0,
-             "status": "valida", "arquivo": str(pasta / "eb2.ris")},
+             "status": "valida", "arquivo": str(pasta / "direta.ris")},
         ]}}}
         cfg = _em_cache(ctx, registro, pasta)
         # A leitura viva confere cada cópia pelo ponto único: o primeiro passo é o pedido
@@ -290,39 +296,42 @@ def _sintetico(ctx, g):
                 ad is not None and (ad["numerador"], ad["denominador"]) == (1, sementes_base)
                 and ad["limiar"] == 0.80 and ad["origem"] == "protocolo", repr(ad))
         cal = um("calibracao")
-        g.testa(f"sintético: calibração {calibracao_esperada}/2, descritiva e sem limiar",
+        g.testa(f"sintético: calibração {calibracao_esperada}/3, descritiva e sem limiar",
                 cal is not None
-                and (cal["numerador"], cal["denominador"]) == (calibracao_esperada, 2)
-                and cal["valor"] == calibracao_esperada / 2 and cal["limiar"] is None,
+                and (cal["numerador"], cal["denominador"]) == (calibracao_esperada, 3)
+                and cal["valor"] == calibracao_esperada / 3 and cal["limiar"] is None,
                 repr(cal))
         sen = um("sensibilidade")
-        g.testa("sintético: sensibilidade 1/3, sem limiar",
-                sen is not None and (sen["numerador"], sen["denominador"]) == (1, 3)
-                and abs(sen["valor"] - 1 / 3) < 1e-9 and sen["limiar"] is None, repr(sen))
+        g.testa(f"sintético: sensibilidade {perda_esperada}/3 (perda ÷ geral), sem limiar",
+                sen is not None
+                and (sen["numerador"], sen["denominador"]) == (perda_esperada, 3)
+                and abs(sen["valor"] - perda_esperada / 3) < 1e-9 and sen["limiar"] is None,
+                repr(sen))
         ele = um("fracao_elegivel")
         g.testa("sintético: fração elegível 1/2 lida pela faixa",
                 ele is not None and (ele["numerador"], ele["denominador"]) == (1, 2)
-                and "reconsiderar" in ele["leitura"], repr(ele))
-        g.testa("sintético: fração elegível declara o alcance dentro da expressão de controle",
-                ele is not None and "dentro da expressão de controle" in ele["detalhe"]
-                and "fora de STR1 AND STR2" in ele["detalhe"]
+                and "manter a geral" in ele["leitura"], repr(ele))
+        g.testa("sintético: fração elegível declara o alcance dentro da geral",
+                ele is not None and "vale dentro da geral" in ele["detalhe"]
+                and "restringir a geral à união das complementares" in ele["detalhe"]
+                and "elegíveis fora da geral" in ele["detalhe"]
                 and "limite superior" not in ele["detalhe"]
                 and "recall" not in ele["detalhe"], repr(ele))
         texto_alcance = I.texto_relatorio(base, regs)
         g.testa("sintético: o relatório declara o alcance da fração elegível",
-                "dentro da expressão de controle" in texto_alcance
-                and "fora de STR1 AND STR2" in texto_alcance,
+                "A fração elegível vale dentro da geral" in texto_alcance
+                and "elegíveis fora da geral" in texto_alcance,
                 texto_alcance[-260:])
         # Prova por construção do papel: com o nome declarado trocado, numa cópia, o relatório
         # sintético e a ajuda exibem o nome trocado, e nenhum literal do papel fica de fora.
         ensaio = "expressão-ensaio-do-autoteste"
-        declarado = C.EXPRESSAO_CONTROLE
-        C.EXPRESSAO_CONTROLE = ensaio
+        declarado = C.PERDA_DA_RESTRICAO
+        C.PERDA_DA_RESTRICAO = ensaio
         try:
             texto_trocado = I.texto_relatorio(base, I.calcula(base))
             ajuda_trocada = _ajuda_de_todos_os_comandos()
         finally:
-            C.EXPRESSAO_CONTROLE = declarado
+            C.PERDA_DA_RESTRICAO = declarado
         # O relatório transcreve texto do protocolo (a finalidade de cada expressão): o nome
         # declarado que ainda aparece tem de vir de lá, e não de literal do código.
         fora = _fora_do_documento(texto_trocado, declarado, DP.prosa(ctx))
@@ -338,20 +347,21 @@ def _sintetico(ctx, g):
                 and lac["valor"] == 0.5 and lac["limiar"] is None
                 and lac["estado"] == "medido"
                 and all(f"{fid}=" in lac["detalhe"] for fid in ids), repr(lac))
-        g.testa("sintético: a lacuna declara o alcance dentro da expressão de controle e da literatura "
-                "alcançada",
-                lac is not None and "dentro da expressão de controle" in lac["detalhe"]
-                and "fora da expressão de controle" in lac["detalhe"], repr(lac))
+        g.testa("sintético: a lacuna declara o alcance dentro da perda da restrição e da "
+                "literatura alcançada",
+                lac is not None and "dentro da perda da restrição" in lac["detalhe"]
+                and "fora da geral" in lac["detalhe"], repr(lac))
         g.testa("sintético: o relatório declara o alcance da lacuna",
-                "A lacuna de representação vale dentro da expressão de controle" in texto_alcance,
+                "A lacuna de representação vale dentro da perda da restrição" in texto_alcance,
                 texto_alcance[-260:])
         from ..avaliacao import registro as R                      # noqa: PLC0415
         medida_sens = R._medida_sensibilidade(cx)
         g.testa("sintético: dossiê usa a fração elegível do relatório em `sensibilidade`",
                 ele is not None and medida_sens.valor == ele["valor"], repr(medida_sens))
         ceg = um("fracao_cega")
-        g.testa("sintético: fração cega 1/2 com limiar e uso declarado",
-                ceg is not None and (ceg["numerador"], ceg["denominador"]) == (1, 2)
+        g.testa("sintético: fração cega 2/3 (a geral tem três registros, um com resumo e palavras-"
+                "chave) com limiar e uso declarado",
+                ceg is not None and (ceg["numerador"], ceg["denominador"]) == (2, 3)
                 and ceg["limiar"] == 0.15 and ceg["origem"] == "protocolo"
                 and "uso declarado" in ceg["leitura"], repr(ceg))
         fid = um("fidelidade")
@@ -359,15 +369,16 @@ def _sintetico(ctx, g):
                 fid is not None and (fid["numerador"], fid["denominador"]) == (1, 2)
                 and fid["valor"] == 0.5 and fid["limiar"] is not None
                 and "reprovada" in fid["leitura"], repr(fid))
-        g.testa("sintético: a expressão de calibração (EB1) não entra como fidelidade",
-                not any(r["indicador"] == "fidelidade" and "(EB1)" in r["conjunto"]
+        calibracao_id = I._expr_calibracao(b0)
+        g.testa("sintético: a expressão de calibração não entra como fidelidade",
+                not any(r["indicador"] == "fidelidade" and f"({calibracao_id})" in r["conjunto"]
                         for r in regs),
                 repr([r["conjunto"] for r in regs if r["indicador"] == "fidelidade"]))
         integ = [r for r in regs if r["indicador"] == "integridade" and r["base"] == sigla]
-        g.testa("sintético: integridade confere retorno e as duas continências",
+        g.testa("sintético: integridade confere o retorno e a continência da complementar "
+                "executada na geral",
                 any("retorno" in r["conjunto"] and r["valor"] == 1.0 for r in integ)
-                and any("executada ⊆ controle" in r["conjunto"] and r["valor"] == 1.0
-                        for r in integ)
+                and not any("controle" in r["conjunto"] for r in integ)
                 and any(f"{fidelidade} ⊆" in r["conjunto"] and r["valor"] == 1.0
                         for r in integ), repr([(r["conjunto"], r["valor"]) for r in integ]))
         uniao = next((r for r in regs if r["indicador"] == "recuperacao_sementes"
@@ -444,7 +455,7 @@ def _sintetico(ctx, g):
                 repr(parcial_lac))
         rel.write_text(S.texto_sensibilidade(sigla, amostra, link=f"leitura_sensibilidade_{sigla.lower()}.md"), encoding="utf-8")
 
-        # Defasagem: o texto registrado da EB4 deixa de ser o vigente.
+        # Defasagem: o texto registrado da expressão deixa de ser o vigente.
         defasado = copy.deepcopy(registro)
         defasado["bases"][bd]["execucoes"][0]["texto"] = "texto que não é o vigente"
         cx_d = com_registro(cx, defasado)
@@ -462,7 +473,7 @@ def _sintetico(ctx, g):
                        "lacuna_representacao", "fidelidade")]))
 
         # Partição: o texto vigente é o de qualquer consulta da expressão. A ERIC executa
-        # a EB4 em quatro consultas; a execução com o texto de uma delas é vigente.
+        # a expressão em quatro consultas; a execução com o texto de uma delas é vigente.
         achado = None
         for base_d in b0.d["bases"]:
             try:
@@ -541,7 +552,7 @@ def _sintetico(ctx, g):
         antes_sens, erro_s, cod_s = sensibilidade_de(Busca(cx), sigla)
         antes_ind, erro_i, cod_i = indicadores_de(Busca(cx))
         antes_arq = arquivos()
-        for nome in ("eb4.ris", "eb5.ris", "eb2.ris"):
+        for nome in ("geral.ris", "direta.ris"):
             (pasta / nome).unlink()
         depois_sens, erro_s2, cod_s2 = sensibilidade_de(Busca(cx), sigla)
         depois_ind, erro_i2, cod_i2 = indicadores_de(Busca(cx))
@@ -573,7 +584,7 @@ def _sintetico(ctx, g):
         for c, conteudo in guardados:
             c.write_bytes(conteudo)
         comando_ex1 = (f"python3 -m rsl buscas obter --base {sigla} --expressao "
-                       f"{b0.executada} --execucao EX1")
+                       f"{b0.geral} --execucao EX1")
         g.testa("exportação da base apagada: sem o cache, os dois comandos prosseguem com o "
                 "que há e relatam a obtenção com o comando montado — a fonte é o cache, não "
                 "o arquivo exportado pela base",
@@ -598,16 +609,17 @@ def _sintetico(ctx, g):
                                          and r["valor"] is None and r["motivo"]
                                          for r in regs_v), repr(regs_v))
 
-        vazia(1, "registro_eb5_vazio.toml", ["sensibilidade"],
-              "exportação da expressão de controle")
+        vazia(0, "registro_geral_vazio.toml", ["sensibilidade"],
+              "exportação da geral")
         vazia(0, "registro_eb4_vazio.toml", ["calibracao", "fracao_cega"],
               "exportação da executada")
-        # Só a expressão de controle registrada: a união da recuperação das sementes não tem dado, e não é 0,0%.
-        so_controle = copy.deepcopy(registro)
-        so_controle["bases"][bd]["execucoes"] = [so_controle["bases"][bd]["execucoes"][1]]
-        regs_s = I.calcula(Busca(com_registro(cx, so_controle)), apenas=["recuperacao_sementes"])
+        # Só a execução direta de complementar registrada: a união da recuperação das sementes
+        # não tem dado, e não é 0,0%.
+        so_direta = copy.deepcopy(registro)
+        so_direta["bases"][bd]["execucoes"] = [so_direta["bases"][bd]["execucoes"][1]]
+        regs_s = I.calcula(Busca(com_registro(cx, so_direta)), apenas=["recuperacao_sementes"])
         uniao_s = next((r for r in regs_s if r["base"] is None), None)
-        g.testa("sintético: união sem execução da executada sai não medido",
+        g.testa("sintético: união sem execução da geral sai não medido",
                 uniao_s is not None and uniao_s["estado"] == "nao_medido"
                 and uniao_s["valor"] is None and bool(uniao_s["motivo"]), repr(uniao_s))
 
@@ -617,7 +629,7 @@ def _sintetico(ctx, g):
         def caches_da_executada():
             return [cfg.caminho("temporarios.execucoes") / sigla / f"{c['identificador']}.ris"
                     for c in base.registro.consultas()
-                    if c["base"] == sigla and c["expressao"] == b0.executada]
+                    if c["base"] == sigla and c["expressao"] == b0.geral]
 
         def sem_cache(funcao):
             guarda = [(c, c.read_bytes()) for c in caches_da_executada()]
@@ -744,21 +756,14 @@ def _sintetico_exclusao(ctx, g):
         pasta.mkdir(parents=True, exist_ok=True)
         (pasta / "exec.ris").write_text(_ris_sim(linhas([reg_ok, reg_ex])),
                                         encoding="utf-8")
-        (pasta / "ctrl.ris").write_text(_ris_sim(linhas([reg_ok, reg_ex])),
-                                        encoding="utf-8")
         (pasta / "fid.ris").write_text(_ris_sim(linhas(diretos)), encoding="utf-8")
         registro = {"bases": {b_base.bd_de[sigla]: {"base": sigla, "execucoes": [
-            {"id": "EX1", "expressao": b_base.executada,
+            {"id": "EX1", "expressao": b_base.geral,
              "arquivo": str(pasta / "exec.ris"), "filtros": {},
              "data_hora": "2026-01-01T10:00", "retorno": 2,
              "registros_lidos": 2, "colecao_zotero": "AUTOCOL1",
              "duplicatas_removidas": 0, "status": "valida"},
-            {"id": "EX2", "expressao": b_base.controle,
-             "arquivo": str(pasta / "ctrl.ris"), "filtros": {},
-             "data_hora": "2026-01-01T10:01", "retorno": 2,
-             "registros_lidos": 2, "colecao_zotero": "AUTOCOL2",
-             "duplicatas_removidas": 0, "status": "valida"},
-            {"id": "EX3", "expressao": expr_fid,
+            {"id": "EX2", "expressao": expr_fid,
              "arquivo": str(pasta / "fid.ris"), "filtros": {},
              "data_hora": "2026-01-01T10:02", "retorno": len(diretos),
              "registros_lidos": len(diretos), "colecao_zotero": "AUTOCOL3",
@@ -906,7 +911,7 @@ def _volume(g):
                             rec(0.5, "parcial"))[0]
         g.testa("união parcial: recuperação abaixo do limiar não decide a regra",
                 r["estado"] == "parcial" and "não medida" in r["leitura"], repr(r))
-        I.defasadas = lambda *_a, **_k: [("a", "EB4", "texto difere")]
+        I.defasadas = lambda *_a, **_k: [("a", ident_eb(4), "texto difere")]
         r = I._volume_uniao(base(2000, "protocolo"), por_base, [], [], consultas,
                             rec(0.5))[0]
         g.testa("execução defasada marca o volume `defasado`", r["estado"] == "defasado",
@@ -1095,11 +1100,11 @@ def casos(ctx, g):
 
     # Leitura da faixa pela estimativa: abaixo, acima e dentro; desligada, o caso falha.
     baixo, alto = b.limite_sensibilidade
-    g.testa("leitura da faixa: abaixo do limite inferior indica manter",
-            "manter" in I.leitura_faixa(baixo / 2, baixo, alto),
+    g.testa("leitura da faixa: abaixo do limite inferior indica restrição admissível",
+            "restrição admissível" in I.leitura_faixa(baixo / 2, baixo, alto),
             I.leitura_faixa(baixo / 2, baixo, alto))
-    g.testa("leitura da faixa: acima do limite superior indica reconsiderar",
-            "reconsiderar" in I.leitura_faixa(alto + (1 - alto) / 2, baixo, alto),
+    g.testa("leitura da faixa: acima do limite superior indica manter a geral",
+            "manter a geral" in I.leitura_faixa(alto + (1 - alto) / 2, baixo, alto),
             I.leitura_faixa(alto + (1 - alto) / 2, baixo, alto))
     g.testa("leitura da faixa: dentro indica inconclusivo",
             "inconclusivo" in I.leitura_faixa((baixo + alto) / 2, baixo, alto),
@@ -1111,7 +1116,7 @@ def casos(ctx, g):
     finally:
         I.leitura_faixa = antiga
     g.testa("com a leitura pela estimativa desligada, o caso 'abaixo' falha",
-            "manter" not in desligada, desligada)
+            "restrição admissível" not in desligada, desligada)
 
     # Sem rede: o cálculo do relatório não abre URL nem chama o cliente do Zotero. O
     # primeiro cálculo real já roda sob a guarda e produz o relatório.
@@ -1201,13 +1206,13 @@ def casos(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         caminho = pathlib.Path(tmp) / "memo.ris"
         caminho.write_text(_ris([("Primeiro", 2020, "10.0000/memo.um")]), encoding="utf-8")
-        validas = [{"id": "autoteste-memo", "base": "wos", "expressao": "EB4",
+        validas = [{"id": "autoteste-memo", "base": "wos", "expressao": ident_eb(4),
                     "exportacao": caminho, "registros_lidos": 1}]
         base_memo = _Base()
         base_memo.d = ctx.protocolo()
-        antes_m = I._registros_unicos(base_memo, "wos", "EB4", validas)
+        antes_m = I._registros_unicos(base_memo, "wos", ident_eb(4), validas)
         caminho.write_text(_ris([("Segundo", 2021, "10.0000/memo.dois")]), encoding="utf-8")
-        depois_m = I._registros_unicos(base_memo, "wos", "EB4", validas)
+        depois_m = I._registros_unicos(base_memo, "wos", ident_eb(4), validas)
         g.testa("memo da leitura da execução: reescrever a exportação muda o resultado da "
                 "calibração",
                 (antes_m or [{}])[0].get("titulo") == "Primeiro"

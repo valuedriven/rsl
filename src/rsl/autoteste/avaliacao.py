@@ -19,6 +19,7 @@ from ..config import Configuracao
 from ..contexto import Contexto
 from ..erros import DadosInvalidos, ProtocoloInvalido
 from ..saida import ACAO_NAO_DECLARADA, Saida, bloco_acoes, em_acoes
+from . import ident_eb
 from . import dado_protocolo as DP
 
 
@@ -103,25 +104,25 @@ def casos(ctx, g):
             _problema(on, "ENG", "PROC", "não impõe") and not off,
             f"on={on[:1]} off={off[:1]}")
 
-    # Aresta de composição falsa: STR4 não participa da EB2 (1 AND 2 AND 3), então
+    # Aresta de composição falsa: STR4 não participa da expressão de composição 1 AND 2 AND 3, então
     # `coerencia_expressoes` não a impõe, ainda que a família STR -> EB seja a mesma.
     m = _mutado(ctx)
-    m["arestas"].append({"de": "STR4", "para": "EB2", "tipo": "construcao",
+    m["arestas"].append({"de": "STR4", "para": ident_eb(2), "tipo": "construcao",
                          "verificacao": "coerencia_expressoes", "acao": "regenerar"})
     r = _rubrica(m)
     on = RUB.regra_arestas(ctx, r, d, ligada=True)
     off = RUB.regra_arestas(ctx, r, d, ligada=False)
-    g.testa("aresta STR4 -> EB2 fora da composição reprova",
-            _problema(on, "STR4", "EB2", "não impõe") and not off,
+    g.testa(f"aresta STR4 -> {ident_eb(2)} fora da composição reprova",
+            _problema(on, "STR4", ident_eb(2), "não impõe") and not off,
             f"on={on[:1]} off={off[:1]}")
 
-    # A mesma família, mas uma STR que participa da EB3 (1 AND 2 AND 4), continua válida.
+    # A mesma família, mas uma STR que participa da expressão de composição 1 AND 2 AND 4, continua válida.
     m = _mutado(ctx)
-    alvo = next(a for a in m["arestas"] if a["de"] == "STR4" and a["para"] == "EB3")
+    alvo = next(a for a in m["arestas"] if a["de"] == "STR4" and a["para"] == ident_eb(3))
     alvo["verificacao"] = "coerencia_expressoes"
     r = _rubrica(m)
     on = RUB.regra_arestas(ctx, r, d, ligada=True)
-    g.testa("aresta STR4 -> EB3 dentro da composição não reprova", not on,
+    g.testa(f"aresta STR4 -> {ident_eb(3)} dentro da composição não reprova", not on,
             f"on={on[:1]}")
 
     # Aresta manual com verificação automática: não é skill nem verificação manual.
@@ -455,13 +456,13 @@ def acoes_corretivas(ctx, g):
     # Métrica defasada: ação nomeia as execuções, importa e remede, e declara a parte do
     # pesquisador. Métrica vigente fora do limiar: diagnostica, sem reexecutar a busca.
     m_def = R.Medida(0.5, 0.8, estado="defasado",
-                     defasagens=(("wos", "EB4", "texto antigo"),
-                                 ("scopus", "EB4", "texto antigo")))
+                     defasagens=(("wos", ident_eb(4), "texto antigo"),
+                                 ("scopus", ident_eb(4), "texto antigo")))
     acao_def = R.acao_da_medida("recuperacao_sementes", m_def)
     g.testa("ação da recuperação defasada nomeia as execuções, manda importar e remedir, e "
             "diz que a execução nas bases é do pesquisador",
             all(t in acao_def for t in (
-                "wos EB4", "scopus EB4", "buscas importar",
+                f"wos {ident_eb(4)}", f"scopus {ident_eb(4)}", "buscas importar",
                 "indicadores medir --recuperacao",
                 "a execução nas bases é do pesquisador")),
             acao_def)
@@ -488,9 +489,9 @@ def acoes_corretivas(ctx, g):
 
     acao_fid_def = R.acao_da_medida("fidelidade", R.Medida(
         0.1, 0.2, estado="defasado", direcao="menor_melhor",
-        defasagens=(("wos", "EB4", "texto antigo"),)))
+        defasagens=(("wos", ident_eb(4), "texto antigo"),)))
     g.testa("ação da fidelidade defasada nomeia a execução e manda importar e remedir",
-            "wos EB4" in acao_fid_def
+            f"wos {ident_eb(4)}" in acao_fid_def
             and "indicadores medir --fidelidade" in acao_fid_def
             and "a execução nas bases é do pesquisador" in acao_fid_def,
             acao_fid_def)
@@ -633,11 +634,11 @@ def defasagem(ctx, g):
     b = Busca(ctx)
     base = b.d["bases"][0]
     comp = da_base(ctx, b.d, base["sigla"]).composicao
-    vigente = comp.texto_da_expressao(b.executada)
-    atual = [{"base": base["sigla"], "expressao": b.executada, "texto": vigente}]
-    antiga = [{"base": base["sigla"], "expressao": b.executada,
+    vigente = comp.texto_da_expressao(b.geral)
+    atual = [{"base": base["sigla"], "expressao": b.geral, "texto": vigente}]
+    antiga = [{"base": base["sigla"], "expressao": b.geral,
                "texto": "texto que não é o vigente"}]
-    sem_texto = [{"base": base["sigla"], "expressao": b.executada, "texto": ""}]
+    sem_texto = [{"base": base["sigla"], "expressao": b.geral, "texto": ""}]
     g.testa("execução com o texto vigente não é defasada", not R._defasadas(b, atual))
     g.testa("execução com texto diferente do vigente é defasada", bool(R._defasadas(b, antiga)),
             f"{R._defasadas(b, antiga)}")
@@ -677,7 +678,7 @@ def defasagem(ctx, g):
     import tempfile
     from .busca import _cenario_sintetico                         # noqa: PLC0415
     antes_defasadas = R._defasadas
-    R._defasadas = lambda _b, _c: [("wos", "EB4", "teste")]
+    R._defasadas = lambda _b, _c: [("wos", ident_eb(4), "teste")]
     with tempfile.TemporaryDirectory() as tmp:
         cx, _ = _cenario_sintetico(ctx, pathlib.Path(tmp))
         try:
@@ -1587,7 +1588,7 @@ def panorama(ctx, g):
     with tempfile.TemporaryDirectory() as pasta:
         base = ctx.protocolo()["bases"][0]
         bd, sigla = base["id"], base["sigla"]
-        expr = ctx.protocolo()["executada"]
+        expr = ctx.protocolo()["expressao_geral"]
         reg = pathlib.Path(pasta) / sigla / "execucoes.toml"
 
         def entrada(ident, quando, estado):
@@ -1626,7 +1627,7 @@ def panorama(ctx, g):
     with tempfile.TemporaryDirectory() as pasta:
         base = ctx.protocolo()["bases"][0]
         sigla = base["sigla"]
-        expr = ctx.protocolo()["executada"]
+        expr = ctx.protocolo()["expressao_geral"]
         retorno, lidos = 4798, [600, 700, 800, 900, 1798]
         reg = pathlib.Path(pasta) / sigla / "execucoes.toml"
         reg.parent.mkdir(parents=True, exist_ok=True)
@@ -1664,7 +1665,7 @@ def panorama(ctx, g):
             ativas, _, _, _ = versao_ativa(b.registro.consultas())
             por_base = {}
             for c in ativas:
-                if c.get("expressao") != b.executada:
+                if c.get("expressao") != b.geral:
                     continue
                 k = por_base.setdefault(c["base"], {"base": c["base"], "execucoes": 0,
                                                     "registros_lidos": 0,

@@ -10,7 +10,7 @@ from ..saida import Saida
 from ..adaptadores import SEPARADOR_VALORES, arquivo as nome_do_arquivo
 from . import Busca
 from .copias import relata_status
-from .registro import (EXPURGADA, MOTIVO_CONFERENCIA, Leitura, exige_ativa,
+from .registro import (EXPURGADA, MOTIVO_DIRETA, Leitura, exige_ativa,
                        exige_registros, relata_defasagens, une_defasagens,
                        versao_ativa)
 
@@ -49,61 +49,44 @@ def _linha_execucao(c, motivo=""):
             + (f" — {motivo}" if motivo else ""))
 
 
-def _junta(b, leituras):
-    """A `Leitura` de várias bases: as execuções e as deixadas de fora juntas, com as
-    defasagens da união sem repetição."""
-    return Leitura(b, [c for leitura in leituras for c in leitura.execucoes],
-                   [par for leitura in leituras for par in leitura.fora],
-                   une_defasagens(leituras))
-
-
 def consultas_da_recuperacao(b):
-    """(Leitura da executada, Leitura da expressão de controle): as execuções lidas de cada
-    uma, com o relato das lidas e das deixadas de fora.
+    """A `Leitura` da geral: as execuções lidas, com o relato das lidas e das deixadas de fora.
 
-    Por base, só a execução mais recente de cada expressão entra (as partes com a maior data
-    e hora); a anterior ainda ativa fica de fora com o motivo. As execuções diretas das
-    expressões de conferência ficam de fora como no corpus. As defasagens da união — a STR, o
-    procedimento e a execução fora do vigente, além da exportação ausente no cache — são
-    relatadas uma vez, e a leitura prossegue com o que há. DADOS só quando nenhuma execução
-    da executada está registrada; sem execução da expressão de controle, ela volta vazia."""
-    leituras_exec, leituras_ctrl = [], []
-    for base in b.d["bases"]:
-        sigla = base["sigla"]
-        leituras_exec.append(b.registro.leitura(sigla, b.executada))
-        leituras_ctrl.append(b.registro.leitura(sigla, b.controle))
-    executada = _junta(b, leituras_exec)
-    controle = _junta(b, leituras_ctrl)
-    for rotulo, leitura in (
-            (f"expressão executada, {b.executada}; decide a passagem", executada),
-            (f"{C.EXPRESSAO_CONTROLE}, {b.controle}; recuperação informativa", controle)):
-        print(f"Execuções lidas ({rotulo}):")
-        for c in leitura.execucoes:
-            print(_linha_execucao(c))
-        if not leitura.execucoes:
-            print("  nenhuma registrada")
-        if leitura.fora:
-            print("  deixadas de fora:")
-            for c, motivo in leitura.fora:
-                print("  " + _linha_execucao(c, motivo))
+    Por base, só a execução mais recente da geral entra (as partes com a maior data e hora); a
+    anterior ainda ativa fica de fora com o motivo. As execuções diretas das complementares
+    ficam de fora como no corpus. As defasagens — a STR, o procedimento e a execução fora do
+    vigente, além da exportação ausente no cache — são relatadas uma vez, e a leitura prossegue
+    com o que há. DADOS só quando nenhuma execução da geral está registrada."""
+    leituras = [b.registro.leitura(base["sigla"], b.geral) for base in b.d["bases"]]
+    geral = Leitura(b, [c for leitura in leituras for c in leitura.execucoes],
+                    [par for leitura in leituras for par in leitura.fora],
+                    une_defasagens(leituras))
+    print(f"Execuções lidas (geral, {b.geral}; decide a passagem):")
+    for c in geral.execucoes:
+        print(_linha_execucao(c))
+    if not geral.execucoes:
+        print("  nenhuma registrada")
+    if geral.fora:
+        print("  deixadas de fora:")
+        for c, motivo in geral.fora:
+            print("  " + _linha_execucao(c, motivo))
     todas = [c for c in b.registro.consultas() if c.get("estado") != EXPURGADA]
     ativas, _, _, sem_ativa = versao_ativa(todas)
     exige_ativa(sem_ativa)
-    conferencia = [c for c in ativas
-                   if c.get("expressao") not in (b.executada, b.controle)]
-    if conferencia:
+    diretas = [c for c in ativas if c.get("expressao") != b.geral]
+    if diretas:
         print("Execuções registradas deixadas de fora da recuperação:")
-        for c in conferencia:
-            print(_linha_execucao(c, MOTIVO_CONFERENCIA))
-    relata_defasagens(une_defasagens([executada, controle]))
-    if not executada.execucoes:
+        for c in diretas:
+            print(_linha_execucao(c, MOTIVO_DIRETA))
+    relata_defasagens(une_defasagens([geral]))
+    if not geral.execucoes:
         raise DadosInvalidos(
-            f"nenhuma execução de {b.executada} (a executada) registrada em "
+            f"nenhuma execução de {b.geral} (a geral) registrada em "
             f"`{nome_do_arquivo('execucoes')}` das pastas das bases: a recuperação que decide "
-            f"a passagem é a da executada.\n"
-            f"  {CMD_IMPORTAR} --base <base> --expressao {b.executada} --arquivo <arquivo> "
+            f"a passagem é a da geral.\n"
+            f"  {CMD_IMPORTAR} --base <base> --expressao {b.geral} --arquivo <arquivo> "
             f"--retorno <n> --data-hora <data-hora>")
-    return executada, controle
+    return geral
 
 
 def _unicos(leitura):
@@ -111,10 +94,9 @@ def _unicos(leitura):
 
 
 def registros_unicos(b):
-    """Registros únicos da executada (a execução mais recente de cada base), com o relato das
+    """Registros únicos da geral (a execução mais recente de cada base), com o relato das
     lidas; DADOS se nenhum registro foi lido."""
-    executada, _ = consultas_da_recuperacao(b)
-    return exige_registros(_unicos(executada))
+    return exige_registros(_unicos(consultas_da_recuperacao(b)))
 
 
 def casa_sementes(sementes, regs):
@@ -152,26 +134,14 @@ def recupera_sementes(sementes, regs):
     return saida
 
 
-def _situacao_no_controle(item):
-    """A situação da semente na expressão de controle, para a coluna ao lado da executada."""
-    if item is None:
-        return "não medida"
-    _, via, registros, prefixo = item
-    if via:
-        return f"OK ({', '.join(sorted({r.get('base', '?') for r in registros}))}, pelo {via})"
-    return "prefixo sem DOI; conferir à mão" if prefixo else "não recuperada"
-
-
 def recuperacao(b):
     """Mede recall: quantos dos estudos-semente aparecem na exportação. NÃO aplica o
     recorte temporal — o conjunto-semente valida o desenho da busca, não os critérios de
     elegibilidade.
 
-    Relata a recuperação das sementes na executada, sobre o conjunto, e a compara ao limiar:
-    é a que decide a passagem. Relata à parte, com o mesmo casamento, a recuperação na expressão de controle,
-    informativa: não se compara ao limiar nem muda o código de saída; sem execução da expressão de controle
-    registrada, é não medida. Em cada base, só a execução mais recente de cada expressão é
-    lida. A semente conta como recuperada por casamento exato de título ou pelo DOI, e o
+    Relata a recuperação das sementes na geral, sobre o conjunto, e a compara ao limiar:
+    é a que decide a passagem. Não há recuperação de outra expressão. Em cada base, só a
+    execução mais recente da geral é lida. A semente conta como recuperada por casamento exato de título ou pelo DOI, e o
     relato diz por qual. A indexação declarada de cada semente é o campo `bases` do arquivo
     de sementes: ausência por falta de indexação não é falha da string, e `recuperacao
     diagnosticar` separa as causas de cada perda.
@@ -184,22 +154,13 @@ def recuperacao(b):
     reprova na leitura do arquivo de sementes.
     """
     sementes = b.d["sementes"]
-    executada, controle = consultas_da_recuperacao(b)
-    print(f"\nLeitura da executada ({b.executada}):")
-    regs = exige_registros(_unicos(executada))
-    regs_controle = None
-    if controle and controle.execucoes:
-        print(f"\nLeitura da {C.EXPRESSAO_CONTROLE} ({b.controle}):")
-        regs_controle = _unicos(controle)
-    no_controle = ({item[0]["id"]: item for item in recupera_sementes(sementes, regs_controle)}
-                if regs_controle is not None else {})
+    print(f"\nLeitura da geral ({b.geral}):")
+    regs = exige_registros(_unicos(consultas_da_recuperacao(b)))
 
     z = b.d["zotero"]
     from ..integracoes.zotero.copia import origem_das_sementes                          # noqa: PLC0415
-    unicos_controle = (f"{len(regs_controle)} na {C.EXPRESSAO_CONTROLE}" if regs_controle is not None
-                    else "controle não medida")
     print(f"\nRECUPERAÇÃO DAS SEMENTES — {len(sementes)} estudos, "
-          f"{len(regs)} registros únicos na executada, {unicos_controle} (sementes: "
+          f"{len(regs)} registros únicos na geral (sementes: "
           f"{origem_das_sementes(z)})\n")
     exclusao = exclusao_de(b.d)
     vocabulos = {}
@@ -228,21 +189,20 @@ def recuperacao(b):
     recuperadas, indicios = set(), set()
     indicios_exclusao = {}
     for e, via, registros, prefixo in recupera_sementes(sementes, regs):
-        controle_txt = f"  │ controle: {_situacao_no_controle(no_controle.get(e['id']))}"
         if via:
             recuperadas.add(e["id"])
             bases = ", ".join(sorted({r.get("base", "?") for r in registros}))
             print(f"  [OK ] {e['id']:>4}. {e['ano']} "
-                  f"{e['titulo'][:48]:<50} {bases} — pelo {via}{controle_txt}")
+                  f"{e['titulo'][:48]:<50} {bases} — pelo {via}")
         elif prefixo:
             indicios.add(e["id"])
             bases = ", ".join(sorted({r.get("base", "?") for r in prefixo}))
             print(f"  [? ] {e['id']:>4}. {e['ano']} "
                   f"{e['titulo'][:48]:<50} {bases} — prefixo sem DOI; conferir à mão"
-                  f"{controle_txt}")
+                  f"")
         else:
             print(f"  [   ] {e['id']:>4}. {e['ano']} "
-                  f"{e['titulo'][:48]:<50} esperado em: {', '.join(e['bases'])}{controle_txt}")
+                  f"{e['titulo'][:48]:<50} esperado em: {', '.join(e['bases'])}")
         if not via and exclusao:
             casados = _casa_exclusao(e)
             if casados:
@@ -254,20 +214,6 @@ def recuperacao(b):
     print(f"    limiar do protocolo: {av['limiar']:.0%} — "
           f"{'APROVADA' if av['aprovada'] else 'REPROVADA'}; esta é a recuperação das "
           f"sementes que decide a passagem")
-    if regs_controle is None:
-        print(f"\n  RECUPERAÇÃO DAS SEMENTES NA {C.EXPRESSAO_CONTROLE.upper()} ({b.controle}), INFORMATIVA — não medida: "
-              f"nenhuma execução da {C.EXPRESSAO_CONTROLE} registrada")
-    else:
-        da_controle = {i for i, (_, via, _, _) in no_controle.items() if via}
-        av_s = avalia_recuperacao(sementes, da_controle, b.d["limiar"])
-        print(f"\n  RECUPERAÇÃO DAS SEMENTES NA {C.EXPRESSAO_CONTROLE.upper()} ({b.controle}), INFORMATIVA — "
-              f"{av_s['recuperadas']}/{av_s['total']} sementes recuperadas = "
-              f"{av_s['proporcao']:.1%}")
-        print("    não decide a passagem nem se compara ao limiar")
-        ind_s = sorted(i for i, (_, via, _, prefixo) in no_controle.items()
-                       if not via and prefixo)
-        if ind_s:
-            print(f"    indício por prefixo na {C.EXPRESSAO_CONTROLE}, NÃO contabilizado: {', '.join(ind_s)}")
     if indicios:
         print(f"\n  INDÍCIO POR PREFIXO — {len(indicios)} semente(s) NÃO contabilizada(s): "
               f"{', '.join(sorted(indicios))}")

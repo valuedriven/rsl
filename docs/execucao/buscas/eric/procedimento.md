@@ -12,7 +12,7 @@
 | Prefixo `abstract:` restringe ao resumo | campos | Verificado por medição (BD3/sd21-2026-11-26); a busca restrita ao resumo devolveu menos que a busca livre | — | SD21 |
 | Parênteses para agrupamento | agrupamento | Verificado por medição (BD3/sd2-2026-11-26) | — | SD2 |
 | Parênteses aplicam a condição externa ao grupo inteiro | agrupamento | Verificado por medição (BD3/sd25-2026-12-03); a SD17 ficou inconclusiva porque o controle usava `OR` fora de parênteses (BD3/sd17-2026-11-26), que a SD19 mostrou descartado (BD3/sd19-2026-11-26); a SD25 refaz a pergunta com termos distintos e controles sem `OR` plano | — | SD25 |
-| Conjunção de grupos com `OR` na consulta da busca | agrupamento | Verificado por medição (BD3/sd26-2026-12-03); mede as consultas da EB4 contra a da EB5 pelo texto gerado: o grupo da prática ou do fator situacional tem de restringir | — | SD26 |
+| Conjunção de grupos com `OR` na consulta da busca | agrupamento | Verificado por medição (BD3/sd26-2026-12-03); mediu as consultas da expressão retirada, que acrescentavam o grupo da prática ou do fator situacional, contra a da geral, pelo texto gerado: o grupo acrescentado tinha de restringir | — | SD26 |
 | Parêntese em torno de um único termo | agrupamento | Verificado por medição (BD3/sd18-2026-11-26); o parêntese em torno de um termo não mudou o conjunto | — | SD18 |
 | `OR` fora de parênteses | agrupamento | Verificado por medição (BD3/sd19-2026-11-26); a base descartou o `OR` acrescentado sem parênteses; nenhuma expressão usa essa forma | — | SD19 |
 | Exigência de condição externa ao grupo | agrupamento | **Não verificado** (BD3/sd3-2026-11-26); o grupo com `OR` sozinho devolveu registros sem condição fora dele (BD3/sd3-2026-11-26); a exigência não se sustenta, e a composição não depende dela | — | SD3 |
@@ -65,7 +65,7 @@
 | Intervalo temporal — 2017 até a data de execução | CE1 / CE2 | **Localmente**, pelo ano do registro exportado | recorte aplicado localmente, pelo ano do registro exportado; a consulta e a página de resultados, sem filtro de data |
 | Idiomas — português, inglês e espanhol | CE3 | **Não** | termos só em inglês; campo `language` não usado |
 | Tipo documental e revisão por pares | CE4 / CE5 | **Não** | `Peer reviewed only` desmarcada; campo `publicationtype` não usado |
-| Adequação temática — regra de inclusão | CE6 | Aproximado | EB4 exige termo de prática (STR3) ou de fator situacional (STR4); a formalização se decide na triagem |
+| Adequação temática — regra de inclusão | CE6 | Aproximado | EB4 é a conjunção das âncoras e não exige termo de prática (STR3) nem de fator situacional (STR4); a formalização e a presença de práticas ou fatores se decidem na triagem |
 | Adequação temática — não pertinência e contra-escopo | CE6 | **Não** | exclusões temáticas manifestas na 2ª filtragem; aplicação integral na 3ª, com justificativa por ID |
 | Domínio de aplicação educacional | CE7 / CE8 | **Sim**, por âncora | faceta 🟨 (FCT2) como grupo de palavras-raiz, em forma radical |
 | Outros tipos documentais | CE9 | **Não** | 2ª filtragem |
@@ -137,16 +137,13 @@ Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertu
 EB1 = #1 AND #2 AND #3 AND #4
 EB2 = #1 AND #2 AND #3
 EB3 = #1 AND #2 AND #4
-EB4 = #1 AND #2 AND (#3 OR #4)     (executada)
-EB5 = #1 AND #2                    (expressão de controle de sensibilidade)
+EB4 = #1 AND #2                   (executada)
 ```
 
 | Expressão | Execução |
 | :--- | :--- |
 | **EB4** | executar e exportar: é o corpus desta base |
-| **EB5** | executar uma única vez, na mesma data; não compõe o corpus |
-| **EB2**, **EB3** | executar só para o teste de fidelidade da derivação |
-| **EB1** | não executar; derivação local |
+| **EB1**, **EB2**, **EB3** | não executar; derivação local |
 
 ### Como esta base exige a montagem
 
@@ -162,111 +159,23 @@ EB5 = #1 AND #2                    (expressão de controle de sensibilidade)
 
 ### EB2 (específica — modelos e ontologias que representam práticas do processo de ensino-aprendizagem)
 
-*Derivada localmente — executar apenas no teste de fidelidade.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT3 (🟥)
-
-**Consulta 2a1 — artefato no título, parte 1 de 3**
-
-```
-(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practice" OR abstract:"educational practices" OR abstract:"teaching method" OR abstract:"teaching methods" OR abstract:"teaching practice" OR abstract:"teaching practices" OR abstract:"instructional design" OR abstract:"educational method" OR abstract:"educational methods" OR abstract:"learning method" OR abstract:"learning methods" OR abstract:"active learning" OR abstract:"flipped classroom" OR abstract:"flipped classrooms" OR abstract:gamification OR abstract:"instructional practice") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
-```
-
-**Consulta 2a2 — artefato no título, parte 2 de 3**
-
-```
-(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional practices" OR abstract:"teaching technique" OR abstract:"teaching techniques" OR abstract:"teacher technique" OR abstract:"teacher techniques" OR abstract:"teaching activity" OR abstract:"teaching activities" OR abstract:"educational activity" OR abstract:"educational activities" OR abstract:"instructional activity" OR abstract:"instructional activities" OR abstract:"teacher activity" OR abstract:"teacher activities" OR abstract:"teaching intervention" OR abstract:"teaching interventions" OR abstract:"educational intervention" OR abstract:"educational interventions" OR abstract:"instructional intervention") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
-```
-
-**Consulta 2a3 — artefato no título, parte 3 de 3**
-
-```
-(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional interventions" OR abstract:"teacher intervention" OR abstract:"teacher interventions" OR abstract:"instructional method" OR abstract:"instructional methods" OR abstract:"educational strategy" OR abstract:"educational strategies" OR abstract:"instructional strategy" OR abstract:"instructional strategies" OR abstract:"teaching strategy" OR abstract:"teaching strategies" OR abstract:"learning strategy" OR abstract:"learning strategies" OR abstract:"problem-based learning" OR abstract:"project-based learning") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
-```
-
-**Consulta 2b1 — termo específico no resumo, parte 1 de 2**
-
-```
-(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practice" OR abstract:"educational practices" OR abstract:"teaching method" OR abstract:"teaching methods" OR abstract:"teaching practice" OR abstract:"teaching practices" OR abstract:"instructional design" OR abstract:"educational method" OR abstract:"educational methods" OR abstract:"learning method" OR abstract:"learning methods" OR abstract:"active learning" OR abstract:"flipped classroom" OR abstract:"flipped classrooms" OR abstract:gamification OR abstract:"instructional practice" OR abstract:"instructional practices" OR abstract:"teaching technique" OR abstract:"teaching techniques" OR abstract:"teacher technique" OR abstract:"teacher techniques" OR abstract:"teaching activity" OR abstract:"teaching activities" OR abstract:"educational activity") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
-```
-
-**Consulta 2b2 — termo específico no resumo, parte 2 de 2**
-
-```
-(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"educational activities" OR abstract:"instructional activity" OR abstract:"instructional activities" OR abstract:"teacher activity" OR abstract:"teacher activities" OR abstract:"teaching intervention" OR abstract:"teaching interventions" OR abstract:"educational intervention" OR abstract:"educational interventions" OR abstract:"instructional intervention" OR abstract:"instructional interventions" OR abstract:"teacher intervention" OR abstract:"teacher interventions" OR abstract:"instructional method" OR abstract:"instructional methods" OR abstract:"educational strategy" OR abstract:"educational strategies" OR abstract:"instructional strategy" OR abstract:"instructional strategies" OR abstract:"teaching strategy" OR abstract:"teaching strategies" OR abstract:"learning strategy" OR abstract:"learning strategies" OR abstract:"problem-based learning" OR abstract:"project-based learning") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
-```
+*Derivada localmente — não executar.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT3 (🟥)
 
 ### EB3 (específica — artefatos que formalizam os fatores situacionais do domínio educacional)
 
-*Derivada localmente — executar apenas no teste de fidelidade.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT4 (🟧)
+*Derivada localmente — não executar.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND FCT4 (🟧)
 
-**Consulta 3a — artefato no título**
+### EB4 (geral — as duas âncoras, sem exigir prática nem fator situacional)
 
-```
-(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
-```
+*Executada e exportada nesta base.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨)
 
-**Consulta 3b — termo específico no resumo**
-
-```
-(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
-```
-
-### EB4 (de cobertura restrita — artefatos de representação no domínio educacional que mencionam prática ou fator situacional)
-
-*Executada e exportada nesta base.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND (FCT3 (🟥) OR FCT4 (🟧))
-
-**Consulta 4a1 — artefato no título × prática, parte 1 de 3**
-
-```
-(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practice" OR abstract:"educational practices" OR abstract:"teaching method" OR abstract:"teaching methods" OR abstract:"teaching practice" OR abstract:"teaching practices" OR abstract:"instructional design" OR abstract:"educational method" OR abstract:"educational methods" OR abstract:"learning method" OR abstract:"learning methods" OR abstract:"active learning" OR abstract:"flipped classroom" OR abstract:"flipped classrooms" OR abstract:gamification OR abstract:"instructional practice") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
-```
-
-**Consulta 4a2 — artefato no título × prática, parte 2 de 3**
-
-```
-(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional practices" OR abstract:"teaching technique" OR abstract:"teaching techniques" OR abstract:"teacher technique" OR abstract:"teacher techniques" OR abstract:"teaching activity" OR abstract:"teaching activities" OR abstract:"educational activity" OR abstract:"educational activities" OR abstract:"instructional activity" OR abstract:"instructional activities" OR abstract:"teacher activity" OR abstract:"teacher activities" OR abstract:"teaching intervention" OR abstract:"teaching interventions" OR abstract:"educational intervention" OR abstract:"educational interventions" OR abstract:"instructional intervention") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
-```
-
-**Consulta 4a3 — artefato no título × prática, parte 3 de 3**
-
-```
-(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional interventions" OR abstract:"teacher intervention" OR abstract:"teacher interventions" OR abstract:"instructional method" OR abstract:"instructional methods" OR abstract:"educational strategy" OR abstract:"educational strategies" OR abstract:"instructional strategy" OR abstract:"instructional strategies" OR abstract:"teaching strategy" OR abstract:"teaching strategies" OR abstract:"learning strategy" OR abstract:"learning strategies" OR abstract:"problem-based learning" OR abstract:"project-based learning") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
-```
-
-**Consulta 4b — artefato no título × fator situacional**
-
-```
-(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
-```
-
-**Consulta 4c1 — termo específico no resumo × prática, parte 1 de 2**
-
-```
-(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practice" OR abstract:"educational practices" OR abstract:"teaching method" OR abstract:"teaching methods" OR abstract:"teaching practice" OR abstract:"teaching practices" OR abstract:"instructional design" OR abstract:"educational method" OR abstract:"educational methods" OR abstract:"learning method" OR abstract:"learning methods" OR abstract:"active learning" OR abstract:"flipped classroom" OR abstract:"flipped classrooms" OR abstract:gamification OR abstract:"instructional practice" OR abstract:"instructional practices" OR abstract:"teaching technique" OR abstract:"teaching techniques" OR abstract:"teacher technique" OR abstract:"teacher techniques" OR abstract:"teaching activity" OR abstract:"teaching activities" OR abstract:"educational activity") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
-```
-
-**Consulta 4c2 — termo específico no resumo × prática, parte 2 de 2**
-
-```
-(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"educational activities" OR abstract:"instructional activity" OR abstract:"instructional activities" OR abstract:"teacher activity" OR abstract:"teacher activities" OR abstract:"teaching intervention" OR abstract:"teaching interventions" OR abstract:"educational intervention" OR abstract:"educational interventions" OR abstract:"instructional intervention" OR abstract:"instructional interventions" OR abstract:"teacher intervention" OR abstract:"teacher interventions" OR abstract:"instructional method" OR abstract:"instructional methods" OR abstract:"educational strategy" OR abstract:"educational strategies" OR abstract:"instructional strategy" OR abstract:"instructional strategies" OR abstract:"teaching strategy" OR abstract:"teaching strategies" OR abstract:"learning strategy" OR abstract:"learning strategies" OR abstract:"problem-based learning" OR abstract:"project-based learning") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
-```
-
-**Consulta 4d — termo específico no resumo × fator situacional**
-
-```
-(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
-```
-
-### EB5 (verificação de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional)
-
-*Expressão de controle de sensibilidade — executada uma única vez; não compõe o corpus.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨)
-
-**Consulta 5a — artefato no título**
+**Consulta 4a — artefato no título**
 
 ```
 (title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
 ```
 
-**Consulta 5b — termo específico no resumo**
+**Consulta 4b — termo específico no resumo**
 
 ```
 (abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND -"taxonomia de bloom" AND -"bloom's taxonomy" AND -"bloom's taxonomies" AND -"bloom taxonomy" AND -"bloom taxonomies" AND -"taxonomía de bloom"
@@ -295,9 +204,7 @@ Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação
 ## 6. Instruções de execução, exportação, registro, variantes e ressalvas
 
 - Execução: particionada
-- **Fidelidade:** divergência acima de `divergencia_fidelidade` (`python3 -m rsl projeto mostrar --configuracao`) entre EB2/EB3 executadas e derivadas reprova a derivação.
-- **Sensibilidade:** fração elegível de `EB5 \ EB4` abaixo do limite inferior da faixa `sensibilidade` (`python3 -m rsl projeto mostrar --configuracao`) mantém EB4; acima do superior, leva à reconsideração, com emenda.
-- **Retorno zero:** EB4 = 0 ou EB5 = 0 é defeito de execução até prova em contrário; contagem derivada próxima de zero exige execução direta antes do relato.
+- **Retorno zero:** EB4 = 0 é defeito de execução até prova em contrário; contagem derivada próxima de zero exige execução direta antes do relato.
 
 Toda expressão é executada como duas consultas de campo único — `STR1` no título e `STR1b` no resumo —, ambas com a faceta 🟨 como grupo externo, unidas por deduplicação. Cada consulta fica dentro do teto de caracteres da declaração de cobertura; acima dele, a expressão se parte mantendo o grupo 🟦 íntegro, sem retirar termo, e as partes se unem por deduplicação.
 
@@ -306,8 +213,7 @@ Toda expressão é executada como duas consultas de campo único — `STR1` no t
 1. Executar as consultas de EB4, na ordem em que aparecem acima, e exportar cada uma em arquivo próprio, `eric_<consulta>.ris` (`eric_4a1.ris`, …), em `tmp/`, fora do controle de versão: o registro importa o arquivo para a coleção da execução no Zotero. A exportação aceita até 200 registros por lote (BD3/sd15-2026-11-26): consulta com retorno acima disso exige mais de uma exportação.
 2. Não aplicar filtro de data na consulta nem na página, e anotar o retorno sem filtro: o recorte de CE1/CE2 é aplicado localmente, pelo ano do registro exportado.
 3. Importar as execuções, uma por arquivo: `python3 -m rsl buscas importar --base eric --expressao EB4 --arquivo <arquivo> --retorno <n> --sem-filtro` (a ERIC se executa sem filtro); rodar `expressoes contar`. O retorno da base é a união deduplicada, nunca a soma: o número que vai às contagens da busca é o dos únicos, com o bruto ao lado.
-4. Executar EB5 (5a e 5b) uma única vez e registrar com `EB5`.
-5. Medir a recuperação das sementes (seção 5). Abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl projeto mostrar --configuracao`), subir a escada de revocação das variantes previstas (seção 6).
+4. Medir a recuperação das sementes (seção 5). Abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl projeto mostrar --configuracao`), subir a escada de revocação das variantes previstas (seção 6).
 
 ### Variantes previstas
 
@@ -331,7 +237,7 @@ A consulta abaixo. Antes do uso, sondar cada descritor nas formas `descriptor:` 
 - **Disparo:** recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl projeto mostrar --configuracao`), com o volume da filtragem dentro de `capacidade_filtragem`. Na ERIC, a recuperação reprovada na busca por campo.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
-Executar todas as consultas abaixo, sem filtro de data, exportar e deduplicar em conjunto; o recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado. Não reproduzem EB4; a adoção exige também a recomposição de FCT1 AND FCT2 AND (FCT3 OR FCT4) com `AND` entre um termo de cada faceta.
+Executar todas as consultas abaixo, sem filtro de data, exportar e deduplicar em conjunto; o recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado. Não reproduzem EB4; a adoção exige também a recomposição de FCT1 AND FCT2 com `AND` entre um termo de cada faceta.
 
 | # | Consulta | # | Consulta |
 | :---: | :--- | :---: | :--- |

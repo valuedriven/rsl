@@ -7,7 +7,7 @@ nem filtro pelo texto.
 """
 
 from ..dominio.criterios import I_CE
-from ..dominio.expressoes import PAPEL_CONTROLE, PAPEL_EXECUTADA
+from ..dominio.expressoes import PAPEL_COMPLEMENTARES, PAPEL_GERAL
 from ..dominio.fontes import T_F_BASES
 from . import esquema as A
 from ..erros import ProtocoloInvalido
@@ -21,8 +21,8 @@ MODO_CURADA = "curada"
 
 # Tudo o que a composição de uma base lê do protocolo. O texto editorial do documento
 # (prosa, títulos) fica de fora: mudá-lo não muda o derivado e não deve invalidar o cache.
-_CHAVES_DERIVACAO = ("bases", "facetas", "strings", "tabelas", "expressoes", PAPEL_EXECUTADA,
-                     PAPEL_CONTROLE, "papeis", "idiomas", "criterios", "ancoras", "sementes",
+_CHAVES_DERIVACAO = ("bases", "facetas", "strings", "tabelas", "expressoes", PAPEL_GERAL,
+                     PAPEL_COMPLEMENTARES, "papeis", "idiomas", "criterios", "ancoras", "sementes",
                      "escada", "excluidos")
 
 
@@ -97,7 +97,7 @@ def _constroi_base(ctx, d, sigla, flexao, classe):
         fids = sorted({faceta_de[x] for g in d["expressoes"][ident] for x in g})
         expressoes[ident] = {"id": ident, "estatuto": e["estatuto"], "facetas": fids,
                              "consultas": e["consultas"]}
-    executada = d[PAPEL_EXECUTADA]
+    executada = d[PAPEL_GERAL]
     itens = [{"rotulo": c["rotulo"] or c["id"], "consulta": c["texto"], "id": c["id"]}
              for c in comp.expressoes[executada]["consultas"]]
     cob = dado["cobertura"]

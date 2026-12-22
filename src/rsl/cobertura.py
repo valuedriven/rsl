@@ -17,7 +17,7 @@ faceta sai como número, porque é ela que mede o preço da forma de cada base.
 import functools
 import re
 
-from .dominio.expressoes import PAPEL_EXECUTADA
+from .dominio.expressoes import PAPEL_GERAL
 from . import adaptadores as A
 from .achados import Achado, FORA_DA_LISTA
 from .dominio.termos import (FACETA_EXCLUIDOS, Indecidivel, formas, formas_de_numero,
@@ -511,9 +511,9 @@ def _cobertura_base(base, d, excecoes=None):
                                  f"declaradas ({', '.join(expr['facetas'])})")
 
     execucao = base["execucao"]
-    if execucao["expressao"] != d[PAPEL_EXECUTADA]:
+    if execucao["expressao"] != d[PAPEL_GERAL]:
         problemas.append(f"a base executa {execucao['expressao']}, e o protocolo declara "
-                         f"executada {d[PAPEL_EXECUTADA]}")
+                         f"executada {d[PAPEL_GERAL]}")
     if execucao["modo"] not in MODOS_EXECUCAO:
         problemas.append(f"modo de execução desconhecido: {execucao['modo']!r}")
     if not execucao["itens"]:

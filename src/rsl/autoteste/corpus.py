@@ -24,6 +24,7 @@ from ..integracoes.memoria import (CHAVE_SINTETICA, ServidorVersoes,
                                    credenciais_sinteticas)
 from ..integracoes.zotero import cliente as ZC
 from ..saida import Saida
+from . import ident_eb
 from . import acoes_de
 from .busca import entrada_do_registro, _texto_vigente
 from .dados import _so_as_chaves
@@ -63,7 +64,7 @@ def _com_execucoes(cx, por_sigla):
     arquivo. A execução sem texto recebe o texto vigente da expressão na sua base, para o
     caso não nascer defasado; o texto explicitado (o da execução de antes da mudança) fica.
     A execução sem expressão é da executada: as contagens do fluxograma são do corpus dela."""
-    executada = cx.protocolo()["papeis"]["executada"]
+    executada = cx.protocolo()["papeis"]["geral"]
     for x in cx.protocolo()["bases"]:
         for e in por_sigla.get(x["sigla"]) or []:
             if not e.get("expressao"):
@@ -150,7 +151,7 @@ def _identificacao(ctx, g):
         # defasagem vai ao relato; o comando prossegue. Sem o relato, o elo some e o caso
         # falharia.
         from ..busca import registro as RG                            # noqa: PLC0415
-        executada = cx.protocolo()["papeis"]["executada"]
+        executada = cx.protocolo()["papeis"]["geral"]
         antigo = "texto da execução de antes da mudança das STRs"
         cx_d = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 100, expressao=executada,
                                                          texto=antigo)],
@@ -222,14 +223,14 @@ def _fora_do_corpus_e_lotes(ctx, g):
     # Expressões fora do corpus (spec `fluxograma-prisma`).
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
-        executada = cx.protocolo()["papeis"]["executada"]
+        executada = cx.protocolo()["papeis"]["geral"]
         wos = next(x["sigla"] for x in ctx.protocolo()["bases"]
                    if x["sigla"] == "wos")
         cx = _com_execucoes(cx, {wos: [
             _execucao("E4", 183, expressao=executada),
-            _execucao("E2", 49, expressao="EB2"),
-            _execucao("E3", 53, expressao="EB3"),
-            _execucao("E5", 4798, expressao="EB5")]})
+            _execucao("E2", 49, expressao=ident_eb(2)),
+            _execucao("E3", 53, expressao=ident_eb(3)),
+            _execucao("E5", 4798, expressao=ident_eb(5))]})
         cod, saida, erro = _roda(lambda: CT.cmd_contar(cx, _args(json=True)))
         dado = json.loads(saida)["identificacao"]
         w = next(x for x in dado["por_base"] if x["base"] == wos)
@@ -251,7 +252,7 @@ def _fora_do_corpus_e_lotes(ctx, g):
     # Lotes de uma consulta (spec `fluxograma-prisma`).
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
-        executada = cx.protocolo()["papeis"]["executada"]
+        executada = cx.protocolo()["papeis"]["geral"]
         eric = next(x["sigla"] for x in ctx.protocolo()["bases"]
                     if x["sigla"] == "eric")
         fracionados = [189, 189, 189, 189, 189, 190, 190, 190]

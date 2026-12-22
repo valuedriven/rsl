@@ -1,11 +1,12 @@
-"""Análise da sensibilidade: o que os elegíveis perdidos têm que a executada não alcança.
+"""Análise da sensibilidade: o que os elegíveis perdidos têm que a restrição não alcança.
 
-Lê a amostra classificada da expressão de controle de sensibilidade e as exportações registradas da
-executada e da expressão de controle. A perda é a expressão de controle menos a executada, chaveada como na sensibilidade.
+Lê a amostra classificada da perda da restrição e a exportação registrada da geral. A perda
+são os registros da geral que nenhuma complementar alcança (`sensibilidade.perda_da_restricao`),
+chaveados como na sensibilidade.
 O casamento local, com o vocabulário da base, diz quais facetas reconhece em cada registro
 da amostra; as palavras-chave dos elegíveis, menos as que o vocabulário já reconhece, são os
 candidatos (`indicadores diagnosticar --sensibilidade`), e `indicadores simular --sensibilidade --termo` simula
-a executada ampliada sobre a perda. O alcance de um
+a restrição ampliada sobre a perda. O alcance de um
 candidato ou de um termo simulado se mede com as suas formas de número, pela mesma flexão
 que dá as formas do vocabulário da base: a string emendada as traria.
 
@@ -26,7 +27,7 @@ from . import Busca
 from .derivacao import carrega_facetas, facetas_atingidas, padrao, segmentos_do
 from .registro import (chave_dedup, relata_defasagens, une_defasagens)
 from .copias import relata_status
-from .sensibilidade import le_arquivo_sensibilidade
+from .sensibilidade import le_arquivo_sensibilidade, perda_da_restricao
 
 SIM = ("yes",)
 NAO = ("no",)
@@ -63,31 +64,19 @@ def le_amostra(b, sigla):
     return amostra
 
 
-def leitura_da_perda(b, sigla, leitura_exec=None, leitura_ctrl=None):
-    """(registros da executada, registros da expressão de controle, perda por chave).
+def leitura_da_perda(b, sigla, leitura_geral=None):
+    """(registros da geral, perda por chave).
 
-    As duas leituras vêm da `Leitura` (as últimas informações disponíveis); a exportação
-    ausente no cache é defasagem registrada, com o que houver, não DADOS. As leituras podem
-    ser entregues já construídas, para o comando não as carregar duas vezes."""
-    leitura_exec = leitura_exec or b.registro.leitura(sigla, b.executada)
-    leitura_ctrl = leitura_ctrl or b.registro.leitura(sigla, b.controle)
-    if not leitura_exec.execucoes:
-        raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.executada} (a "
-                             f"executada); a perda é {b.controle} \\ {b.executada}")
-    if not leitura_ctrl.execucoes:
-        raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.controle} (a {C.EXPRESSAO_CONTROLE}); a "
-                             f"perda é {b.controle} \\ {b.executada}")
-    executada = leitura_exec.registros()
-    controle = leitura_ctrl.registros()
-    for r in controle:
-        r["base"] = sigla
-    chaves_exec = {chave_dedup(r) for r in executada}
-    perda = {}
-    for r in controle:
-        k = chave_dedup(r)
-        if k not in chaves_exec:
-            perda[k] = r
-    return executada, controle, perda
+    A leitura vem da `Leitura` (as últimas informações disponíveis); a exportação ausente no
+    cache é defasagem registrada, com o que houver, não DADOS. A leitura pode ser entregue já
+    construída, para o comando não a carregar duas vezes. Sem complementar, DADOS."""
+    leitura_geral = leitura_geral or b.registro.leitura(sigla, b.geral)
+    if not leitura_geral.execucoes:
+        raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.geral} (a "
+                             f"{C.NOME_DA_CLASSE[C.CLASSE_GERAL]}); a perda é o que a geral "
+                             f"tem fora de toda complementar")
+    geral = leitura_geral.registros()
+    return geral, perda_da_restricao(b, sigla, geral)
 
 
 def casa_amostra(amostra, perda, sigla):
@@ -101,7 +90,7 @@ def casa_amostra(amostra, perda, sigla):
             pares.append((linha, reg))
     if faltam:
         raise DadosInvalidos(
-            f"{len(faltam)} linha(s) da amostra sem par na perda (controle \\ executada): "
+            f"{len(faltam)} linha(s) da amostra sem par na perda (geral fora de toda complementar): "
             f"{', '.join(faltam[:5])}{' …' if len(faltam) > 5 else ''}. A amostra e as "
             f"exportações registradas não são do mesmo conjunto: refaça `sensibilidade "
             f"medir {sigla}` sobre as execuções correntes e reclassifique")
@@ -109,9 +98,9 @@ def casa_amostra(amostra, perda, sigla):
 
 
 def facetas_reconhecidas(b, sigla, pares):
-    """({fid: {"elegivel": n, "nao": n}}, divergências). A divergência é o elegível em que o
-    casamento local reconhece faceta não âncora: aproximação do casamento, não do vocabulário.
-    """
+    """({fid: {"elegivel": n, "nao": n}}, divergências). A divergência é o elegível que a
+    classificação marca `true` em faceta não âncora: o pesquisador viu a faceta que o
+    casamento local, com o vocabulário da base, não reconheceu."""
     vocab = carrega_facetas(b, [sigla])
     contagem = {f["id"]: {"elegivel": 0, "nao": 0} for f in b.d["facetas"]}
     divergencias = []
@@ -121,9 +110,10 @@ def facetas_reconhecidas(b, sigla, pares):
         for fid in fac:
             if fid in contagem:
                 contagem[fid]["elegivel" if e else "nao"] += 1
-        nao_ancora = sorted(fac - b.ancoras - {FACETA_EXCLUIDOS})
-        if e and nao_ancora:
-            divergencias.append((linha.get("chave", ""), nao_ancora,
+        marcadas = sorted(fid for fid, v in (linha.get("facetas") or {}).items()
+                          if v is True and fid not in b.ancoras and fid in contagem)
+        if e and marcadas:
+            divergencias.append((linha.get("chave", ""), marcadas,
                                  sorted(fac - {FACETA_EXCLUIDOS})))
     return contagem, divergencias
 
@@ -142,13 +132,15 @@ def relata_facetas(b, amostra, pares, contagem, divergencias):
     nao_ancora = [f["id"] for f in b.d["facetas"] if f["id"] not in b.ancoras]
     if divergencias:
         print(f"\n  DIVERGÊNCIA DO CASAMENTO LOCAL — {len(divergencias)} elegível(is) com "
-              f"faceta não âncora reconhecida ({', '.join(nao_ancora)}):")
-        for chave, reconhecidas, todas in divergencias:
-            print(f"    {chave}: {', '.join(reconhecidas)} (todas: {', '.join(todas)})")
-        print("  É aproximação do casamento local, não falha de vocabulário: conferir à mão.")
+              f"faceta não âncora `true` na classificação ({', '.join(nao_ancora)}):")
+        for chave, marcadas, reconhecidas in divergencias:
+            print(f"    {chave}: {', '.join(marcadas)} (reconhecidas pelo casamento local: "
+                  f"{', '.join(reconhecidas) or 'nenhuma'})")
+        print("  O pesquisador viu a faceta que o vocabulário da base não reconheceu: conferir "
+              "à mão.")
     else:
-        print(f"\n  Nenhum elegível tem faceta não âncora reconhecida ({', '.join(nao_ancora)}) "
-              f"pelo casamento local.")
+        print(f"\n  Nenhum elegível tem faceta não âncora `true` na classificação "
+              f"({', '.join(nao_ancora)}).")
 
 
 def palavras_chave(reg):
@@ -301,7 +293,7 @@ def valida_termos(b, termos):
                       f"{', '.join(nao_ancora)}")
         if fct in b.ancoras:
             raise Uso(f"{fct} é âncora obrigatória: a perda está dentro das âncoras da "
-                      f"controle, e ampliar âncora não se simula sobre ela. As facetas não "
+                      f"geral, e ampliar âncora não se simula sobre ela. As facetas não "
                       f"âncora são {', '.join(nao_ancora)}")
         t = (termo or "").strip()
         if not t:
@@ -310,13 +302,13 @@ def valida_termos(b, termos):
     return saida
 
 
-def simula(b, termos, pares, perda, executada):
-    """Relato da executada ampliada: para cada termo e para o conjunto, os elegíveis e não
-    elegíveis da amostra recuperados, o acréscimo à executada e o total ampliado."""
+def simula(b, termos, pares, perda, geral):
+    """Relato da restrição ampliada: para cada termo e para o conjunto, os elegíveis e não
+    elegíveis da amostra que passariam à restrição e os registros da perda acrescentados a ela."""
     elegiveis = [segmentos_do(reg) for linha, reg in pares if elegivel(linha)]
     nao_elegiveis = [segmentos_do(reg) for linha, reg in pares if not elegivel(linha)]
     perdidos = [segmentos_do(reg) for reg in perda.values()]
-    total_exec = len({chave_dedup(r) for r in executada})
+    total_exec = len({chave_dedup(r) for r in geral}) - len(perda)
     idiomas, excecoes = b.d["idiomas"], le_excecoes(b.ctx)
     todos = [t for ts in elegiveis + nao_elegiveis + perdidos for t in ts]
     itens = []
@@ -334,8 +326,8 @@ def simula(b, termos, pares, perda, executada):
                         if any(p.search(t) for p in padroes for t in trechos))
         return el, ne, acrescimo
 
-    print(f"\nSIMULAÇÃO DA EXECUTADA AMPLIADA — {b.executada} com os termos acrescentados")
-    print(f"  executada atual: {total_exec} registros; amostra: {len(elegiveis)} elegíveis, "
+    print(f"\nSIMULAÇÃO DA RESTRIÇÃO AMPLIADA — as complementares com os termos acrescentados")
+    print(f"  restrição atual: {total_exec} registros da {b.geral}; amostra: {len(elegiveis)} elegíveis, "
           f"{len(nao_elegiveis)} não elegíveis")
     for fct, t, outras, ps in itens:
         el, ne, acrescimo = conta(ps)
@@ -366,18 +358,17 @@ def relata_limites(amostra):
 
 
 def _prepara(b, base, termos=()):
-    """(sigla, termos, amostra, executada, perda, pares): a base conferida, os termos
+    """(sigla, termos, amostra, geral, perda, pares): a base conferida, os termos
     validados, a amostra casada com a perda. As defasagens da leitura são relatadas e o
     comando prossegue com o que há (D4); nada é gravado."""
     _, sigla = b.exige_bd(base)
     termos = valida_termos(b, termos) if termos else ()
-    leitura_exec = b.registro.leitura(sigla, b.executada)
-    leitura_ctrl = b.registro.leitura(sigla, b.controle)
-    relata_defasagens(une_defasagens([leitura_exec, leitura_ctrl]))
+    leitura_geral = b.registro.leitura(sigla, b.geral)
+    relata_defasagens(une_defasagens([leitura_geral]))
     amostra = le_amostra(b, sigla)
-    executada, _, perda = leitura_da_perda(b, sigla, leitura_exec, leitura_ctrl)
+    geral, perda = leitura_da_perda(b, sigla, leitura_geral)
     pares = casa_amostra(amostra, perda, sigla)
-    return sigla, termos, amostra, executada, perda, pares
+    return sigla, termos, amostra, geral, perda, pares
 
 
 def _decisao():
@@ -421,11 +412,11 @@ SEM_TERMO = ("`indicadores simular --sensibilidade` exige ao menos um `--termo F
 
 
 def simula_base(b, base, termos):
-    """`indicadores simular --sensibilidade`: só a executada ampliada pelos termos, sem gravar."""
+    """`indicadores simular --sensibilidade`: só a restrição ampliada pelos termos, sem gravar."""
     if not termos:
         raise Uso(SEM_TERMO)
-    _, termos, amostra, executada, perda, pares = _prepara(b, base, termos)
-    simula(b, termos, pares, perda, executada)
+    _, termos, amostra, geral, perda, pares = _prepara(b, base, termos)
+    simula(b, termos, pares, perda, geral)
     relata_limites(amostra)
     _decisao()
     return Saida.OK

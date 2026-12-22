@@ -12,10 +12,10 @@ repetido ou de faceta inexistente, idioma divergente entre as linhas).
 import contextlib
 import re
 
-from ..dominio import LOCAL_DOS_TRECHOS, esquema as DE, expressoes as DX
+from ..dominio import esquema as DE, expressoes as DX
 from ..dominio.controle_terminologico import LINHAS_CT, R_LIVRE
 from ..dominio.criterios import ACAO_INCLUIR, ACAO_NAO_APLICAVEL, F_RECORTE, I_CE
-from ..dominio.expressoes import I_EB, I_STR, PARAMETROS_QUALIDADE, TRECHO_NOTA_EB4
+from ..dominio.expressoes import I_EB, I_STR, PARAMETROS_QUALIDADE, TRECHO_NOTA_GERAL
 from ..dominio.fontes import I_BD
 from ..dominio.questoes import I_FCT
 from ..dominio.revocacao import (D_CLASSE_DEGRAU, D_DIMENSAO, I_DEGRAU_P, I_DEGRAU_R,
@@ -203,8 +203,9 @@ def mutacoes(ctx, g):
     idiomas = list(d["idiomas"])
     ancoradas = [f["id"] for f in d["facetas"] if f["ancora"]]
     p = d["papeis"]
-    especifica = sorted(p["especificas"])[0] if p["especificas"] else None
-    executada, controle = d["executada"], d["controle"]
+    geral = d["expressao_geral"]
+    complementares = d["expressoes_complementares"]
+    especifica = complementares[0] if complementares else None
     criterios = [c["id"] for c in d["criterios"]]
     siglas = [b["sigla"] for b in d["bases"]]
     insts = list(d["instrumentos"])
@@ -234,11 +235,6 @@ def mutacoes(ctx, g):
     def ancora_fora(m):
         faceta(m, ancoradas[-1])["ancora"] = "Talvez"
     caso("âncora fora do domínio (não booleana)", ancora_fora, P, ("ancora", "Talvez"))
-    if len(ancoradas) > 1:
-        # Uma âncora a menos: nenhuma expressão é só a conjunção das âncoras restantes.
-        def desmarca(m):
-            faceta(m, ancoradas[-1])["ancora"] = False
-        caso("âncora desmarcada", desmarca, P, ("candidata", "controle"))
 
     # --- strings
     def fora_do_or(m):
@@ -307,37 +303,36 @@ def mutacoes(ctx, g):
         caso("composição com operador em minúscula",
              composicao(especifica, lambda c: c.replace(" AND ", " and ", 1)), P,
              "operador fora da forma estrita")
-        # Executada pela composição: uma segunda expressão com grupo OR é ambiguidade.
-        grupo_or = re.search(GRUPO_OR, expressao(D, executada)["composicao"]).group(0)
-        str_espec = p["especificas"][especifica]
-        caso("duas expressões com OR",
-             composicao(especifica, lambda c: re.sub(rf"\b{str_espec}\b", grupo_or, c, count=1)),
-             P, ("2 candidatas a executada", especifica, executada))
-        caso("nenhuma expressão formada só pelas âncoras",
-             composicao(controle, lambda c: c.rstrip() + f" AND {str_espec}"), P,
-             "nenhuma candidata a expressão de controle")
-    # Expressão de controle pela composição: uma segunda expressão só de âncoras é ambiguidade.
-    ultima = sorted(d["expressoes"], key=lambda k: _numero(k, I_EB.prefixo))[-1]
-    nova = f"{I_EB.prefixo}{_numero(ultima, I_EB.prefixo) + 1}"
-
-    def segunda_controle(m):
-        x = dict(expressao(m, controle))
-        x["id"] = nova
-        m["expressoes"]["expressoes"].append(x)
-    caso("duas expressões de controle", segunda_controle, P,
-         ("2 candidatas a expressão de controle", controle, nova))
-    if len(p["especificas"]) > 1:
-        # A executada continua a única com OR, mas deixa de ser a união das específicas.
-        e_a, e_b = sorted(p["especificas"])[:2]
-        caso("executada que não é a união das específicas",
-             composicao(e_b, lambda c: re.sub(rf"\b{p['especificas'][e_b]}\b",
-                                              p["especificas"][e_a], c, count=1)),
-             R, "não é a união")
     caso("composição com OR fora de parênteses",
-         composicao(executada, lambda c: re.sub(GRUPO_OR, r"\1", c, 1)), P,
+         composicao(geral, lambda c: c.replace(" AND ", " OR ", 1)), P,
          "fora da forma estrita")
     caso("composição com parênteses aninhados",
-         composicao(executada, lambda c: re.sub(GRUPO_OR, r"((\1))", c, 1)), P, "aninhados")
+         composicao(geral, lambda c: re.sub(rf"({S_}\d+) AND ({S_}\d+)", r"((\1 OR \2))", c, 1)),
+         P, "aninhados")
+
+    # --- classe declarada: exatamente uma geral, no domínio, sem dedução pela composição
+    def classe(ident, valor):
+        def mutar(m):
+            expressao(m, ident)["classe"] = valor
+        return mutar
+    if especifica is not None:
+        caso("duas expressões gerais", classe(especifica, "geral"), P,
+             ("expressões declaradas gerais", geral, especifica))
+    caso("nenhuma expressão geral", classe(geral, "complementar"), P,
+         ("falta a expressão geral", "geral"))
+    caso("classe fora do domínio", classe(geral, "controle"), P,
+         ("classe", "controle", "complementar"))
+
+    def sem_classe(m):
+        del expressao(m, geral)["classe"]
+    caso("expressão sem classe", sem_classe, P, ("classe", "falta o campo obrigatório"))
+    # Complementar fora da geral: a geral passa a exigir uma string que a complementar não tem.
+    str_ids = [s["id"] for k, s in d["strings"].items() if k != "excluidos"]
+    fora = next(((c, s) for c in complementares for s in str_ids
+                 if s not in {x for gr in d["expressoes"][c] for x in gr}), None)
+    caso("complementar fora da geral",
+         composicao(geral, lambda c: c + f" AND {fora[1]}") if fora else None, R,
+         ("não está contida", fora[0] if fora else ""))
 
     # --- parâmetros de qualidade: valor, faixa, chave e os trechos que remetem
     def param(nome, campo, valor):
@@ -371,20 +366,24 @@ def mutacoes(ctx, g):
          acrescenta(lambda m: m["fontes"], "conjunto_semente",
                     "\n- Regra de ajuste (80%): revisar."), P,
          ("Regra de ajuste", "percentual", "limiar_recuperacao_sementes"))
-    caso("percentual repetido no uso da executada",
-         acrescenta(lambda m: expressao(m, executada), "uso_resultados",
+    caso("percentual repetido no uso da expressão geral",
+         acrescenta(lambda m: expressao(m, geral), "uso_resultados",
                     " Abaixo de 5%, manter."), P,
          ("Uso dos resultados", "percentual", "sensibilidade"))
-    caso("percentual repetido no uso da expressão de controle",
-         acrescenta(lambda m: expressao(m, controle), "uso_resultados",
-                    " Entre 5% e 15%, inconclusivo."), P,
-         ("Uso dos resultados", "percentual", "sensibilidade"))
-    _, _, ident_nota, _ = LOCAL_DOS_TRECHOS[TRECHO_NOTA_EB4.nome]
-    caso("percentual repetido na nota da EB4",
+    if especifica is not None:
+        def geral_trocada(m):
+            # Outra expressão passa a ser a geral: o trecho de uso é o dela, localizado pela
+            # classe declarada e não pelo identificador.
+            expressao(m, geral)["classe"] = "complementar"
+            expressao(m, especifica)["classe"] = "geral"
+            expressao(m, especifica)["uso_resultados"] += " Abaixo de 5%, manter."
+        caso("trecho de uso lido na expressão que a classe declara geral", geral_trocada, P,
+             ("Uso dos resultados", "percentual", "sensibilidade"))
+    caso("percentual repetido na nota da expressão geral",
          acrescenta(lambda m: next((n for n in m["expressoes"].get("notas", [])
-                                    if n["item"] == ident_nota), None),
+                                    if n["item"] == geral), None),
                     "regra", " Entre 5% e 15%, inconclusivo."), P,
-         ("nota operacional da EB4", "percentual", "sensibilidade"))
+         (TRECHO_NOTA_GERAL.texto, "percentual", "sensibilidade"))
 
     # --- orientação da busca e escada de ajuste
     Rv = D["revocacao"]
@@ -836,7 +835,7 @@ def strx_e_exclusao(ctx, g):
             cod == R and "STRX" in texto and "ausente" in texto,
             f"{cod.name} {texto[-220:]!r}")
 
-    ident = d["executada"]
+    ident = d["expressao_geral"]
     def cita_strx(m):
         x = expressao(m, ident)
         x["composicao"] = x["composicao"] + f" AND NOT {ID_STR_EXCLUIDOS}"

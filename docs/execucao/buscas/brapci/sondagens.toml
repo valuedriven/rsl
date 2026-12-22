@@ -109,33 +109,33 @@ elementos = ["Comprimento máximo da consulta"]
 objetivo = "saber se a base aceita inteira a consulta longa"
 pre_requisitos = ["SD1 registrada com os operadores verificados"]
 depende_de = ["SD1"]
-passos = ["submeter o teste, EB5 inteira, e anotar o retorno", "submeter os dois controles, cada metade da faceta 🟦 com a faceta 🟨, e anotar os retornos", "comparar o retorno de EB5 com a união das metades"]
+passos = ["submeter o teste, EB4 inteira, e anotar o retorno", "submeter os dois controles, cada metade da faceta 🟦 com a faceta 🟨, e anotar os retornos", "comparar o retorno de EB4 com a união das metades"]
 observar = ["retorno exibido de cada consulta", "se o texto mostrado depois da submissão é a consulta inteira"]
 
 [[sondagens.consultas]]
 papel = "teste"
-expressao = "EB5"
+expressao = "EB4"
 onde = "caixa de busca"
 
 [[sondagens.consultas]]
 papel = "controle"
-expressao = "EB5"
+expressao = "EB4"
 metade = { faceta = "FCT1", parte = 1 }
 onde = "caixa de busca"
 
 [[sondagens.consultas]]
 papel = "controle"
-expressao = "EB5"
+expressao = "EB4"
 metade = { faceta = "FCT1", parte = 2 }
 onde = "caixa de busca"
 
 [[sondagens.leituras]]
-resultado = "EB5 ≥ cada metade, e o texto mostrado é a consulta inteira"
+resultado = "EB4 ≥ cada metade, e o texto mostrado é a consulta inteira"
 conclusao = "a base aceita a consulta longa inteira"
 estado = "medicao"
 
 [[sondagens.leituras]]
-resultado = "EB5 < alguma metade, texto cortado, ou mensagem de erro"
+resultado = "EB4 < alguma metade, texto cortado, ou mensagem de erro"
 conclusao = "a consulta longa não é aceita inteira; levar ao pesquisador (variante \"Partição\")"
 estado = "nao_verificado"
 

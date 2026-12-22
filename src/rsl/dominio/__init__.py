@@ -22,8 +22,8 @@ from .controle_terminologico import (MARCADORES_SEM_EQUIVALENTE,  # noqa: F401
                                      S_CONTROLE)
 from .criterios import T_C_CRITERIOS, T_C_RAIZ
 from .expressoes import (T_E_EXPRESSOES, T_E_NOTAS,  # noqa: F401
-                         T_E_PARAMETROS, T_E_RAIZ, T_E_STRINGS, TRECHO_NOTA_EB4,
-                         TRECHO_USO_EB4, TRECHO_USO_EB5)
+                         T_E_PARAMETROS, T_E_RAIZ, T_E_STRINGS, TRECHO_NOTA_GERAL,
+                         TRECHO_USO_GERAL)
 from .fontes import (S_ACERVOS, S_FONTES, S_SEMENTES,  # noqa: F401
                      TITULO_ACERVOS, TITULO_ACERVOS_PESSOAIS, TITULO_SEMENTES,
                      T_F_BASES, T_F_RAIZ, TRECHO_REGRA)
@@ -46,10 +46,12 @@ RAIZ_DO_PROTOCOLO = {"geral": T_G_RAIZ, "questoes": T_Q_RAIZ,
 # Onde cada trecho que aplica um parâmetro de qualidade mora nos arquivos: (tabela, campo e,
 # para as tabelas de lista, o `id` ou `item` do registro). O trecho se confere no campo de
 # prosa, que o leitor não lê para extrair valor; só se confere que cita o parâmetro pelo nome.
+# Marca o trecho que se localiza pela classe declarada, e não por um identificador fixo: o `id`
+# lido da expressão de classe `geral`.
+PELA_CLASSE = "classe:geral"
 LOCAL_DOS_TRECHOS = {
-    TRECHO_USO_EB4.nome: (T_E_EXPRESSOES, "id", "EB4", "uso_resultados"),
-    TRECHO_USO_EB5.nome: (T_E_EXPRESSOES, "id", "EB5", "uso_resultados"),
-    TRECHO_NOTA_EB4.nome: (T_E_NOTAS, "item", "EB4", "regra"),
+    TRECHO_USO_GERAL.nome: (T_E_EXPRESSOES, "id", PELA_CLASSE, "uso_resultados"),
+    TRECHO_NOTA_GERAL.nome: (T_E_NOTAS, "item", PELA_CLASSE, "regra"),
     TRECHO_ESCADA.nome: (T_R_RAIZ, None, None, "escada_regra"),
     TRECHO_REGRA.nome: (T_F_RAIZ, None, None, "conjunto_semente"),
 }
@@ -185,6 +187,14 @@ def le_arquivo(chave, texto):
     return dado
 
 
+def id_da_geral(dados):
+    """O `id` da expressão declarada geral no dado lido; None sem uma única geral (a leitura
+    das expressões reprova esse caso)."""
+    gerais = [x.get("id") for x in dados["expressoes"].get("expressoes", [])
+              if x.get("classe") == C.CLASSE_GERAL]
+    return gerais[0] if len(gerais) == 1 else None
+
+
 def trechos_de_prosa(dados):
     """Os trechos que aplicam um parâmetro de qualidade não repetem o valor: percentual neles
     reprova (e, onde o parâmetro é um número de registros, número solto também)."""
@@ -194,6 +204,8 @@ def trechos_de_prosa(dados):
         chave = next(c for c in DE.CHAVES_PROTOCOLO if DE.DOC[c] == tabela.documento)
         dado = dados[chave]
         fonte = dado if not tabela.chave else dado.get(tabela.chave, [])
+        if ident == PELA_CLASSE:
+            ident = id_da_geral(dados)
         itens = [fonte] if not tabela.chave else [x for x in fonte if x.get(campo_id) == ident]
         for item in itens:
             texto = item.get(campo)
@@ -269,7 +281,7 @@ def carrega(ctx, com_zotero=True):
                               if st[n]["termos"].count(x) > 1}
         st[n]["termos"] = C.sem_repeticao(st[n]["termos"])
     anc = ancoras(pal, params)
-    comp, exec_, controle = EX.expressoes(dados["expressoes"], params, anc, st)
+    comp, geral, complementares = EX.expressoes(dados["expressoes"], params)
     par = EX.parametros_de_qualidade(ctx, dados["expressoes"], params)
     trechos_de_prosa(dados)
     ori = RV.orientacao(dados["revocacao"])
@@ -312,8 +324,8 @@ def carrega(ctx, com_zotero=True):
         "instrumentos_por_faceta": insts_faceta,
         "strings": st,
         "expressoes": comp,
-        EX.PAPEL_EXECUTADA: exec_,
-        EX.PAPEL_CONTROLE: controle,
+        EX.PAPEL_GERAL: geral,
+        EX.PAPEL_COMPLEMENTARES: complementares,
         "sensibilidade": par["sensibilidade"]["valor"],
         "criterios": crit,
         "recorte": CR.recorte(ctx, crit, params, locais),

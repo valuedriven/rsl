@@ -35,7 +35,7 @@ clausula = "DT=(Article OR Review OR \"Proceedings Paper\" OR \"Book Chapter\")"
 ids = ["CE6"]
 rotulo = "Adequação temática — regra de inclusão"
 destino = "aproximado"
-como = "EB4 exige termo de prática (STR3) ou de fator situacional (STR4); a formalização se decide na triagem"
+como = "EB4 é a conjunção das âncoras e não exige termo de prática (STR3) nem de fator situacional (STR4); a formalização e a presença de práticas ou fatores se decidem na triagem"
 
 [[criterios]]
 ids = ["CE6"]
@@ -116,11 +116,7 @@ titulo = "artefatos que formalizam os fatores situacionais do domínio educacion
 
 [[execucao.expressoes]]
 id = "EB4"
-titulo = "de cobertura restrita — artefatos de representação no domínio educacional que mencionam prática ou fator situacional"
-
-[[execucao.expressoes]]
-id = "EB5"
-titulo = "verificação de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional"
+titulo = "geral — as duas âncoras, sem exigir prática nem fator situacional"
 
 # ------------------------------------------------------------------ §5 sementes
 # Khoo & Kan (2020): o DOI identifica a semente no arquivo de sementes.
@@ -138,7 +134,7 @@ como_executar = '''
 2. Submeter o bloco de EB4 da seção 4 como está, sem definir conjunto e sem montar arquivo. Na primeira execução, conferir se a interface aceita a consulta inteira; recusa por extensão leva à variante "Partição por recusa da proximidade ou do comprimento", registrada como adaptação.
 3. Exportar em RIS, com todos os campos, em lotes dentro do limite da base.
 4. Conferir o retorno da exportação contra o da tela.
-5. Importar EB4 e EB5: `python3 -m rsl buscas importar --base wos --expressao EB4 --arquivo <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `expressoes contar` e `indicadores medir --sensibilidade`.
+5. Importar EB4: `python3 -m rsl buscas importar --base wos --expressao EB4 --arquivo <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado; rodar `expressoes contar` e `indicadores medir --sensibilidade`.
 6. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl indicadores diagnosticar --recuperacao --base wos`, que exige `[composicao] doi` na fonte.
 '''
 notas_sementes = '''

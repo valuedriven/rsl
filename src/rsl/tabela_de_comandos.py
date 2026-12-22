@@ -263,7 +263,7 @@ COMPONENTES = {
         entidade="execucao"),
     "indicadores": Componente(
         "indicadores", lambda: f"indicadores de qualidade da busca: recuperação das sementes, "
-        "fidelidade, perda da " + _expressao_controle() + " e relatório que os reúne",
+        "fidelidade, perda da " + _perda_da_restricao() + " e relatório que os reúne",
         entidade="execucao"),
     "corpus": Componente(
         "corpus", "corpus de registros das execuções: deduplicação, complemento dos campos "
@@ -272,9 +272,9 @@ COMPONENTES = {
 }
 
 
-def _expressao_controle():
+def _perda_da_restricao():
     from .dominio import comum as C                                  # noqa: PLC0415
-    return C.EXPRESSAO_CONTROLE
+    return C.PERDA_DA_RESTRICAO
 
 
 # Hierarquia revisão → entidade → componente. A raiz da
@@ -563,7 +563,7 @@ COMANDOS = (
             lambda: "cobertura lexical (dry run) das sementes: "
             "imprime os termos de cada faceta no título, nas palavras-chave e no resumo de "
             "cada semente, com o campo onde apareceram, e as composições das facetas "
-            f"âncora, da executada e da {_expressao_controle()}; é dry run, não a recuperação das sementes de "
+            f"âncora, da geral e da restrição às complementares; é dry run, não a recuperação das sementes de "
             "`indicadores medir --recuperacao`, a única que se compara ao limiar; não grava arquivo",
             "sementes", "cmd_ensaiar"),
     Comando("expressoes", "gerar",
@@ -777,7 +777,7 @@ COMANDOS = (
             lambda: "mede um indicador de qualidade da busca: com --recuperacao, a recuperação das "
             "sementes do conjunto-semente, pelo título e pelo DOI, na execução mais recente de "
             "cada base; com --fidelidade, o conjunto derivado contra a execução direta; com "
-            "--sensibilidade, a perda da " + _expressao_controle() + " para a executada. Exige "
+            "--sensibilidade, a perda da " + _perda_da_restricao() + " para a executada. Exige "
             "exatamente um atributo",
             "busca.indicadores", "cmd_medir",
             opcoes=(
@@ -785,11 +785,11 @@ COMANDOS = (
                 op("recuperacao", atributo=True,
                    ajuda=lambda: "mede a recuperação das sementes na execução mais recente "
                    "de cada base, com a executada contra o limiar do protocolo e a " +
-                   _expressao_controle() + " à parte, informativa"),
+                   _perda_da_restricao() + " à parte, informativa"),
                 op("fidelidade", atributo=True,
                    ajuda="compara o conjunto derivado com a execução direta"),
                 op("sensibilidade", atributo=True,
-                   ajuda=lambda: "mede a perda da " + _expressao_controle() +
+                   ajuda=lambda: "mede a perda da " + _perda_da_restricao() +
                    " para a executada e grava a amostra a classificar em `[execucao] "
                    "sensibilidade`"),
                 op("base", "sigla da base; com --fidelidade e --sensibilidade"),

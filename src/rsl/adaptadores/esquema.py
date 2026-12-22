@@ -15,9 +15,8 @@ import re
 
 from ..dominio.esquema import (CampoCalculado, CampoFonte, EXIGIDO, FONTE, FrasePadrao,
                                Identificador, Marcador, OPCIONAL, SONDAGEM, TabelaFonte)
-from ..dominio.comum import EXPRESSAO_CONTROLE
 from ..dominio.controle_terminologico import MARCADOR_DOI
-from ..dominio.expressoes import I_EB, I_STR, PAPEL_CONTROLE, PAPEL_EXECUTADA
+from ..dominio.expressoes import I_EB, I_STR, PAPEL_GERAL
 from ..dominio.questoes import I_FCT
 from ..dominio.revocacao import CATEGORIAS, CATEGORIAS_MINIMAS
 
@@ -120,8 +119,8 @@ DESTINO_TEXTO = {"consulta": "**Sim**", "ancora": "**Sim**, por âncora",
                  "variante": "Em variante", "aproximado": "Aproximado",
                  "dispensado": "**Dispensado**", "nao": "**Não**"}
 PAPEIS_CONSULTA = ("teste", "controle")
-ESTATUTOS = (PAPEL_EXECUTADA, PAPEL_CONTROLE, "fidelidade", "derivada")
-ESTATUTOS_COM_BLOCO = (PAPEL_EXECUTADA, PAPEL_CONTROLE, "fidelidade")
+ESTATUTOS = (PAPEL_GERAL, "fidelidade", "derivada")
+ESTATUTOS_COM_BLOCO = (PAPEL_GERAL, "fidelidade")
 
 # A situação: declarada só no elemento sem sondagem; calculada no que aponta sondagem.
 _DESCRICAO_SITUACAO = (
@@ -632,11 +631,7 @@ TEXTO_FIXO = {
     "fidelidade": "- **Fidelidade:** divergência acima de `divergencia_fidelidade` "
                   "(`python3 -m rsl projeto mostrar --configuracao`) entre {expressoes} executadas e "
                   "derivadas reprova a derivação.",
-    "sensibilidade": "- **Sensibilidade:** fração elegível de `{controle} \\ {executada}` abaixo "
-                     "do limite inferior da faixa `sensibilidade` (`python3 -m rsl "
-                     "projeto mostrar --configuracao`) mantém {executada}; acima do superior, leva à "
-                     "reconsideração, com emenda.",
-    "retorno_zero": "- **Retorno zero:** {executada} = 0 ou {controle} = 0 é defeito de "
+    "retorno_zero": "- **Retorno zero:** {executada} = 0 é defeito de "
                     "execução até prova em contrário; contagem derivada próxima de zero "
                     "exige execução direta antes do relato.",
     "s5_intro": "Esperadas nesta base, conforme o protocolo. Estado de conferência e "
@@ -661,17 +656,14 @@ TEXTO_FIXO = {
                  "sobre a união das bases. A recuperação por base indica qual base e qual "
                  "faceta falharam.",
 }
-EXECUCAO_TEXTO = {PAPEL_EXECUTADA: "executar e exportar: é o corpus desta base",
-                  PAPEL_CONTROLE: "executar uma única vez, na mesma data; não compõe o corpus",
+EXECUCAO_TEXTO = {PAPEL_GERAL: "executar e exportar: é o corpus desta base",
                   "fidelidade": "executar só para o teste de fidelidade da derivação",
                   "derivada": "não executar; derivação local"}
-ESTATUTO_FRASE = {PAPEL_EXECUTADA: "Executada e exportada nesta base.",
-                  PAPEL_CONTROLE: f"{EXPRESSAO_CONTROLE.capitalize()} de sensibilidade — executada uma única vez; não compõe o "
-                           "corpus.",
+ESTATUTO_FRASE = {PAPEL_GERAL: "Executada e exportada nesta base.",
                   "fidelidade": "Derivada localmente — executar apenas no teste de "
                                 "fidelidade.",
                   "derivada": "Derivada localmente — não executar."}
-ESTATUTO_PAPEL = {PAPEL_EXECUTADA: "(executada)", PAPEL_CONTROLE: f"({EXPRESSAO_CONTROLE} de sensibilidade)"}
+ESTATUTO_PAPEL = {PAPEL_GERAL: "(executada)"}
 
 # Modelos textuais de `buscas iniciar`, um por arquivo editável da pasta: a biblioteca
 # padrão lê TOML e não o escreve. `{...}` é preenchido com o derivável; o resto vem com a marca

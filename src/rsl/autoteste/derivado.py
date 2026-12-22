@@ -26,6 +26,7 @@ from ..adaptadores.derivado import _chave_derivacao
 from ..dominio.termos import Indecidivel, le_excecoes, plural_por_regra
 from .. import geracao as GE
 from ..geracao import analisa_termo, esperada_str, idiomas_do_termo, nucleo, texto_str
+from . import ident_eb
 from . import dado_protocolo as DP
 from ..adaptadores import Composicao, gera_base
 from ..memo import Memo
@@ -258,7 +259,7 @@ def casos(ctx, g):
     ctx = sem_exclusao(ctx)
     d = ctx.protocolo()
     siglas = [b["sigla"] for b in d["bases"]]
-    executada = d["executada"]
+    executada = d["expressao_geral"]
     correntes = {s: _problemas(ctx, d, s) for s in siglas}
     reprovadas = [s for s, (c, _) in correntes.items() if c != OK]
     if reprovadas:
@@ -421,7 +422,8 @@ def casos(ctx, g):
         g.falha("mutação não aplicada: termo só no singular na forma curada")
 
     # Invariante contra gerador errado.
-    fid_omite = sorted(d["strings"])[-1]
+    # A geral só contém as âncoras: a mutação cai numa faceta que o seu bloco tem.
+    fid_omite = sorted(d["ancoras"])[-1]
     so_a_base(f"compositor omite um termo de {fid_omite} no bloco de {executada}", primeira,
               None, R, ("não está no bloco",), composicao=_omite(fid_omite, executada))
     com_teto = base_com(ctx, d, lambda x: isinstance(x["cobertura"]["teto"], int))
@@ -467,7 +469,7 @@ def casos(ctx, g):
                       quantos=2)
     # `singular`: a variante mecânica de um plural que a flexão de número não cobre. O
     # termo é sintético, para não depender das exceções de flexão do projeto.
-    fid_s = "FCT3"
+    fid_s = sorted(d["ancoras"])[-1]
     if fid_s in d["strings"]:
         d_s = copy.deepcopy(d)
         tabela_s = next(f for f in d_s["tabelas"] if f["id"] == fid_s)
@@ -476,7 +478,7 @@ def casos(ctx, g):
         d_s["strings"][fid_s]["termos"].append("práticas autotestes")
         variante_s = "prática autoteste"
         cod, msgs = _problemas(ctx, d_s, primeira,
-                               _inventa(fid_s, d_s["executada"], variante_s))
+                               _inventa(fid_s, d_s["expressao_geral"], variante_s))
         g.testa("forma singular não declarada reprova, nomeando a classe e o termo",
                 cod == R and any(variante_s in m and A.DERIVACAO_SINGULAR in m
                                  for m in msgs), f"{cod.name} {msgs[:1]}")
@@ -585,13 +587,13 @@ def casos(ctx, g):
                 texto)
         original = CO.maior_consulta
         try:
-            CO.maior_consulta = lambda base: (123, "EB4", "4a2")
+            CO.maior_consulta = lambda base: (123, ident_eb(4), "4a2")
             texto_r = next(str(x) for x in CO.relatos_bases(ctx, d)
                            if x.tipo == AH.TETO and x.sigla == alvo_rotulo)
         finally:
             CO.maior_consulta = original
         g.testa(f"relato do teto [{alvo_rotulo}]: rótulo diferente do número da expressão "
-                f"mantém o rótulo", "(EB4, '4a2')" in texto_r, texto_r)
+                f"mantém o rótulo", f"({ident_eb(4)}, '4a2')" in texto_r, texto_r)
     else:
         g.falha("mutação não aplicada: rótulo do teto igual ao número da expressão")
 

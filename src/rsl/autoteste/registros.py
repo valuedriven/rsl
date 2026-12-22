@@ -17,6 +17,7 @@ Prova de que reprova: um módulo sintético com cada proibição, injetado no co
 import ast
 import pathlib
 
+from ..saida import Saida
 from .sintaxe import nos
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
@@ -100,7 +101,7 @@ PROIBICOES = (
 )
 
 
-def casos(_ctx, g):
+def casos(ctx, g):
     """O pacote real aprova; cada proibição num módulo sintético reprova; o mesmo texto no
     dono e em `autoteste/` passa, e a contagem de `registros_lidos` não é achado."""
     arvore = _arvore()
@@ -127,3 +128,27 @@ def casos(_ctx, g):
                          'cfg.caminho("temporarios.zotero")\n')})
     g.testa("contar `registros_lidos` e montar outros caminhos não são achado (o controle)",
             not controle, f"{controle}")
+
+    # Expressão registrada declarada no protocolo: execução de expressão ausente reprova, em
+    # qualquer estado; sem a guarda, o registro com expressão retirada passaria.
+    import copy                                                      # noqa: PLC0415
+    from ..busca.registro import problemas_registro                  # noqa: PLC0415
+    from .busca import entrada_do_registro                           # noqa: PLC0415
+    d = ctx.protocolo()
+    bases, geral = d["bases"], d["expressao_geral"]
+    bd, sigla = bases[0]["id"], bases[0]["sigla"]
+    declarada = {bd: {"execucoes": [
+        entrada_do_registro("EX1", "2026-01-01T10:00", "ativa", expressao=geral,
+                            ctx=ctx, sigla=sigla)]}}
+    g.testa("registro com expressão declarada: nenhum problema por expressão",
+            not [x for x in problemas_registro(ctx, declarada, bases) if "ausente do protocolo" in x],
+            str(problemas_registro(ctx, declarada, bases)[:2]))
+    for estado in ("ativa", "vencido", "expurgada"):
+        retirada = copy.deepcopy(declarada)
+        retirada[bd]["execucoes"][0].update(expressao="XX0", estado=estado)
+        probs = problemas_registro(ctx, retirada, bases)
+        achado = [x for x in probs if "ausente do protocolo" in x]
+        g.testa(f"execução `{estado}` de expressão ausente do protocolo reprova com DADOS, "
+                "nomeando a base, a execução e a expressão",
+                len(achado) == 1 and sigla in achado[0] and "EX1" in achado[0]
+                and "XX0" in achado[0] and achado[0].codigo == Saida.DADOS, str(achado))

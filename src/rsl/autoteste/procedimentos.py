@@ -94,7 +94,9 @@ def _registro_capturado(cx, sigla, sd, n, k):
     memória de `cx`, com a gravação no destino em memória: nada se grava em disco. None se o
     registro não gravou."""
     d = cx.protocolo()
-    cx = com_arquivos(cx, sigla, textos_de(fonte_de(cx, d, sigla)))
+    # `lidos` recomeça: o texto que um registro anterior gravou na mesma fonte, e que o
+    # contexto copiado guarda como lido, não é o ponto de partida deste.
+    cx = com_arquivos(cx, sigla, textos_de(fonte_de(cx, d, sigla)))._copia(lidos={})
     le_fonte(cx, d, sigla)
     cx = cx.com_destino_em_memoria()
     antes = cx._destino.get(("fonte", sigla, "sondagens"))
@@ -678,7 +680,7 @@ def citacao_por_doi(ctx, g):
 # ------------------------------------------------------------------------ geração
 def geracao(ctx, g):
     d = ctx.protocolo()
-    executada = d["executada"]
+    executada = d["expressao_geral"]
     part = base_com(ctx, d, lambda x: x["execucao"]["forma"] == "particionada"
                     and isinstance(x["cobertura"]["teto"], int))
     if part is None:
@@ -725,15 +727,27 @@ def geracao(ctx, g):
     # Linha condicionada ao estatuto e derivada sem bloco.
     alvo = d["bases"][0]["sigla"]
     dado = fonte_de(ctx, d, alvo)
-    fidel = [e for e in dado["execucao"]["expressoes"]
-             if e["id"] not in (executada, d["controle"])]
+    fidel = [e for e in dado["execucao"]["expressoes"] if e["id"] != executada]
     for e in fidel:
         e["estatuto"] = "derivada"
     cx = com_fonte(ctx, alvo, dado)
     _, comp, texto = gera_base(cx, d, alvo)
-    g.testa(f"sem expressão de fidelidade, sem a linha de fidelidade [{alvo}]",
-            "**Fidelidade:**" not in texto and "**Sensibilidade:**" in texto,
+    g.testa(f"sem expressão de fidelidade, sem a linha de fidelidade e sem linha de "
+            f"sensibilidade [{alvo}]",
+            "**Fidelidade:**" not in texto and "**Sensibilidade:**" not in texto,
             "linha de fidelidade presente")
+    if fidel:
+        dado_f = fonte_de(ctx, d, alvo)
+        for e in dado_f["execucao"]["expressoes"]:
+            if e["id"] == fidel[0]["id"]:
+                e["estatuto"] = "fidelidade"
+        _, comp_f, texto_f = gera_base(com_fonte(ctx, alvo, dado_f), d, alvo)
+        g.testa(f"complementar com piloto de fidelidade declarado: linha de fidelidade e "
+                f"bloco próprio [{alvo}]",
+                "**Fidelidade:**" in texto_f and comp_f.expressoes[fidel[0]["id"]]["consultas"],
+                "sem linha ou sem bloco")
+    else:
+        g.nao_executa("nenhuma complementar declarada na base", quantos=1)
     g.testa(f"expressão derivada sem bloco [{alvo}]",
             all(not comp.expressoes[e["id"]]["consultas"] for e in fidel))
     sem_prox = "estrategia_de_proximidade" not in dado[A.T_PROSA.chave]
@@ -1109,9 +1123,10 @@ def geracao(ctx, g):
             _, comp_sc, texto_sc = gera_base(com_fonte(cx_ex, base_sc, dado_sc), d_ex,
                                              base_sc)
             cons4 = comp_sc.expressoes[executada]["consultas"]
-            cons5 = comp_sc.expressoes[d_ex["controle"]]["consultas"]
+            cons5 = [c for k in d_ex["expressoes_complementares"]
+                     for c in comp_sc.expressoes[k]["consultas"]]
             cl_sc = clausula_de(dado_sc)
-            g.testa(f"Scopus com exclusão: bloco de EB4 e EB5 com a negação antes das "
+            g.testa(f"Scopus com exclusão: bloco da geral e das complementares com bloco com a negação antes das "
                     f"cláusulas [{base_sc}]",
                     all(bloco_not in c["texto"] and (cl_sc is None or
                         c["texto"].index(bloco_not) < c["texto"].index(cl_sc))
@@ -1139,7 +1154,7 @@ def geracao(ctx, g):
                     f"[{base_sc}]",
                     all(c["texto"] == c0["texto"] and bloco_not not in c0["texto"]
                         and " NOT " not in c0["texto"]
-                        for k in (executada, d0["controle"])
+                        for k in (executada, *d0["expressoes_complementares"])
                         for c, c0 in zip(comp_ns.expressoes[k]["consultas"],
                                          comp_sem.expressoes[k]["consultas"])),
                     f"{comp_ns.expressoes[executada]['consultas'][:1]}")
@@ -2453,7 +2468,7 @@ def referencias(ctx, g):
         def sem_prox(x):
             c = x["sondagens"][i2]["consultas"][k2]
             c.pop("texto", None)
-            c.update(expressao=d["executada"], sem_proximidade=True)
+            c.update(expressao=d["expressao_geral"], sem_proximidade=True)
         reprova("`sem_proximidade` na base sem proximidade",
                 le(*muda((s2, dado2), sem_prox)),
                 (_onde(dado2, i2, k2)[0], "sem_proximidade"), s2)
@@ -2468,8 +2483,8 @@ def referencias(ctx, g):
         def prosa(texto):
             return muda(b3, lambda x: x["sondagens"][i3]["consultas"][k3].update(texto=texto))
         reprova("consulta em prosa com identificador de expressão",
-                le(*prosa(f"o bloco de {d['executada']} no {A.LOCUCAO_REFERENCIA}")),
-                (sd3, cons3, repr(d["executada"]), "expressao"), s3)
+                le(*prosa(f"o bloco de {d['expressao_geral']} no {A.LOCUCAO_REFERENCIA}")),
+                (sd3, cons3, repr(d["expressao_geral"]), "expressao"), s3)
         reprova("consulta em prosa com a locução", le(*prosa(f"copiar do "
                                                              f"{A.LOCUCAO_REFERENCIA}")),
                 (sd3, cons3, A.LOCUCAO_REFERENCIA), s3)
@@ -2485,7 +2500,7 @@ def referencias(ctx, g):
         original = F.marcas_de_referencia
         F.marcas_de_referencia = lambda *a: []
         try:
-            cod, _ = _codigo(le(*prosa(f"o bloco de {d['executada']} no "
+            cod, _ = _codigo(le(*prosa(f"o bloco de {d['expressao_geral']} no "
                                        f"{A.LOCUCAO_REFERENCIA}")))
         finally:
             F.marcas_de_referencia = original
@@ -2549,6 +2564,25 @@ def referencias(ctx, g):
 
     longa = acha(lambda x, c: c.get("consulta") == A.CONSULTA_MAIS_LONGA)
     if longa is None:
+        # Nenhuma fonte real referencia a consulta mais longa de expressão particionada: o
+        # caso a declara na cópia, trocando a consulta de uma sondagem pela referência
+        # `mais_longa` à primeira expressão que a base particiona.
+        for b_ in d["bases"]:
+            dado_l = fonte_de(ctx, d, b_["sigla"])
+            comp_l = compoe(b_["sigla"], dado_l)()
+            alvo_l = next((e for e, x in comp_l.expressoes.items()
+                           if len({len(c["texto"]) for c in x["consultas"]}) > 1), None)
+            achada = next(((i_, k_) for i_, k_, c in _consultas(dado_l)
+                           if "expressao" not in c and "texto" in c), None)
+            if alvo_l is None or achada is None:
+                continue
+            i_, k_ = achada
+            c_ = dado_l["sondagens"][i_]["consultas"][k_]
+            c_.pop("texto")
+            c_.update(expressao=alvo_l, consulta=A.CONSULTA_MAIS_LONGA)
+            longa = (b_["sigla"], dado_l, i_, k_)
+            break
+    if longa is None:
         g.falha("mutação não aplicada: nenhuma consulta `mais_longa`")
     else:
         s4, dado4, i4, k4 = longa
@@ -2600,8 +2634,12 @@ def referencias(ctx, g):
 
         # Teto: a resolução reprova o texto acima do teto (composição que o alonga).
         def teto_justo(x):
-            x["cobertura"]["teto"] = max(len(c["texto"]) for e in comp5.expressoes.values()
-                                         for c in e["consultas"])
+            # O teto cabe a consulta de cada expressão e a de cada consulta resolvida de
+            # sondagem, menos a `sem_proximidade`, que o caso alonga.
+            outras = [len(t["texto"]) for sd_, ts in comp5.sondagens.items()
+                      for k_, t in enumerate(ts) if (sd_, k_) != (sd5, k5)]
+            x["cobertura"]["teto"] = max([len(c["texto"]) for e in comp5.expressoes.values()
+                                          for c in e["consultas"]] + outras)
 
         class Alonga(PC.Composicao):
             # Só a consulta `sem_proximidade` se alonga: o caso mede a dela.

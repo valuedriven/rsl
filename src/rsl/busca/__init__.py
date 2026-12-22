@@ -43,7 +43,7 @@ do corpus; nada é apagado do acervo.
 import datetime
 
 from .. import achados
-from ..dominio.expressoes import (FACETA_EXCLUIDOS, I_EB, PAPEL_CONTROLE, PAPEL_EXECUTADA,
+from ..dominio.expressoes import (FACETA_EXCLUIDOS, I_EB, PAPEL_COMPLEMENTARES, PAPEL_GERAL,
                                   derivaveis,
                                   grupos_em_facetas, prova_da_composicao)
 from .. import adaptadores as A
@@ -75,8 +75,8 @@ class Busca:
         self.faceta_de = {v["id"]: fid for fid, v in d["strings"].items()
                           if fid != FACETA_EXCLUIDOS}
         self.grupos = grupos_em_facetas(d["expressoes"], self.faceta_de)
-        self.executada = d[PAPEL_EXECUTADA]
-        self.controle = d[PAPEL_CONTROLE]
+        self.geral = d[PAPEL_GERAL]
+        self.complementares = list(d[PAPEL_COMPLEMENTARES])
         self.ancoras = {f["id"] for f in d["facetas"] if f.get("ancora")}
         # Recorte temporal do protocolo, aplicado como CONFERÊNCIA: o filtro de ano vai na
         # consulta ou no filtro da página de cada base, e esta etapa não deveria retirar
@@ -95,7 +95,7 @@ class Busca:
             raise Reprovado(
                 "composição das expressões incoerente: " + "; ".join(problemas),
                 acao=achados.ORIENTACAO[achados.EXPRESSOES]([], self.ctx.config))
-        self.derivaveis = derivaveis(self.grupos, self.executada, self.faceta_de.values())
+        self.derivaveis = derivaveis(d["papeis"])
         self._bases_recorte_local = None
         self._registro = None
 
