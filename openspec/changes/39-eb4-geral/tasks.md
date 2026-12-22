@@ -123,7 +123,7 @@ ou do prefixo da gramática.
 - [x] 7.2 Ensaiar a migração do registro (D5) numa cópia em `/tmp` e relatar o resultado de
   `buscas validar`.
 - [x] 7.3 Rodar o autoteste completo e commitar o bloco.
-- [ ] 7.4 Pesquisador: migrar o `execucoes.toml` de cada base conforme D5 (execuções da expressão
+- [x] 7.4 Pesquisador: migrar o `execucoes.toml` de cada base conforme D5 (execuções da expressão
   retirada removidas; as da antiga conjunção passam ao id da geral), conferir com `buscas validar`
   e `indicadores gerar`, e commitar com a decisão na mensagem.
 
