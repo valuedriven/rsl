@@ -15,19 +15,19 @@ primeira palavra e as que a seguem até a primeira preposição, artigo ou contr
 plural SHALL ter a grafia do idioma, inclusive o acento que a flexão retira ou acrescenta.
 
 #### Scenario: Locução em inglês
-- **WHEN** a STR3 tem `teaching strategy`
+- **WHEN** a STR da faceta das práticas do processo de ensino-aprendizagem tem `teaching strategy`
 - **THEN** a flexão produz `teaching strategies`
 
 #### Scenario: Locução em português com preposição
-- **WHEN** a STR3 tem `estratégia de ensino`
+- **WHEN** a STR da faceta das práticas do processo de ensino-aprendizagem tem `estratégia de ensino`
 - **THEN** a flexão produz `estratégias de ensino`
 
 #### Scenario: Substantivo e adjetivo em português
-- **WHEN** a STR3 tem `prática pedagógica`
+- **WHEN** a STR da faceta das práticas do processo de ensino-aprendizagem tem `prática pedagógica`
 - **THEN** a flexão produz `práticas pedagógicas`
 
 #### Scenario: Acento retirado em espanhol
-- **WHEN** a STR4 tem `situación de uso`
+- **WHEN** a STR da faceta dos fatores situacionais tem `situación de uso`
 - **THEN** a flexão produz `situaciones de uso`
 
 ### Requirement: Flexão indecidível reprova
@@ -38,21 +38,21 @@ o termo, o idioma e a terminação. São exemplos o -ão do português, o -s fin
 haver exceção declarada para o termo. A flexão MUST NOT escolher uma das formas possíveis.
 
 #### Scenario: Terminação em -ão
-- **WHEN** a STR1 tem `classificação facetada` e não há exceção para o termo
+- **WHEN** a STR da faceta dos artefatos de representação e organização do conhecimento tem `classificação facetada` e não há exceção para o termo
 - **THEN** `buscas gerar` reprova, nomeando `classificação facetada`, pt e `-ão`, e não
   grava
 
 #### Scenario: Adjetivo isolado
-- **WHEN** a STR2 tem `educational` e não há exceção para o termo
+- **WHEN** a STR da faceta do domínio educacional tem `educational` e não há exceção para o termo
 - **THEN** `buscas gerar` reprova, nomeando `educational`, en e a classe adjetiva
 
 #### Scenario: Adjetivo isolado em português
-- **WHEN** a STR2 tem `educacional` em pt e não há exceção para o termo
+- **WHEN** a STR da faceta do domínio educacional tem `educacional` em pt e não há exceção para o termo
 - **THEN** `buscas gerar` reprova, nomeando `educacional`, pt e a classe adjetiva; o
   adjetivo que segue o núcleo numa locução (`modelo conceitual`) não é recusado
 
 #### Scenario: Indecidível na geração da STR
-- **WHEN** o QT1 traz `classificação facetada` e não há exceção para o termo
+- **WHEN** o quadro da faceta dos artefatos de representação e organização do conhecimento traz `classificação facetada` e não há exceção para o termo
 - **THEN** `expressoes gerar` reprova, nomeando `classificação facetada`, pt e `-ão`, antes de
   qualquer base ser composta
 
@@ -93,7 +93,7 @@ sincronização reprova como dessincronia.
   --gravar` a retira
 
 #### Scenario: Exceção usada só num subconjunto
-- **WHEN** o subconjunto `STR1b` da ERIC traz `ontology engineering`, en, que é termo do
+- **WHEN** o subconjunto específico da ERIC para a faceta dos artefatos de representação e organização do conhecimento traz `ontology engineering`, en, que é termo do
   quadro fora da STR e declara `contagem = "nao_contavel"`
 - **THEN** a contagem vale para o subconjunto, e a tabela não é tratada como sobra
 
@@ -108,9 +108,9 @@ por base, faceta e idioma, com a indicação de origem: `regra`, `termo` (exceç
 antes de elas entrarem no procedimento.
 
 #### Scenario: Ensaio lista a origem
-- **WHEN** se executa `buscas gerar --base scopus` com STR1 contendo `thesaurus` e `ontology`, e
+- **WHEN** se executa `buscas gerar --base scopus` com a STR da faceta dos artefatos de representação e organização do conhecimento contendo `thesaurus` e `ontology`, e
   `thesaurus` é irregular em `[[palavras]]`
-- **THEN** o ensaio lista `ontologies (regra)` e `thesauri (palavra thesaurus)` em FCT1, en
+- **THEN** o ensaio lista `ontologies (regra)` e `thesauri (palavra thesaurus)` na faceta dos artefatos de representação e organização do conhecimento, en
 
 ### Requirement: Autoteste prova a flexão
 O autoteste SHALL verificar a regra sobre os pares dos cenários. SHALL também provar que a

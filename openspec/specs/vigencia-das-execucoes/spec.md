@@ -49,9 +49,10 @@ A cadeia SHALL ser considerada defasada quando qualquer um destes elos está def
   base, ou não tem texto registrado.
 
 #### Scenario: Quadro editado, STRs ainda não regeneradas
-- **WHEN** o pesquisador acrescenta um termo ao quadro da FCT3 e não regenera as STRs
-- **THEN** todo comando da lista prossegue e registra a STR3 defasada com `termos validar
-  --gravar`, mesmo que o texto das execuções seja igual ao da STR antiga
+- **WHEN** o pesquisador acrescenta um termo ao quadro da faceta das práticas do processo de
+  ensino-aprendizagem e não regenera as STRs
+- **THEN** todo comando da lista prossegue e registra a STR dessa faceta defasada com
+  `termos validar --gravar`, mesmo que o texto das execuções seja igual ao da STR antiga
 
 #### Scenario: STRs regeneradas, buscas não reexecutadas
 - **WHEN** as STRs e os procedimentos foram regenerados depois da mudança do quadro e as

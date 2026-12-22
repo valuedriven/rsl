@@ -16,22 +16,22 @@ resultado. Esse elemento MUST NOT declarar `situacao` nem `citacao`; declarar re
 com PROTOCOLO_ILEGIVEL.
 
 #### Scenario: Sondagem sem resultado
-- **WHEN** o elemento "Distância padrão de `NEAR`" da WoS declara `sondagem = "SD9"` e a SD9
-  não tem resultado no `sondagens.toml` da WoS
+- **WHEN** o elemento "Distância padrão de `NEAR`" da WoS declara uma sondagem que não tem
+  resultado no `sondagens.toml` da WoS
 - **THEN** a situação do elemento é `nao_verificado`, sem citação
 
 #### Scenario: Sondagem com resultado
-- **WHEN** a SD3 da WoS tem o resultado `sd3-2026-11-25` com a leitura 1, de estado
+- **WHEN** uma sondagem da WoS tem resultado registrado com a leitura 1, de estado
   `medicao`
-- **THEN** os elementos da SD3 têm situação `medicao` e citação `BD1/sd3-2026-11-25`, sem
+- **THEN** os elementos dessa sondagem têm situação `medicao` e a citação calculada do resultado, sem
   edição do `adaptador.toml`
 
 #### Scenario: Leitura de estado inconclusivo
-- **WHEN** o resultado da SD10 da ERIC registra uma leitura de estado `nao_verificado`
-- **THEN** os elementos da SD10 têm situação `nao_verificado`, com a citação do resultado
+- **WHEN** o resultado de uma sondagem da ERIC registra uma leitura de estado `nao_verificado`
+- **THEN** os elementos dessa sondagem têm situação `nao_verificado`, com a citação do resultado
 
 #### Scenario: Situação transcrita
-- **WHEN** um elemento da Scopus declara `sondagem = "SD3"` e `situacao = "medicao"`
+- **WHEN** um elemento da Scopus declara uma `sondagem` e `situacao = "medicao"`
 - **THEN** a leitura da Scopus reprova com PROTOCOLO_ILEGIVEL, nomeando o elemento e dizendo
   que a situação é calculada do resultado
 
@@ -101,7 +101,7 @@ A §1 do procedimento SHALL mostrar, por elemento, a situação e a citação ca
 capacidade, o estado calculado e o elemento que o sustenta. A §7 SHALL listar as sondagens
 sem resultado que não bloqueiam a base. A sondagem que sustenta capacidade usada sem lastro
 não integra procedimento gerado: a base reprova na geração, e o roteiro dela sai por
-`buscas sondar --base <base> --sondagem SDn`, ou pela folha de sessão (`--folha`).
+`buscas sondar --base <base> --sondagem SNDn`, ou pela folha de sessão (`--folha`).
 
 #### Scenario: Capacidades na §1
 - **WHEN** se gera o procedimento da WoS
@@ -109,8 +109,8 @@ não integra procedimento gerado: a base reprova na geração, e o roteiro dela 
   e o elemento de cada uma
 
 #### Scenario: Sondagem que bloqueia a base
-- **WHEN** a SD2 da BRAPCI sustenta `frase` e não tem resultado
-- **THEN** `buscas gerar --base brapci` reprova, nomeando a SD2, e `buscas sondar --base brapci --sondagem SD2` imprime
+- **WHEN** a sondagem da BRAPCI que sustenta `frase` não tem resultado
+- **THEN** `buscas gerar --base brapci` reprova, nomeando a sondagem, e `buscas sondar --base brapci --sondagem SNDn` imprime
   o roteiro completo, sem gerar procedimento
 
 ### Requirement: Autoteste prova o estado calculado

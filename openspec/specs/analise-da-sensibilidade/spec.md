@@ -17,11 +17,11 @@ não âncora `true` SHALL ser listada como divergência do casamento local, com 
 facetas: o pesquisador viu a faceta que o vocabulário da base não reconheceu.
 
 #### Scenario: Elegíveis sem faceta não âncora
-- **WHEN** nenhum dos 30 elegíveis tem FCT3 nem FCT4 `true` na classificação
-- **THEN** o relato traz zero elegíveis com FCT3 ou FCT4, e nenhuma divergência
+- **WHEN** nenhum dos 30 elegíveis tem as facetas não âncora `true` na classificação
+- **THEN** o relato traz zero elegíveis com faceta não âncora, e nenhuma divergência
 
 #### Scenario: Divergência do casamento local
-- **WHEN** um elegível da perda tem `FCT3 = true` na classificação
+- **WHEN** um elegível da perda tem a faceta das práticas do processo de ensino-aprendizagem `true` na classificação
 - **THEN** ele é listado como divergência, com a chave e a faceta
 
 ### Requirement: Termos candidatos
@@ -37,17 +37,17 @@ que acrescentaria à restrição, em ordem decrescente de elegíveis e crescente
 - **THEN** a linha de `curriculum` traz 4 elegíveis, 1 não elegível e acréscimo de 60
 
 #### Scenario: Palavra-chave reconhecida por faceta não âncora
-- **WHEN** uma palavra-chave de elegível é reconhecida por termo de FCT3 ou FCT4 da base
+- **WHEN** uma palavra-chave de elegível é reconhecida por termo de faceta não âncora da base
 - **THEN** ela não é candidata
 
 #### Scenario: Palavra-chave igual a termo de âncora
-- **WHEN** a palavra-chave de elegível é `ontologies`, e `ontology` é termo de FCT1, com as
+- **WHEN** a palavra-chave de elegível é `ontologies`, e `ontology` é termo da faceta dos artefatos de representação e organização do conhecimento, com as
   formas de número da base
 - **THEN** ela não é candidata
 
 #### Scenario: Palavra-chave que contém termo de âncora
-- **WHEN** a palavra-chave de elegível é `distance education`, `education` é termo de FCT2,
-  e nenhum termo de FCT3 nem de FCT4 a reconhece
+- **WHEN** a palavra-chave de elegível é `distance education`, `education` é termo da faceta do domínio educacional,
+  e nenhum termo de faceta não âncora a reconhece
 - **THEN** ela é candidata
 
 #### Scenario: Excluídas listadas à parte
@@ -89,7 +89,7 @@ alterar protocolo, fonte, string, planilha nem o arquivo de sensibilidade, e
 - **THEN** a saída de `[saidas] candidatos` da Scopus tem uma linha por candidato, na ordem do relato
 
 #### Scenario: Simulação não grava
-- **WHEN** se executa `indicadores simular --sensibilidade --base scopus --termo FCT3 curriculum`
+- **WHEN** se executa `indicadores simular --sensibilidade --base scopus --termo FCTn curriculum`
 - **THEN** o relato da simulação é impresso, e nem a saída de `[saidas] candidatos` da Scopus nem outro
   arquivo é gravado
 
@@ -196,8 +196,8 @@ não âncoras `false`, com numerador e denominador; a contagem de `true` por fac
 entradas faltam classificar. Não há limiar nem leitura de regra.
 
 #### Scenario: Amostra parcialmente classificada
-- **WHEN** 20 de 53 entradas têm as quatro facetas classificadas, 6 delas com FCT1 e FCT2
-  `true` e FCT3 e FCT4 `false`
+- **WHEN** 20 de 53 entradas têm as quatro facetas classificadas, 6 delas com as facetas âncora
+  `true` e as não âncora `false`
 - **THEN** a saída mostra a lacuna 6/20, a contagem de `true` por faceta nas 20 e informa 33
   por classificar, sem leitura de regra
 
@@ -306,8 +306,8 @@ tabela é faceta não classificada. Em toda entrada de `[[amostra]]` sem `elegiv
 reconhecida, com a lista dos termos que o casamento local do vocabulário da base encontra no
 título, nas palavras-chave e no resumo, e MUST deixar ausentes as facetas não reconhecidas: a
 sugestão é apoio, não classificação humana. Cada faceta SHALL ser gravada em sua própria
-linha, como chave pontuada (`facetas.FCT1 = true` na classificação, ou
-`facetas.FCT1 = ["termo"]` na sugestão); a entrada sem faceta reconhecida traz
+linha, como chave pontuada (`facetas.FCTn = true` na classificação, ou
+`facetas.FCTn = ["termo"]` na sugestão); a entrada sem faceta reconhecida traz
 `facetas = {}`. A entrada só conta como classificada por faceta quando todas as facetas do
 protocolo têm valor booleano. O arquivo é o lugar da classificação.
 
@@ -321,14 +321,18 @@ protocolo têm valor booleano. O arquivo é o lugar da classificação.
 
 #### Scenario: Facetas pré-preenchidas
 - **WHEN** o título, as palavras-chave ou o resumo de um registro da amostra contêm termo do
-  vocabulário de FCT1 e de FCT3, e não de FCT2 nem de FCT4
-- **THEN** a entrada traz `facetas.FCT1` e `facetas.FCT3` como listas dos termos que casaram
-  (por exemplo `facetas.FCT1 = ["termo encontrado"]`), não traz `FCT2` nem `FCT4`, e continua
-  não classificada até o pesquisador trocar as listas por booleanos e completar as ausentes
+  vocabulário da faceta dos artefatos de representação e organização do conhecimento e da
+  faceta das práticas do processo de ensino-aprendizagem, e não da faceta do domínio
+  educacional nem da faceta dos fatores situacionais
+- **THEN** a entrada traz as facetas dos artefatos de representação e organização do
+  conhecimento e das práticas do processo de ensino-aprendizagem em `facetas`, como listas dos
+  termos que casaram (por exemplo `facetas.FCTn = ["termo encontrado"]`), não traz a faceta do
+  domínio educacional nem a dos fatores situacionais, e continua não classificada até o
+  pesquisador trocar as listas por booleanos e completar as ausentes
 
 #### Scenario: Uma faceta por linha
 - **WHEN** uma entrada tem mais de uma faceta reconhecida
-- **THEN** cada uma é escrita em sua própria linha (`facetas.FCT1 = ["termo"]`), e não na
+- **THEN** cada uma é escrita em sua própria linha (`facetas.FCTn = ["termo"]`), e não na
   tabela inline `facetas = { ... }`
 
 #### Scenario: Entrada sem termo reconhecido
@@ -348,8 +352,8 @@ protocolo têm valor booleano. O arquivo é o lugar da classificação.
 #### Scenario: Classificação no mesmo arquivo
 - **WHEN** o pesquisador classifica a amostra
 - **THEN** troca a lista de termos de cada faceta por `true` ou `false`, uma linha por faceta,
-  por exemplo `facetas.FCT1 = true`, `facetas.FCT2 = true`, `facetas.FCT3 = false` e
-  `facetas.FCT4 = false`, completa as facetas ausentes, escreve `yes` ou `no` em `elegivel`,
+  por exemplo `facetas.FCTn = true` nas facetas âncora e `facetas.FCTn = false` nas não
+  âncora, completa as facetas ausentes, escreve `yes` ou `no` em `elegivel`,
   mantém o `resumo` como link para a visão de leitura, e `indicadores diagnosticar --sensibilidade` e
   `indicadores simular --sensibilidade` leem `elegivel` do próprio arquivo
 
@@ -359,17 +363,17 @@ protocolo têm valor booleano. O arquivo é o lugar da classificação.
   com DADOS, nomeando a chave e os valores aceitos, sem gravar
 
 #### Scenario: Faceta inexistente na classificação
-- **WHEN** uma entrada traz `facetas = { FCT5 = true }` e o protocolo tem FCT1 a FCT4
+- **WHEN** uma entrada traz em `facetas` uma faceta que o protocolo não declara, que não consta das quatro facetas dele
 - **THEN** o comando sai com DADOS, nomeando a chave da amostra, a faceta e as facetas do
   protocolo, sem gravar
 
 #### Scenario: Valor de faceta não booleano
-- **WHEN** uma entrada traz `facetas = { FCT3 = "sim" }`, que não é booleano nem lista
+- **WHEN** uma entrada traz em `facetas` o valor `"sim"` numa faceta, que não é booleano nem lista
 - **THEN** o comando sai com DADOS, nomeando a chave, a faceta e que o valor é `true`,
   `false` ou a lista dos termos que sustentam a sugestão, sem gravar
 
 #### Scenario: Lista de termos inválida
-- **WHEN** uma entrada traz `facetas = { FCT3 = [] }` ou `facetas = { FCT3 = [1] }`
+- **WHEN** uma entrada traz `facetas = { FCTn = [] }` ou `facetas = { FCTn = [1] }`
 - **THEN** o comando sai com DADOS, nomeando a chave, a faceta e que a lista precisa de
   termos textuais não vazios, sem gravar
 
@@ -414,13 +418,13 @@ nomeando a chave, a geral e as facetas, sem gravar. Entrada com facetas incomple
 é conferida.
 
 #### Scenario: Elegível sem âncora
-- **WHEN** a geral exige FCT1 e FCT2 e uma entrada traz `elegivel = "yes"` e
-  `facetas = { FCT1 = true, FCT2 = false, FCT3 = false, FCT4 = false }`
+- **WHEN** a geral exige as duas facetas âncora e uma entrada traz `elegivel = "yes"`, com
+  uma âncora `true` e a outra `false`, e as não âncora `false`
 - **THEN** o comando sai com DADOS, nomeando a chave, a geral e as facetas
 
 #### Scenario: Elegível sem prática nem fator
-- **WHEN** a entrada traz `elegivel = "yes"` e `facetas = { FCT1 = true, FCT2 = true,
-  FCT3 = false, FCT4 = false }`
+- **WHEN** a entrada traz `elegivel = "yes"`, com as duas âncoras `true` e as não âncora
+  `false`
 - **THEN** a entrada é aceita
 
 ### Requirement: Simulação da restrição ampliada
@@ -431,18 +435,18 @@ conjunto e para cada termo, os elegíveis da amostra que passariam à restriçã
 intervalo de Wilson), os não elegíveis e os registros da perda acrescentados à restrição.
 
 #### Scenario: Conjunto de termos simulados
-- **WHEN** se executa `indicadores simular --sensibilidade --base scopus --termo FCT3 curriculum --termo FCT3 "learning system"`
+- **WHEN** se executa `indicadores simular --sensibilidade --base scopus --termo FCTn curriculum --termo FCTn "learning system"`
 - **THEN** o relato traz os elegíveis da amostra que passariam à restrição, os não elegíveis e
   os registros acrescentados, para o conjunto e para cada termo, e `learning system` conta
   também os registros com `learning systems`
 
 #### Scenario: Âncora recusada na simulação
-- **WHEN** se passa `--termo FCT1 ontology`
+- **WHEN** se passa `--termo` com uma faceta âncora e `ontology`
 - **THEN** o comando sai com USO: a perda está dentro das âncoras da geral, e ampliar
   âncora não se simula sobre ela
 
 #### Scenario: Faceta inexistente na simulação
-- **WHEN** se passa `--termo FCT9 x`
+- **WHEN** se passa `--termo` com uma faceta inexistente e `x`
 - **THEN** o comando sai com USO, nomeando as facetas não âncora do protocolo
 
 #### Scenario: Simulação sem termo dado

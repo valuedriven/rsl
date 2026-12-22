@@ -289,18 +289,19 @@ cada termo encontrado com o campo onde apareceu. Os termos de cada faceta SHALL 
 STR, com as formas de plural que ela traz. O comando MUST NOT gravar arquivo.
 
 #### Scenario: Termo só no resumo
-- **WHEN** o termo `ontology` da FCT1 aparece no resumo e não aparece no título
-- **THEN** o ensaio imprime `ontology` na FCT1 dessa semente com a marca do resumo
+- **WHEN** o termo `ontology` da faceta dos artefatos de representação e organização do
+  conhecimento aparece no resumo e não aparece no título
+- **THEN** o ensaio imprime `ontology` nessa faceta da semente com a marca do resumo
 
 #### Scenario: Nada gravado
 - **WHEN** se executa `termos ensaiar`
 - **THEN** nenhum arquivo do projeto é criado ou alterado
 
 #### Scenario: Plural no título
-- **WHEN** a STR2 traz `"trilha de aprendizagem"` e `"trilhas de aprendizagem"`, e o título
-  de uma semente diz "trilhas de aprendizagem"
-- **THEN** o ensaio imprime `trilhas de aprendizagem` na FCT2 dessa semente com a marca do
-  título, e a FCT2 não aparece como alinhada sem termo
+- **WHEN** a string da faceta do domínio educacional traz `"trilha de aprendizagem"` e
+  `"trilhas de aprendizagem"`, e o título de uma semente diz "trilhas de aprendizagem"
+- **THEN** o ensaio imprime `trilhas de aprendizagem` nessa faceta da semente com a marca do
+  título, e essa faceta não aparece como alinhada sem termo
 
 ### Requirement: Campo ausente não é termo ausente
 Quando a cópia não traz resumo ou palavras-chave de uma semente, `termos ensaiar` SHALL
@@ -316,8 +317,9 @@ marcar o campo como ausente para essa semente, separado do resultado sem termo.
 vocabulário.
 
 #### Scenario: Indício de lacuna
-- **WHEN** a semente tem a FCT3 no alinhamento e nenhum termo da FCT3 no título, nas palavras-chave ou no resumo
-- **THEN** o ensaio lista a FCT3 dessa semente como faceta alinhada sem termo
+- **WHEN** a semente tem a faceta das práticas do processo de ensino-aprendizagem no alinhamento
+  e nenhum termo dessa faceta no título, nas palavras-chave ou no resumo
+- **THEN** o ensaio lista essa faceta da semente como faceta alinhada sem termo
 
 ### Requirement: Cobertura lexical em dry run pelas facetas âncora
 `termos ensaiar` SHALL imprimir, sob o rótulo "cobertura lexical (dry run)", para cada faceta âncora e para a conjunção de todas as
@@ -326,9 +328,10 @@ exigida no título, nas palavras-chave ou no resumo, sobre todas as sementes, e 
 restrita ao título.
 
 #### Scenario: Âncoras do protocolo atual
-- **WHEN** o protocolo declara FCT1 e FCT2 como âncoras
-- **THEN** o ensaio imprime uma linha para FCT1 e uma para FCT1 AND FCT2, cada uma com
-  numerador, denominador e proporção
+- **WHEN** o protocolo declara as facetas dos artefatos de representação e organização do
+  conhecimento e do domínio educacional como âncoras
+- **THEN** o ensaio imprime uma linha para a primeira faceta e uma para a conjunção das duas,
+  cada uma com numerador, denominador e proporção
 
 #### Scenario: Denominador é o conjunto inteiro
 - **WHEN** uma semente não tem termo da STR de uma faceta exigida
@@ -404,7 +407,7 @@ leitura casa semente e item. Exatamente um item SHALL ser acrescentado à coleç
 outra coleção do item. Mais de um item com o DOI MUST ficar como pendência, sem escolha.
 
 #### Scenario: Item já na biblioteca
-- **WHEN** a semente SE20 tem DOI de um item que está na biblioteca e fora da coleção de sementes
+- **WHEN** uma semente tem DOI de um item que está na biblioteca e fora da coleção de sementes
 - **THEN** com `--gravar`, o item passa a estar também na coleção de sementes, e nenhum item novo é criado
 
 #### Scenario: Dois itens com o mesmo DOI

@@ -13,7 +13,7 @@ declaram `de`, `para`, `tipo` (`construcao`, `conferencia` ou `manual`), a verif
 ação. O grafo MUST ser acíclico.
 
 #### Scenario: Grafo válido
-- **WHEN** o arquivo declara `FCT3` para `QT3` e `QT3` para `STR3`
+- **WHEN** o arquivo declara a faceta das práticas do processo de ensino-aprendizagem para o seu quadro e esse quadro para a STR dessa faceta
 - **THEN** `projeto mostrar --dependencias` percorre a cadeia e lista os dependentes
 
 #### Scenario: Ciclo
@@ -37,8 +37,8 @@ artefatos do projeto.
 - **THEN** `projeto mostrar --dependencias --componente ENG` lista os procedimentos que dependem dele, com a ação de cada aresta
 
 #### Scenario: Componente inexistente
-- **WHEN** uma aresta cita `FCT9`, que não existe no protocolo nem no vocabulário declarado
-- **THEN** a leitura termina com REPROVADO, nomeando `FCT9` e a aresta
+- **WHEN** uma aresta cita um id de faceta inexistente, que não existe no protocolo nem no vocabulário declarado
+- **THEN** a leitura termina com REPROVADO, nomeando o id e a aresta
 
 #### Scenario: Artefato por caminho
 - **WHEN** o componente `EXEC` declara `caminho` em vez de `chave`
@@ -57,8 +57,8 @@ adaptador é provada pelo autoteste do engine/adaptador e por `buscas validar`, 
 reprova o procedimento defasado.
 
 #### Scenario: Aresta imposta
-- **WHEN** a aresta `QT3` para `STR3` nomeia `protocolo validar --expressoes`
-- **THEN** o autoteste confirma que `STR3` defasada reprova
+- **WHEN** a aresta do quadro da faceta das práticas do processo de ensino-aprendizagem para a sua STR nomeia `protocolo validar --expressoes`
+- **THEN** o autoteste confirma que a STR dessa faceta defasada reprova
 
 #### Scenario: Aresta do engine
 - **WHEN** a aresta `ENG` para `PROC` nomeia `buscas validar`
@@ -79,8 +79,8 @@ topológica, com o tipo de cada aresta e a ação exigida: regenerar, remedir ou
 Componente fora do grafo MUST terminar com USO, listando os componentes conhecidos.
 
 #### Scenario: Impacto de um termo
-- **WHEN** se executa `projeto mostrar --dependencias --componente QT3`
-- **THEN** a saída lista `STR3`, as expressões que a usam e os procedimentos, com a ação de
+- **WHEN** se executa `projeto mostrar --dependencias --componente` com o componente do quadro da faceta das práticas do processo de ensino-aprendizagem
+- **THEN** a saída lista a STR dessa faceta, as expressões que a usam e os procedimentos, com a ação de
   cada aresta
 
 #### Scenario: Ordem topológica
@@ -88,7 +88,7 @@ Componente fora do grafo MUST terminar com USO, listando os componentes conhecid
 - **THEN** a fonte aparece antes do dependente na saída
 
 #### Scenario: Componente desconhecido
-- **WHEN** se executa `projeto mostrar --dependencias --componente FCT9`
+- **WHEN** se executa `projeto mostrar --dependencias --componente` com um componente inexistente no grafo
 - **THEN** a saída tem o código USO e lista os componentes conhecidos
 
 ### Requirement: Estado retrospectivo
@@ -106,7 +106,7 @@ localizada SHALL ter ação corretiva: na aresta com comando de regeneração de
 comando com `--gravar`; na de conferência, a ação da métrica.
 
 #### Scenario: Defasagem
-- **WHEN** a `STR3` difere da string gerada do quadro
+- **WHEN** a STR da faceta das práticas do processo de ensino-aprendizagem difere da string gerada do quadro
 - **THEN** a aresta correspondente é relatada como defasada
 
 #### Scenario: Reprovação alheia à aresta
@@ -160,8 +160,8 @@ registra, os dependentes impactados lidos de `dependencias mostrar`, com as aç�
 registro MUST citar os componentes e as ações, sem transcrever contagem.
 
 #### Scenario: Emenda com impacto
-- **WHEN** uma emenda altera `QT3`
-- **THEN** a mensagem do commit nomeia `STR3` e os procedimentos, e as ações de cada aresta
+- **WHEN** uma emenda altera o quadro da faceta das práticas do processo de ensino-aprendizagem
+- **THEN** a mensagem do commit nomeia a STR dessa faceta e os procedimentos, e as ações de cada aresta
 
 #### Scenario: Emenda de aresta manual
 - **WHEN** a aresta impactada é `manual`
@@ -197,12 +197,12 @@ se ela continua defasada ou se o código vem de parte do comando alheia a ela. O
 arestas dependentes com essas ações, como pendentes de quem as executa.
 
 #### Scenario: Ensaio
-- **WHEN** a `STR2` está defasada e se executa `projeto atualizar`
-- **THEN** a saída lista as arestas defasadas a partir de `QT2 → STR2`, com o comando de cada
+- **WHEN** a STR da faceta do domínio educacional está defasada e se executa `projeto atualizar`
+- **THEN** a saída lista as arestas defasadas a partir da aresta do quadro da faceta do domínio educacional para a sua STR, com o comando de cada
   uma, e nenhum arquivo muda
 
 #### Scenario: Regeneração em cadeia
-- **WHEN** a `STR2` está defasada e se executa `projeto atualizar --gravar`
+- **WHEN** a STR da faceta do domínio educacional está defasada e se executa `projeto atualizar --gravar`
 - **THEN** os comandos das arestas defasadas são executados na ordem do grafo, cada aresta é
   conferida depois do seu comando, a saída lista `EXEC → MET` como `remedir`, pendente, e o
   comando termina com OK

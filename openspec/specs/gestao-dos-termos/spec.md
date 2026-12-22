@@ -23,7 +23,7 @@ PROTOCOLO_ILEGIVEL, nomeando a tabela e o campo. O esquema SHALL constar de
 `projeto mostrar --gramatica`.
 
 #### Scenario: Termo com decisão e contagem
-- **WHEN** `pedagogical content knowledge` (FCT2, en) tem `aceite_ReT = true`,
+- **WHEN** `pedagogical content knowledge` (faceta do domínio educacional, en) tem `aceite_ReT = true`,
   `contagem = "nao_contavel"` e `origem`
 - **THEN** a leitura aceita a tabela, e o termo entra no bloco sem plural
 
@@ -94,13 +94,13 @@ sincronizada. `protocolo validar --termos` MUST reprovar o arquivo de termos des
 nomeando os termos que faltam e os que sobram, e orientar `termos validar --gravar`.
 
 #### Scenario: Termo retirado do quadro
-- **WHEN** o pesquisador retira `educação digital` do CT2 em pt, e o termo declara
+- **WHEN** o pesquisador retira `educação digital` do quadro da faceta do domínio educacional, em pt, e o termo declara
   `contagem = "nao_contavel"`
 - **THEN** `termos validar --gravar` retira a tabela do termo, com a contagem, e a lista na
   saída
 
 #### Scenario: Termo acrescentado
-- **WHEN** o pesquisador inclui `learning design` na FCT3 em en
+- **WHEN** o pesquisador inclui `learning design` na faceta das práticas do processo de ensino-aprendizagem, em en
 - **THEN** `termos validar --gravar` cria a tabela com `faceta`, `idioma` e `termo`, sem campos
   da consulta enquanto o termo aguarda consulta
 
@@ -117,7 +117,7 @@ o termo citado. A equivalência é declaração do pesquisador: não precisa ser
 falta dela não reprova.
 
 #### Scenario: Equivalente declarado
-- **WHEN** `pedagogical content knowledge` (FCT2, en) declara
+- **WHEN** `pedagogical content knowledge` (faceta do domínio educacional, en) declara
   `equivale = ["conhecimento pedagógico do conteúdo (pt)"]`, que não está no quadro
 - **THEN** `protocolo validar --termos` reprova, nomeando a tabela e o termo citado
 
@@ -131,13 +131,13 @@ subconjunto em relação ao procedimento gravado, com base, faceta e lista, e sa
 REPROVADO quando há diferença.
 
 #### Scenario: Termo novo entra na forma radical
-- **WHEN** a STR2 ganhou `language instruction`, que nenhum termo dela alcança e que a ERIC
+- **WHEN** a STR da faceta do domínio educacional ganhou `language instruction`, que nenhum termo dela alcança e que a ERIC
   não reduz
-- **THEN** o ensaio mostra o acréscimo na forma radical da FCT2 da ERIC e reprova; o
+- **THEN** o ensaio mostra o acréscimo na forma radical da faceta do domínio educacional na ERIC e reprova; o
   `--gravar` gera o procedimento com ele e lista o acréscimo
 
 #### Scenario: Redução de termo do quadro fora da STR
-- **WHEN** `pedagogical` tem `reducao` para a ERIC, está no quadro do CT2 e fora da STR2
+- **WHEN** `pedagogical` tem `reducao` para a ERIC, está no quadro da faceta do domínio educacional e fora da STR dessa faceta
 - **THEN** a redução fica, e a leitura não reprova
 
 #### Scenario: Redução de termo fora do quadro
@@ -147,7 +147,7 @@ REPROVADO quando há diferença.
   precisa ser editado
 
 #### Scenario: Idioma não declarado
-- **WHEN** a Brapci declara só `pt` para a FCT2, e a STR2 traz `language instruction`
+- **WHEN** a Brapci declara só `pt` para a faceta do domínio educacional, e a STR dessa faceta traz `language instruction`
 - **THEN** nada se acrescenta nem se reprova na Brapci por esse termo
 
 ### Requirement: Seleção escrita à mão cobre a STR
@@ -159,7 +159,7 @@ seleção em `subconjuntos` ou declarar a base em `reducao`. As demais bases nã
 isso.
 
 #### Scenario: Seleção defasada
-- **WHEN** a STR1 ganhou um termo que o subconjunto STR1b da ERIC não traz, não alcança e não
+- **WHEN** a STR da faceta dos artefatos de representação e organização do conhecimento ganhou um termo que o subconjunto específico dessa faceta na ERIC não traz, não alcança e não
   reduz
 - **THEN** `buscas gerar --base eric --gravar` reprova, nomeando a seleção e o termo e as duas
   saídas no arquivo de termos, e não grava nada da base
@@ -184,17 +184,16 @@ a faceta do termo. Sigla desconhecida, id não declarado, faceta diferente da do
 motivo vazio MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a tabela, a base e o campo.
 
 #### Scenario: Termo reduzido numa base
-- **WHEN** a tabela de `teacher training` (FCT2, en) traz `reducao = { eric = "redução desta base" }`
+- **WHEN** a tabela de `teacher training` (faceta do domínio educacional, en) traz `reducao = { eric = "redução desta base" }`
 - **THEN** as strings da ERIC não trazem o termo, e as das demais bases o trazem
 
 #### Scenario: Subconjunto declarado no termo
-- **WHEN** a tabela de `controlled vocabulary` (FCT1, en) traz `subconjuntos = { eric = ["STR1b"] }`
-- **THEN** o subconjunto STR1b da ERIC traz o termo
+- **WHEN** a tabela de `controlled vocabulary` (faceta dos artefatos de representação e organização do conhecimento, en) traz `subconjuntos` com a ERIC e o id do subconjunto específico dessa faceta
+- **THEN** o subconjunto específico da faceta na ERIC traz o termo
 
 #### Scenario: Subconjunto não declarado
-- **WHEN** a tabela de um termo traz `subconjuntos = { eric = ["STR1c"] }`, e a ERIC não
-  declara STR1c
-- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando a tabela, `eric` e `STR1c`
+- **WHEN** a tabela de um termo traz `subconjuntos` com a ERIC e um id de subconjunto que a ERIC não declara
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando a tabela, `eric` e o id
 
 #### Scenario: Termo retirado do quadro
 - **WHEN** o pesquisador retira do quadro um termo com `reducao` ou `subconjuntos`
@@ -209,9 +208,9 @@ derivação declaradas, menos os reduzidos na base. `[[radical]]` SHALL declarar
 PROTOCOLO_ILEGIVEL, nomeando o campo como desconhecido.
 
 #### Scenario: Termo alcançado por outro
-- **WHEN** a STR2 traz `education` e `higher education`, e a ERIC declara truncamento que leva
+- **WHEN** a STR da faceta do domínio educacional traz `education` e `higher education`, e a ERIC declara truncamento que leva
   `education` a alcançar `higher education`
-- **THEN** a forma radical da FCT2 na ERIC traz `education` e não traz `higher education`
+- **THEN** a forma radical da faceta do domínio educacional na ERIC traz `education` e não traz `higher education`
 
 #### Scenario: Lista escrita à mão
 - **WHEN** o `[[radical]]` da ERIC traz `termos`
@@ -232,7 +231,7 @@ O esquema SHALL constar de `projeto mostrar --gramatica`.
 - **THEN** a leitura aceita o arquivo, e não há termo excluído
 
 #### Scenario: Termo excluído e incluído ao mesmo tempo
-- **WHEN** `[excluidos]` traz `ontology` em `en`, e `ontology` está nos descritores do QT1 em `en`
+- **WHEN** `[excluidos]` traz `ontology` em `en`, e `ontology` está nos descritores do quadro da faceta dos artefatos de representação e organização do conhecimento em `en`
 - **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando `[excluidos]`, `en`, `ontology`
   e a faceta em que o termo também consta
 

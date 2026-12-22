@@ -75,15 +75,15 @@ O destino `local` SHALL valer só para critério da dimensão do recorte tempora
 procedimento gerado o apresenta como aplicado localmente.
 
 #### Scenario: Filtro sem cláusula
-- **WHEN** o critério CE1 da WoS tem `destino = "consulta"` sem `clausula`
-- **THEN** a leitura da WoS reprova, nomeando CE1 e `clausula`
+- **WHEN** o critério de recorte temporal da WoS tem `destino = "consulta"` sem `clausula`
+- **THEN** a leitura da WoS reprova, nomeando o id desse critério e `clausula`
 
 #### Scenario: Cláusula com conector na borda
 - **WHEN** a `clausula` de um critério começa ou termina com `AND`, `OR` ou `NOT`
 - **THEN** a leitura da base reprova, nomeando o critério e `clausula`
 
 #### Scenario: Recorte local declarado
-- **WHEN** a fonte da ERIC declara CE1 e CE2 com `destino = "local"`
+- **WHEN** a fonte da ERIC declara os dois critérios de recorte temporal com `destino = "local"`
 - **THEN** a leitura aceita, e a §2 do procedimento gerado diz que o critério se aplica
   localmente, pelo ano do registro exportado
 
@@ -203,8 +203,8 @@ classe: `recusa_interface` ou `teto_retorno` em `contingencia`; `recuperacao_sem
 MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a variante e os valores admitidos.
 
 #### Scenario: Degrau inexistente
-- **WHEN** uma variante da Scopus declara `classe = "precisao"` e `degrau = "P9"`, e a escada
-  vai até `P4`
+- **WHEN** uma variante da Scopus declara `classe = "precisao"` e um degrau que a escada de
+  precisão não admite
 - **THEN** a leitura da Scopus reprova, nomeando a variante, o degrau e os degraus admitidos
 
 #### Scenario: Disparo incoerente com a classe
@@ -212,7 +212,7 @@ MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a variante e os valores admitidos
 - **THEN** a leitura reprova, nomeando a variante e os disparos admitidos para a classe
 
 #### Scenario: Duas variantes no mesmo degrau
-- **WHEN** a ERIC declara duas variantes de classe `revocacao` no degrau `R3`, com títulos
+- **WHEN** a ERIC declara duas variantes de classe `revocacao` no mesmo degrau, com títulos
   distintos
 - **THEN** a leitura aceita
 
@@ -232,8 +232,8 @@ vigente.
 
 #### Scenario: Semente renumerada
 - **WHEN** a fonte da WoS traz a observação do DOI `10.5771/9783956507762-484`, e o arquivo
-  de sementes passa esse DOI de SE10 para SE8
-- **THEN** o procedimento regenerado da WoS mostra a observação na linha da SE8, e nenhuma
+  de sementes passa esse DOI de uma semente posterior para uma anterior
+- **THEN** o procedimento regenerado da WoS mostra a observação na linha da semente anterior, e nenhuma
   outra linha a mostra
 
 ### Requirement: Semente citada pelo DOI na prosa
@@ -244,12 +244,14 @@ com PROTOCOLO_ILEGIVEL, nomeando o campo de prosa e o trecho.
 
 #### Scenario: Marcador resolvido
 - **WHEN** `notas_sementes` da BRAPCI traz `{semente:10.5433/1981-8920.2018v23n1p271}` e o
-  DOI é da SE4
-- **THEN** o procedimento da BRAPCI traz `SE4` no lugar do marcador
+  DOI é de uma semente da base
+- **THEN** o procedimento da BRAPCI traz o id vigente dessa semente no lugar do marcador
 
 #### Scenario: Id por extenso
-- **WHEN** `notas_sementes` da WoS traz `SE10`
-- **THEN** a leitura da WoS reprova, nomeando `notas_sementes` e `SE10`
+- **WHEN** `notas_sementes` da WoS traz o identificador de uma semente escrito por extenso
+  (`SE` seguido de número)
+- **THEN** a leitura da WoS reprova, nomeando `notas_sementes` e o identificador escrito por
+  extenso
 
 ### Requirement: Autoteste prova a citação pelo DOI
 O autoteste SHALL, numa cópia, renumerar as sementes e exigir que o procedimento gerado leve
@@ -258,7 +260,7 @@ com `id`, DOI ausente, DOI de outra base, DOI repetido, `SEn` na prosa, marcador
 ausente) e exigir PROTOCOLO_ILEGIVEL.
 
 #### Scenario: Defeito injetado
-- **WHEN** o autoteste injeta `SE3` em `notas_sementes` de uma cópia da fonte
+- **WHEN** o autoteste injeta o identificador de uma semente escrito por extenso em `notas_sementes` de uma cópia da fonte
 - **THEN** a leitura da cópia reprova com PROTOCOLO_ILEGIVEL
 
 ### Requirement: Fonte localizada pela sigla da base
@@ -271,7 +273,7 @@ inexistente MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a base e o caminho pr
 #### Scenario: Fonte ausente
 - **WHEN** a tabela de bases do protocolo traz `eric` e não existe
   o `adaptador.toml` da pasta `eric` de `[execucao] buscas`
-- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando BD3, `eric` e o caminho
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando o id da base, `eric` e o caminho
 
 #### Scenario: Padrão sem a sigla
 - **WHEN** `[execucao] buscas` não contém `{sigla}`

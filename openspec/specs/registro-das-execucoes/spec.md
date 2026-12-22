@@ -25,7 +25,7 @@ da base.
 - **THEN** `buscas validar` reprova o registro, nomeando a base e a chave
 
 #### Scenario: Id de execução na forma de sondagem
-- **WHEN** uma execução de BD2 tem `id = "sd1-2026-11-25"`
+- **WHEN** uma execução de `BDn` tem `id = "sndn-2026-11-25"`
 - **THEN** `buscas validar` reprova o registro, nomeando a execução e a forma reservada
 
 ### Requirement: Mínimo do PRISMA-S
@@ -105,9 +105,10 @@ a recusa MUST nomear cada divergência e o comando que a corrige. A STR defasada
 bases; não há dispensa.
 
 #### Scenario: STR defasada
-- **WHEN** a STR3 do protocolo traz um termo que não consta do quadro da FCT3 e se executa
+- **WHEN** a STR da faceta das práticas do processo de ensino-aprendizagem do protocolo traz um
+  termo que não consta do quadro dessa faceta e se executa
   `buscas importar --base wos --expressao <id da geral> --arquivo exportacao.ris --retorno 183`
-- **THEN** a saída nomeia a STR3 e a correção por `termos validar --gravar`, termina com
+- **THEN** a saída nomeia essa STR e a correção por `termos validar --gravar`, termina com
   REPROVADO, o Zotero não é acessado, e o registro das execuções não muda
 
 ### Requirement: Importação recusada com procedimento defasado

@@ -31,8 +31,8 @@ protocolo, verificação inexistente no registro de verificações, peso negativ
 critério ou faixa fora de ordem. A mensagem MUST nomear o critério e o elemento inválido.
 
 #### Scenario: Componente inexistente
-- **WHEN** uma seção cita o componente `FCT9`, que não existe no protocolo
-- **THEN** a avaliação termina com REPROVADO, nomeando `FCT9` e a seção
+- **WHEN** uma seção cita uma faceta fora da tabela de facetas do protocolo
+- **THEN** a avaliação termina com REPROVADO, nomeando a faceta e a seção
 
 #### Scenario: Verificação inexistente
 - **WHEN** um critério cita uma verificação que o código não implementa
