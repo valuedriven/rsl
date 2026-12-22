@@ -27,7 +27,8 @@ from ..busca.recuperacao import (VIA_AMBOS, VIA_DOI, avalia_recuperacao, casa_se
                                  casa_titulo, chave_titulo, recupera_sementes,
                                  registros_unicos)
 from ..busca.anatomia import diagnosticar, monta_niveis, selecao
-from ..dominio.expressoes import (derivaveis, grupos_em_facetas, papeis, prova_da_composicao,
+from ..dominio.expressoes import (I_EB, derivaveis, grupos_em_facetas, papeis,
+                                  prova_da_composicao,
                                   satisfaz_em)
 from ..busca.derivacao import (carrega_facetas, derivar, expressoes_de, facetas_atingidas,
                                padrao, texto_do, vocabulario_da_base)
@@ -42,13 +43,16 @@ from ..busca.simulacao import diagnostica, simula_base, valida_termos
 from ..busca.simulacao import candidatos as candidatos_da_amostra
 from ..config import Configuracao, DadoDeEnsaio, relativo
 from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Uso
+from ..dominio.fontes import I_BD
+from ..dominio.questoes import I_FCT
+from ..dominio.sementes import I_SE
 from ..dominio.termos import FACETA_EXCLUIDOS, formas_de_numero
 from ..markdown import normaliza
 from ..memo import Memo
 from ..saida import Saida
-from ..adaptadores import da_base
+from ..adaptadores import I_EX, da_base
 from ..geracao import idiomas_do_termo, nucleo
-from . import ident_eb
+from . import ident
 from . import acoes_de, copia_da_entidade, temporarios_em
 from .fontes import (base_com, com_fonte, com_piloto_de_fidelidade, com_registro,
                      contexto_com_exclusao, contexto_com_exclusao_e_negacao, execucoes_gravadas,
@@ -180,17 +184,17 @@ def recuperacao(ctx, g):
     exatas, prefixo = casa_titulo(idx, chave_titulo("Um título completo"))
     g.testa("prefixo é indício, não recuperação", not exatas and bool(prefixo))
 
-    sementes = [{"id": f"SE{k}"} for k in range(1, 11)]
-    av = avalia_recuperacao(sementes, {f"SE{k}" for k in range(1, 9)}, limiar=0.8)
+    sementes = [{"id": ident(I_SE, k)} for k in range(1, 11)]
+    av = avalia_recuperacao(sementes, {ident(I_SE, k) for k in range(1, 9)}, limiar=0.8)
     g.testa("relato único: 8/10 = 80%, sem intervalo, no limiar",
             av["recuperadas"] == 8 and av["total"] == 10 and av["proporcao"] == 0.8
             and av["aprovada"] and "intervalo" not in av and "por_papel" not in av,
             f"{av['recuperadas']}/{av['total']} aprovada={av['aprovada']}")
-    av = avalia_recuperacao(sementes, {f"SE{k}" for k in range(1, 8)}, limiar=0.8)
+    av = avalia_recuperacao(sementes, {ident(I_SE, k) for k in range(1, 8)}, limiar=0.8)
     g.testa("7/10 fica abaixo do limiar de 80% e é declarada abaixo",
             av["recuperadas"] == 7 and not av["aprovada"], f"{av['proporcao']:.1%}")
     g.testa("ids recuperados na ordem das sementes",
-            av["ids"] == [f"SE{k}" for k in range(1, 8)], f"{av['ids']}")
+            av["ids"] == [ident(I_SE, k) for k in range(1, 8)], f"{av['ids']}")
 
     # Recuperação também pelo DOI: título divergente com o mesmo DOI conta, pelo DOI; o
     # prefixo confirmado pelo DOI conta pelo DOI; o prefixo sem DOI segue indício.
@@ -243,7 +247,7 @@ def recuperacao(ctx, g):
             saidas = {}
             for rotulo, c in (("com", cx_x), ("sem", cx_m)):
                 registro = {"bases": {bx0.bd_de[sigla_x]: {"base": sigla_x, "execucoes": [
-                    {"id": "EX1", "expressao": bx0.geral,
+                    {"id": ident(I_EX, 1), "expressao": bx0.geral,
                      "arquivo": str(pasta / "exec.ris"), "registros_lidos": 1,
                      "status": "valida"}]}}}
                 cfg = _em_cache(c, registro, pasta / rotulo)
@@ -435,22 +439,22 @@ def casamento(ctx, g):
     g.testa("STRX: registro com as facetas e o termo excluído no resumo é negado na "
             "derivação local",
             FACETA_EXCLUIDOS in fac and bx_x.ancoras <= fac
-            and not satisfaz_em(bx_x.grupos, ident_eb(1), fac)
+            and not satisfaz_em(bx_x.grupos, ident(I_EB, 1), fac)
             and expressoes_de(bx_x, fac) == [],
             f"{sorted(fac)} {expressoes_de(bx_x, fac)}")
     sem_ex = fac - {FACETA_EXCLUIDOS}
-    g.testa(f"STRX: sem o grupo `excluidos`, o mesmo registro satisfaz {ident_eb(1)} e compõe a "
+    g.testa(f"STRX: sem o grupo `excluidos`, o mesmo registro satisfaz {ident(I_EB, 1)} e compõe a "
             "executada",
-            satisfaz_em(bx_x.grupos, ident_eb(1), sem_ex)
-            and expressoes_de(bx_x, sem_ex) == [ident_eb(1), ident_eb(2), ident_eb(3), ident_eb(4)],
+            satisfaz_em(bx_x.grupos, ident(I_EB, 1), sem_ex)
+            and expressoes_de(bx_x, sem_ex) == [ident(I_EB, 1), ident(I_EB, 2), ident(I_EB, 3), ident(I_EB, 4)],
             f"{sorted(sem_ex)} {expressoes_de(bx_x, sem_ex)}")
     vocab_0 = carrega_facetas(b, [sigla_x])[sigla_x]
     fac_0 = facetas_atingidas(reg, {sigla_x: vocab_0})
     g.testa("sem STRX: sem `excluidos` no vocabulário, o registro casa as facetas e "
-            f"satisfaz {ident_eb(1)} como antes",
+            f"satisfaz {ident(I_EB, 1)} como antes",
             FACETA_EXCLUIDOS not in vocab_0 and FACETA_EXCLUIDOS not in fac_0
-            and satisfaz_em(b.grupos, ident_eb(1), fac_0)
-            and expressoes_de(b, fac_0) == [ident_eb(1), ident_eb(2), ident_eb(3), ident_eb(4)],
+            and satisfaz_em(b.grupos, ident(I_EB, 1), fac_0)
+            and expressoes_de(b, fac_0) == [ident(I_EB, 1), ident(I_EB, 2), ident(I_EB, 3), ident(I_EB, 4)],
             f"{sorted(fac_0)} {expressoes_de(b, fac_0)}")
     termo_ex = vocab_x[FACETA_EXCLUIDOS]["termos"][0]
     plural_ex = vocab_x[FACETA_EXCLUIDOS]["termos"][-1]
@@ -479,7 +483,7 @@ def casamento(ctx, g):
         facetas_esperadas = " ".join(sorted(f["id"] for f in bx_x.d["facetas"]))
         for rotulo, c in (("com", bx_x), ("sem", b)):
             registro = {"bases": {c.bd_de[sigla_x]: {"base": sigla_x, "execucoes": [
-                {"id": "EX1", "expressao": c.geral,
+                {"id": ident(I_EX, 1), "expressao": c.geral,
                  "arquivo": str(pasta / "exec.ris"), "registros_lidos": 2,
                  "status": "valida"}]}}}
             cfg = _em_cache(c.ctx, registro, pasta / rotulo)
@@ -493,20 +497,20 @@ def casamento(ctx, g):
             casado = por_titulo.get(reg["titulo"], {})
             if rotulo == "com":
                 g.testa(f"STRX: derivação nega o registro casado, omite `excluidos` das "
-                        f"facetas exibidas e não o conta em {ident_eb(1)}–{ident_eb(4)}",
+                        f"facetas exibidas e não o conta em {ident(I_EB, 1)}–{ident(I_EB, 4)}",
                         casado.get("facetas") == facetas_esperadas
                         and casado.get("expressoes") == ""
                         and all("excluidos" not in x["facetas"]
                                 for x in por_titulo.values())
-                        and [contagem.get(e) for e in (ident_eb(1), ident_eb(2), ident_eb(3), ident_eb(4))]
+                        and [contagem.get(e) for e in (ident(I_EB, 1), ident(I_EB, 2), ident(I_EB, 3), ident(I_EB, 4))]
                         == ["0", "0", "0", "1"],
                         f"{casado!r} {contagem}")
             else:
-                g.testa(f"sem STRX: derivação do registro casado compõe {ident_eb(1)}–{ident_eb(4)} e as "
+                g.testa(f"sem STRX: derivação do registro casado compõe {ident(I_EB, 1)}–{ident(I_EB, 4)} e as "
                         "contagens são as de antes",
                         casado.get("facetas") == facetas_esperadas
-                        and casado.get("expressoes") == " ".join(ident_eb(k) for k in range(1, 5))
-                        and [contagem.get(e) for e in (ident_eb(1), ident_eb(2), ident_eb(3), ident_eb(4))]
+                        and casado.get("expressoes") == " ".join(ident(I_EB, k) for k in range(1, 5))
+                        and [contagem.get(e) for e in (ident(I_EB, 1), ident(I_EB, 2), ident(I_EB, 3), ident(I_EB, 4))]
                         == ["1", "1", "1", "2"],
                         f"{casado!r} {contagem}")
 
@@ -696,9 +700,9 @@ def corpus(ctx, g):
         (pasta / "conferencia.ris").write_text(_ris(executados[:1] + [so_conferencia]),
                                                encoding="utf-8")
         registro = {"bases": {bd: {"base": sigla, "execucoes": [
-            {"id": "EX1", "expressao": b.geral, "arquivo": str(pasta / "executada.ris"),
+            {"id": ident(I_EX, 1), "expressao": b.geral, "arquivo": str(pasta / "executada.ris"),
              "registros_lidos": n, "status": "valida"},
-            {"id": "EX2", "expressao": conf, "arquivo": str(pasta / "conferencia.ris"),
+            {"id": ident(I_EX, 2), "expressao": conf, "arquivo": str(pasta / "conferencia.ris"),
              "registros_lidos": 2, "status": "valida"}]}}}
         # Outra base, com a geral trazendo um registro que satisfaz a complementar pelos
         # termos DELA: a fidelidade da primeira base não pode contá-lo.
@@ -706,7 +710,7 @@ def corpus(ctx, g):
         if outra is not None:
             (pasta / "outra.ris").write_text(_ris([de_outra]), encoding="utf-8")
             registro["bases"][b.bd_de[outra]] = {"base": outra, "execucoes": [
-                {"id": "EX1", "expressao": b.geral, "arquivo": str(pasta / "outra.ris"),
+                {"id": ident(I_EX, 1), "expressao": b.geral, "arquivo": str(pasta / "outra.ris"),
                  "registros_lidos": 1, "status": "valida"}]}
         cfg = _em_cache(ctx, registro, pasta)
         cr = com_registro(ctx.com_config(cfg), registro)
@@ -721,18 +725,18 @@ def corpus(ctx, g):
         with contextlib.redirect_stdout(relato_reg):
             fidelidade(bx, sigla, conf)
 
-        def sem_execucao(ident):
-            """Busca com o registro de execuções sem a execução `ident` da base testada."""
+        def sem_execucao(id_execucao):
+            """Busca com o registro de execuções sem a execução `id_execucao` da base testada."""
             d2 = copy.deepcopy(registro)
             d2["bases"][bd]["execucoes"] = [
-                e for e in d2["bases"][bd]["execucoes"] if e["id"] != ident]
+                e for e in d2["bases"][bd]["execucoes"] if e["id"] != id_execucao]
             return Busca(com_registro(cr, d2))
 
-        # EX1 é a geral; EX2 é a execução direta da complementar.
+        # A primeira execução é a geral; a segunda é a execução direta da complementar.
         cod_sem_executada, _, erro_sem_executada = _roda_analise(
-            lambda: fidelidade(sem_execucao("EX1"), sigla, conf))
+            lambda: fidelidade(sem_execucao(ident(I_EX, 1)), sigla, conf))
         cod_sem_direta, _, erro_sem_direta = _roda_analise(
-            lambda: fidelidade(sem_execucao("EX2"), sigla, conf))
+            lambda: fidelidade(sem_execucao(ident(I_EX, 2)), sigla, conf))
         # Só os da base sob teste: a segunda base, quando há, entra nas saídas pela sua
         # própria executada.
         registros = [x for x in _linhas_csv(cfg.saida("registros")) if x["base"] == sigla]
@@ -837,8 +841,8 @@ def corpus(ctx, g):
     g.testa(f"registro só da execução direta de {conf} fora de `registros.csv` "
             f"({len(registros)} de {n})",
             len(registros) == n and all(normaliza(x["titulo"]) != chave for x in registros))
-    esperado = [f"{bd}/EX1  {sigla} {b.geral}\n",
-                f"{bd}/EX2  {sigla} {conf} — execução direta de complementar\n"]
+    esperado = [f"{bd}/{ident(I_EX, 1)}  {sigla} {b.geral}\n",
+                f"{bd}/{ident(I_EX, 2)}  {sigla} {conf} — execução direta de complementar\n"]
     for nome, texto in (("derivar", relato.getvalue()), ("fidelidade", relato_fid.getvalue())):
         lidas, _, fora = texto.partition("deixadas de fora")
         g.testa(f"relato de `{nome}`: {b.geral} lida; {conf} deixada de fora, com o motivo", esperado[0] in lidas
@@ -922,7 +926,7 @@ def acoes_da_derivacao(ctx, g):
         pasta = pathlib.Path(tmp)
         (pasta / "executada.ris").write_text(_ris(executados), encoding="utf-8")
         registro = {"bases": {bd: {"base": sigla, "execucoes": [
-            {"id": "EX1", "expressao": b.geral, "arquivo": str(pasta / "executada.ris"),
+            {"id": ident(I_EX, 1), "expressao": b.geral, "arquivo": str(pasta / "executada.ris"),
              "registros_lidos": len(executados), "status": "valida"}]}}}
         cfg = _em_cache(ctx, registro, pasta)
         cr = com_registro(ctx.com_config(cfg), registro)
@@ -1019,10 +1023,10 @@ def recorte_local(ctx, g):
         (pasta / "conferencia.ris").write_text(_ris(conferencia), encoding="utf-8")
         bd = b.bd_de[sigla]
         registro = {"bases": {bd: {"base": sigla, "execucoes": [
-            {"id": "EX1", "expressao": b.geral,
+            {"id": ident(I_EX, 1), "expressao": b.geral,
              "arquivo": str(pasta / "executada.ris"), "registros_lidos": len(executada),
              "status": "valida"},
-            {"id": "EX2", "expressao": conf, "arquivo": str(pasta / "conferencia.ris"),
+            {"id": ident(I_EX, 2), "expressao": conf, "arquivo": str(pasta / "conferencia.ris"),
              "registros_lidos": len(conferencia), "status": "valida"}]}}}
         cfg = _em_cache(ctx, registro, pasta)
 
@@ -1223,7 +1227,7 @@ def anatomia(ctx, g):
                                      sementes)
         vigente = {n["expressao"]: n["texto_expressao"] for n in niveis0 if n["expressao"]}
         registro = {"bases": {b.bd_de[sigla]: {"base": sigla, "execucoes": [
-            {"id": "EX1", "expressao": b.geral, "arquivo": str(pasta / "executada.ris"),
+            {"id": ident(I_EX, 1), "expressao": b.geral, "arquivo": str(pasta / "executada.ris"),
              "registros_lidos": 1, "status": "valida", "data_hora": "2026-11-25T10:00",
              "texto": vigente[b.geral]}]}}}
         # Outra base recupera SX7, esperada também nesta: a seleção é da geral desta
@@ -1235,7 +1239,7 @@ def anatomia(ctx, g):
                 _ris_anat([(titulo_sx7, 2021, "10.0000/at.g", "eng", "JOUR")]),
                 encoding="utf-8")
             registro["bases"][b.bd_de[outra]] = {"base": outra, "execucoes": [
-                {"id": "EX1", "expressao": b.geral, "arquivo": str(pasta / "outra.ris"),
+                {"id": ident(I_EX, 1), "expressao": b.geral, "arquivo": str(pasta / "outra.ris"),
                  "registros_lidos": 1, "status": "valida",
                  "data_hora": "2026-11-25T10:00"}]}
         cfg = _em_cache(ctx, registro, pasta)
@@ -1537,7 +1541,7 @@ def anatomia(ctx, g):
             vigente_x = {n["expressao"]: n["texto_expressao"]
                          for n in niveis_x if n["expressao"]}
             registro_x = {"bases": {b.bd_de[sigla_x]: {"base": sigla_x, "execucoes": [
-                {"id": "EX2", "expressao": b.geral,
+                {"id": ident(I_EX, 2), "expressao": b.geral,
                  "arquivo": str(px / "executada.ris"), "registros_lidos": 1,
                  "status": "valida", "data_hora": "2026-11-25T10:00",
                  "texto": vigente_x[b.geral]}]}}}
@@ -1636,9 +1640,10 @@ def _em_cache(ctx, registro, pasta):
                 e["texto"] = _texto_vigente(ctx, base["base"], e["expressao"])
             e.setdefault("data_hora", "2026-01-01T00:00:00-03:00")
             origem = pathlib.Path(e.pop("arquivo"))
-            ident = hashlib.sha256(f"{bd}/{e['id']}".encode()).hexdigest()[:12]
-            e["identificador"] = ident
-            destino = cfg.caminho("temporarios.execucoes") / base["base"] / f"{ident}.ris"
+            id_execucao = hashlib.sha256(f"{bd}/{e['id']}".encode()).hexdigest()[:12]
+            e["identificador"] = id_execucao
+            destino = (cfg.caminho("temporarios.execucoes") / base["base"]
+                       / f"{id_execucao}.ris")
             destino.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(origem, destino)
     return cfg
@@ -1730,9 +1735,9 @@ def sensibilidade_analise(ctx, g):
         # Só a geral se exporta; a execução direta de uma complementar existe para provar que
         # a perda não a lê (nem a confere quanto à defasagem).
         registro = {"bases": {b.bd_de[sigla]: {"base": sigla, "execucoes": [
-            {"id": "EX1", "expressao": b.geral, "arquivo": str(pasta / "geral.ris"),
+            {"id": ident(I_EX, 1), "expressao": b.geral, "arquivo": str(pasta / "geral.ris"),
              "registros_lidos": len(executados) + len(perdidos), "status": "valida"},
-            {"id": "EX2", "expressao": b.complementares[0],
+            {"id": ident(I_EX, 2), "expressao": b.complementares[0],
              "arquivo": str(pasta / "geral.ris"),
              "registros_lidos": len(executados) + len(perdidos), "status": "valida"}]}}}
         # Uma segunda base, com as mesmas exportações, para o caso de uma base defasada entre
@@ -1740,7 +1745,7 @@ def sensibilidade_analise(ctx, g):
         segunda = _segunda_base_legivel(ctx, b, sigla)
         if segunda is not None:
             registro["bases"][b.bd_de[segunda]] = {"base": segunda, "execucoes": [
-                {"id": "EX1", "expressao": b.geral, "arquivo": str(pasta / "geral.ris"),
+                {"id": ident(I_EX, 1), "expressao": b.geral, "arquivo": str(pasta / "geral.ris"),
                  "registros_lidos": len(executados) + len(perdidos), "status": "valida"}]}
         cfg = _em_cache(ctx, registro, pasta)
         # O instantâneo é o documento real com o texto das sementes reduzido a um só item com
@@ -2314,7 +2319,7 @@ def sensibilidade_analise(ctx, g):
 
         # Faceta inexistente: DADOS, nomeando a chave, a faceta e as facetas do protocolo,
         # sem gravar; com a conferência desligada, a leitura passaria (o caso falharia).
-        inexistente = next(f"FCT{i}" for i in range(90, 100) if f"FCT{i}" not in ids)
+        inexistente = next(ident(I_FCT, i) for i in range(90, 100) if ident(I_FCT, i) not in ids)
         dado_f = le(classificado)
         chave_f = chave_da_entrada(dado_f["amostra"][0])
         dado_f["amostra"][0]["facetas"] = {inexistente: True}
@@ -2548,8 +2553,9 @@ def sensibilidade_analise(ctx, g):
 
         # A perda cresce, o passo da seleção muda e uma chave classificada deixa a amostra
         # sem deixar a perda: a classificação vai a `[[fora_da_amostra]]` e volta com a chave.
-        ident = hashlib.sha256(f"{b.bd_de[sigla]}/EX1".encode()).hexdigest()[:12]
-        geral_cache = cfg.caminho("temporarios.execucoes") / sigla / f"{ident}.ris"
+        id_geral = hashlib.sha256(
+            f"{b.bd_de[sigla]}/{ident(I_EX, 1)}".encode()).hexdigest()[:12]
+        geral_cache = cfg.caminho("temporarios.execucoes") / sigla / f"{id_geral}.ris"
         geral_antes = geral_cache.read_bytes()
 
         def conta_da_geral(n):
@@ -2558,7 +2564,7 @@ def sensibilidade_analise(ctx, g):
             nonlocal bx
             for base in registro["bases"].values():
                 for e in base["execucoes"]:
-                    if e["id"] == "EX1":
+                    if e["id"] == ident(I_EX, 1):
                         e["registros_lidos"] = n
             bx = Busca(com_registro(_contexto_copia(ctx, cfg), registro).com_zotero(None))
 
@@ -2768,7 +2774,7 @@ def sensibilidade_analise(ctx, g):
                                                  encoding="utf-8")
                     registro_ = {"bases": {b_base.bd_de[sigla_x]: {
                         "base": sigla_x, "execucoes": [
-                            {"id": "EX1", "expressao": b_base.geral,
+                            {"id": ident(I_EX, 1), "expressao": b_base.geral,
                              "arquivo": str(p / "geral.ris"),
                              "registros_lidos": len(executados_x) + len(perdidos_x),
                              "status": "valida"}]}}}
@@ -2922,19 +2928,19 @@ def exportacao_do_cache(ctx, g):
     bd = b.bd_de[sigla]
     executados = [(f"Registro sintetico {k} do cache no autoteste", b.ano_min,
                    f"10.0000/autoteste.cache.{k}") for k in (1, 2)]
-    ids = {"EX1": "a1b2c3d4e5f6", "EX2": "f6e5d4c3b2a1"}
+    ids = {ident(I_EX, 1): "a1b2c3d4e5f6", ident(I_EX, 2): "f6e5d4c3b2a1"}
     with tempfile.TemporaryDirectory() as tmp:
         pasta = pathlib.Path(tmp)
         registro = {"bases": {x["id"]: {"base": x["sigla"], "execucoes": []}
                               for x in b.d["bases"]}}
         registro["bases"][bd]["execucoes"] = [
-            {"id": "EX1", "expressao": b.geral, "identificador": ids["EX1"],
+            {"id": ident(I_EX, 1), "expressao": b.geral, "identificador": ids[ident(I_EX, 1)],
              "texto": _texto_vigente(ctx, sigla, b.geral),
              "filtros": {"ano": str(b.ano_min)}, "data_hora": "2026-01-01T00:00",
              "retorno": len(executados), "registros_lidos": len(executados),
              "colecao_zotero": "COL1", "duplicatas_removidas": 0, "duplicatas": [],
              "status": "valida", "estado": "ativa"},
-            {"id": "EX2", "expressao": b.complementares[0], "identificador": ids["EX2"],
+            {"id": ident(I_EX, 2), "expressao": b.complementares[0], "identificador": ids[ident(I_EX, 2)],
              "texto": _texto_vigente(ctx, sigla, b.complementares[0]),
              "filtros": {"ano": str(b.ano_min)}, "data_hora": "2026-01-01T00:00",
              "retorno": len(executados), "registros_lidos": len(executados),
@@ -2957,12 +2963,12 @@ def exportacao_do_cache(ctx, g):
                                             or {}).get("execucoes", [])}
                     for x in b.d["bases"]}
         problemas = problemas_registro(cx, arquivos, b.d["bases"])
-        esperado = cfg.caminho("temporarios.execucoes") / sigla / f"{ids['EX1']}.ris"
+        esperado = cfg.caminho("temporarios.execucoes") / sigla / f"{ids[ident(I_EX, 1)]}.ris"
         comando_ex1 = (f"python3 -m rsl buscas obter --base {sigla} --expressao "
-                       f"{b.geral} --execucao EX1")
+                       f"{b.geral} --execucao {ident(I_EX, 1)}")
         g.testa("cache vazio: `expressoes derivar` prossegue sem DADOS, registra a execução "
                 "com a baixa explícita e indica a reobtenção com o comando montado",
-                cod_d == Saida.OK and f"{bd}/EX1" in texto_d
+                cod_d == Saida.OK and f"{bd}/{ident(I_EX, 1)}" in texto_d
                 and comando_ex1 in texto_d and esperado.name in texto_d,
                 f"{cod_d.name} {texto_d[-200:]}")
         g.testa("cache vazio: `sensibilidade medir` prossegue com o que há e indica a "
@@ -2971,7 +2977,7 @@ def exportacao_do_cache(ctx, g):
                 and comando_ex1 in texto_s, f"{cod_s.name} {texto_s[-160:]}")
         g.testa("cache vazio: `dados validar` não reprova por cache ausente (a conferência não "
                 "exige o cache; a leitura recupera)",
-                not any(f"{bd}/EX1" in x and "buscas obter" in x for x in problemas),
+                not any(f"{bd}/{ident(I_EX, 1)}" in x and "buscas obter" in x for x in problemas),
                 f"{problemas[:1]}")
         g.testa("cache vazio: um único pedido ao Zotero (a primeira falta sem resposta fica "
                 "guardada e a leitura não repete o pedido)",
@@ -2986,7 +2992,7 @@ def exportacao_do_cache(ctx, g):
                 "nada provaria)", bool(prova), "nada registrado")
         esperado.parent.mkdir(parents=True)
         esperado.write_text(_ris(executados), encoding="utf-8")
-        (esperado.parent / f"{ids['EX2']}.ris").write_text(_ris(executados),
+        (esperado.parent / f"{ids[ident(I_EX, 2)]}.ris").write_text(_ris(executados),
                                                            encoding="utf-8")
         antes = len(chamadas)
         cod_c, saida_c, erro_c = _roda_analise(lambda: derivar(bx))
@@ -3114,24 +3120,24 @@ def identificador(ctx, g):
     registro a mais e com outra data e hora; 12 hexadecimais."""
     regs = le_ris(_ris([(f"Registro sintetico {k}", 2020, f"10.0000/autoteste.id.{k}")
                         for k in range(5)]))
-    base = identificador_execucao("wos", ident_eb(4), "2026-11-25T20:54:46-03:00", regs)
+    base = identificador_execucao("wos", ident(I_EB, 4), "2026-11-25T20:54:46-03:00", regs)
     g.testa("identificador: 12 hexadecimais",
             len(base) == 12 and all(c in "0123456789abcdef" for c in base), base)
     g.testa("identificador indiferente à ordem dos registros",
-            identificador_execucao("wos", ident_eb(4), "2026-11-25T20:54:46-03:00",
+            identificador_execucao("wos", ident(I_EB, 4), "2026-11-25T20:54:46-03:00",
                                    list(reversed(regs))) == base)
     g.testa("identificador muda com um registro a mais",
-            identificador_execucao("wos", ident_eb(4), "2026-11-25T20:54:46-03:00",
+            identificador_execucao("wos", ident(I_EB, 4), "2026-11-25T20:54:46-03:00",
                                    regs + regs[:1]) != base)
     g.testa("identificador muda com a mesma lista em outra data e hora",
-            identificador_execucao("wos", ident_eb(4), "2026-11-26T20:54:46-03:00", regs) != base)
+            identificador_execucao("wos", ident(I_EB, 4), "2026-11-26T20:54:46-03:00", regs) != base)
     g.testa("identificador da execução vazia distingue textos submetidos",
-            identificador_execucao("wos", ident_eb(4), "2026-11-25T20:54:46-03:00", [],
+            identificador_execucao("wos", ident(I_EB, 4), "2026-11-25T20:54:46-03:00", [],
                                    texto="texto submetido A")
-            != identificador_execucao("wos", ident_eb(4), "2026-11-25T20:54:46-03:00", [],
+            != identificador_execucao("wos", ident(I_EB, 4), "2026-11-25T20:54:46-03:00", [],
                                       texto="texto submetido B"))
     g.testa("identificador com registros não muda com o texto da execução",
-            identificador_execucao("wos", ident_eb(4), "2026-11-25T20:54:46-03:00", regs,
+            identificador_execucao("wos", ident(I_EB, 4), "2026-11-25T20:54:46-03:00", regs,
                                    texto="texto qualquer") == base)
 
 
@@ -3345,7 +3351,8 @@ def copias_conferidas(ctx, g):
         cx = cx.com_integracoes(zotero=fake)
         cache = cx.config.caminho("temporarios.execucoes") / "wos" / "COPIA1.ris"
         cache.parent.mkdir(parents=True, exist_ok=True)
-        c = {"id": "EX1", "execucao": "wos/EX1", "identificador": "COPIA1",
+        c = {"id": ident(I_EX, 1), "execucao": f"wos/{ident(I_EX, 1)}",
+             "identificador": "COPIA1",
              "colecao_zotero": "COL1", "exportacao": cache, "registros_lidos": 2,
              "duplicatas": []}
 
@@ -3532,7 +3539,8 @@ def modo_cache_das_execucoes(ctx, g):
         cx = base.com_config(cfg).com_integracoes(zotero=fake)
         cache = cx.config.caminho("temporarios.execucoes") / "wos" / "COPIA1.ris"
         cache.parent.mkdir(parents=True, exist_ok=True)
-        c = {"id": "EX1", "execucao": "wos/EX1", "identificador": "COPIA1",
+        c = {"id": ident(I_EX, 1), "execucao": f"wos/{ident(I_EX, 1)}",
+             "identificador": "COPIA1",
              "colecao_zotero": "COL1", "exportacao": cache, "registros_lidos": 2,
              "duplicatas": []}
         b = types.SimpleNamespace(ctx=cx, config=cx.config, force=False)
@@ -3808,7 +3816,7 @@ def recuperacao_com_copia_renovada(ctx, g):
         registro = {"bases": {x["id"]: {"base": x["sigla"], "execucoes": []}
                               for x in b0.d["bases"]}}
         registro["bases"][bd]["execucoes"] = [{
-            "id": "EX1", "expressao": b0.geral, "identificador": "RENOVA1",
+            "id": ident(I_EX, 1), "expressao": b0.geral, "identificador": "RENOVA1",
             "texto": _texto_vigente(ctx, sigla, b0.geral),
             "filtros": {}, "data_hora": "2026-01-01T00:00",
             "retorno": 1, "registros_lidos": 1, "colecao_zotero": "",
@@ -3984,23 +3992,25 @@ def _contexto_copia(ctx, cfg):
     return ctx.com_config(cfg)._copia(copia=True)
 
 
-def execucao_de_teste(ident, quando, estado, status="valida", lidos=10,
-                      base="wos", expressao=ident_eb(1)):
+def execucao_de_teste(id_execucao, quando, estado, status="valida", lidos=10,
+                      base="wos", expressao=ident(I_EB, 1)):
     """Consulta sintética do cálculo da versão ativa, com os campos que ele lê."""
-    return {"execucao": f"{base.upper()}/{ident}", "execucao_id": ident, "base": base,
+    return {"execucao": f"{base.upper()}/{id_execucao}", "execucao_id": id_execucao,
+            "base": base,
             "expressao": expressao, "data_hora": quando, "estado": estado,
             "status": status, "registros_lidos": lidos, "retorno": lidos}
 
 
-def entrada_do_registro(ident, quando, estado=None, status="valida", lidos=0,
-                        expressao=ident_eb(1), colecao="", texto=None, ctx=None, sigla=None,
+def entrada_do_registro(id_execucao, quando, estado=None, status="valida", lidos=0,
+                        expressao=ident(I_EB, 1), colecao="", texto=None, ctx=None, sigla=None,
                         **extra):
     """Entrada crua do registro, com os campos que a conferência exige; `estado` ausente
     quando None. `texto` omitido é o texto vigente da expressão na base (`ctx` e `sigla`),
     para a execução sintética não nascer defasada; sem eles, vazio."""
     if texto is None:
         texto = _texto_vigente(ctx, sigla, expressao) if ctx is not None else ""
-    e = {"id": ident, "identificador": f"ident{ident}", "expressao": expressao,
+    e = {"id": id_execucao, "identificador": f"ident{id_execucao}",
+         "expressao": expressao,
          "texto": texto, "filtros": {}, "data_hora": quando, "retorno": lidos,
          "registros_lidos": lidos, "colecao_zotero": colecao,
          "duplicatas_removidas": 0, "duplicatas": [], "status": status}
@@ -4023,33 +4033,33 @@ def versoes_das_execucoes(ctx, g):
     sigla0 = ctx.protocolo()["bases"][0]["sigla"]
     c = execucao_de_teste
     # Empate no maior instante: as três do grupo vencem juntas.
-    todas = [c("EX1", "2026-01-01T10:00", "vencido"),
-             c("EX2", "2026-01-04T10:00", "ativa"),
-             c("EX3", "2026-01-04T10:00", "ativa"),
-             c("EX4", "2026-01-04T10:00", "ativa")]
+    todas = [c(ident(I_EX, 1), "2026-01-01T10:00", "vencido"),
+             c(ident(I_EX, 2), "2026-01-04T10:00", "ativa"),
+             c(ident(I_EX, 3), "2026-01-04T10:00", "ativa"),
+             c(ident(I_EX, 4), "2026-01-04T10:00", "ativa")]
     ativas, vencidas, expurgadas, sem = R.versao_ativa(todas)
     g.testa("versão ativa: empate no maior `data_hora` mantém as três empatadas e vence a "
             "anterior",
-            [x["execucao_id"] for x in ativas] == ["EX2", "EX3", "EX4"]
-            and [x["execucao_id"] for x in vencidas] == ["EX1"] and not sem,
+            [x["execucao_id"] for x in ativas] == [ident(I_EX, 2), ident(I_EX, 3), ident(I_EX, 4)]
+            and [x["execucao_id"] for x in vencidas] == [ident(I_EX, 1)] and not sem,
             f"{[x['execucao_id'] for x in ativas]} {[x['execucao_id'] for x in vencidas]}")
     # Retorno zero concorre e vence.
     ativas, vencidas, _, _ = R.versao_ativa([
-        c("EX1", "2026-01-01T10:00", "vencido"),
-        c("EX2", "2026-01-04T10:00", "ativa", lidos=0)])
+        c(ident(I_EX, 1), "2026-01-01T10:00", "vencido"),
+        c(ident(I_EX, 2), "2026-01-04T10:00", "ativa", lidos=0)])
     g.testa("versão ativa: a execução de retorno zero vence a anterior",
-            [x["execucao_id"] for x in ativas] == ["EX2"]
-            and [x["execucao_id"] for x in vencidas] == ["EX1"], str(ativas))
+            [x["execucao_id"] for x in ativas] == [ident(I_EX, 2)]
+            and [x["execucao_id"] for x in vencidas] == [ident(I_EX, 1)], str(ativas))
     # Expurgada não concorre, mesmo sendo a mais recente.
     ativas, vencidas, expurgadas, _ = R.versao_ativa([
-        c("EX1", "2026-01-04T10:00", "ativa"),
-        c("EX2", "2026-01-05T10:00", "expurgada")])
+        c(ident(I_EX, 1), "2026-01-04T10:00", "ativa"),
+        c(ident(I_EX, 2), "2026-01-05T10:00", "expurgada")])
     g.testa("versão ativa: a expurgada não concorre, e a anterior volta a ser ativa",
-            [x["execucao_id"] for x in ativas] == ["EX1"]
-            and [x["execucao_id"] for x in expurgadas] == ["EX2"], str(ativas))
+            [x["execucao_id"] for x in ativas] == [ident(I_EX, 1)]
+            and [x["execucao_id"] for x in expurgadas] == [ident(I_EX, 2)], str(ativas))
     # Status inválido no maior grupo: sem versão ativa e sem reativar a anterior.
-    todas = [c("EX1", "2026-01-01T10:00", "vencido"),
-             c("EX2", "2026-01-04T10:00", "ativa", status="falhou")]
+    todas = [c(ident(I_EX, 1), "2026-01-01T10:00", "vencido"),
+             c(ident(I_EX, 2), "2026-01-04T10:00", "ativa", status="falhou")]
     ativas, vencidas, _, sem = R.versao_ativa(todas)
     try:
         R.exige_ativa(sem)
@@ -4058,73 +4068,73 @@ def versoes_das_execucoes(ctx, g):
         erro = str(e)
     g.testa("versão ativa: status inválido no maior grupo deixa o par sem versão ativa, "
             "mantém a anterior vencida e a leitura reprova sem reativá-la",
-            not ativas and [x["execucao_id"] for x in vencidas] == ["EX1"]
-            and ("EX2" in (erro or "")) and "é reativada" in (erro or ""),
+            not ativas and [x["execucao_id"] for x in vencidas] == [ident(I_EX, 1)]
+            and (ident(I_EX, 2) in (erro or "")) and "é reativada" in (erro or ""),
             f"{ativas} {vencidas} {erro}")
     # Materialização do par: ativa/vencido/expurgada, e a expurgada não muda.
-    dado = {"bases": {"BD1": {"base": "wos", "execucoes": [
-        entrada_do_registro("EX1", "2026-01-01T10:00", ctx=ctx, sigla=sigla0),
-        entrada_do_registro("EX2", "2026-01-04T10:00", ctx=ctx, sigla=sigla0),
-        entrada_do_registro("EX3", "2026-01-04T10:00", ctx=ctx, sigla=sigla0),
-        entrada_do_registro("EX4", "2026-01-02T10:00", estado="expurgada", ctx=ctx, sigla=sigla0)]}}}
-    R.recalcula_par(dado, "BD1", ident_eb(1))
-    estados = {e["id"]: e.get("estado") for e in dado["bases"]["BD1"]["execucoes"]}
+    dado = {"bases": {ident(I_BD, 1): {"base": "wos", "execucoes": [
+        entrada_do_registro(ident(I_EX, 1), "2026-01-01T10:00", ctx=ctx, sigla=sigla0),
+        entrada_do_registro(ident(I_EX, 2), "2026-01-04T10:00", ctx=ctx, sigla=sigla0),
+        entrada_do_registro(ident(I_EX, 3), "2026-01-04T10:00", ctx=ctx, sigla=sigla0),
+        entrada_do_registro(ident(I_EX, 4), "2026-01-02T10:00", estado="expurgada", ctx=ctx, sigla=sigla0)]}}}
+    R.recalcula_par(dado, ident(I_BD, 1), ident(I_EB, 1))
+    estados = {e["id"]: e.get("estado") for e in dado["bases"][ident(I_BD, 1)]["execucoes"]}
     g.testa("materialização: o grupo de maior instante fica ativa, a anterior vencida e a "
             "expurgada permanece expurgada",
-            estados == {"EX1": "vencido", "EX2": "ativa", "EX3": "ativa",
-                        "EX4": "expurgada"}, str(estados))
+            estados == {ident(I_EX, 1): "vencido", ident(I_EX, 2): "ativa", ident(I_EX, 3): "ativa",
+                        ident(I_EX, 4): "expurgada"}, str(estados))
     # Coerência conferida pelo `dados validar`.
-    coerente = {"bases": {"BD1": {"base": "wos", "execucoes": [
-        entrada_do_registro("EX1", "2026-01-01T10:00", "vencido", ctx=ctx, sigla=sigla0),
-        entrada_do_registro("EX2", "2026-01-04T10:00", "ativa", ctx=ctx, sigla=sigla0)]}}}
+    coerente = {"bases": {ident(I_BD, 1): {"base": "wos", "execucoes": [
+        entrada_do_registro(ident(I_EX, 1), "2026-01-01T10:00", "vencido", ctx=ctx, sigla=sigla0),
+        entrada_do_registro(ident(I_EX, 2), "2026-01-04T10:00", "ativa", ctx=ctx, sigla=sigla0)]}}}
     g.testa("coerência: estado gravado igual ao calculado não reprova",
-            R._problemas_versao_ativa(coerente, {"BD1": "wos"}, "registro") == [],
-            str(R._problemas_versao_ativa(coerente, {"BD1": "wos"}, "registro")))
+            R._problemas_versao_ativa(coerente, {ident(I_BD, 1): "wos"}, "registro") == [],
+            str(R._problemas_versao_ativa(coerente, {ident(I_BD, 1): "wos"}, "registro")))
     atrasado = copy.deepcopy(coerente)
-    atrasado["bases"]["BD1"]["execucoes"][1]["estado"] = "vencido"
-    probs = R._problemas_versao_ativa(atrasado, {"BD1": "wos"}, "registro")
+    atrasado["bases"][ident(I_BD, 1)]["execucoes"][1]["estado"] = "vencido"
+    probs = R._problemas_versao_ativa(atrasado, {ident(I_BD, 1): "wos"}, "registro")
     g.testa("coerência: ativa gravada como vencida reprova, nomeando execução, gravado e "
             "calculado",
-            any("EX2" in x and "'vencido'" in x and "'ativa'" in x for x in probs),
+            any(ident(I_EX, 2) in x and "'vencido'" in x and "'ativa'" in x for x in probs),
             str(probs))
     avancada = copy.deepcopy(coerente)
-    avancada["bases"]["BD1"]["execucoes"][0]["estado"] = "ativa"
-    probs = R._problemas_versao_ativa(avancada, {"BD1": "wos"}, "registro")
+    avancada["bases"][ident(I_BD, 1)]["execucoes"][0]["estado"] = "ativa"
+    probs = R._problemas_versao_ativa(avancada, {ident(I_BD, 1): "wos"}, "registro")
     g.testa("coerência: anterior gravada como ativa reprova, nomeando os dois valores",
-            any("EX1" in x and "'ativa'" in x and "'vencido'" in x for x in probs),
+            any(ident(I_EX, 1) in x and "'ativa'" in x and "'vencido'" in x for x in probs),
             str(probs))
     recente = copy.deepcopy(coerente)
-    recente["bases"]["BD1"]["execucoes"].append(
-        entrada_do_registro("EX3", "2026-01-05T10:00", "expurgada",
+    recente["bases"][ident(I_BD, 1)]["execucoes"].append(
+        entrada_do_registro(ident(I_EX, 3), "2026-01-05T10:00", "expurgada",
                             colecao="COLX", ctx=ctx, sigla=sigla0))
-    probs = R._problemas_versao_ativa(recente, {"BD1": "wos"}, "registro")
+    probs = R._problemas_versao_ativa(recente, {ident(I_BD, 1): "wos"}, "registro")
     g.testa("coerência: expurgada mais recente que o grupo ativo reprova, nomeando a "
             "execução e o grupo",
-            any("EX3" in x and "expurgada" in x and "mais recente" in x for x in probs),
+            any(ident(I_EX, 3) in x and "expurgada" in x and "mais recente" in x for x in probs),
             str(probs))
     invalido = copy.deepcopy(coerente)
-    invalido["bases"]["BD1"]["execucoes"].append(
-        entrada_do_registro("EX4", "2026-01-05T10:00", "ativa", status="falhou",
+    invalido["bases"][ident(I_BD, 1)]["execucoes"].append(
+        entrada_do_registro(ident(I_EX, 4), "2026-01-05T10:00", "ativa", status="falhou",
                             ctx=ctx, sigla=sigla0))
-    probs = R._problemas_versao_ativa(invalido, {"BD1": "wos"}, "registro")
+    probs = R._problemas_versao_ativa(invalido, {ident(I_BD, 1): "wos"}, "registro")
     g.testa("coerência: par sem versão ativa por status inválido reprova",
-            any("sem versão ativa" in x and "EX4" in x for x in probs), str(probs))
+            any("sem versão ativa" in x and ident(I_EX, 4) in x for x in probs), str(probs))
 
     # `dados validar`: estado obrigatório e restrito, no arquivo da base.
     bases = ctx.protocolo()["bases"]
     bd = bases[0]["id"]
     minimo = {bd: {"execucoes": [
-        entrada_do_registro("EX1", "2026-01-01T10:00", "ativa", ctx=ctx, sigla=sigla0)]}}
+        entrada_do_registro(ident(I_EX, 1), "2026-01-01T10:00", "ativa", ctx=ctx, sigla=sigla0)]}}
     sem_estado = copy.deepcopy(minimo)
     sem_estado[bd]["execucoes"][0].pop("estado")
     probs = problemas_registro(ctx, sem_estado, bases)
     g.testa("registro: entrada sem `estado` reprova e nomeia o campo",
-            any("EX1" in x and "estado" in x and "sem" in x for x in probs), str(probs))
+            any(ident(I_EX, 1) in x and "estado" in x and "sem" in x for x in probs), str(probs))
     fora = copy.deepcopy(minimo)
     fora[bd]["execucoes"][0]["estado"] = "expirada"
     probs = problemas_registro(ctx, fora, bases)
     g.testa("registro: `estado` fora de ativa/vencido/expurgada reprova e nomeia o valor",
-            any("EX1" in x and "expirada" in x for x in probs), str(probs))
+            any(ident(I_EX, 1) in x and "expirada" in x for x in probs), str(probs))
 
     # `execucoes versoes`: plano sem gravar, gravação e escopo.
     with tempfile.TemporaryDirectory() as tmp:
@@ -4137,9 +4147,9 @@ def versoes_das_execucoes(ctx, g):
         reg = {"bases": {x["id"]: {"base": x["sigla"], "execucoes": []}
                          for x in bx.d["bases"]}}
         reg["bases"][bd]["execucoes"] = [
-            entrada_do_registro("EX1", "2026-01-01T10:00", "ativa", expressao=expr,
+            entrada_do_registro(ident(I_EX, 1), "2026-01-01T10:00", "ativa", expressao=expr,
                                 ctx=ctx, sigla=sigla),
-            entrada_do_registro("EX2", "2026-01-04T10:00", None, expressao=expr,
+            entrada_do_registro(ident(I_EX, 2), "2026-01-04T10:00", None, expressao=expr,
                                 ctx=ctx, sigla=sigla)]
         _registro_nas_pastas(ctx, cx.config, reg)
         antes = arquivo.read_bytes()
@@ -4155,14 +4165,14 @@ def versoes_das_execucoes(ctx, g):
         estados = {e["id"]: e["estado"] for e in gravado}
         g.testa("`execucoes versoes --gravar`: o estado gravado passa a coincidir com a "
                 "versão calculada",
-                cod == Saida.OK and estados == {"EX1": "vencido", "EX2": "ativa"},
+                cod == Saida.OK and estados == {ident(I_EX, 1): "vencido", ident(I_EX, 2): "ativa"},
                 f"{cod.name} {erro[:120]} {estados}")
         # Filtro por expressão: o outro par fica fora da saída e intocado.
         outro = {"bases": {bd: {"base": sigla, "execucoes": list(gravado)}}}
         outro["bases"][bd]["execucoes"] += [
-            entrada_do_registro("EX3", "2026-01-02T10:00", "ativa", expressao=expr2,
+            entrada_do_registro(ident(I_EX, 3), "2026-01-02T10:00", "ativa", expressao=expr2,
                                 ctx=ctx, sigla=sigla),
-            entrada_do_registro("EX4", "2026-01-05T10:00", "ativa", expressao=expr2,
+            entrada_do_registro(ident(I_EX, 4), "2026-01-05T10:00", "ativa", expressao=expr2,
                                 ctx=ctx, sigla=sigla)]
         _registro_nas_pastas(ctx, cx.config, outro)
         # Nova invocação, novo contexto: a leitura desta execução é a do disco reescrito
@@ -4175,13 +4185,13 @@ def versoes_das_execucoes(ctx, g):
         g.testa("`execucoes versoes` com base e expressão trata só o par pedido e deixa o "
                 "outro par intocado",
                 cod == Saida.OK and expr2 not in saida
-                and depois == {"EX1": "vencido", "EX2": "ativa", "EX3": "ativa",
-                               "EX4": "ativa"}, f"{cod.name} {erro[:120]} {depois}")
+                and depois == {ident(I_EX, 1): "vencido", ident(I_EX, 2): "ativa", ident(I_EX, 3): "ativa",
+                               ident(I_EX, 4): "ativa"}, f"{cod.name} {erro[:120]} {depois}")
         # Versão impossível de gravar: REPROVADO nomeando a execução, sem gravar.
         invalido = {"bases": {bd: {"base": sigla, "execucoes": [
-            entrada_do_registro("EX1", "2026-01-01T10:00", "ativa", expressao=expr,
+            entrada_do_registro(ident(I_EX, 1), "2026-01-01T10:00", "ativa", expressao=expr,
                                 ctx=ctx, sigla=sigla),
-            entrada_do_registro("EX2", "2026-01-04T10:00", "ativa", status="falhou",
+            entrada_do_registro(ident(I_EX, 2), "2026-01-04T10:00", "ativa", status="falhou",
                                 expressao=expr, ctx=ctx, sigla=sigla)]}}}
         _registro_nas_pastas(ctx, cx.config, invalido)
         cx = cx._copia(lidos={}, destino=None)
@@ -4190,7 +4200,7 @@ def versoes_das_execucoes(ctx, g):
             cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
         g.testa("`execucoes versoes --gravar`: par sem versão ativa sai com REPROVADO, "
                 "nomeia a execução, não grava e indica a ação corretiva",
-                cod == Saida.REPROVADO and "EX2" in saida_v
+                cod == Saida.REPROVADO and ident(I_EX, 2) in saida_v
                 and antes == arquivo.read_bytes() and len(acoes_v) == 1
                 and "corrigir o `status` das execuções inválidas" in acoes_v[0]
                 and "buscas versionar --gravar" in acoes_v[0]
@@ -4216,8 +4226,8 @@ def lotes_de_uma_consulta(ctx, g):
         return
 
     # O instante de importação é o mesmo para os lotes de uma consulta: na versão ativa
-    # eles empatam e ficam ativos juntos, como no registro real (Ex.: ERIC, EX4-EX11,
-    # todas "2026-12-03T21:40:00-03:00").
+    # eles empatam e ficam ativos juntos, como no registro real (Ex.: os lotes da ERIC,
+    # todos "2026-12-03T21:40:00-03:00").
     quando = "2026-12-03T21:40:00-03:00"
 
     def consulta(sigla, expressao, lotes):
@@ -4225,26 +4235,26 @@ def lotes_de_uma_consulta(ctx, g):
         texto); os demais campos são os que a conferência do registro exige."""
         bd = por_sigla[sigla]["id"]
         return {bd: {"execucoes": [
-            entrada_do_registro(ident, quando, "ativa", lidos=lidos, retorno=retorno,
-                                expressao=expressao, colecao="COL", texto=texto,
-                                ctx=ctx, sigla=sigla)
-            for ident, retorno, lidos, texto in lotes]}}
+            entrada_do_registro(id_execucao, quando, "ativa", lidos=lidos,
+                                retorno=retorno, expressao=expressao, colecao="COL",
+                                texto=texto, ctx=ctx, sigla=sigla)
+            for id_execucao, retorno, lidos, texto in lotes]}}
 
     def problemas(sigla, expressao, lotes):
         return problemas_registro(ctx, consulta(sigla, expressao, lotes), bases)
 
     def lotes_wos():
-        """Seis lotes da geral da WoS, um com retorno divergente (a EX17 recolocada)."""
+        """Seis lotes da geral da WoS, um com retorno divergente (o lote recolocado)."""
         texto = "texto da geral da WoS"
-        return [("EX17", 3848, 50, texto), ("EX18", 4798, 1000, texto),
-                ("EX19", 4798, 1000, texto), ("EX20", 4798, 1000, texto),
-                ("EX21", 4798, 798, texto), ("EX22", 4798, 1000, texto)]
+        return [(ident(I_EX, 17), 3848, 50, texto), (ident(I_EX, 18), 4798, 1000, texto),
+                (ident(I_EX, 19), 4798, 1000, texto), (ident(I_EX, 20), 4798, 1000, texto),
+                (ident(I_EX, 21), 4798, 798, texto), (ident(I_EX, 22), 4798, 1000, texto)]
 
     probs = problemas("wos", geral, lotes_wos())
     g.testa("lotes: retorno divergente reprova com DADOS, nomeando o grupo, as execuções, "
             "a soma e o retorno",
             any(getattr(x, "codigo", None) == Saida.DADOS and f"wos {geral}" in x
-                and "EX17" in x and "EX22" in x
+                and ident(I_EX, 17) in x and ident(I_EX, 22) in x
                 and "os registros lidos somam 4 848 para o retorno de 4 798" in x
                 for x in probs),
             "; ".join(str(x) for x in probs[:3]))
@@ -4252,18 +4262,18 @@ def lotes_de_uma_consulta(ctx, g):
     def lotes_eric():
         """Oito lotes coerentes da geral da ERIC: retorno 1 515, lidos somando 1 515."""
         texto = "texto da geral da ERIC"
-        return [("EX4", 1515, 200, texto), ("EX5", 1515, 200, texto),
-                ("EX6", 1515, 200, texto), ("EX7", 1515, 200, texto),
-                ("EX8", 1515, 200, texto), ("EX9", 1515, 200, texto),
-                ("EX10", 1515, 200, texto), ("EX11", 1515, 115, texto)]
+        return [(ident(I_EX, 4), 1515, 200, texto), (ident(I_EX, 5), 1515, 200, texto),
+                (ident(I_EX, 6), 1515, 200, texto), (ident(I_EX, 7), 1515, 200, texto),
+                (ident(I_EX, 8), 1515, 200, texto), (ident(I_EX, 9), 1515, 200, texto),
+                (ident(I_EX, 10), 1515, 200, texto), (ident(I_EX, 11), 1515, 115, texto)]
     g.testa("lotes: oito lotes da ERIC com o mesmo retorno e a soma dos lidos igualando-o "
             "não reprovam", problemas("eric", geral, lotes_eric()) == [],
             str(problemas("eric", geral, lotes_eric())[:2]))
 
     def lotes_particionadas():
         """Quatro textos de uma complementar da ERIC: expressão particionada em consultas distintas."""
-        return [("EX1", 67, 67, "texto A"), ("EX2", 10, 10, "texto B"),
-                ("EX3", 7, 7, "texto C"), ("EX13", 0, 0, "texto D")]
+        return [(ident(I_EX, 1), 67, 67, "texto A"), (ident(I_EX, 2), 10, 10, "texto B"),
+                (ident(I_EX, 3), 7, 7, "texto C"), (ident(I_EX, 13), 0, 0, "texto D")]
     g.testa("lotes: textos diferentes partem a expressão em grupos próprios, sem reprovação "
             "pela regra", problemas("eric", outra, lotes_particionadas()) == [],
             str(problemas("eric", outra, lotes_particionadas())[:2]))
@@ -4325,9 +4335,9 @@ def _patches(fake):
     return sum(1 for m, _, _ in fake.pedidos if m == "PATCH")
 
 
-def _entrada(chave, doi, titulo, base="B", execucao="EX1", colecao="COL"):
+def _entrada(chave, doi, titulo, base="B", execucao=ident(I_EX, 1), colecao="COL"):
     """Entrada sintética do plano de deduplicação."""
-    return {"bd": "BD0", "base": base, "execucao": execucao, "identificador": "x",
+    return {"bd": ident(I_BD, 0), "base": base, "execucao": execucao, "identificador": "x",
             "colecao": colecao, "item": {},
             "campos": {"chave_item": chave, "doi": doi, "titulo": titulo}}
 
@@ -4385,8 +4395,8 @@ def plano_de_duplicatas(ctx, g):
     g.testa("prova: com a normalização da chave desligada (caixa baixa apenas), o mesmo DOI "
             "com e sem prefixo deixa de ser duplicata — o caso falharia",
             cod == Saida.OK, f"{cod.name}")
-    m = D.plano([_entrada("A", "10.1/x", "Mesmo item", execucao="EX1", colecao="COL1"),
-                 _entrada("A", "10.1/x", "Mesmo item", execucao="EX2", colecao="COL2")])
+    m = D.plano([_entrada("A", "10.1/x", "Mesmo item", execucao=ident(I_EX, 1), colecao="COL1"),
+                 _entrada("A", "10.1/x", "Mesmo item", execucao=ident(I_EX, 2), colecao="COL2")])
     g.testa("plano: mesmo item em duas coleções de execução é mesclagem e fica fora do plano",
             len(m.mesclados) == 1 and not m.grupos,
             f"{len(m.mesclados)} {m.grupos}")
@@ -4396,10 +4406,11 @@ def plano_de_duplicatas(ctx, g):
     g.testa("relato: nomeia o par duvidoso e os registros sem chave",
             "Pares duvidosos" in out.getvalue() and "sem DOI e sem título" in out.getvalue(),
             out.getvalue()[:120])
-    registro = {"bases": {"BD1": {"base": "a", "execucoes": [
-        {"id": "EX1", "registros_lidos": 40, "duplicatas_removidas": 3},
-        {"id": "EX2", "registros_lidos": 60, "duplicatas_removidas": 5}]}}}
-    consultas = [{"execucao": "BD1/EX1"}, {"execucao": "BD1/EX2"}]
+    registro = {"bases": {ident(I_BD, 1): {"base": "a", "execucoes": [
+        {"id": ident(I_EX, 1), "registros_lidos": 40, "duplicatas_removidas": 3},
+        {"id": ident(I_EX, 2), "registros_lidos": 60, "duplicatas_removidas": 5}]}}}
+    consultas = [{"execucao": f"{ident(I_BD, 1)}/{ident(I_EX, 1)}"},
+                 {"execucao": f"{ident(I_BD, 1)}/{ident(I_EX, 2)}"}]
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         D._relato(D.Plano(), registro, consultas, "moveria")
@@ -4887,7 +4898,7 @@ def importacao_por_manifesto(ctx, g):
                         justificar="")
             base.update(k)
             return argparse.Namespace(**base)
-        lote_com = ns(lote="m.toml", base=sigla, expressao=ident_eb(4), arquivo="a.ris")
+        lote_com = ns(lote="m.toml", base=sigla, expressao=ident(I_EB, 4), arquivo="a.ris")
         cod, _, erro = _roda_analise(lambda: E.recusa_lote_com_individual(lote_com))
         g.testa("--lote com argumento posicional: USO, nomeando-os",
                 cod == Saida.USO and "BASE" in erro and "ARQUIVO" in erro, f"{cod.name}")
@@ -4956,7 +4967,7 @@ def defasagem_na_importacao(ctx, g):
                 ctx, raiz / nome, registro={sigla: R.texto_do_registro(execucoes)})
             return Busca(cx), _FakeZotero(chave)
 
-        antiga = entrada_do_registro("EX0", "2025-12-01T10:00", expressao=b.geral,
+        antiga = entrada_do_registro(ident(I_EX, 0), "2025-12-01T10:00", expressao=b.geral,
                                      texto="texto da execução de antes da mudança",
                                      ctx=ctx, sigla=sigla)
         bx, fake = cenario_em_memoria("reexecucao", [antiga])
@@ -5057,9 +5068,10 @@ def leitura_da_cadeia(ctx, g):
     termo_novo = "termo novo do autoteste de defasagem"
     quando = "2026-01-01T00:00:00-03:00"
 
-    def entrada(texto, lidos=0, ident="EX1"):
+    def entrada(texto, lidos=0, id_execucao=ident(I_EX, 1)):
         return {"bases": {bd: {"base": sigla, "execucoes": [
-            {"id": ident, "identificador": f"ident-{ident}", "expressao": expressao,
+            {"id": id_execucao, "identificador": f"ident-{id_execucao}",
+             "expressao": expressao,
              "texto": texto, "data_hora": quando, "retorno": lidos,
              "registros_lidos": lidos, "colecao_zotero": "" if lidos == 0 else "COL",
              "duplicatas_removidas": 0, "duplicatas": [], "status": "valida",
@@ -5396,7 +5408,7 @@ def leitura_sem_registros(ctx, g):
             grava_texto(destino, ris)
             execucoes_comp = _execucoes_gravadas(bx, bd_comp)
             execucoes_comp.append(entrada_do_registro(
-                "EX0", quando, estado="ativa", lidos=len(lidos), expressao=conferencia,
+                ident(I_EX, 0), quando, estado="ativa", lidos=len(lidos), expressao=conferencia,
                 colecao="", texto=_texto_vigente(cx, sigla_comp, conferencia),
                 identificador=ident_der))
             _grava_execucoes_da_base(bx, sigla_comp, execucoes_comp)
@@ -5421,18 +5433,18 @@ def leitura_sem_registros(ctx, g):
         execucoes = _execucoes_gravadas(bx, bd)
         ids = {e.get("id") for e in execucoes if isinstance(e, dict)}
         n = 1
-        while f"EX{n}" in ids:
+        while ident(I_EX, n) in ids:
             n += 1
-        ident = "vazia" + "0" * 7
+        id_vazia = "vazia" + "0" * 7
         execucoes.append({
-            "id": f"EX{n}", "identificador": ident, "expressao": bx.geral,
+            "id": ident(I_EX, n), "identificador": id_vazia, "expressao": bx.geral,
             "texto": texto, "filtros": {"ano": "2020-2026"},
             # Posterior a toda execução real: a recuperação lê só a mais recente da base.
             "data_hora": "2099-01-01T00:00:00-03:00", "retorno": 0, "registros_lidos": 0,
             "colecao_zotero": "", "duplicatas_removidas": 0, "duplicatas": [],
             "status": "valida"})
         _grava_execucoes_da_base(bx, sigla, execucoes)
-        alvo = f"{bx.sigla_de_bd.get(bd, bd)}-{bx.geral}-{ident}"
+        alvo = f"{bx.sigla_de_bd.get(bd, bd)}-{bx.geral}-{id_vazia}"
 
         cod, out, erro = _roda_analise(lambda: DV.derivar(bx))
         g.testa("derivação lê a execução vazia como zero, sem cache",
@@ -5573,21 +5585,21 @@ def recuperacao_na_geral(ctx, g):
     bd, n = b.bd_de[sigla], len(b.d["sementes"])
     exe, son = b.geral, b.complementares[0]
     completo = [
-        ("EX1", exe, "2026-12-03T22:00", [s1, r1]),
-        ("EX2", exe, "2026-12-04T21:00:00-03:00", [r1, r2]),
-        ("EX3", exe, "2026-12-04T23:00:00+00:00", [s2, r1]),
-        ("EX4", son, "2026-12-04T21:05:00-03:00", [r1, r2]),
-        ("EX5", son, "2026-12-04T21:05:00-03:00", [s3]),
-        ("EX6", son, "2026-12-01T00:00:00-03:00", [s4]),
+        (ident(I_EX, 1), exe, "2026-12-03T22:00", [s1, r1]),
+        (ident(I_EX, 2), exe, "2026-12-04T21:00:00-03:00", [r1, r2]),
+        (ident(I_EX, 3), exe, "2026-12-04T23:00:00+00:00", [s2, r1]),
+        (ident(I_EX, 4), son, "2026-12-04T21:05:00-03:00", [r1, r2]),
+        (ident(I_EX, 5), son, "2026-12-04T21:05:00-03:00", [s3]),
+        (ident(I_EX, 6), son, "2026-12-01T00:00:00-03:00", [s4]),
     ]
 
     def cenario(pasta, execucoes):
         pasta.mkdir(parents=True)
         lista = []
-        for ident, expr, quando, regs in execucoes:
-            arq = pasta / f"{ident}.ris"
+        for id_execucao, expr, quando, regs in execucoes:
+            arq = pasta / f"{id_execucao}.ris"
             arq.write_text(_ris(regs), encoding="utf-8")
-            lista.append({"id": ident, "expressao": expr, "data_hora": quando,
+            lista.append({"id": id_execucao, "expressao": expr, "data_hora": quando,
                           "arquivo": str(arq), "registros_lidos": len(regs),
                           "status": "valida"})
         registro = {"bases": {bd: {"base": sigla, "execucoes": lista}}}
@@ -5605,8 +5617,8 @@ def recuperacao_na_geral(ctx, g):
     def deixada(texto, ex, quando):
         return linha(texto, ex, quando, RG.MOTIVO_ANTERIOR) is not None
 
-    def semente(texto, ident):
-        return next((x for x in texto.splitlines() if f"] {ident:>4}. " in x), "")
+    def semente(texto, id_semente):
+        return next((x for x in texto.splitlines() if f"] {id_semente:>4}. " in x), "")
 
     with tempfile.TemporaryDirectory() as tmp:
         raiz = pathlib.Path(tmp)
@@ -5614,17 +5626,17 @@ def recuperacao_na_geral(ctx, g):
         cod, out, erro = _roda_analise(lambda: R.recuperacao(bx))
         g.testa("recuperação: da geral em duas datas, só a mais recente é lida, e a anterior "
                 "fica de fora com a data e o motivo",
-                cod == Saida.OK and lida(out, "EX2", "2026-12-04T21:00:00-03:00")
-                and deixada(out, "EX1", "2026-12-03T22:00")
+                cod == Saida.OK and lida(out, ident(I_EX, 2), "2026-12-04T21:00:00-03:00")
+                and deixada(out, ident(I_EX, 1), "2026-12-03T22:00")
                 and semente(out, i1).startswith("  [   ]"),
                 f"{cod.name} {erro[:120]} {out[:400]!r}")
         g.testa("recuperação: data e hora comparadas como instante — a posterior como texto "
                 "(+00:00) e anterior como instante fica de fora",
-                deixada(out, "EX3", "2026-12-04T23:00:00+00:00")
+                deixada(out, ident(I_EX, 3), "2026-12-04T23:00:00+00:00")
                 and semente(out, i2).startswith("  [   ]"), out[:400])
         g.testa("recuperação: a execução direta de complementar fica de fora, com o motivo",
                 all(linha(out, ex, "2026-12-04T21:05", RG.MOTIVO_DIRETA) is not None
-                    for ex in ("EX4", "EX5"))
+                    for ex in (ident(I_EX, 4), ident(I_EX, 5)))
                 and "INFORMATIVA" not in out, out[:700])
         g.testa("recuperação: semente só na execução direta de complementar não conta",
                 semente(out, i3).startswith("  [   ]") and semente(out, i4).startswith("  [   ]")
@@ -5632,11 +5644,11 @@ def recuperacao_na_geral(ctx, g):
         g.testa("recuperação: só a da geral se compara ao limiar",
                 out.count("APROVADA") + out.count("REPROVADA") == 1, out[-500:])
 
-        bi = cenario(raiz / "ilegivel", [(i, e, "ontem" if i == "EX2" else q, r)
+        bi = cenario(raiz / "ilegivel", [(i, e, "ontem" if i == ident(I_EX, 2) else q, r)
                                          for i, e, q, r in completo])
         cod_i, _, erro_i = _roda_analise(lambda: R.recuperacao(bi))
         g.testa("recuperação: data e hora ilegível da geral reprova com DADOS, nomeando a "
-                "execução", cod_i == Saida.DADOS and f"{bd}/EX2" in erro_i,
+                "execução", cod_i == Saida.DADOS and f"{bd}/{ident(I_EX, 2)}" in erro_i,
                 f"{cod_i.name} {erro_i[:160]}")
 
         _, txt = _desligada(RG, "versao_ativa",
@@ -5677,9 +5689,10 @@ def registro_em_toml(_ctx, g):
     from .. import arquivos as A                                     # noqa: PLC0415
     from ..busca import registro as RT                          # noqa: PLC0415
 
-    def entrada(ident, texto):
-        return {"id": ident, "identificador": f"id{ident}", "duplicatas": [],
-                "duplicatas_removidas": 0, "expressao": ident_eb(4), "texto": texto,
+    def entrada(id_execucao, texto):
+        return {"id": id_execucao, "identificador": f"id{id_execucao}",
+                "duplicatas": [],
+                "duplicatas_removidas": 0, "expressao": ident(I_EB, 4), "texto": texto,
                 "filtros": {"ano": "2017-2026"}, "data_hora": "2026-01-01T10:00",
                 "retorno": 1, "registros_lidos": 1, "colecao_zotero": "COL",
                 "status": "valida", "justificativa_divergencia": "", "estado": "ativa"}
@@ -5707,7 +5720,7 @@ def registro_em_toml(_ctx, g):
         como `Registro.salva` faz, com a conferência contra o lido."""
         cx.grava(("fonte", sigla, "execucoes"), RT.grava_toml(cx, sigla, execucoes))
 
-    lista = [entrada("EX1", aspas), entrada("EX2", "A")]
+    lista = [entrada(ident(I_EX, 1), aspas), entrada(ident(I_EX, 2), "A")]
     cx = com_registro(None)
     grava(cx, sigla, lista)
     texto = gravado_em(cx)
@@ -5736,7 +5749,7 @@ def registro_em_toml(_ctx, g):
     # `grava` compara o lido com o destino, então os dois precisam andar juntos.
     cx._lidos[alvo_do_registro] = cx._destino[alvo_do_registro] = comentario + texto
     texto = gravado_em(cx)
-    lista.append(entrada("EX3", aspas + " AND PY=2020"))
+    lista.append(entrada(ident(I_EX, 3), aspas + " AND PY=2020"))
     grava(cx, sigla, lista)
     depois = gravado_em(cx)
     g.testa("entrada nova ao fim: o texto anterior fica igual byte a byte, comentário "
@@ -5770,7 +5783,7 @@ def registro_em_toml(_ctx, g):
     cx = com_registro(antes)
     grava(cx, sigla, lista)
     depois = gravado_em(cx)
-    ini = antes.index('id = "EX3"')
+    ini = antes.index(f'id = "{ident(I_EX, 3)}"')
     ini = antes.rindex("[[execucoes]]", 0, ini)
     g.testa("entrada retirada: só o bloco dela sai, e o resto fica byte a byte",
             depois == antes[:ini]
@@ -5778,10 +5791,10 @@ def registro_em_toml(_ctx, g):
 
     # Arquivo vazio: a primeira entrada entra, e a leitura a devolve.
     cx = com_registro("")
-    grava(cx, sigla, [entrada("EX1", aspas)])
+    grava(cx, sigla, [entrada(ident(I_EX, 1), aspas)])
     vazio = gravado_em(cx)
     g.testa("arquivo vazio: a primeira entrada entra e a leitura a devolve",
-            A.le_toml(vazio) == {"execucoes": [entrada("EX1", aspas)]}, vazio[:200])
+            A.le_toml(vazio) == {"execucoes": [entrada(ident(I_EX, 1), aspas)]}, vazio[:200])
 
     # Com a troca por bloco desligada, o comentário do pesquisador se perderia.
     cx = com_registro(comentario + depois)
@@ -5853,14 +5866,14 @@ def registro_pelo_contexto(ctx, g, entrada):
         pasta = pathlib.Path(tmp) / "buscas"
         cx = ctx.com_config(Configuracao(
             ctx.config.com("execucao.buscas", str(pasta / "{sigla}")), ctx.config.arquivo))
-        texto = R.texto_do_registro([entrada("EX1", "consulta do contexto")])
+        texto = R.texto_do_registro([entrada(ident(I_EX, 1), "consulta do contexto")])
         com = cx.com_fontes({sigla: {"arquivos": {"execucoes": texto}, "estranhos": []}})
         sem_arquivo = not any(pasta.rglob("*")) if pasta.exists() else True
         lido, erros = R.arquivos_das_bases(com, bases)
         vazio, _ = R.arquivos_das_bases(cx, bases)
         g.testa("registro posto com `com_fontes` é lido sem nenhum arquivo no disco",
                 sem_arquivo and not erros
-                and [e["id"] for e in lido[bases[0]["id"]]["execucoes"]] == ["EX1"],
+                and [e["id"] for e in lido[bases[0]["id"]]["execucoes"]] == [ident(I_EX, 1)],
                 f"{sem_arquivo} {erros} {lido}")
         g.testa("sem o registro posto, a mesma pasta vazia não tem registro (o caso anterior "
                 "distingue a leitura do `Contexto` da do disco)",
@@ -5868,7 +5881,7 @@ def registro_pelo_contexto(ctx, g, entrada):
         registro, erros = R.Registro.le(com, bases)
         g.testa("o registro agregado vem da cópia em memória",
                 not erros and [c["execucao_id"] for c in registro.consultas()]
-                == ["EX1"], str(erros))
+                == [ident(I_EX, 1)], str(erros))
         ruim = cx.com_fontes({sigla: {"arquivos": {"execucoes": "execucoes = ["},
                                       "estranhos": []}})
         _, erros = R.arquivos_das_bases(ruim, bases)
@@ -5985,7 +5998,7 @@ def registro_como_modulo(ctx, g):
 
     def campos(identificador, texto="TS=(x)"):
         return {"identificador": identificador, "duplicatas": [],
-                "duplicatas_removidas": 0, "expressao": ident_eb(4), "texto": texto,
+                "duplicatas_removidas": 0, "expressao": ident(I_EB, 4), "texto": texto,
                 "filtros": {"ano": "2017-2026"}, "data_hora": "2026-01-01T10:00",
                 "retorno": 1, "registros_lidos": 1, "colecao_zotero": "COL",
                 "status": "valida", "justificativa_divergencia": "", "estado": "ativa"}
@@ -6003,8 +6016,8 @@ def registro_como_modulo(ctx, g):
                 cx._lidos[("fonte", sigla, "execucoes")] = texto
         return cx.com_destino_em_memoria()
 
-    texto1 = R.texto_do_registro([{**campos("idex1"), "id": "EX1"}])
-    texto2 = R.texto_do_registro([{**campos("idd1"), "id": "EX1"}])
+    texto1 = R.texto_do_registro([{**campos("idex1"), "id": ident(I_EX, 1)}])
+    texto2 = R.texto_do_registro([{**campos("idd1"), "id": ident(I_EX, 1)}])
 
     cx = com_registros({sigla1: texto1, sigla2: texto2})
     r, erros = R.Registro.le(cx, bases)
@@ -6013,8 +6026,8 @@ def registro_como_modulo(ctx, g):
     segunda = r.registra(sigla1, campos("idex2", texto="c"))
     terceira = r.registra(sigla1, campos("idex3", texto="d"))
     g.testa("registra aloca o próximo EXn livre, na ordem do registro",
-            segunda["id"] == "EX2" and terceira["id"] == "EX3"
-            and r.entrada(sigla1, "EX2") is segunda, f"{segunda} {terceira}")
+            segunda["id"] == ident(I_EX, 2) and terceira["id"] == ident(I_EX, 3)
+            and r.entrada(sigla1, ident(I_EX, 2)) is segunda, f"{segunda} {terceira}")
     g.testa("por_identificador acha a entrada da base pelo identificador",
             r.por_identificador(sigla1, "idex1") is not None
             and r.por_identificador(sigla2, "idex2") is None, "")
@@ -6058,20 +6071,20 @@ def registro_como_modulo(ctx, g):
     r4, _ = R.Registro.le(cx4, bases)
     r4.registra(sigla1, campos("idex2", texto="c"))
     r4.salva()                                  # primeira gravação
-    r4.marca(sigla1, "EX2", "vencido")
-    r4.acrescenta_duplicata(sigla1, "EX2", "ITEM-MOVIDO", "ITEM-MANTIDO")
+    r4.marca(sigla1, ident(I_EX, 2), "vencido")
+    r4.acrescenta_duplicata(sigla1, ident(I_EX, 2), "ITEM-MOVIDO", "ITEM-MANTIDO")
     r4.salva()                                  # segunda gravação do mesmo alvo, na mesma
                                                 # execução: aceita (a change 12 garante)
     gravado = cx4._destino[alvo1]
     cx5 = com_registros({sigla1: gravado})
     r5, erros5 = R.Registro.le(cx5, bases)
-    e5 = r5.entrada(sigla1, "EX2") or {}
+    e5 = r5.entrada(sigla1, ident(I_EX, 2)) or {}
     g.testa("marca e acrescenta_duplicata aparecem na releitura",
             not erros5 and e5.get("estado") == "vencido"
             and e5.get("duplicatas_removidas") == 1
             and e5.get("duplicatas") == [{"item": "ITEM-MOVIDO", "mantido": "ITEM-MANTIDO"}],
             str(e5))
-    e5b = next((e for e in ARQ.le_toml(gravado)["execucoes"] if e.get("id") == "EX2"), {})
+    e5b = next((e for e in ARQ.le_toml(gravado)["execucoes"] if e.get("id") == ident(I_EX, 2)), {})
     g.testa("a segunda salva do mesmo alvo, na mesma execução, é aceita (o texto gravado "
             "traz o estado novo)", e5b.get("estado") == "vencido", str(e5b))
 

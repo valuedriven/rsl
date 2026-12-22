@@ -24,7 +24,8 @@ from ..integracoes.memoria import (CHAVE_SINTETICA, ServidorVersoes,
                                    credenciais_sinteticas)
 from ..integracoes.zotero import cliente as ZC
 from ..saida import Saida
-from . import ident_eb
+from ..dominio.expressoes import I_EB
+from . import ident
 from . import acoes_de
 from .busca import entrada_do_registro, _texto_vigente
 from .dados import _so_as_chaves
@@ -228,9 +229,9 @@ def _fora_do_corpus_e_lotes(ctx, g):
                    if x["sigla"] == "wos")
         cx = _com_execucoes(cx, {wos: [
             _execucao("E4", 183, expressao=executada),
-            _execucao("E2", 49, expressao=ident_eb(2)),
-            _execucao("E3", 53, expressao=ident_eb(3)),
-            _execucao("E5", 4798, expressao=ident_eb(5))]})
+            _execucao("E2", 49, expressao=ident(I_EB, 2)),
+            _execucao("E3", 53, expressao=ident(I_EB, 3)),
+            _execucao("E5", 4798, expressao=ident(I_EB, 5))]})
         cod, saida, erro = _roda(lambda: CT.cmd_contar(cx, _args(json=True)))
         dado = json.loads(saida)["identificacao"]
         w = next(x for x in dado["por_base"] if x["base"] == wos)

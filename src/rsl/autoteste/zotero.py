@@ -43,7 +43,8 @@ from ..busca import execucao as E
 from ..config import RAIZ, Configuracao, relativo
 from ..erros import FonteExterna
 from ..saida import Saida
-from . import ident_eb
+from ..dominio.expressoes import I_EB
+from . import ident
 from . import copia_da_entidade, resultado, sinteticos, temporarios_em
 from ..busca.registro import caminho_do_registro
 from .busca import _registro_nas_pastas
@@ -322,9 +323,9 @@ def _colecoes(g, biblioteca):
     homônimas e identificador repetido reprovando com DADOS."""
     mae = "BUSCAS00"
     base = {"WOS00001": ("wos", mae), "SCO00001": ("scopus", mae),
-            "ERI00001": ("eric", mae), "EXE00001": (f"3f9a0c1d2e7b wos {ident_eb(4)} 2026-11-25",
+            "ERI00001": ("eric", mae), "EXE00001": (f"3f9a0c1d2e7b wos {ident(I_EB, 4)} 2026-11-25",
                                                     "WOS00001"),
-            "EXE00002": (f"aaaaaaaaaaaa wos {ident_eb(2)} 2026-11-25", "WOS00001")}
+            "EXE00002": (f"aaaaaaaaaaaa wos {ident(I_EB, 2)} 2026-11-25", "WOS00001")}
     srv = ServidorColecoes(biblioteca, base)
     cli = ZC.Cliente("local", None, srv, credenciais_sinteticas)
     cod, msgs = resultado(lambda: ZB.subcolecao(cli, biblioteca, mae, "scopus"))
@@ -355,7 +356,7 @@ def _colecoes(g, biblioteca):
     g.testa("reprovou (DADOS): homônimas também em `garante`, sem criar terceira",
             cod == Saida.DADOS and sum(1 for k, (nm, m) in srv.colecoes.items()
                                        if nm == "wos" and m == mae) == 2, f"{cod.name}")
-    srv.colecoes["EXE00003"] = (f"3f9a0c1d2e7b wos {ident_eb(4)} 2026-11-26", "WOS00001")
+    srv.colecoes["EXE00003"] = (f"3f9a0c1d2e7b wos {ident(I_EB, 4)} 2026-11-26", "WOS00001")
     cod, msgs = resultado(lambda: ZB.subcolecao(cli, biblioteca, "WOS00001", "",
                                                "3f9a0c1d2e7b"))
     g.testa("reprovou (DADOS): duas execuções com o mesmo identificador no início do nome",
@@ -1378,24 +1379,24 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
 
     # Alvo por base: as execuções válidas da expressão na WoS; a vencida aparece como excluída.
     cx_base = com_registro(cx, {"bases": {"BD1": {"base": "wos", "execucoes": [
-        {"id": f"{ident_eb(4)}EX1", "expressao": ident_eb(4), "texto": "T", "filtros": {},
+        {"id": f"{ident(I_EB, 4)}EX1", "expressao": ident(I_EB, 4), "texto": "T", "filtros": {},
          "data_hora": "2026-01-01T00:00", "retorno": len(itens),
          "registros_lidos": len(itens), "colecao_zotero": colecao,
          "duplicatas_removidas": 0, "duplicatas": [], "status": "valida"},
-        {"id": f"{ident_eb(4)}EX2", "expressao": ident_eb(4), "texto": "T", "filtros": {},
+        {"id": f"{ident(I_EB, 4)}EX2", "expressao": ident(I_EB, 4), "texto": "T", "filtros": {},
          "data_hora": "2026-01-01T00:01", "retorno": 1, "registros_lidos": 1,
          "colecao_zotero": colecao, "duplicatas_removidas": 0, "duplicatas": [],
          "status": "valida", "estado": "vencido"}]}}})
     srv_base = Servidor(biblioteca, colecao, copy.deepcopy(itens))
     cli_base = ZC.Cliente("web", CHAVE_SINTETICA, srv_base)
     cod, msgs, saida = _calado(lambda: C.complementar(
-        cx_base.com_integracoes(zotero=cli_base, metadados=Metadados(srv_base)), alvo(base="wos", expressao=ident_eb(4)),
+        cx_base.com_integracoes(zotero=cli_base, metadados=Metadados(srv_base)), alvo(base="wos", expressao=ident(I_EB, 4)),
         pausa=0))
-    g.testa(f"complementar wos {ident_eb(4)}: o plano cobre a versão ativa da base e a vencida aparece "
+    g.testa(f"complementar wos {ident(I_EB, 4)}: o plano cobre a versão ativa da base e a vencida aparece "
             "como excluída",
             cod == Saida.OK
-            and f"Alvo: execuções válidas de wos (BD1), expressão {ident_eb(4)}" in saida
-            and f"excluída: BD1/{ident_eb(4)}EX1 {ident_eb(4)} — versão vencida" in saida
+            and f"Alvo: execuções válidas de wos (BD1), expressão {ident(I_EB, 4)}" in saida
+            and f"excluída: BD1/{ident(I_EB, 4)}EX1 {ident(I_EB, 4)} — versão vencida" in saida
             and f"{len(itens)} item(ns) no alvo" in saida,
             f"{cod.name} {msgs[:1]} {saida[:200]!r}")
     # Desliga o cálculo da versão ativa: as duas execuções entram e a vencida deixa de ser
@@ -1404,7 +1405,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
     C.versao_ativa = lambda consultas: (list(consultas), [], [], {})
     try:
         cod_m, _, saida_m = _calado(lambda: C.complementar(
-            cx_base.com_integracoes(zotero=cli_base, metadados=Metadados(srv_base)), alvo(base="wos", expressao=ident_eb(4)),
+            cx_base.com_integracoes(zotero=cli_base, metadados=Metadados(srv_base)), alvo(base="wos", expressao=ident(I_EB, 4)),
             pausa=0))
     finally:
         C.versao_ativa = original_versao
@@ -1417,7 +1418,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
         cx_base.com_integracoes(zotero=cli_base, metadados=Metadados(srv_base)), alvo(base="wos", execucao="NAOEXISTE"),
         pausa=0))
     g.testa("complementar --execucao inexistente: DADOS e nomeia as execuções disponíveis",
-            cod == Saida.DADOS and any("NAOEXISTE" in m and f"{ident_eb(4)}EX1" in m and f"{ident_eb(4)}EX2" in m
+            cod == Saida.DADOS and any("NAOEXISTE" in m and f"{ident(I_EB, 4)}EX1" in m and f"{ident(I_EB, 4)}EX2" in m
                                        for m in msgs), f"{cod.name} {msgs[:1]}")
     original_exec = C._execucoes_da_base
     C._execucoes_da_base = (lambda b_, base, expr, execucao:

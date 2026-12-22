@@ -37,7 +37,6 @@ from ..config import DENTRO_DE_TEMPORARIOS
 from ..erros import ErroRSL
 from ..saida import Saida, registra_acao, reprova
 from .. import adaptadores as A
-from ..dominio.expressoes import I_EB
 
 
 class Grupo:
@@ -178,10 +177,10 @@ def resultado(funcao):
     return Saida.OK, []
 
 
-def ident_eb(n):
-    """Identificador de expressão da fixture, montado pelo prefixo da gramática: a fixture
-    não grava o identificador da composição real."""
-    return f"{I_EB.prefixo}{n}"
+def ident(identificador, n):
+    """Identificador da fixture, montado pelo prefixo da gramática: a fixture não grava o
+    identificador da composição real."""
+    return f"{identificador.prefixo}{n}"
 
 
 def acoes_de(funcao):

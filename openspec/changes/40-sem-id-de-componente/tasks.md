@@ -88,13 +88,13 @@ Regras que valem para todos os blocos:
 
 ## 5. Autoteste: helper e grupo busca
 
-- [ ] 5.1 `src/rsl/autoteste/__init__.py`: `ident(identificador, n)` generaliza `ident_eb`
+- [x] 5.1 `src/rsl/autoteste/__init__.py`: `ident(identificador, n)` generaliza `ident_eb`
   (D3), e os usos de `ident_eb` migram para ele.
-- [ ] 5.2 `src/rsl/autoteste/busca.py`: nenhum id literal com dígito, em nenhuma das famílias
+- [x] 5.2 `src/rsl/autoteste/busca.py`: nenhum id literal com dígito, em nenhuma das famílias
   EX, BD, SE, FCT. Cada id é montado por `ident` ou lido da cópia, e isso inclui nomes de caso,
   mensagens esperadas e comentários. Pronto: grupo `busca` aprova, sem caso não executado, e o
   grep do arquivo sai vazio.
-- [ ] 5.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 5.3 Rodar o autoteste completo e commitar o bloco.
 
 ## 6. Autoteste: demais fixtures
 

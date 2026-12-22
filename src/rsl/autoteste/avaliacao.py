@@ -19,7 +19,8 @@ from ..config import Configuracao
 from ..contexto import Contexto
 from ..erros import DadosInvalidos, ProtocoloInvalido
 from ..saida import ACAO_NAO_DECLARADA, Saida, bloco_acoes, em_acoes
-from . import ident_eb
+from ..dominio.expressoes import I_EB
+from . import ident
 from . import dado_protocolo as DP
 
 
@@ -107,22 +108,22 @@ def casos(ctx, g):
     # Aresta de composição falsa: STR4 não participa da expressão de composição 1 AND 2 AND 3, então
     # `coerencia_expressoes` não a impõe, ainda que a família STR -> EB seja a mesma.
     m = _mutado(ctx)
-    m["arestas"].append({"de": "STR4", "para": ident_eb(2), "tipo": "construcao",
+    m["arestas"].append({"de": "STR4", "para": ident(I_EB, 2), "tipo": "construcao",
                          "verificacao": "coerencia_expressoes", "acao": "regenerar"})
     r = _rubrica(m)
     on = RUB.regra_arestas(ctx, r, d, ligada=True)
     off = RUB.regra_arestas(ctx, r, d, ligada=False)
-    g.testa(f"aresta STR4 -> {ident_eb(2)} fora da composição reprova",
-            _problema(on, "STR4", ident_eb(2), "não impõe") and not off,
+    g.testa(f"aresta STR4 -> {ident(I_EB, 2)} fora da composição reprova",
+            _problema(on, "STR4", ident(I_EB, 2), "não impõe") and not off,
             f"on={on[:1]} off={off[:1]}")
 
     # A mesma família, mas uma STR que participa da expressão de composição 1 AND 2 AND 4, continua válida.
     m = _mutado(ctx)
-    alvo = next(a for a in m["arestas"] if a["de"] == "STR4" and a["para"] == ident_eb(3))
+    alvo = next(a for a in m["arestas"] if a["de"] == "STR4" and a["para"] == ident(I_EB, 3))
     alvo["verificacao"] = "coerencia_expressoes"
     r = _rubrica(m)
     on = RUB.regra_arestas(ctx, r, d, ligada=True)
-    g.testa(f"aresta STR4 -> {ident_eb(3)} dentro da composição não reprova", not on,
+    g.testa(f"aresta STR4 -> {ident(I_EB, 3)} dentro da composição não reprova", not on,
             f"on={on[:1]}")
 
     # Aresta manual com verificação automática: não é skill nem verificação manual.
@@ -456,13 +457,13 @@ def acoes_corretivas(ctx, g):
     # Métrica defasada: ação nomeia as execuções, importa e remede, e declara a parte do
     # pesquisador. Métrica vigente fora do limiar: diagnostica, sem reexecutar a busca.
     m_def = R.Medida(0.5, 0.8, estado="defasado",
-                     defasagens=(("wos", ident_eb(4), "texto antigo"),
-                                 ("scopus", ident_eb(4), "texto antigo")))
+                     defasagens=(("wos", ident(I_EB, 4), "texto antigo"),
+                                 ("scopus", ident(I_EB, 4), "texto antigo")))
     acao_def = R.acao_da_medida("recuperacao_sementes", m_def)
     g.testa("ação da recuperação defasada nomeia as execuções, manda importar e remedir, e "
             "diz que a execução nas bases é do pesquisador",
             all(t in acao_def for t in (
-                f"wos {ident_eb(4)}", f"scopus {ident_eb(4)}", "buscas importar",
+                f"wos {ident(I_EB, 4)}", f"scopus {ident(I_EB, 4)}", "buscas importar",
                 "indicadores medir --recuperacao",
                 "a execução nas bases é do pesquisador")),
             acao_def)
@@ -489,9 +490,9 @@ def acoes_corretivas(ctx, g):
 
     acao_fid_def = R.acao_da_medida("fidelidade", R.Medida(
         0.1, 0.2, estado="defasado", direcao="menor_melhor",
-        defasagens=(("wos", ident_eb(4), "texto antigo"),)))
+        defasagens=(("wos", ident(I_EB, 4), "texto antigo"),)))
     g.testa("ação da fidelidade defasada nomeia a execução e manda importar e remedir",
-            f"wos {ident_eb(4)}" in acao_fid_def
+            f"wos {ident(I_EB, 4)}" in acao_fid_def
             and "indicadores medir --fidelidade" in acao_fid_def
             and "a execução nas bases é do pesquisador" in acao_fid_def,
             acao_fid_def)
@@ -678,7 +679,7 @@ def defasagem(ctx, g):
     import tempfile
     from .busca import _cenario_sintetico                         # noqa: PLC0415
     antes_defasadas = R._defasadas
-    R._defasadas = lambda _b, _c: [("wos", ident_eb(4), "teste")]
+    R._defasadas = lambda _b, _c: [("wos", ident(I_EB, 4), "teste")]
     with tempfile.TemporaryDirectory() as tmp:
         cx, _ = _cenario_sintetico(ctx, pathlib.Path(tmp))
         try:

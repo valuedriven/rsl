@@ -25,7 +25,7 @@ from ..busca import Busca
 from ..busca import indicadores as I
 from ..busca import registro as RG
 from ..busca import sensibilidade as S
-from ..dominio.expressoes import satisfaz_em
+from ..dominio.expressoes import I_EB, satisfaz_em
 from ..dominio.termos import FACETA_EXCLUIDOS
 from ..busca.derivacao import carrega_facetas, facetas_atingidas
 from ..contexto import Contexto
@@ -38,7 +38,7 @@ from ..integracoes.zotero import copia as ZP
 from .busca import (_SemResposta, _base_que_compoe, _cenario_sintetico, _em_cache,
                     _ris, _ris_sim, _roda_analise, _titulo_que_satisfaz)
 from .fontes import com_registro, contexto_com_exclusao_e_negacao
-from . import ident_eb
+from . import ident
 from . import dado_protocolo as DP, resultado
 
 
@@ -911,7 +911,7 @@ def _volume(g):
                             rec(0.5, "parcial"))[0]
         g.testa("união parcial: recuperação abaixo do limiar não decide a regra",
                 r["estado"] == "parcial" and "não medida" in r["leitura"], repr(r))
-        I.defasadas = lambda *_a, **_k: [("a", ident_eb(4), "texto difere")]
+        I.defasadas = lambda *_a, **_k: [("a", ident(I_EB, 4), "texto difere")]
         r = I._volume_uniao(base(2000, "protocolo"), por_base, [], [], consultas,
                             rec(0.5))[0]
         g.testa("execução defasada marca o volume `defasado`", r["estado"] == "defasado",
@@ -1206,13 +1206,13 @@ def casos(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         caminho = pathlib.Path(tmp) / "memo.ris"
         caminho.write_text(_ris([("Primeiro", 2020, "10.0000/memo.um")]), encoding="utf-8")
-        validas = [{"id": "autoteste-memo", "base": "wos", "expressao": ident_eb(4),
+        validas = [{"id": "autoteste-memo", "base": "wos", "expressao": ident(I_EB, 4),
                     "exportacao": caminho, "registros_lidos": 1}]
         base_memo = _Base()
         base_memo.d = ctx.protocolo()
-        antes_m = I._registros_unicos(base_memo, "wos", ident_eb(4), validas)
+        antes_m = I._registros_unicos(base_memo, "wos", ident(I_EB, 4), validas)
         caminho.write_text(_ris([("Segundo", 2021, "10.0000/memo.dois")]), encoding="utf-8")
-        depois_m = I._registros_unicos(base_memo, "wos", ident_eb(4), validas)
+        depois_m = I._registros_unicos(base_memo, "wos", ident(I_EB, 4), validas)
         g.testa("memo da leitura da execução: reescrever a exportação muda o resultado da "
                 "calibração",
                 (antes_m or [{}])[0].get("titulo") == "Primeiro"
