@@ -84,17 +84,22 @@ Os nomes `--sensibilidade`, `[execucao] sensibilidade`, `sensibilidade` e
 A regra só se aplica com o volume acima da `capacidade_filtragem`. No protocolo, a restrição
 entra como degrau P5 da escada; com o escopo ampliado, adotá-lo é emenda de escopo.
 
-### D5. Migração do registro e do protocolo: passo do pesquisador
+### D5. Migração do registro e do protocolo
 
-O `expressoes_busca.toml` ganha `classe` em cada expressão no bloco do protocolo. O registro das
-execuções é migrado pelo pesquisador:
+O `expressoes_busca.toml` ganha `classe` em cada expressão no bloco do protocolo. A gramática
+exige numeração em sequência; por isso a geral recebe o id da expressão retirada (decisão do
+pesquisador: reutilização aceita). O que nomeava a expressão retirada sai, e não se marca
+`expurgada`:
 
-- as execuções da antiga conjunção das âncoras passam ao identificador da geral; o texto literal
-  segue conferido pela vigência;
-- as da antiga expressão com `(STR3 OR STR4)` ficam `expurgada`, ou são retiradas se a regra de
-  estado recusar o empate de `data_hora`.
+- sondagens (`sondagens.toml`), no bloco 1, pelo apply: as da expressão retirada são removidas;
+  as da antiga conjunção das âncoras passam ao id da geral;
+- registro das execuções (`execucoes.toml`), passo do pesquisador: as execuções da expressão
+  retirada são removidas; as da antiga conjunção passam ao id da geral, com o texto literal
+  conferido pela vigência.
 
-O apply ensaia a migração numa cópia em `/tmp`.
+Até a migração do registro, as execuções antigas do id reutilizado têm texto diferente do da geral;
+a conferência do registro real fica reprovada nesse intervalo. O apply ensaia a migração do
+registro numa cópia em `/tmp`.
 
 ### D6. Escopo ampliado: redação proposta, sujeita à revisão do pesquisador
 
@@ -150,7 +155,8 @@ O apply aplica estes textos como estão, salvo emenda antes do bloco do protocol
 
 ## Migration Plan
 
-1. Blocos 1 a 5: código, autoteste e protocolo.
+1. Blocos 1 a 5: código, autoteste e protocolo; o bloco 1 já leva a geral a estratégias,
+   avaliação, sondagens e procedimentos, para o autoteste aprovar a cada bloco.
 2. Bloco 6: limpeza das specs.
 3. Bloco 7, passo do pesquisador: migração do registro (D5) e conferência por `buscas validar`.
 
