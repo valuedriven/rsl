@@ -144,9 +144,9 @@ Regras para os blocos 8 a 11:
 
 ## 10. Deltas: termos e strings
 
-- [ ] 10.1 Deltas de `validacao-terminologica`, `geracao-das-strings`, `gestao-dos-termos`,
+- [x] 10.1 Deltas de `validacao-terminologica`, `geracao-das-strings`, `gestao-dos-termos`,
   `flexao-dos-termos`, `cascata-dos-artefatos` e `engine-de-derivacao`. Pronto como na 8.1.
-- [ ] 10.2 Rodar o autoteste completo e commitar o bloco.
+- [x] 10.2 Rodar o autoteste completo e commitar o bloco.
 
 ## 11. Deltas: busca e indicadores
 
