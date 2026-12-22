@@ -1,18 +1,17 @@
-"""Busca: registro das execuções, derivação local das expressões não executadas, recuperação
-das sementes, teste de fidelidade e expressão de controle de sensibilidade.
+"""Busca: registro das execuções, derivação local das complementares, recuperação das
+sementes, teste de fidelidade e perda da restrição.
 
-Executa-se nas bases a expressão que o protocolo declara executada, uma vez por base; a
-controle, uma única vez, para medir o custo em recall da executada. As demais expressões que a
-composição prova contidas na executada são calculadas aqui, sobre a exportação dela. A
-composição, a executada, a expressão de controle, o recorte e os limiares vêm do protocolo
+Executa-se nas bases a expressão geral que o protocolo declara pela classe, uma vez por base.
+As complementares que a composição prova contidas na geral são calculadas aqui, sobre a
+exportação dela, e a perda da restrição é a geral menos a união das complementares. A
+composição, a classe de cada expressão, o recorte e os limiares vêm do protocolo
 (`projeto mostrar --configuracao` exibe os valores em uso).
 
-Corpus: a derivação, o conjunto derivado da fidelidade e a recuperação das sementes leem só
-as execuções
-registradas da executada; a expressão de controle e as execuções diretas das expressões de conferência ficam
-de fora, e cada comando relata as lidas e as deixadas de fora, com o motivo. A sensibilidade
-lê a executada e a expressão de controle, cada uma pela sua execução; a fidelidade lê a execução direta do
-arquivo que recebe ou, sem ele, da execução registrada da expressão na base.
+Corpus: a derivação, o conjunto derivado da fidelidade, a recuperação das sementes e a perda da
+restrição leem só as execuções registradas da geral; as execuções diretas das complementares
+ficam de fora, e cada comando relata as lidas e as deixadas de fora, com o motivo. A
+fidelidade lê a execução direta do arquivo que recebe ou, sem ele, da execução registrada da
+complementar na base.
 
 Vocabulário do casamento local: em cada base, os termos da string composta para ela (a mesma
 composição que gera a consulta do procedimento de busca, com as formas de número e o radical

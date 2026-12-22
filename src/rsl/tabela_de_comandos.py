@@ -1042,8 +1042,8 @@ def _posicional(p, x):
 
 
 def _texto(x):
-    """A ajuda de `x`, resolvida no momento da montagem (o papel da expressão de controle pode
-    estar trocado pelo autoteste)."""
+    """A ajuda de `x`, resolvida no momento da montagem (a classe das expressões pode
+    estar trocada pelo autoteste)."""
     return x() if callable(x) else x
 
 

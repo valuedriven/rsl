@@ -2,9 +2,10 @@
 
 A consulta de cada nível é montada da mesma composição que gerou as consultas executadas:
 (1) só os DOIs das sementes diagnosticadas; (2) mais as cláusulas de filtro; (3) mais a
-a expressão de controle sem proximidade; (4) mais a expressão de controle; (5) mais a executada. O nível cuja expressão tem
-execução registrada é lido da exportação, filtrado pelos DOIs, e não se submete. A causa de
-cada semente é o primeiro nível em que o DOI dela desaparece.
+geral sem proximidade e sem exclusão; (4) mais a geral sem exclusão; (X) mais a exclusão da
+base, que completa a geral. O nível cuja expressão tem execução registrada é lido da
+exportação, filtrado pelos DOIs, e não se submete. A causa de cada semente é o primeiro
+nível em que o DOI dela desaparece.
 
 A submissão é manual, no navegador do pesquisador (AGENTS.md §9). Este módulo só monta o
 roteiro, lê as exportações que ele trouxer e atribui a causa.

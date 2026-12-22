@@ -123,6 +123,57 @@ DADOS e nomear o registro que falta. A geral MUST ser recusada com USO.
 - **WHEN** se pede a fidelidade da geral
 - **THEN** o subcomando sai com USO, nomeando as complementares
 
+### Requirement: Fidelidade recusa a geral ou a complementar defasada
+`indicadores medir --fidelidade` MUST recusar com REPROVADO, antes de gravar as divergências, quando
+alguma execução lida está defasada: as da geral que formam o conjunto derivado e, sem
+ARQUIVO, as da execução direta. Defasada é a execução com texto registrado diferente do
+texto vigente da expressão na fonte da base, ou sem texto registrado. A recusa SHALL nomear
+base, expressão, execução e motivo.
+
+#### Scenario: Geral defasada
+- **WHEN** a geral da WoS está registrada com o texto de antes da mudança das STRs e se
+  executa `indicadores medir --fidelidade --base wos --expressao <complementar>`
+- **THEN** o comando sai com REPROVADO, nomeia a geral da WoS e o motivo, e não imprime a
+  divergência nem grava a saída de `[saidas] fidelidade` da WoS para essa complementar
+
+#### Scenario: Execução direta defasada
+- **WHEN** a geral da WoS está vigente, a complementar registrada não, e não se dá arquivo
+- **THEN** o comando sai com REPROVADO, nomeando a complementar da WoS
+
+#### Scenario: Arquivo explícito
+- **WHEN** se dá ARQUIVO e a geral da base está vigente
+- **THEN** o arquivo é lido como execução direta sem conferência de texto, e a fidelidade é
+  medida como antes da mudança
+
+#### Scenario: Arquivo explícito com a geral defasada
+- **WHEN** se dá ARQUIVO e a geral da base está defasada
+- **THEN** o comando sai com REPROVADO, nomeando a geral
+
+### Requirement: Exclusão no casamento local da derivação
+Com a STR de exclusão presente, a avaliação local de toda expressão (derivação, fidelidade, calibração, análise da
+sensibilidade e simulação da geral) SHALL negar o registro que casa algum termo do
+grupo de exclusão da base. O casamento do grupo de exclusão SHALL seguir as regras do casamento
+das facetas (requisitos "Casamento local pelos termos da base" e "Casamento local respeita a
+fronteira entre trechos"), nos campos da negação declarada. O relato da recuperação das
+sementes SHALL apontar, como indício, a semente não recuperada cujo título, resumo ou
+palavras-chave casam termo da STRX, com o termo casado.
+
+#### Scenario: Complementar derivada com exclusão
+- **WHEN** um registro da exportação da geral casa as facetas de uma complementar e traz `child rearing` no
+  resumo, e a STRX contém `"child rearing"`
+- **THEN** o registro não entra nessa complementar derivada localmente
+
+#### Scenario: Semente negada pela exclusão
+- **WHEN** a semente SE3 não está na exportação da geral, e o seu título traz `child rearing`,
+  termo da STRX
+- **THEN** a recuperação das sementes relata SE3 como indício de perda pela exclusão, com o
+  termo casado, sem alterar a contagem
+
+#### Scenario: Sem termo excluído
+- **WHEN** não há STRX
+- **THEN** o casamento local e a recuperação das sementes dão o mesmo resultado de antes desta
+  capacidade
+
 ## MODIFIED Requirements
 
 ### Requirement: Recuperação das sementes na execução mais recente
@@ -150,6 +201,79 @@ expressão e o motivo.
 - **WHEN** a base tem a geral e duas complementares registradas e se executa `expressoes contar`
 - **THEN** o relato lista a geral como lida, e as complementares como deixadas de fora, com o
   motivo "execução direta de complementar"
+
+### Requirement: Retorno declarado obrigatório no registro de execução
+`buscas importar` SHALL exigir `--retorno` na validação de argumentos. Sem ele, o
+subcomando MUST sair com USO antes de ler qualquer arquivo, e nada é registrado. A ajuda
+(`-h`) SHALL apresentar `--retorno` como obrigatório.
+
+#### Scenario: Sem retorno
+- **WHEN** `buscas importar --base wos --expressao <id da geral> --arquivo exportacao.txt` é executado sem `--retorno`
+- **THEN** o subcomando sai com USO, nomeia `--retorno` como argumento exigido, e o
+  registro das execuções não muda
+
+#### Scenario: Ajuda
+- **WHEN** `buscas importar -h` é executado
+- **THEN** a sinopse mostra `--retorno RETORNO` fora de colchetes
+
+#### Scenario: Retorno no arquivo novo
+- **WHEN** `buscas importar` conclui uma execução com `--retorno 49`
+- **THEN** a entrada em `[[execucoes]]` do `execucoes.toml` da base traz `retorno` igual a 49
+
+### Requirement: Leitura MEDLINE da exportação do ERIC
+O arquivo de exportação com extensão `.nbib` SHALL ser lido no formato MEDLINE: cada linha
+traz uma tag de duas a quatro letras, um hífen e o valor; a linha indentada continua o valor
+da tag anterior, unida com espaço; o registro começa em `OWN` ou depois de linha em branco, e
+o arquivo com quebra CRLF se lê como o com LF. O registro sem título MUST NOT ser contado.
+Cada tag SHALL alimentar o campo que os demais leitores alimentam:
+
+| Tag | Campo |
+| --- | --- |
+| `TI` | título |
+| `AB` | resumo |
+| `OT` | palavras-chave, um valor por tag |
+| `AU` | autores |
+| `DP` | ano: o último número de quatro dígitos entre 1900 e 2099 do valor; sem ele, vazio |
+| `JT` | veículo |
+| `AID` | DOI, sem prefixo de URL; o valor que não é DOI não conta |
+| `OID` | identificador da base |
+| `LA` | idioma |
+| `PT` | tipo documental, na forma canônica |
+
+O tipo documental SHALL ser `JOUR` quando algum `PT` do registro é `Journal Articles`; senão,
+o do primeiro `PT` reconhecido: `Speeches/Meeting Papers` e `Collected Works - Proceedings`
+como `CPAPER`, `Books` como `BOOK`, `Dissertations/Theses` (com ou sem complemento) como
+`THES` e `Reports` (com ou sem complemento) como `RPRT`. Sem `PT` reconhecido, o tipo fica
+vazio. `buscas importar` SHALL conferir o retorno declarado contra os registros lidos do
+`.nbib` como contra qualquer outra exportação.
+
+#### Scenario: Registro do ERIC
+- **WHEN** um `.nbib` com quebra CRLF traz um registro com `TI`, dez `OT`, `DP  - 2023`,
+  `AID  - http://dx.doi.org/10.1080/10494820.2022.2039947`, `OID  - EJ1406645`, `PT  - Journal Articles`
+  e `PT  - Reports - Research`
+- **THEN** o registro sai com o título, dez palavras-chave separadas, ano `2023`, DOI
+  `10.1080/10494820.2022.2039947`, identificador `EJ1406645` e tipo `JOUR`
+
+#### Scenario: Relatório sem artigo
+- **WHEN** um registro traz só `PT  - Reports - Descriptive`
+- **THEN** o tipo é `RPRT`
+
+#### Scenario: Valor continuado
+- **WHEN** o `AB` de um registro continua em linha indentada
+- **THEN** o resumo é a união das duas linhas, com espaço
+
+#### Scenario: Importação conferida
+- **WHEN** `buscas importar --base eric --expressao <id da geral> --arquivo eric_4b.nbib --retorno 62`
+  é executado sobre um `.nbib` com 62 registros
+- **THEN** a conferência do retorno aprova, como com a mesma exportação em RIS
+
+#### Scenario: Ano depois do número do artigo
+- **WHEN** o `DP` de um registro é `e12809 2024`, e o de outro é `Article 1263006 2017`
+- **THEN** os anos são `2024` e `2017`
+
+#### Scenario: Data sem ano
+- **WHEN** o `DP` de um registro é `0`
+- **THEN** o ano fica vazio
 
 ## REMOVED Requirements
 
@@ -180,3 +304,11 @@ expressão e o motivo.
 ### Requirement: Fidelidade por base
 **Reason**: Os cenários fixavam identificadores de expressão.
 **Migration**: "Fidelidade por base e por complementar".
+
+### Requirement: Fidelidade recusa execução defasada
+**Reason**: Os cenários nomeavam o papel que deixou de existir.
+**Migration**: "Fidelidade recusa a geral ou a complementar defasada".
+
+### Requirement: Exclusão no casamento local
+**Reason**: Um cenário tinha identificador de expressão no título.
+**Migration**: "Exclusão no casamento local da derivação".

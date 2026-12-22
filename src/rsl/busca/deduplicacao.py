@@ -1,8 +1,8 @@
 """Deduplicação dos registros recuperados, feita sobre as coleções de execução do Zotero.
 
 O corpus é o mesmo da derivação: só as execuções da expressão que o protocolo declara
-executada, com status válido e estado não excluído. A expressão de controle e as execuções diretas das
-expressões de conferência ficam de fora e não são tocadas no Zotero.
+geral, com status válido e estado não excluído. As execuções diretas das
+complementares ficam de fora e não são tocadas no Zotero.
 
 A identidade é a mesma das análises: DOI normalizado ou, sem DOI, título normalizado. A
 primeira ocorrência na ordem do corpus (bases na ordem da tabela do protocolo; execuções na

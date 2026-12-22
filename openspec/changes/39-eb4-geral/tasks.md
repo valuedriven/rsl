@@ -99,7 +99,7 @@ ou do prefixo da gramática.
 
 ## 6. Deltas de limpeza das specs
 
-- [ ] 6.1 Para cada capacidade com `EB<dígito>` em `openspec/specs/` (`analise-da-sensibilidade`,
+- [x] 6.1 Para cada capacidade com `EB<dígito>` em `openspec/specs/` (`analise-da-sensibilidade`,
   `anatomia-da-perda`, `arquivos-do-protocolo`, `avaliacao-do-projeto`, `cobertura-por-base`,
   `complemento-dos-registros`, `derivacao-das-expressoes`, `engine-de-derivacao`,
   `geracao-das-strings`, `geracao-dos-procedimentos`, `gramatica-do-protocolo`,
@@ -110,7 +110,7 @@ ou do prefixo da gramática.
   complementar", "a complementar que exige todas as facetas"). O contrato não muda; título com id
   vai a REMOVED + ADDED. Pronto: `openspec validate 39-eb4-geral` aprova, e nenhum requisito com
   `EB<dígito>` fica fora de delta.
-- [ ] 6.2 Commitar o bloco.
+- [x] 6.2 Commitar o bloco.
 
 ## 7. Protocolo e passo do pesquisador
 

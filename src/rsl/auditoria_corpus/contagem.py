@@ -211,8 +211,8 @@ def _identificacao(b):
     """A identificação e as duplicatas da executada, por base e no total.
 
     O registro é a fonte: `registros_lidos` e `duplicatas_removidas` das execuções ativas da
-    executada — o mesmo corpus de `_selecao_do_corpus`, sem a expressão de controle nem as
-    de conferência. Base sem execução ativa não entra; sem nenhum arquivo de registro é DADOS."""
+    geral — o mesmo corpus de `_selecao_do_corpus`, sem as execuções diretas das
+    complementares. Base sem execução ativa não entra; sem nenhum arquivo de registro é DADOS."""
     registro = b.registro
     if registro.erros:
         raise DadosInvalidos(next(iter(registro.erros.values())))

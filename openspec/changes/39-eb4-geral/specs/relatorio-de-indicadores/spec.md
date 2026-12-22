@@ -35,6 +35,16 @@ duas execuções SHALL sair `não medido`.
 - **WHEN** um registro da execução direta de uma complementar na WoS não está na exportação da geral
 - **THEN** a relação dessa complementar com a geral sai violada, nomeando o registro
 
+### Requirement: Relatório só repete a regra
+A leitura da regra SHALL repetir o que a regra do protocolo indica para o valor medido e MUST
+NOT registrar decisão, emendar o protocolo nem alterar pendência. O relatório SHALL terminar
+com a lista do que não foi medido.
+
+#### Scenario: Regra indica manter a geral
+- **WHEN** a fração elegível da perda da restrição fica acima do limite superior da faixa
+- **THEN** o relatório diz que a regra indica manter a geral, e nenhum arquivo além do
+  relatório é gravado
+
 ## MODIFIED Requirements
 
 ### Requirement: Alcance da fração elegível declarado
@@ -111,6 +121,66 @@ marcas e sair com OK: a defasagem não interrompe o processamento (decisão de 2
 - **WHEN** algum indicador do relatório sai `defasado`
 - **THEN** `indicadores gerar` grava o relatório com a marca e o código é OK
 
+### Requirement: Forma de cada indicador
+Cada indicador SHALL trazer a base ou a união, o conjunto medido, as execuções lidas com a
+data, o numerador, o denominador, o valor, o limiar com a origem (`protocolo` ou `padrão
+(config.toml)`) e a leitura da regra. Indicador sem dado SHALL sair como `não medido`, com o
+motivo, e MUST NOT sair como zero nem como aprovado.
+
+#### Scenario: Linha completa
+- **WHEN** a recuperação das sementes da WoS foi medida
+- **THEN** a linha traz o conjunto (sementes indexadas na WoS), a execução lida e a data, o
+  numerador, o denominador, a proporção e o limiar com a origem
+
+#### Scenario: Fidelidade sem piloto
+- **WHEN** a ERIC não tem execução direta de nenhuma complementar
+- **THEN** a fidelidade da ERIC sai `não medido`, com o motivo "sem piloto de fidelidade"
+
+### Requirement: Indicador sem exportação no cache
+Indicador que lê os registros de uma execução cuja exportação a leitura não obteve — ausente
+no cache e não baixada, porque o Zotero não respondeu ou o comando roda com `--copia` — MUST
+NOT trazer valor, numerador nem leitura da regra, e SHALL nomear as execuções sem exportação e
+o comando que a reobtém, com a base, a expressão e a execução. A marca `defasado`, quando
+também couber, SHALL ser mantida. A ausência da exportação MUST NOT ser lida como zero
+registro.
+
+#### Scenario: Cache ausente
+- **WHEN** a recuperação das sementes da WoS lê execuções vigentes cujas exportações não
+  estão no cache e o Zotero não responde
+- **THEN** o indicador sai não medido, sem valor, e nomeia as execuções sem exportação e o
+  comando de reobtenção
+
+#### Scenario: Cache ausente e texto defasado
+- **WHEN** a execução da geral da Scopus tem texto diferente do vigente, a exportação não está
+  no cache e o Zotero não responde
+- **THEN** o indicador sai `defasado`, sem valor, nomeando a execução defasada e a exportação
+  ausente
+
+#### Scenario: Autoteste da exportação ausente
+- **WHEN** o autoteste remove do cache a exportação de uma execução vigente, sem Zotero que
+  responda
+- **THEN** a recuperação das sementes sai sem valor; com a regra desligada, sai com valor zero
+  e o caso falha
+
+### Requirement: Calibração
+A calibração SHALL ser, por base, os registros da geral que o casamento local reconhece
+na complementar que exige todas as facetas, sobre os registros da geral, com a contagem da derivação. É descritiva: MUST NOT
+ter limiar nem leitura de regra, e o relatório SHALL declarar que essa complementar é caracterização da
+interseção, nunca exclusão, e que o casamento local só aproxima a base.
+
+#### Scenario: Calibração da WoS
+- **WHEN** a geral da WoS tem 200 registros únicos e 60 casam as quatro facetas
+- **THEN** a calibração da WoS é 60/200, sem limiar, com a declaração do casamento local
+
+### Requirement: Fidelidade da derivação
+A fidelidade SHALL ser, por base e por complementar com execução direta
+registrada, a divergência simétrica entre o conjunto derivado e o executado, com o limiar de
+divergência, pela regra de `derivacao-das-expressoes`.
+
+#### Scenario: Divergência acima do limiar
+- **WHEN** a divergência de uma complementar na WoS é 0,14 e o limiar é 0,10
+- **THEN** a leitura da regra diz que a derivação local dessa complementar é reprovada nessa base
+
 ## REMOVED Requirements
 
 ### Requirement: Sensibilidade e fração elegível da diferença
@@ -120,3 +190,7 @@ marcas e sair com OK: a defasagem não interrompe o processamento (decisão de 2
 ### Requirement: Indicadores de integridade
 **Reason**: Sai a continência da executada na expressão de controle.
 **Migration**: "Integridade das execuções na base".
+
+### Requirement: Relatório não decide
+**Reason**: O cenário nomeava a decisão da expressão retirada.
+**Migration**: "Relatório só repete a regra".
