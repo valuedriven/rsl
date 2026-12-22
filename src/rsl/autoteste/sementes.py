@@ -11,6 +11,7 @@ import io
 import pathlib
 
 from ..dominio.comum import normaliza
+from ..dominio.expressoes import FACETA_EXCLUIDOS
 from ..dominio.questoes import I_FCT
 from ..dominio.sementes import (BIBLIOGRAFICOS, C_ALINHAMENTO, C_BASES, C_DOI, C_ID,
                                 C_REFERENCIA_CURTA, C_VERIFICACAO, I_SE, TT_SEMENTES)
@@ -367,6 +368,141 @@ def ensaio(ctx, g):
             "cobertura lexical" in ajuda and "recuperação das sementes" in ajuda
             and "`indicadores medir --recuperacao`" in ajuda and "não grava arquivo" in ajuda,
             ajuda[:300])
+
+    # Exclusão no ensaio: os termos da STR de exclusão são procurados nos três campos, as
+    # composições da geral e da restrição aplicam a exclusão e o relato mostra a conta sem
+    # ela; a cobertura pelas facetas âncora não aplica a exclusão.
+    exclu = "zzautoteste proibido"
+    t3 = termos[ids[2]][0]
+
+    def com_exclusao(novas, excluidos=True):
+        strings_ = {fid: dict(v) for fid, v in d["strings"].items()}
+        strings_[FACETA_EXCLUIDOS] = {"id": "STRX", "termos": [exclu]}
+        idioma = d["idiomas"][0] if d.get("idiomas") else "pt"
+        return dict(d, sementes=novas, strings=strings_,
+                    excluidos={idioma: [exclu]} if excluidos else {})
+
+    def linha_composicao(linhas):
+        return next((l for l in linhas
+                     if l.startswith(f"Composição de {d['expressao_geral']}:")), "")
+
+    def blocos_apos(linhas, inicio):
+        blocos = []
+        i = 0
+        while True:
+            j = next((k for k in range(i, len(linhas)) if inicio in linhas[k]), None)
+            if j is None:
+                return blocos
+            bloco = []
+            for l in linhas[j + 1:]:
+                if not l.startswith("  "):
+                    break
+                bloco.append(l)
+            blocos.append(bloco)
+            i = j + 1
+
+    def linhas_retiradas(linhas):
+        return [x for b in blocos_apos(linhas, "a exclusão retira") for x in b]
+
+    sxe1 = {"id": "SXE1", "chave": "Autoteste X1", "titulo": f"{t1} e {t2}",
+            "resumo": f"um {exclu} aqui", "palavras_chave": [], "alinhamento_facetas": {}}
+    d_ex1 = com_exclusao([sxe1])
+    linhas_ex1 = S.relata(d_ex1)
+
+    def caso_resumo(linhas):
+        geral = linha_composicao(linhas)
+        retiradas = linhas_retiradas(linhas)
+        return ("1 de 1 sementes a satisfazem só pelo título (1 sem a exclusão)" in geral
+                and "0 de 1, pelos três campos juntos (1 sem a exclusão)" in geral
+                and any("excluídos:" in l and exclu in l and "(R)" in l for l in linhas)
+                and any("SXE1" in x and exclu in x and "(R)" in x for x in retiradas))
+    g.testa("termo excluído no resumo: sai com a marca R, retira a semente da conta pelos "
+            "três campos e não da só pelo título, e a lista da exclusão a nomeia",
+            caso_resumo(linhas_ex1), linha_composicao(linhas_ex1))
+    linhas_ex1_sem = S.relata(com_exclusao([sxe1], excluidos=False))
+    g.testa("termo excluído no resumo: o caso falharia sem a exclusão aplicada",
+            not caso_resumo(linhas_ex1_sem), linha_composicao(linhas_ex1_sem))
+
+    sxe2 = {"id": "SXE2", "chave": "Autoteste X2", "titulo": f"{t1} e {t2}",
+            "resumo": "", "palavras_chave": [exclu], "alinhamento_facetas": {}}
+    d_ex2 = com_exclusao([sxe2])
+    linhas_ex2 = S.relata(d_ex2)
+
+    def caso_fora_do_titulo(linhas):
+        geral = linha_composicao(linhas)
+        return ("1 de 1 sementes a satisfazem só pelo título (1 sem a exclusão)" in geral
+                and "0 de 1, pelos três campos juntos (1 sem a exclusão)" in geral
+                and any("excluídos:" in l and exclu in l and "(P)" in l for l in linhas)
+                and any("SXE2" in x and exclu in x and "(P)" in x
+                        for x in linhas_retiradas(linhas)))
+    g.testa("termo excluído fora do título (nas palavras-chave) não afeta a conta só pelo "
+            "título", caso_fora_do_titulo(linhas_ex2), linha_composicao(linhas_ex2))
+    linhas_ex2_sem = S.relata(com_exclusao([sxe2], excluidos=False))
+    g.testa("termo excluído fora do título: o caso falharia sem a exclusão aplicada",
+            not caso_fora_do_titulo(linhas_ex2_sem), linha_composicao(linhas_ex2_sem))
+
+    if complementares:
+        sxe3 = {"id": "SXE3", "chave": "Autoteste X3", "titulo": f"{t1} e {t2} e {t3}",
+                "resumo": f"um {exclu} aqui", "palavras_chave": [],
+                "alinhamento_facetas": {}}
+        sxe4 = {"id": "SXE4", "chave": "Autoteste X4", "titulo": f"{t1} e {t2}",
+                "resumo": "", "palavras_chave": [], "alinhamento_facetas": {}}
+        sxe5 = {"id": "SXE5", "chave": "Autoteste X5", "titulo": f"{t1} e {t2}",
+                "resumo": f"um {exclu} aqui", "palavras_chave": [],
+                "alinhamento_facetas": {}}
+        d_ex3 = com_exclusao([sxe3, sxe4, sxe5])
+        linhas_ex3 = S.relata(d_ex3)
+
+        def caso_restricao(linhas):
+            retiradas = linhas_retiradas(linhas)
+            perda = [x for b in blocos_apos(linhas, "Sementes que a perda da restrição "
+                                                   "perderia") for x in b]
+            return (any("SXE3" in x and exclu in x and "(R)" in x for x in retiradas)
+                    and any("SXE5" in x and exclu in x and "(R)" in x for x in retiradas)
+                    and not any("SXE3" in x or "SXE5" in x for x in perda)
+                    and any("SXE4" in x for x in perda))
+        g.testa("restrição não confunde exclusão com perda: a semente excluída sai da conta "
+                "com exclusão e não entra na perda da restrição",
+                caso_restricao(linhas_ex3), "\n".join(linhas_ex3[-1400:]))
+        linhas_ex3_sem = S.relata(com_exclusao([sxe3, sxe4, sxe5], excluidos=False))
+        g.testa("restrição e perda: o caso falharia sem a exclusão aplicada",
+                not caso_restricao(linhas_ex3_sem), "\n".join(linhas_ex3_sem[-1400:]))
+    else:
+        g.nao_executa("nenhuma complementar declarada", quantos=2)
+
+    sxe6 = {"id": "SXE6", "chave": "Autoteste X6", "titulo": f"{t1} e {t2}",
+            "resumo": f"um {exclu} aqui", "palavras_chave": [], "alinhamento_facetas": {}}
+    d_sem_exclusao = com_exclusao([sxe6], excluidos=False)
+    linhas_sem_exclusao = S.relata(d_sem_exclusao)
+
+    def sem_rastro_de_exclusao(linhas):
+        return not any("exclus" in l.lower() for l in linhas)
+    g.testa("sem termo em [excluidos], o relato não traz linha sobre a exclusão e mantém as "
+            "contagens",
+            sem_rastro_de_exclusao(linhas_sem_exclusao)
+            and linha_composicao(linhas_sem_exclusao)
+            == (f"Composição de {d['expressao_geral']}: 1 de 1 sementes a satisfazem só pelo "
+                "título; 1 de 1, pelos três campos juntos."),
+            linha_composicao(linhas_sem_exclusao))
+    g.testa("sem termo em [excluidos]: o caso falharia se o relato trouxesse a exclusão",
+            not sem_rastro_de_exclusao(linhas_ex1), linha_composicao(linhas_ex1))
+
+    d_cov = dict(com_exclusao([sxe1]), ancoras=[ids[0], ids[1]])
+    ens_cov = S.ensaio(d_cov)
+    linhas_cov = S.cobertura(d_cov, ens_cov)
+
+    def cobertura_ancora_conta(linhas):
+        return all(any(l.strip().startswith(f"{f} —") and "1 de 1 sementes" in l
+                       and "pelos três campos" in l for l in linhas)
+                   for f in (ids[0], ids[1]))
+    g.testa("cobertura lexical pelas facetas âncora conta a semente com termo excluído",
+            cobertura_ancora_conta(linhas_cov), "\n".join(linhas_cov)[:800])
+    pf_cov = next(r for e, r in ens_cov if e["id"] == "SXE1")
+    g.testa("cobertura âncora: o caso falharia se a exclusão fosse aplicada à cobertura",
+            S.satisfaz(pf_cov, [[ids[0]], [ids[1]]], False)
+            and not S.satisfaz(pf_cov, [[ids[0]], [ids[1]]], False, True),
+            f"{S.satisfaz(pf_cov, [[ids[0]], [ids[1]]], False)}/"
+            f"{S.satisfaz(pf_cov, [[ids[0]], [ids[1]]], False, True)}")
 
 
 def _referencia_curta(ctx, g, itens, com, aprova_e_relata, regenerado):
