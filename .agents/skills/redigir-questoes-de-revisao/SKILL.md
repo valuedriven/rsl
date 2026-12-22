@@ -43,7 +43,7 @@ há efeito a medir. Nesta revisão:
 PICo (P, I, Co, O) fica para a revisão de intervenção, em que há população de
 participantes e fenômeno a comparar. No PCC não há quarto componente: a cobertura
 conceitual, a granularidade e o grau de formalização são atributos que a questão de
-caracterização (QER1) apura, e é deles que o objetivo geral se ocupa.
+caracterização apura, e é deles que o objetivo geral se ocupa.
 
 **A natureza da revisão declara-se, não se dissimula.** O parágrafo logo abaixo da QGR
 diz por que se adota o PCC e o que cada componente designa. Sem essa frase, a estrutura

@@ -8,7 +8,7 @@ description: "Triagem dos estudos (M3/E3) por título, resumo e texto completo, 
 | | Unidade | Critério | IA |
 | --- | --- | --- | --- |
 | **1ª** | título | pertinência temática preliminar | classificação assistida em paralelo |
-| **2ª** | título e resumo | critérios de elegibilidade, inclusive a disponibilidade do texto completo (CE6) | — |
+| **2ª** | título e resumo | critérios de elegibilidade, inclusive a disponibilidade do texto completo | — |
 | **3ª** | texto completo | critérios de elegibilidade | **excluída da decisão** |
 
 ## 1. O critério da 1ª filtragem

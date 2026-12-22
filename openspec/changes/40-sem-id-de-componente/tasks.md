@@ -108,13 +108,13 @@ Regras que valem para todos os blocos:
 
 ## 7. Skills
 
-- [ ] 7.1 Reescrever pelo papel:
+- [x] 7.1 Reescrever pelo papel:
   - `.agents/skills/redigir-questoes-de-revisao`, `analisar-conteudo-dos-estudos`;
   - `definir-conjunto-semente`, sem perder a regra de sequência, que se diz pela forma;
   - `filtrar-estudos`, `sondar-base` (a sintaxe do retorno pela forma) e `avaliar-busca`;
   - `gerar-strings-de-busca`: o procedimento de busca por citação.
   Pronto: grep sem achado em `.agents/skills`.
-- [ ] 7.2 Rodar o autoteste completo e commitar o bloco.
+- [x] 7.2 Rodar o autoteste completo e commitar o bloco.
 
 ## 8. Deltas: sondagens e procedimento
 

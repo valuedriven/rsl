@@ -95,7 +95,7 @@ divergiria na alteração seguinte do quadro terminológico. Consulta descrita e
 bloco da geral") não é consulta: quem a executa teria de montá-la à mão, e a fonte reprova.
 
 O roteiro de uma sondagem sai impresso, pronto para a sessão do pesquisador, por
-`python3 -m rsl buscas sondar <sigla> SDn`, sem `--retorno`: nada se grava. O roteiro se
+`python3 -m rsl buscas sondar <sigla> SNDn`, sem `--retorno`: nada se grava. O roteiro se
 executa antes da primeira execução numa base, na ordem das dependências. Afirmação
 feita de memória — que a ERIC não trunca (`ontolog*` devolve 0), que a BRAPCI tem teto de 1.000
 registros no retorno — só vale depois de sondagem registrada no roteiro da própria base, e não
@@ -156,8 +156,9 @@ pesquisador, porque é decisão de método, não de registro. O juízo de qual l
 observou é o de `--leitura`, e o estado de cada leitura é o do roteiro.
 
 **Leitura como relação entre retornos.** A parte da leitura que o retorno decide se
-declara em `relacao`, conjunção de comparações entre os retornos (`R1`, `R2`… na ordem das
-consultas) e inteiros: "0 < teste < controle" vira `relacao = "0 < R2 < R1"`. O que o retorno
+declara em `relacao`, conjunção de comparações entre os retornos (`RETn`, com n a ordem da
+consulta) e inteiros: "0 < teste < controle" vira `relacao = "0 < RETn < RETm"`, com n a
+posição da consulta do teste e m a da consulta de controle. O que o retorno
 não decide (o termo aparece nos registros abertos) vai em `conferir`, verificação qualitativa
 que o pesquisador confirma. Com `relacao` em toda leitura não inconclusiva, a leitura é
 **calculada** dos retornos, e não escolhida: as relações têm de ser mutuamente exclusivas, e
@@ -192,7 +193,7 @@ padrão: na consulta por referência, o literal resolvido no momento do registro
 referência, porque a expressão pode mudar depois. O retorno se anota como veio, sem
 arredondar.
 
-A sondagem se registra pelo mesmo comando, `buscas sondar --base <sigla> --sondagem SDn`, agora com `--retorno`
+A sondagem se registra pelo mesmo comando, `buscas sondar --base <sigla> --sondagem SNDn`, agora com `--retorno`
 (sinopse em `[guia] fluxo`), com a data e a hora, o retorno de cada consulta, a mensagem da interface, a leitura observada e,
 quando houver, a exportação. A leitura calculada dispensa `--leitura`; a que declara
 `conferir` exige `--conferido`, dado só depois de feita a verificação qualitativa.
@@ -226,8 +227,8 @@ vigente; a citação escrita na prosa tem de ser atualizada à mão, e a confer�
 reprova a que não resolve. O procedimento gerado traz, na §7, o roteiro completo só das
 sondagens sem resultado registrado que não bloqueiam a base; a que sustenta capacidade usada
 sem lastro não entra, porque a geração reprova, e o roteiro dela sai por `buscas sondar
-<sigla> SDn` ou pela folha de sessão. A registrada vai à tabela "Sondagens registradas", com
-a leitura, a conclusão e a citação. Para refazê-la, `python3 -m rsl buscas sondar <sigla> SDn`, sem `--retorno`, imprime
+<sigla> SNDn` ou pela folha de sessão. A registrada vai à tabela "Sondagens registradas", com
+a leitura, a conclusão e a citação. Para refazê-la, `python3 -m rsl buscas sondar <sigla> SNDn`, sem `--retorno`, imprime
 o roteiro completo, com o resultado vigente, sem gravar. Opção de registro passada sem
 `--retorno` sai com USO: o registro incompleto não vira impressão silenciosa.
 

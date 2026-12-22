@@ -207,7 +207,7 @@ A amostra da perda da restrição se classifica no próprio arquivo de sensibili
 juízo do pesquisador: em cada `[[amostra]]`, `facetas` já chega com a lista dos termos que o
 casamento local reconhece no título, nas palavras-chave e no resumo, por faceta; confira os
 termos, troque a lista por `true` ou `false` em cada faceta (uma por linha:
-`facetas.FCT1 = true`), completando as ausentes, e escreva `elegivel` (vazio, `yes` ou `no`);
+`facetas.FCTn = true`), completando as ausentes, e escreva `elegivel` (vazio, `yes` ou `no`);
 `nota` é opcional. A sugestão não fecha a classificação: faceta com lista de termos ainda
 conta como não classificada. `indicadores diagnosticar --sensibilidade` e `indicadores simular --sensibilidade` leem o arquivo dele. O `resumo` de cada
 entrada é o link
