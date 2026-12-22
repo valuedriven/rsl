@@ -70,19 +70,6 @@ Saída OK MUST NOT trazer o bloco, e o bloco MUST NOT alterar o código de saíd
 - **WHEN** `projeto validar --autoteste --grupo CHAVE` termina PARCIAL
 - **THEN** o bloco traz o comando do autoteste completo
 
-### Requirement: Ações corretivas em JSON
-Com `--json`, o documento do subcomando que termina com código diferente de OK SHALL trazer o
-campo `acoes`, lista não vazia com os mesmos textos da forma textual, e o bloco MUST NOT sair
-no stdout fora do documento.
-
-#### Scenario: Reprovação em JSON
-- **WHEN** `protocolo validar --json` reprova
-- **THEN** o stdout é um documento JSON válido, e `acoes` traz as ações da forma textual
-
-#### Scenario: Dados ausentes em JSON
-- **WHEN** `expressoes contar --json` termina DADOS
-- **THEN** o documento traz `acoes`, não vazia, com as mesmas ações da forma textual
-
 ### Requirement: Autoteste prova a ação corretiva
 O autoteste SHALL falhar, nomeando o ponto do código, quando um subcomando puder terminar com
 código diferente de OK sem declarar ação, e SHALL provar que essa conferência reprova o

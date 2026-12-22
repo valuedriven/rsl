@@ -15,7 +15,7 @@ meio do texto e medidas e itens aprovados ocupam a tela tanto quanto os problema
   só na REPROVADO.
 - **BREAKING**: saída enxuta por padrão; `--verbose`, aceito por todo comando, acrescenta
   medidas, itens aprovados, tabelas e caminhos de fonte.
-- `--json` ganha o campo `resumo`, e `acoes` em todo código diferente de OK.
+- `--json` ganha o campo `resumo`.
 
 ## Capabilities
 
@@ -24,7 +24,7 @@ meio do texto e medidas e itens aprovados ocupam a tela tanto quanto os problema
   verboso.
 
 ### Modified Capabilities
-- `interface-de-comando`: ação corretiva em todo código ≠ OK, JSON e largura dos blocos.
+- `interface-de-comando`: ação corretiva em todo código ≠ OK e largura dos blocos.
 - `validacao-agregada`: resultado no resumo final e ações de toda citação ≠ OK.
 
 ## Impact

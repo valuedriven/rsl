@@ -18,7 +18,7 @@ medir --recuperacao`, 59 de 106, quase todas itens "atualizada".
 num só ponto; modo enxuto e verboso com a mesma regra em todos os comandos.
 
 **Non-Goals:** reescrever os textos das mensagens; mudar arquivos gravados, o documento
-`--json` (além dos campos `resumo` e `acoes`) ou o conteúdo das vistas de `mostrar`.
+`--json` (além do campo `resumo`) ou o conteúdo das vistas de `mostrar`.
 
 ## Decisions
 
@@ -37,7 +37,8 @@ num só ponto; modo enxuto e verboso com a mesma regra em todos os comandos.
    resumo empilhável, como o de ações (`em_resumo`, `registra_resumo`). O `main` imprime, na
    ordem, `RESUMO`, `AÇÕES CORRETIVAS` (código ≠ OK) e a linha do código. Sem resumo
    declarado, sai a linha de defeito do script, como `ACAO_NAO_DECLARADA` — e o autoteste a
-   cobra. Com `--json`, `imprime_json` injeta `resumo` como já injeta `acoes`.
+   cobra. Com `--json`, `imprime_json` injeta `resumo`; ações corretivas são só da forma
+   textual.
 4. **Ações em todo código ≠ OK.** `garante_acao` passa a valer para todo código ≠ OK.
    As exceções tipadas (`ConfiguracaoInvalida`, `ProtocoloInvalido`, `DadosInvalidos`,
    `FonteExterna`) declaram a ação junto da mensagem; o erro de uso do `_Parser` declara

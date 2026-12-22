@@ -6,7 +6,7 @@ Regras que valem para todos os blocos:
 - não reescrever o texto das mensagens além do necessário para a quebra, o resumo ou o modo;
 - caso do autoteste que casava texto da saída e quebrou: passar `--verbose`, ler pela junção
   das linhas ou pela forma JSON. Nunca afrouxar a conferência (AGENTS.md §8);
-- arquivos gravados e documento `--json` não mudam, salvo os campos `resumo` e `acoes`;
+- arquivos gravados e documento `--json` não mudam, salvo o campo `resumo`;
 - os blocos 4 a 6 só acrescentam `registra_resumo` e `detalhe`; a mecânica é dos blocos 1 a 3.
 
 ## 1. Largura configurável e quebra por construção
@@ -35,7 +35,7 @@ Regras que valem para todos os blocos:
 
 - [ ] 2.1 `saida.py`: coletor de resumo empilhável (`em_resumo`, `registra_resumo`,
   `bloco_resumo`), no máximo cinco linhas; sem resumo, linha de defeito do script análoga a
-  `ACAO_NAO_DECLARADA`. `imprime_json` injeta `resumo` e, em código ≠ OK, `acoes`.
+  `ACAO_NAO_DECLARADA`. `imprime_json` injeta `resumo`; ações corretivas não entram no JSON.
 - [ ] 2.2 `__main__._fecha`/`main`: imprimir sempre `RESUMO`; em código ≠ OK, `AÇÕES
   CORRETIVAS` e a linha do código; `garante_acao` em todo código ≠ OK. Com `--json`, nada
   textual no stdout.
@@ -47,7 +47,7 @@ Regras que valem para todos os blocos:
   o comando completo.
 - [ ] 2.4 Autoteste (grupo `interface`): comando injetado sem resumo é acusado, nomeando o
   comando; comando que termina DADOS sem ação é acusado; ordem `RESUMO`, ações, código;
-  JSON com `resumo` e `acoes` em DADOS. Cada conferência prova que reprova o defeito
+  JSON com `resumo`. Cada conferência prova que reprova o defeito
   injetado e falha quando desligada.
 - [ ] 2.5 Rodar o autoteste completo e commitar o bloco. Nesta altura, comandos ainda sem
   resumo mostram a linha de defeito; os blocos 4 a 6 os resolvem.
