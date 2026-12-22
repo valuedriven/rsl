@@ -1,6 +1,6 @@
-"""Autoteste das mensagens de recusa de uso do parser e da guarda dos nomes antigos (id de
-expressão literal, papel que a classe substituiu). Nome fora da lista de comandos termina com USO pela recusa do parser, sem teste
-próprio por nome.
+"""Autoteste das mensagens de recusa de uso do parser e da guarda dos nomes antigos (id
+concreto de qualquer família da gramática, papel que a classe substituiu). Nome fora da lista
+de comandos termina com USO pela recusa do parser, sem teste próprio por nome.
 """
 
 import contextlib
@@ -12,7 +12,10 @@ import tempfile
 import tokenize
 
 from .. import __main__ as M
-from ..dominio.expressoes import I_EB
+from .. import contrato as _contrato  # noqa: F401 — registra as famílias da gramática
+from ..dominio import sementes as _sementes  # noqa: F401 — registra a família das sementes
+from ..dominio.esquema import ELEMENTOS, Identificador
+from ..dominio.expressoes import I_EB, I_FCT, ID_STR_EXCLUIDOS
 from ..saida import Saida
 
 
@@ -57,25 +60,50 @@ def literais_do_nome(fonte, nome):
     return achados
 
 
+def _identificadores():
+    """Os `Identificador` de todas as famílias da gramática, com os prefixos mais longos
+    primeiro (D1)."""
+    return sorted((e for e in ELEMENTOS if isinstance(e, Identificador)),
+                  key=lambda e: (-len(e.prefixo), e.prefixo))
+
+
+_IDENTIFICADORES = _identificadores()
 # O padrão do identificador vem da gramática; este arquivo não o grava por extenso.
-_ID_EXPRESSAO = re.compile(rf"{I_EB.prefixo}\d")
+_ID_EXPRESSAO = re.compile(
+    rf"\b(?:{'|'.join(re.escape(e.prefixo) for e in _IDENTIFICADORES)})\d")
 # Nomes do papel que a classe declarada substituiu, procurados nos literais de texto (a
 # saída): a forma por extenso, a chave e o nome interno.
 _PAPEL_ANTIGO = ("expressão de " + "controle", "expressao de " + "controle",
                  "expressao_" + "controle", "expressoes_" + "controle")
 
 
+def _literal_de(ident):
+    """Um id concreto da família do `Identificador`."""
+    return f"{ident.prefixo}1"
+
+
+def _achados_da_linha(rel, n, linha):
+    """[`arquivo:linha: o quê`] dos ids concretos da linha, nomeando a família pelo rótulo
+    do `Identificador`."""
+    achados, vistos = [], set()
+    for m in _ID_EXPRESSAO.finditer(linha):
+        ident = next(e for e in _IDENTIFICADORES if m.group(0).startswith(e.prefixo))
+        if ident.prefixo not in vistos:
+            vistos.add(ident.prefixo)
+            achados.append(f"{rel}:{n}: id concreto da família {ident.rotulo}")
+    return achados
+
+
 def achados_de_nomes_antigos(raiz):
-    """[`arquivo:linha: o quê`] do código sob `raiz`: identificador de expressão literal em
-    qualquer parte do texto (inclusive comentário e docstring, que ficariam errados com a
-    troca de id) e o nome do papel antigo em literal de texto."""
+    """[`arquivo:linha: o quê`] do código sob `raiz`: id concreto de qualquer família da
+    gramática em qualquer parte do texto (inclusive comentário e docstring, que ficariam
+    errados com a troca de id) e o nome do papel antigo em literal de texto."""
     achados = []
     for arq in sorted(raiz.rglob("*.py")):
         fonte = arq.read_text(encoding="utf-8")
         rel = arq.relative_to(raiz)
         for n, linha in enumerate(fonte.splitlines(), 1):
-            if _ID_EXPRESSAO.search(linha):
-                achados.append(f"{rel}:{n}: identificador de expressão literal")
+            achados += _achados_da_linha(rel, n, linha)
         for nome in _PAPEL_ANTIGO:
             achados += [f"{rel}:{n}: papel antigo {nome!r}"
                         for n in literais_do_nome(fonte, nome)]
@@ -108,7 +136,7 @@ def _linhas_vigentes(texto, substituidos=frozenset()):
 
 
 def achados_de_id_em_textos(raiz):
-    """[`arquivo:linha: o quê`] de identificador de expressão literal fora do código, sob a
+    """[`arquivo:linha: o quê`] de id concreto de qualquer família fora do código, sob a
     raiz do repositório: skills, specs principais (sem os requisitos que um delta de change
     ativa retira ou reescreve), deltas das changes ativas e `config.toml`. Ficam fora o
     histórico (`openspec/changes/archive`) e os dados do protocolo e da execução, que
@@ -131,9 +159,12 @@ def achados_de_id_em_textos(raiz):
     for arq in sorted((raiz / "openspec" / "specs").glob("*/spec.md")):
         texto[arq] = _linhas_vigentes(arq.read_text(encoding="utf-8"),
                                       substituidos.get(arq.parent.name, frozenset()))
-    return [f"{arq.relative_to(raiz)}:{n}: identificador de expressão literal"
-            for arq, linhas in texto.items() for n, linha in linhas
-            if _ID_EXPRESSAO.search(linha)]
+    achados = []
+    for arq, linhas in texto.items():
+        rel = arq.relative_to(raiz)
+        for n, linha in linhas:
+            achados += _achados_da_linha(rel, n, linha)
+    return achados
 
 
 def achados_em_texto(fonte):
@@ -147,7 +178,8 @@ def achados_em_texto(fonte):
 def _raiz_sintetica(raiz, id_literal):
     """Árvore mínima com os alvos do texto fora do código, limpa, mais um requisito da spec
     principal que um delta ativo substitui (e que, por isso, pode ter o literal), o histórico
-    arquivado e os dados do protocolo, que citam identificador por necessidade."""
+    arquivado e os dados do protocolo e da execução, que citam identificador por
+    necessidade."""
     def grava(rel, texto):
         arq = raiz / rel
         arq.parent.mkdir(parents=True, exist_ok=True)
@@ -161,49 +193,95 @@ def _raiz_sintetica(raiz, id_literal):
     grava("openspec/changes/ativa/specs/cap/spec.md",
           "## ADDED Requirements\n\n### Requirement: Novo\nSem identificador.\n\n"
           "## REMOVED Requirements\n\n### Requirement: Substituído\n**Reason**: x\n")
-    grava("openspec/changes/archive/antiga/specs/cap/spec.md", f"Histórico com {id_literal}.\n")
-    grava("dados/protocolo/arquivo.toml", f'id = "{id_literal}"\n')
+    grava("openspec/changes/archive/antiga/specs/cap/spec.md",
+          f"Histórico com {id_literal}.\n")
+    grava("docs/arquivo.toml", f'id = "{id_literal}"\n')
 
 
 def sem_nome_antigo_em_texto(_ctx, g):
-    """Nenhum identificador de expressão literal em skill, spec principal, delta de change
-    ativa nem `config.toml`. A prova é uma árvore sintética que aprova no estado limpo e reprova
-    o literal plantado em cada alvo, e a conferência do repositório real."""
+    """Nenhum id concreto de qualquer família em skill, spec principal, delta de change ativa
+    nem `config.toml`, com o desconto dos requisitos que o delta substitui. A prova é uma
+    árvore sintética que aprova no estado limpo e reprova o id plantado em cada alvo e
+    família, e a conferência do repositório real."""
     raiz = pathlib.Path(__file__).resolve().parents[3]
-    literal = f"{I_EB.prefixo}4"
+    literal = _literal_de(_IDENTIFICADORES[0])
+    alvos = {
+        "skill": ".agents/skills/s/SKILL.md",
+        "config.toml": "config.toml",
+        "spec principal": "openspec/specs/cap/spec.md",
+        "delta da change ativa": "openspec/changes/ativa/specs/cap/spec.md",
+    }
     with tempfile.TemporaryDirectory() as tmp:
         sint = pathlib.Path(tmp)
         _raiz_sintetica(sint, literal)
         limpa = achados_de_id_em_textos(sint)
-        g.testa("texto: o estado limpo aprova, com o literal só no requisito substituído, no "
-                "histórico arquivado e nos dados do protocolo", not limpa, f"{limpa[:3]}")
-        alvos = {
-            "skill": ".agents/skills/s/SKILL.md",
-            "config.toml": "config.toml",
-            "spec principal": "openspec/specs/cap/spec.md",
-            "delta da change ativa": "openspec/changes/ativa/specs/cap/spec.md",
-        }
+        g.testa("texto: o estado limpo aprova, com o id só no requisito substituído, no "
+                "histórico arquivado e nos dados do protocolo e da execução", not limpa,
+                f"{limpa[:3]}")
         for nome, rel in alvos.items():
             arq = sint / rel
             original = arq.read_text(encoding="utf-8")
-            arq.write_text(f"Aqui o {literal} plantado.\n" + original, encoding="utf-8")
+            cabecalho = "# linha limpa\n" if nome == "config.toml" else "linha limpa\n"
+            for ident in _IDENTIFICADORES:
+                id_literal = _literal_de(ident)
+                arq.write_text(f"{cabecalho}Aqui o {id_literal} plantado.\n" + original,
+                               encoding="utf-8")
+                com = achados_de_id_em_textos(sint)
+                arq.write_text(original, encoding="utf-8")
+                g.testa(f"texto: {ident.rotulo} plantado em {nome} reprova, com arquivo, "
+                        "linha e família",
+                        len(com) == 1 and com[0].startswith(rel + ":2:")
+                        and ident.rotulo in com[0], f"{com[:3]}")
+        forma = f"{I_FCT.prefixo}n"
+        for nome, rel in alvos.items():
+            arq = sint / rel
+            original = arq.read_text(encoding="utf-8")
+            cabecalho = "# " if nome == "config.toml" else ""
+            arq.write_text(f"{cabecalho}Ajuda mostra {forma} e cita {ID_STR_EXCLUIDOS}.\n"
+                           + original, encoding="utf-8")
             com = achados_de_id_em_textos(sint)
             arq.write_text(original, encoding="utf-8")
-            g.testa(f"texto: o literal plantado em {nome} reprova, nomeando o arquivo",
-                    len(com) == 1 and com[0].startswith(rel + ":"), f"{com[:3]}")
+            g.testa(f"texto: {forma} e {ID_STR_EXCLUIDOS} em {nome} aprovam", not com,
+                    f"{com[:3]}")
+        dados = sint / "docs" / "arquivo.toml"
+        original_dados = dados.read_text(encoding="utf-8")
+        dados.write_text("".join(f'id = "{_literal_de(i)}"\n' for i in _IDENTIFICADORES)
+                         + original_dados, encoding="utf-8")
+        com_dados = achados_de_id_em_textos(sint)
+        dados.write_text(original_dados, encoding="utf-8")
+        g.testa("texto: o id de cada família em dado de `docs/` não é examinado",
+                not com_dados, f"{com_dados[:3]}")
+        for ident in _IDENTIFICADORES:
+            with tempfile.TemporaryDirectory() as tmp_req:
+                sub = pathlib.Path(tmp_req)
+                _raiz_sintetica(sub, _literal_de(ident))
+                limpa_fam = achados_de_id_em_textos(sub)
+            g.testa(f"texto: requisito substituído por delta com {ident.rotulo} aprova",
+                    not limpa_fam, f"{limpa_fam[:3]}")
         sem_delta = sint / "openspec" / "changes" / "ativa"
         shutil.rmtree(sem_delta)
         sem = achados_de_id_em_textos(sint)
         g.testa("texto: sem o delta que o substitui, o literal da spec principal reprova",
-                len(sem) == 1 and sem[0].startswith("openspec/specs/cap/spec.md:"), f"{sem[:3]}")
+                len(sem) == 1 and sem[0].startswith("openspec/specs/cap/spec.md:"),
+                f"{sem[:3]}")
     reais = achados_de_id_em_textos(raiz)
-    g.testa("skills, specs, deltas da change ativa e `config.toml` não têm identificador de "
-            "expressão", not reais, f"{reais[:5]}")
+    g.testa("skills, specs, deltas da change ativa e `config.toml` não têm id concreto de "
+            "nenhuma família", not reais, f"{reais[:5]}")
+
+
+def _raiz_de_codigo(raiz):
+    """Árvore mínima de código com arquivos limpos nos alvos de código e autoteste."""
+    for rel in ("dominio/limpo.py", "autoteste/limpo.py"):
+        arq = raiz / rel
+        arq.parent.mkdir(parents=True, exist_ok=True)
+        arq.write_text("# Sem id concreto nem papel antigo.\n", encoding="utf-8")
 
 
 def sem_nome_antigo(_ctx, g):
-    """Nenhum identificador de expressão literal nem nome do papel antigo em `src/rsl`. A
-    conferência reprova o literal plantado: a prova é uma cópia do código com o literal."""
+    """Nenhum id concreto de qualquer família da gramática nem nome do papel antigo em
+    `src/rsl`, incluindo `src/rsl/autoteste`. A conferência reprova o id de cada família
+    plantado em código e em fixture do autoteste: a prova é uma árvore sintética e uma cópia
+    do código com o literal."""
     raiz = pathlib.Path(__file__).resolve().parents[1]
     pre, antigo = I_EB.prefixo, _PAPEL_ANTIGO[0]
     g.testa("conferência: literal de identificador em texto de saída é achado",
@@ -216,9 +294,35 @@ def sem_nome_antigo(_ctx, g):
             bool(achados_em_texto(f'x = "a {antigo} do protocolo"\n')))
     g.testa("conferência: nome do papel antigo em docstring e comentário não é achado",
             not achados_em_texto(f'def f():\n    """A {antigo}."""\n    # a {antigo}\n'))
+    with tempfile.TemporaryDirectory() as tmp:
+        sint = pathlib.Path(tmp)
+        _raiz_de_codigo(sint)
+        limpa_sint = achados_de_nomes_antigos(sint)
+        g.testa("código: a árvore limpa aprova", not limpa_sint, f"{limpa_sint[:3]}")
+        for nome, rel in (("código", "dominio/plantado.py"),
+                          ("autoteste", "autoteste/plantado.py")):
+            arq = sint / rel
+            for ident in _IDENTIFICADORES:
+                literal = _literal_de(ident)
+                arq.write_text(f'# arquivo plantado\nMSG = "{literal}"\n', encoding="utf-8")
+                com = achados_de_nomes_antigos(sint)
+                arq.unlink()
+                g.testa(f"código: {ident.rotulo} plantado em {nome} reprova, com arquivo, "
+                        "linha e família",
+                        len(com) == 1 and com[0].startswith(rel + ":2:")
+                        and ident.rotulo in com[0], f"{com[:3]}")
+        forma = f"{I_FCT.prefixo}n"
+        for nome, rel in (("código", "dominio/forma.py"),
+                          ("autoteste", "autoteste/forma.py")):
+            arq = sint / rel
+            arq.write_text(f'MSG = "{forma} {ID_STR_EXCLUIDOS}"\n', encoding="utf-8")
+            com = achados_de_nomes_antigos(sint)
+            arq.unlink()
+            g.testa(f"código: {forma} e {ID_STR_EXCLUIDOS} em {nome} aprovam", not com,
+                    f"{com[:3]}")
     reais = achados_de_nomes_antigos(raiz)
-    g.testa("o código de `src/rsl` não tem identificador de expressão nem nome do papel antigo",
-            not reais, f"{reais[:5]}")
+    g.testa("o código de `src/rsl`, incluindo o autoteste, não tem id concreto nem nome do "
+            "papel antigo", not reais, f"{reais[:5]}")
     with tempfile.TemporaryDirectory() as tmp:
         copia = pathlib.Path(tmp) / "rsl"
         shutil.copytree(raiz, copia, ignore=shutil.ignore_patterns("__pycache__"))

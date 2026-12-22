@@ -159,15 +159,15 @@ Regras para os blocos 8 a 11:
 
 ## 12. Guarda por família
 
-- [ ] 12.1 `src/rsl/autoteste/nomes_antigos.py`: a expressão da guarda passa a ser a união dos
+- [x] 12.1 `src/rsl/autoteste/nomes_antigos.py`: a expressão da guarda passa a ser a união dos
   prefixos de todos os `Identificador`, incluídos os de execução e de retorno, na forma
   `\b(?:…)\d`, com os mais longos primeiro (D1). A mensagem nomeia a família.
   - Alvos: os da change 39, mais `src/rsl/autoteste`.
   - O desconto dos requisitos substituídos por delta é mantido.
-- [ ] 12.2 Casos: id plantado de cada família em cada alvo reprova (arquivo, linha, família);
+- [x] 12.2 Casos: id plantado de cada família em cada alvo reprova (arquivo, linha, família);
   `FCTn` e `STRX` aprovam; dado em `docs/` não é examinado; requisito substituído por delta não
   reprova. Pronto: grupo `nomes-antigos`, com o repositório real sem achado.
-- [ ] 12.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 12.3 Rodar o autoteste completo e commitar o bloco.
 
 ## 13. Passo do pesquisador
 
