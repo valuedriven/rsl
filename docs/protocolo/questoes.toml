@@ -3,7 +3,7 @@ estrutura = "A estrutura da questão adota o mnemônico PCC (População, Concei
 
 [[especificas]]
 id = "QER1"
-texto = "Que tipos de artefatos de representação são propostos, especificados, aplicados ou avaliados para representar práticas educacionais e/ou fatores situacionais, e quais são sua cobertura conceitual (escopo), granularidade e grau de formalização?"
+texto = "Que tipos de artefatos de representação são propostos, especificados, aplicados ou avaliados para representar o domínio educacional e quais são a cobertura conceitual (escopo), granularidade e grau de formalização?"
 
 [[especificas]]
 id = "QER2"
