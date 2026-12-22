@@ -71,9 +71,12 @@ en = ["educational context", "learning context", "contextual factor", "learning 
 es = ["entorno educativo", "contexto educativo", "contexto de aprendizaje", "factor contextual"]
 
 [excluidos]
-pt = ["taxonomia de bloom"]
-en = ["bloom's taxonomy", "bloom taxonomy"]
-es = ["taxonomía de bloom"] 
+#pt = ["taxonomia de bloom"]
+#en = ["bloom's taxonomy", "bloom taxonomy"]
+#es = ["taxonomía de bloom"] 
+pt = []
+en = []
+es = [] 
 
 [[instrumentos]]
 sigla = "tbci"

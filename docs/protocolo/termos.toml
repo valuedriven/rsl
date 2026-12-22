@@ -2793,26 +2793,6 @@ termo_recomendado = "itinerario de aprendizaje"
 classificacao_recomendada = "sem sugestões"
 termo_adotado = ""
 
-[[termos]]
-faceta = "excluidos"
-idioma = "pt"
-termo = "taxonomia de bloom"
-
-[[termos]]
-faceta = "excluidos"
-idioma = "en"
-termo = "bloom's taxonomy"
-
-[[termos]]
-faceta = "excluidos"
-idioma = "en"
-termo = "bloom taxonomy"
-
-[[termos]]
-faceta = "excluidos"
-idioma = "es"
-termo = "taxonomía de bloom"
-
 [[palavras]]
 forma = "educação"
 idioma = "pt"

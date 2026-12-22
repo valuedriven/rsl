@@ -18,11 +18,6 @@ id = "STR4"
 faceta = "FCT4"
 string = "(\"fator situacional\" OR \"fatores situacionais\" OR \"fator de interferência\" OR \"fatores de interferência\" OR \"ambiente de aprendizagem\" OR \"ambientes de aprendizagem\" OR \"fator de rendimento escolar\" OR \"fatores de rendimento escolar\" OR \"contexto educacional\" OR \"contextos educacionais\" OR \"contexto de aprendizagem\" OR \"contextos de aprendizagem\" OR \"fator contextual\" OR \"fatores contextuais\" OR \"situational factor\" OR \"situational factors\" OR \"interfering factor\" OR \"interfering factors\" OR \"educational environment\" OR \"educational environments\" OR \"educational context\" OR \"educational contexts\" OR \"learning context\" OR \"learning contexts\" OR \"contextual factor\" OR \"contextual factors\" OR \"learning environment\" OR \"learning environments\" OR \"factor situacional\" OR \"factores situacionales\" OR \"factor de interferencia\" OR \"factores de interferencia\" OR \"ambiente educacional\" OR \"ambientes educacionales\" OR \"entorno educativo\" OR \"entornos educativos\" OR \"contexto educativo\" OR \"contextos educativos\" OR \"contexto de aprendizaje\" OR \"contextos de aprendizaje\" OR \"factor contextual\" OR \"factores contextuales\")"
 
-[[strings]]
-id = "STRX"
-faceta = "excluidos"
-string = "(\"taxonomia de bloom\" OR \"taxonomias de bloom\" OR \"bloom's taxonomy\" OR \"bloom's taxonomies\" OR \"bloom taxonomy\" OR \"bloom taxonomies\" OR \"taxonomía de bloom\" OR \"taxonomías de bloom\")"
-
 [[expressoes]]
 id = "EB1"
 composicao = "STR1 AND STR2 AND STR3 AND STR4"
