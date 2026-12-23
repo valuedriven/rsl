@@ -90,10 +90,11 @@ Relatar quantos casos rodaram, quantos **não** rodaram e por quê. Caso não ex
 caso aprovado: a ausência de um arquivo alimentado deixa a conferência correspondente sem
 prova, e isso se declara.
 
-Toda reprovação de comando traz, antes da linha do código, o bloco `AÇÕES CORRETIVAS` (ou o
-campo `acoes` com `--json`), com o que corrigir e o comando quando existe. Ler esse bloco
-como ponto de partida do achado e conferi-lo contra o artefato; ele não decide escopo, método
-nem elegibilidade.
+Todo comando termina com o bloco `RESUMO`; em código diferente de OK, depois dele e antes
+da linha do código, sai o bloco `AÇÕES CORRETIVAS`, com o que corrigir e o comando quando
+existe. Com `--json`, as ações corretivas são só da forma textual e o documento traz
+`resumo`, sem `acoes`. Ler esse bloco como ponto de partida do achado e conferi-lo contra o
+artefato; ele não decide escopo, método nem elegibilidade.
 
 ## 3. Lastro das afirmações
 

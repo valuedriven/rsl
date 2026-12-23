@@ -28,7 +28,7 @@ from .dominio.termos import le_excecoes, orfas, relatos_de_contagem
 from .geracao import candidatos, esperada_str, problemas_atribuicao, problemas_str
 from .dominio.sementes import confere_referencia_curta, referencia_curta_sugerida
 from .markdown import normaliza_termo
-from .saida import Saida, imprime_json
+from .saida import Saida, detalhe, imprime_json, registra_resumo
 
 
 def coerencia_expressoes(d):
@@ -694,6 +694,14 @@ def cmd_validar_protocolo(ctx, a=None):
         resultado += _problemas_sementes(d, ctx.config)
     if atributo is None:
         resultado += problemas_protocolo_legivel(ctx)
+    if atributo is None:
+        resumo = (f"conferido: protocolo; {len(d['bases'])} base(s), {len(d['tabelas'])} "
+                  f"faceta(s), {len(d['sementes'])} semente(s); "
+                  f"{len(resultado)} problema(s), {len(relatos_)} relato(s) que não reprovam")
+    else:
+        resumo = (f"conferido: componente do protocolo ({atributo}); "
+                  f"{len(resultado)} problema(s), {len(relatos_)} relato(s) que não reprovam")
+    registra_resumo(f"{resumo}; nada foi gravado")
     if getattr(a, "json", False):
         _json_problemas(resultado, relatos_, cfg=ctx.config)
         return resultado.codigo
@@ -702,10 +710,10 @@ def cmd_validar_protocolo(ctx, a=None):
         imprime_problemas(resultado, ctx.config)
         return resultado.codigo
     if atributo is None:
-        print("Documento na forma esperada.\n")
-        print(relatorio(ctx, d))
+        detalhe("Documento na forma esperada.\n")
+        detalhe(relatorio(ctx, d))
     else:
-        print("Componente do protocolo na forma esperada.")
+        detalhe("Componente do protocolo na forma esperada.")
     return Saida.OK
 
 
@@ -732,6 +740,10 @@ def cmd_validar_buscas(ctx, a=None):
     resultado += problemas_pasta_de_cada_base(ctx, d)
     resultado += problemas_das_buscas(ctx, d)
     relatos_ = relatos_bases(ctx, d)
+    registra_resumo(
+        f"conferido: operação da busca ({len(d['bases'])} base(s)); "
+        f"{len(resultado)} problema(s), {len(relatos_)} relato(s) que não reprovam; "
+        f"nada foi gravado")
     if getattr(a, "json", False):
         _json_problemas(resultado, relatos_, cfg=ctx.config)
         return resultado.codigo
@@ -739,7 +751,7 @@ def cmd_validar_buscas(ctx, a=None):
     if resultado:
         imprime_problemas(resultado, ctx.config)
         return resultado.codigo
-    print("Operação da busca na forma esperada.")
+    detalhe("Operação da busca na forma esperada.")
     return Saida.OK
 
 

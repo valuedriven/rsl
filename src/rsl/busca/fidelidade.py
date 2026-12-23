@@ -10,10 +10,10 @@ from ..dominio import comum as C
 from ..arquivos import grava
 from ..config import relativo
 from ..erros import DadosInvalidos, Uso
-from ..saida import Saida, reprova
+from ..saida import Saida, detalhe, registra_resumo, reprova
 from . import Busca
 from ..dominio.expressoes import satisfaz_em
-from .copias import relata_status
+from .copias import relata_status, resumo_status
 from .derivacao import carrega_facetas, facetas_atingidas
 from ..adaptadores import le_exportacao
 from ..dados import CMD_IMPORTAR
@@ -113,10 +113,10 @@ def fidelidade(b, base, expr, caminho=None):
     so_direto, so_derivado = m["so_direto"], m["so_derivado"]
     div = m["divergencia"]
 
-    print(f"Base da conferência: {sigla} ({m['bd']}) — o conjunto derivado usa só as "
-          f"exportações de {b.geral} desta base.")
+    detalhe(f"Base da conferência: {sigla} ({m['bd']}) — o conjunto derivado usa só as "
+            f"exportações de {b.geral} desta base.")
     print(f"\nTESTE DE FIDELIDADE — {ident} em {sigla}")
-    print(f"  execução direta lida de: {m['origem']}")
+    detalhe(f"  execução direta lida de: {m['origem']}")
     print(f"  execução direta na base : {len(direto)}")
     print(f"  conjunto derivado       : {len(derivado)}")
     print(f"  só na execução direta   : {len(so_direto)}")
@@ -135,13 +135,19 @@ def fidelidade(b, base, expr, caminho=None):
     if div > b.limite_divergencia:
         print("\n  REPROVADO. A derivação não pode ser aceita: volte às execuções separadas "
               "por expressão e registre emenda ao protocolo.")
+        registra_resumo(f"medido: fidelidade de {ident} em {sigla}; divergência {div:.1%} "
+                        f"acima do limite de {b.limite_divergencia:.0%} "
+                        f"({len(so_direto)} só na direta, {len(so_derivado)} só no derivado)")
         return reprova(
             f"rever as execuções separadas por expressão (divergências em "
             f"`{relativo(rel)}`) e a emenda ao protocolo — decisão do pesquisador, com as "
             f"alternativas na skill `avaliar-busca` — e repetir `{achados.CMD} indicadores "
             f"medir --fidelidade --base {sigla} --expressao {ident}`")
-    print("\n  APROVADO para esta expressão. Repita para as demais complementares "
-          "antes de aceitar as contagens derivadas.")
+    detalhe("\n  APROVADO para esta expressão. Repita para as demais complementares "
+            "antes de aceitar as contagens derivadas.")
+    registra_resumo(f"medido: fidelidade de {ident} em {sigla}; divergência {div:.1%} "
+                    f"dentro do limite de {b.limite_divergencia:.0%} "
+                    f"({len(so_direto)} só na direta, {len(so_derivado)} só no derivado)")
     return Saida.OK
 
 
@@ -149,4 +155,7 @@ def cmd_fidelidade(ctx, a):
     b = Busca(ctx, force=getattr(a, "rebaixar", False))
     codigo = fidelidade(b, a.base, a.expressao, a.arquivo)
     relata_status(ctx)
+    status = resumo_status(ctx)
+    if status:
+        registra_resumo(status)
     return codigo

@@ -66,7 +66,7 @@ from ..achados import Problema, Resultado
 from ..config import relativo
 from ..erros import FonteExterna, FonteMudou, ProtocoloInvalido, Uso
 from ..markdown import normaliza_termo
-from ..saida import Saida, imprime_json, reprova
+from ..saida import Saida, detalhe, imprime_json, registra_resumo, reprova
 from . import consistencia as C
 from . import idiomas
 from . import manifesto as M
@@ -427,7 +427,7 @@ class Arvore:
                 continue
             da_fase = [x for x in self.itens if x[0] == fase]
             if not da_fase:
-                emite(f"\n{titulo} — sem ocorrências")
+                detalhe(f"\n{titulo} — sem ocorrências", emite=emite)
                 continue
             emite(f"\n{titulo}")
             facetas = [(f["id"], f["ct"], f) for f in d["tabelas"]]
@@ -482,11 +482,13 @@ def secao_strs(d, excecoes, emite=print, regravadas=None):
     difs = {fid: dif for fid, dif in diferencas(d, excecoes).items()
             if fid != FACETA_EXCLUIDOS}
     feito = f"{regravadas} regravada(s) nesta execução; " if regravadas else ""
-    emite(f"\nSTRs (relato; não reprova e não grava) — {feito}diferença entre a STR do "
-          f"protocolo e a gerada do quadro:")
+    cab = (f"\nSTRs (relato; não reprova e não grava) — {feito}diferença entre a STR do "
+           f"protocolo e a gerada do quadro:")
     if not difs:
-        emite("  nenhuma diferença: as STRs do protocolo são as geradas do quadro.")
+        detalhe(cab, "  nenhuma diferença: as STRs do protocolo são as geradas do quadro.",
+                emite=emite)
         return
+    emite(cab)
     for fid in sorted(difs):
         for linha in descreve(fid, difs[fid], d):
             emite(f"  {linha}")
@@ -602,10 +604,16 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
     feito = (" (gravado nesta execução" + (", com busca)." if comando == "buscar"
                                            else ", sem busca).") if gravou
              else " (nada gravado; nenhuma requisição).")
-    emite(f"CONTROLE TERMINOLÓGICO — {caminho}: {len(normais)} termo(s), "
-          f"{len(aguardando)} aguardando consulta, {len(sem_aceite)} sem aceite"
-          + (f", {recusadas} proposta(s) de padronização recusada(s) pelo ReT" if recusadas
-             else "") + feito)
+    detalhe(f"arquivo de termos: {caminho}", emite=emite)
+    resumo = (f"{len(normais)} termo(s), {len(aguardando)} aguardando consulta, "
+              f"{len(sem_aceite)} sem aceite"
+              + (f", {recusadas} proposta(s) de padronização recusada(s) pelo ReT"
+                 if recusadas else ""))
+    emite(f"CONTROLE TERMINOLÓGICO — {resumo}"
+          + (feito if gravou else " (nada gravado; nenhuma requisição)."))
+    registra_resumo((f"gravado: {resumo}" if gravou else f"conferido: {resumo}")
+                    + (f"; {regravadas} STR(s) regravada(s)" if regravadas else "")
+                    + ("" if gravou else "; nada foi gravado"))
     emite(COMPLETUDE_POR_CELULA)
     emite("Ocorrências por bloco de verificação, QT e termo, cada uma com a sugestão.")
     arv.fase = "3"
@@ -705,7 +713,10 @@ def secao_classificacao(ctx, d, emite=print, relata=None):
     aparece; a vazia traz "— sem ocorrências". Não altera o "Nada pendente" dos blocos."""
     from ..achados import imprime_orientacao                        # noqa: PLC0415
     relatos = (relata or C.relatos_classificacao)(ctx, d)
-    emite("RELATO DA CLASSIFICAÇÃO (não reprova):" + ("" if relatos else " — sem ocorrências"))
+    if not relatos:
+        detalhe("RELATO DA CLASSIFICAÇÃO (não reprova): — sem ocorrências", emite=emite)
+        return
+    emite("RELATO DA CLASSIFICAÇÃO (não reprova):")
     for x in relatos:
         emite(f"  - {x}")
     imprime_orientacao(relatos, ctx.config, emite)
@@ -788,7 +799,7 @@ def _imprime_plano_padronizacao(plano, emite, gravou=False):
         for x in plano.a_decidir:
             emite(f"  - {x}")
     if not plano.aplicaveis and not plano.a_decidir:
-        emite("\nNenhuma troca nem retirada a aplicar.")
+        detalhe("\nNenhuma troca nem retirada a aplicar.", emite=emite)
 
 
 def _grava_quadro_padronizado(ctx, d, linhas, tabelas, excecoes):
@@ -839,6 +850,9 @@ def cmd_padronizar(ctx, a, emite=print):
     tabelas = R.sincroniza(d, lidas, excecoes=excecoes)
     plano = P.plano(d, tabelas, excecoes)
     if not gravar:
+        registra_resumo(f"conferido: padronização; {len(plano.aplicaveis)} troca(s) ou "
+                        f"retirada(s) aplicável(is), {len(plano.a_decidir)} a decidir à mão; "
+                        f"nada foi gravado")
         emite("PADRONIZAÇÃO — trocas e retiradas que seriam aplicadas ao quadro (nada "
               "gravado; nenhuma requisição).")
         _imprime_plano_padronizacao(plano, emite)
@@ -853,8 +867,12 @@ def cmd_padronizar(ctx, a, emite=print):
                       regravadas=regravadas, comando="padronizar")
     # A gravação recusada é REPROVADO: o `--gravar` não fez o que lhe foi pedido.
     if recusa:
+        registra_resumo(f"gravação recusada: {recusa}")
         return reprova(f"corrigir a causa indicada na saída e repetir `python3 -m rsl "
                        f"termos padronizar --gravar`")
+    registra_resumo(f"gravado: padronização aplicada ao quadro "
+                    f"({len(plano.aplicaveis)} troca(s) ou retirada(s)); "
+                    f"{regravadas} STR(s) regravada(s)")
     return codigo
 
 
@@ -1076,8 +1094,11 @@ def cmd_validar(ctx, a, emite=print):
     busca (`sincroniza_sem_busca`), que inclui o candidato mais próximo que não recrie
     duplicata e retira as duplicatas."""
     if getattr(a, "json", False):
+        from ..saida import em_verboso                             # noqa: PLC0415
         linhas = []
-        codigo = _validar(ctx, a, emite=linhas.append)
+        # O documento JSON leva a listagem inteira, independente do modo de saída textual.
+        with em_verboso(True):
+            codigo = _validar(ctx, a, emite=linhas.append)
         imprime_json({"saida": linhas, "codigo": int(codigo)})
         return codigo
     return _validar(ctx, a, emite=emite)
@@ -1151,6 +1172,8 @@ def cmd_sugerir(ctx, a, emite=print):
     _, celulas = etapa1(ctx, d)
     emite(f"SUGESTÕES DOS INSTRUMENTOS — {len(celulas)} célula(s) pendente(s) de idioma "
           f"(nada é gravado: nem o registro nem o protocolo).")
+    registra_resumo(f"medido: candidatos para {len(celulas)} célula(s) pendente(s) de "
+                    f"idioma; nada foi gravado")
     fase3 = sugestoes_dos_instrumentos(d, celulas, _rede(ctx)) if celulas else []
     return listagem(ctx, d, tabelas, emite, fase3=fase3, comando="buscar")
 
@@ -1160,7 +1183,10 @@ def cmd_versoes(ctx, a, emite=print):
     nativo nos instrumentos `Automático` da faceta no idioma. Não grava."""
     d = ctx.protocolo()
     fid, idioma, termos = argumentos_da_versao(d, a)
-    return confere_versao(d, fid, idioma, termos, _rede(ctx), emite, ctx)
+    codigo = confere_versao(d, fid, idioma, termos, _rede(ctx), emite, ctx)
+    registra_resumo(f"conferido: versão de {len(termos)} termo(s) em {fid}/{idioma}; "
+                    f"nada foi gravado")
+    return codigo
 
 
 def plano_da_busca(d, arv, tabelas):
@@ -1179,12 +1205,16 @@ def _imprime_plano_da_busca(d, arv, tabelas, emite):
     emite(f"TERMOS BUSCAR — plano do `--gravar` (nada gravado; nenhuma requisição): "
           f"{len(consultar)} termo(s) a consultar, {len(pulados)} pulado(s).")
     if trava:
+        travam = [x for x in arv.itens if x[0] in TRAVA_GLOBAL]
+        registra_resumo(f"conferido: o `termos buscar --gravar` está travado por "
+                        f"{len(travam)} ocorrência(s) que travam toda a busca; "
+                        f"nada foi gravado")
         emite("\nO `--gravar` não executaria a etapa 2: há ocorrência que trava toda a busca "
               "(Bloco 1.1, consistência do quadro, ou Bloco 2, sincronia do registro). Corrigir "
               "antes, pelo comando indicado em cada uma:")
         so = Arvore(d)
         so.geral = list(arv.geral)
-        so.itens = [x for x in arv.itens if x[0] in TRAVA_GLOBAL]
+        so.itens = travam
         so.formas = arv.formas
         for linha in _linhas_da_arvore(so, TRAVA_GLOBAL):
             emite(linha)
@@ -1206,6 +1236,8 @@ def _imprime_plano_da_busca(d, arv, tabelas, emite):
         emite("\nNenhum termo aguardando consulta.")
     emite(f"\nPara consultar e gravar: `{CMD_BUSCA}`. Pendências do quadro e do registro: "
           f"`python3 -m rsl termos validar`.")
+    registra_resumo(f"conferido: plano do `termos buscar --gravar`; {len(consultar)} "
+                    f"termo(s) a consultar, {len(pulados)} pulado(s); nada foi gravado")
     return Saida.OK
 
 
@@ -1303,4 +1335,6 @@ def cmd_buscar(ctx, a, emite=print):
         if falhas_manifesto:
             raise FonteExterna(f"{erro} {falhas_manifesto[0]}") from None
         raise erro
+    registra_resumo(f"gravado: {len(feitas)} termo(s) consultado(s) e gravado(s) no "
+                    f"registro; {len(pulados)} termo(s) pulado(s); nada gravado no quadro")
     return Saida.OK

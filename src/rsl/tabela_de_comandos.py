@@ -13,10 +13,39 @@ declarada em `DIVERGENCIAS_CONHECIDAS`.
 import argparse
 import dataclasses
 import importlib
+import textwrap
 
 from .adaptadores import I_EX, I_SD
 from .dominio.controle_terminologico import I_CT
 from .dominio.expressoes import I_FCT, I_STR
+from .saida import largura
+
+
+class FormataAjuda(argparse.RawDescriptionHelpFormatter):
+    """Formata a ajuda na largura em uso (80 antes da carga da configuração), sem partir
+    palavra nem hífen."""
+
+    def __init__(self, prog, **kwargs):
+        kwargs.setdefault("width", largura())
+        super().__init__(prog, **kwargs)
+
+    def _split_lines(self, text, width):
+        return (textwrap.wrap(" ".join(text.split()), width,
+                              break_long_words=False, break_on_hyphens=False) or [""])
+
+    def _fill_text(self, text, width, indent):
+        linhas = []
+        for linha in text.splitlines():
+            if not linha.strip():
+                linhas.append("")
+                continue
+            recuo = linha[:len(linha) - len(linha.lstrip())]
+            inicio = indent + recuo
+            linhas.extend(textwrap.wrap(
+                linha.strip(), width=width, initial_indent=inicio,
+                subsequent_indent=inicio + "  ",
+                break_long_words=False, break_on_hyphens=False) or [inicio.rstrip()])
+        return "\n".join(linhas)
 
 NAO_DECLARADO = object()
 
@@ -72,7 +101,11 @@ DECLARACOES = {
         "--rebaixar", acao="store_true",
         ajuda="baixa de novo as cópias de execução que o comando usa"),
     "detalhado": Declaracao("--detalhado", acao="store_true", ajuda=""),
-    "verbose": Declaracao("--verbose", acao="store_true", ajuda=""),
+    "verbose": Declaracao(
+        "--verbose", acao="store_true",
+        ajuda="acrescenta à saída as medidas, os itens aprovados, as tabelas de conferência e "
+              "os caminhos de fonte; no autoteste, lista as falhas, os casos não executados "
+              "e o resumo por grupo, com a contagem de cada um"),
     "mapa": Declaracao("--mapa", acao="store_true", ajuda=""),
     "etapas": Declaracao("--etapas", acao="store_true", ajuda=""),
     "fluxo": Declaracao("--fluxo", acao="store_true", ajuda=""),
@@ -385,8 +418,6 @@ COMANDOS = (
                          "citações que os aceitam; termina com o código mais grave"),
                 op("sem_autoteste", "com --tudo, pula a linha `projeto validar --autoteste`; "
                    "sem reprovação, termina PARCIAL"),
-                op("verbose", "com --autoteste, lista as falhas, os casos não executados e o "
-                   "resumo por grupo, com a contagem de cada um"),
                 op("detalhado", "com --autoteste, implica --verbose e lista também cada caso "
                    "aprovado"),
                 op("grupo", "com --autoteste, executa só os grupos da chave de área CHAVE; "
@@ -397,7 +428,6 @@ COMANDOS = (
             exclusivos=(("configuracao", "dependencias", "autoteste", "tudo"),),
             requer_atributo=True,
             restritas=(("detalhado", frozenset({"autoteste"})),
-                       ("verbose", frozenset({"autoteste"})),
                        ("grupo", frozenset({"autoteste"})),
                        ("tempo", frozenset({"autoteste"})),
                        ("sem_autoteste", frozenset({"tudo"})))),
@@ -922,6 +952,20 @@ COMANDOS = (
 )
 
 
+def com_verbose(comandos):
+    """Acrescenta `--verbose` a todo comando que ainda não o declara (decisão 5 do design).
+
+    O comando o recebe como opção comum, aceita com qualquer atributo e com a ajuda única do
+    registro, e não depende de o declarar nas suas opções."""
+    return tuple(
+        c if any(o.chave == "verbose" for o in c.opcoes)
+        else dataclasses.replace(c, opcoes=c.opcoes + (op("verbose"),))
+        for c in comandos)
+
+
+COMANDOS = com_verbose(COMANDOS)
+
+
 # Subcomandos com contexto que NÃO aceitam `--copia`: `sementes sincronizar` lê o Zotero vivo
 # por definição e é quem grava o instantâneo; o autoteste injeta o documento em memória.
 SEM_COPIA = frozenset({("sementes", "sincronizar")})
@@ -1062,18 +1106,30 @@ def parser(descricao="", epilog="", epilog_comando=""):
     return monta(argparse.ArgumentParser, descricao, epilog, epilog_comando)
 
 
+def _exige_verbose(comandos):
+    """Reprova, nomeando-o, o comando da tabela sem `--verbose`: a montagem o exige de todo
+    comando (apresentacao-da-saida)."""
+    faltam = [c.caminho for c in comandos
+              if not any(o.nome == "--verbose" for o in c.opcoes)]
+    if faltam:
+        raise ValueError("comando(s) sem `--verbose`: "
+                         + ", ".join(f"`{x}`" for x in faltam))
+
+
 def monta(parser_cls, descricao, epilog, epilog_comando, componentes=COMPONENTES,
           comandos=COMANDOS):
     """(parser, {componente: parser do componente}) montado da tabela."""
+    _exige_verbose(comandos)
     ap = parser_cls(prog="python3 -m rsl", description=descricao, epilog=epilog,
-                    formatter_class=argparse.RawDescriptionHelpFormatter)
+                    formatter_class=FormataAjuda)
     sub = ap.add_subparsers(title="subcomandos", metavar="<subcomando>")
     grupos, acoes = {}, {}
 
     def grupo(nome):
         if nome not in acoes:
             ajuda = _texto(componentes[nome].ajuda)
-            g = sub.add_parser(nome, description=ajuda, help=ajuda)
+            g = sub.add_parser(nome, description=ajuda, help=ajuda,
+                               formatter_class=FormataAjuda)
             grupos[nome] = g
             acoes[nome] = g.add_subparsers(title="subcomandos", metavar="<subcomando>")
         return acoes[nome]
@@ -1082,7 +1138,7 @@ def monta(parser_cls, descricao, epilog, epilog_comando, componentes=COMPONENTES
         ajuda = _texto(c.ajuda)
         p = grupo(c.componente).add_parser(
             c.verbo, help=ajuda, description=ajuda, epilog=epilog_comando,
-            formatter_class=argparse.RawDescriptionHelpFormatter)
+            formatter_class=FormataAjuda)
         p.set_defaults(executa=executa(c.modulo, c.funcao, c.contexto, c.despacho), _comando=c)
         if c.contexto and (c.componente, c.verbo) not in SEM_COPIA:
             p.add_argument("--copia", action="store_true", help=DECLARACOES["copia"].ajuda)
@@ -1101,16 +1157,28 @@ def monta(parser_cls, descricao, epilog, epilog_comando, componentes=COMPONENTES
 
     def parse_known_args(args=None, namespace=None):
         ns, extras = original(args, namespace)
+        c = getattr(ns, "_comando", None)
+        alvo = (acoes[c.componente].choices.get(c.verbo)
+                if c is not None and c.componente in acoes else None) or ap
         mensagem = valida_atributos(ns)
         if mensagem:
-            ap.error(mensagem)
-        c = getattr(ns, "_comando", None)
+            alvo.error(mensagem)
         soltos = [x for x in extras if not x.startswith("-")]
         dica = _dica_do_posicional(c) if c is not None and soltos else None
         if dica:
-            ap.error(f"argumento posicional {soltos[0]!r} não é aceito; indique o valor "
-                     f"com `{dica}`")
+            alvo.error(f"argumento posicional {soltos[0]!r} não é aceito; indique o valor "
+                       f"com `{dica}`")
         return ns, extras
 
+    def parse_args(args=None, namespace=None):
+        ns, extras = parse_known_args(args, namespace)
+        if extras:
+            c = getattr(ns, "_comando", None)
+            alvo = (acoes[c.componente].choices.get(c.verbo)
+                    if c is not None and c.componente in acoes else None) or ap
+            alvo.error(f"unrecognized arguments: {' '.join(extras)}")
+        return ns
+
     ap.parse_known_args = parse_known_args
+    ap.parse_args = parse_args
     return ap, grupos

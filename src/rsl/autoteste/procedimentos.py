@@ -31,7 +31,7 @@ from ..dominio.termos import (Indecidivel, le_excecoes, orfas, plural_por_regra,
 from ..adaptadores import (da_base, _ensaio_derivacoes, _ensaio_flexoes, gera, gera_base,
                            imprime_sondagem, inicia, le_fonte, problemas_igualdade,
                            variantes_previstas)
-from ..saida import Saida
+from ..saida import Saida, em_verboso
 from .. import dados as DA
 from . import acoes_de, ident
 from ..adaptadores import pasta as F
@@ -1633,9 +1633,10 @@ def sondagens(ctx, g):
                           for p_ in pathlib.Path(tmp).rglob("*") if p_.is_file())
 
         antes_arq = arquivos()
-        cod, saida_r = _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, quando,
-                                                mensagens=[(str(n), "No results matched "
-                                                                    "your query.")]))
+        with em_verboso(True):
+            cod, saida_r = _codigo(lambda: registra(
+                cx, alvo, sd["id"], [1] * n, 1, quando,
+                mensagens=[(str(n), "No results matched your query.")]))
         r = le()
         g.testa("registro sem arquivo de evidência: gravado no bloco, e nenhum arquivo se "
                 "cria", cod == Saida.OK and arquivos() == antes_arq and len(r) == 1,

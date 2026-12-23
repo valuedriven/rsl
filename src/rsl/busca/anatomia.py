@@ -22,9 +22,9 @@ from ..dominio.comum import normaliza
 from ..arquivos import grava
 from ..erros import DadosInvalidos, Reprovado, Uso
 from ..adaptadores import da_base, grupo_de_dois
-from ..saida import Saida
+from ..saida import Saida, detalhe, registra_resumo
 from . import Busca
-from .copias import relata_status
+from .copias import relata_status, resumo_status
 from .recuperacao import casa_sementes
 from ..adaptadores import le_exportacao
 from .registro import relata_defasagens, une_defasagens
@@ -416,6 +416,8 @@ def diagnosticar(b, base, retornos=(), exportacoes=(), data_hora=None, sementes=
                   f"{', '.join(s['id'] for s in sel['sem_doi'])}")
         print(f"Nenhuma perda a diagnosticar em {sigla} ({bd}): todas as sementes esperadas "
               f"nesta base foram recuperadas por título exato.")
+        registra_resumo(f"conferido: anatomia da perda em {sigla} ({bd}); nenhuma perda a "
+                        f"diagnosticar; nada foi gravado")
         return Saida.OK
     fonte, comp, niveis = monta_niveis(b, sigla, sel["diagnosticaveis"])
     lidos = {}
@@ -435,6 +437,9 @@ def diagnosticar(b, base, retornos=(), exportacoes=(), data_hora=None, sementes=
     if not retornos and not exportacoes and not data_hora:
         roteiro(b, sigla, fonte, niveis, lidos, fonte["teto"], sel["diagnosticaveis"],
                 sel["sem_doi"], {})
+        registra_resumo(f"gerado: roteiro da anatomia da perda em {sigla} ({bd}); "
+                        f"{len(sel['diagnosticaveis'])} semente(s), {len(niveis)} nível(is); "
+                        f"nada foi gravado")
         return Saida.OK
     if not data_hora:
         raise DadosInvalidos("falta --data-hora: com resultado, a data e a hora da "
@@ -456,7 +461,11 @@ def diagnosticar(b, base, retornos=(), exportacoes=(), data_hora=None, sementes=
           + "; ".join(f"{c}: {sum(1 for x in linhas if x['causa'] == c)}"
                       for c in CAUSAS + (CAUSA_PRESENTE,)
                       if any(x["causa"] == c for x in linhas)))
-    print(f"  Resultado em {b.config.relativo(rel)}; consultas em {b.config.relativo(cons)}.")
+    detalhe(f"  Resultado em {b.config.relativo(rel)}; consultas em "
+            f"{b.config.relativo(cons)}.")
+    registra_resumo(f"gerado e gravado: anatomia da perda em {sigla} ({bd}); "
+                    f"{len(linhas)} semente(s) por causa; resultado em "
+                    f"{b.config.relativo(rel)} e consultas em {b.config.relativo(cons)}")
     return Saida.OK
 
 
@@ -464,4 +473,7 @@ def cmd_diagnosticar(ctx, a):
     b = Busca(ctx, force=getattr(a, "rebaixar", False))
     codigo = diagnosticar(b, a.base, a.retorno or (), a.exportacao or (), a.data_hora)
     relata_status(ctx)
+    status = resumo_status(ctx)
+    if status:
+        registra_resumo(status)
     return codigo

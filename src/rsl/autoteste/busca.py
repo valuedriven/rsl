@@ -49,7 +49,7 @@ from ..dominio.sementes import I_SE
 from ..dominio.termos import FACETA_EXCLUIDOS, formas_de_numero
 from ..markdown import normaliza
 from ..memo import Memo
-from ..saida import Saida
+from ..saida import Saida, em_verboso
 from ..adaptadores import I_EX, da_base
 from ..geracao import idiomas_do_termo, nucleo
 from . import ident
@@ -716,11 +716,11 @@ def corpus(ctx, g):
         cr = com_registro(ctx.com_config(cfg), registro)
         bx = Busca(cr)
         relato, relato_fid = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(relato):
+        with em_verboso(True), contextlib.redirect_stdout(relato):
             derivar(bx)
             unicos = registros_unicos(bx)
         relato_reg = io.StringIO()
-        with contextlib.redirect_stdout(relato_fid):
+        with em_verboso(True), contextlib.redirect_stdout(relato_fid):
             fidelidade(bx, sigla, conf, str(pasta / "conferencia.ris"))
         with contextlib.redirect_stdout(relato_reg):
             fidelidade(bx, sigla, conf)
@@ -1042,7 +1042,7 @@ def recorte_local(ctx, g):
             pass
 
         def derivacao(caixa):
-            cod, texto, erro = _roda_analise(lambda: derivar(caixa))
+            cod, texto, erro = _roda_analise(lambda: derivar(caixa), verbose=True)
             linhas = _linhas_csv(cfg.saida("registros"))
             return cod, texto, erro, linhas
 
@@ -1655,10 +1655,10 @@ def _zotero_de(b, cliente):
     return b
 
 
-def _roda_analise(funcao):
+def _roda_analise(funcao, verbose=False):
     out = io.StringIO()
     try:
-        with contextlib.redirect_stdout(out):
+        with em_verboso(verbose), contextlib.redirect_stdout(out):
             r = funcao()
         return Saida(r), out.getvalue(), ""
     except ErroRSL as e:
@@ -1786,7 +1786,7 @@ def sensibilidade_analise(ctx, g):
         rel = escreve_amostra(amostra)
         antes_amostra = rel.read_bytes()
         bx = Busca(com_registro(_contexto_copia(ctx, cfg), registro).com_zotero(None))
-        cod, texto, erro = _roda_analise(lambda: diagnostica(bx, sigla))
+        cod, texto, erro = _roda_analise(lambda: diagnostica(bx, sigla), verbose=True)
         g.testa("amostra inteira casada com a perda e analisada",
                 cod == Saida.OK and "CASAMENTO LOCAL NA AMOSTRA — 3 registros" in texto,
                 f"{cod.name} {erro[:100]}")
@@ -3858,13 +3858,13 @@ def recuperacao_com_copia_renovada(ctx, g):
         vivo = com_registro(
             Contexto(cx.config, copia=False).com_integracoes(zotero=cliente), registro)
         cod_v, out_v, erro_v = _roda_analise(
-            lambda: R.recuperacao(Busca(vivo)))
+            lambda: R.recuperacao(Busca(vivo)), verbose=True)
         antes = caminho_semente.read_bytes()
         pedidos = len(fake.pedidos)
         velha = com_registro(
             Contexto(cx.config, copia=True).com_integracoes(zotero=cliente), registro)
         cod_c, out_c, erro_c = _roda_analise(
-            lambda: R.recuperacao(Busca(velha)))
+            lambda: R.recuperacao(Busca(velha)), verbose=True)
         intocada = caminho_semente.read_bytes() == antes and len(fake.pedidos) == pedidos
         renovada_doc = copy.deepcopy(copia)
         for it in renovada_doc["itens"]:
@@ -3874,7 +3874,7 @@ def recuperacao_com_copia_renovada(ctx, g):
         renovada = com_registro(
             Contexto(cx.config, copia=True).com_integracoes(zotero=cliente), registro)
         cod_n, out_n, erro_n = _roda_analise(
-            lambda: R.recuperacao(Busca(renovada)))
+            lambda: R.recuperacao(Busca(renovada)), verbose=True)
         g.testa("leitura viva padrão: a medição usa o título atual do Zotero",
                 cod_v == Saida.OK and novo[:40] in out_v and velho[:40] not in out_v,
                 f"{cod_v.name} {erro_v} {out_v[-200:]!r}")
@@ -5446,11 +5446,11 @@ def leitura_sem_registros(ctx, g):
         _grava_execucoes_da_base(bx, sigla, execucoes)
         alvo = f"{bx.sigla_de_bd.get(bd, bd)}-{bx.geral}-{id_vazia}"
 
-        cod, out, erro = _roda_analise(lambda: DV.derivar(bx))
+        cod, out, erro = _roda_analise(lambda: DV.derivar(bx), verbose=True)
         g.testa("derivação lê a execução vazia como zero, sem cache",
                 cod == Saida.OK and f"{alvo}: 0 registros" in out,
                 f"{cod.name} {erro[:160]}")
-        cod, out, erro = _roda_analise(lambda: AN.recuperacao(bx))
+        cod, out, erro = _roda_analise(lambda: AN.recuperacao(bx), verbose=True)
         g.testa("recuperação das sementes lê a execução vazia como zero, sem DADOS",
                 cod == Saida.OK and f"{alvo}: 0 registros" in out,
                 f"{cod.name} {erro[:160]}")
@@ -5620,10 +5620,14 @@ def recuperacao_na_geral(ctx, g):
     def semente(texto, id_semente):
         return next((x for x in texto.splitlines() if f"] {id_semente:>4}. " in x), "")
 
+    def recupera(b_):
+        with em_verboso(True):
+            return R.recuperacao(b_)
+
     with tempfile.TemporaryDirectory() as tmp:
         raiz = pathlib.Path(tmp)
         bx = cenario(raiz / "completo", completo)
-        cod, out, erro = _roda_analise(lambda: R.recuperacao(bx))
+        cod, out, erro = _roda_analise(lambda: recupera(bx))
         g.testa("recuperação: da geral em duas datas, só a mais recente é lida, e a anterior "
                 "fica de fora com a data e o motivo",
                 cod == Saida.OK and lida(out, ident(I_EX, 2), "2026-12-04T21:00:00-03:00")
@@ -5646,28 +5650,28 @@ def recuperacao_na_geral(ctx, g):
 
         bi = cenario(raiz / "ilegivel", [(i, e, "ontem" if i == ident(I_EX, 2) else q, r)
                                          for i, e, q, r in completo])
-        cod_i, _, erro_i = _roda_analise(lambda: R.recuperacao(bi))
+        cod_i, _, erro_i = _roda_analise(lambda: recupera(bi))
         g.testa("recuperação: data e hora ilegível da geral reprova com DADOS, nomeando a "
                 "execução", cod_i == Saida.DADOS and f"{bd}/{ident(I_EX, 2)}" in erro_i,
                 f"{cod_i.name} {erro_i[:160]}")
 
         _, txt = _desligada(RG, "versao_ativa",
                             lambda cs: (list(cs), [], [], {}),
-                            lambda: R.recuperacao(bx))
+                            lambda: recupera(bx))
         g.testa("sem a seleção pela versão ativa, a semente da geral anterior contaria (o caso "
                 "falharia)", semente(txt, i1).startswith("  [OK ]"), txt[-300:])
         _, txt = _desligada(RG, "instante", lambda c: str(c.get("data_hora")),
-                            lambda: R.recuperacao(bx))
+                            lambda: recupera(bx))
         g.testa("comparando a data e hora como texto, a execução +00:00 seria a mais recente "
                 "(o caso falharia)", semente(txt, i2).startswith("  [OK ]"), txt[-300:])
         cod_x, txt = _desligada(RG, "instante",
                                 lambda c: datetime.datetime.fromisoformat(c["data_hora"]),
-                                lambda: R.recuperacao(bx))
+                                lambda: recupera(bx))
         g.testa("sem o fuso local para a data sem fuso, a comparação quebraria (o caso "
                 "falharia)", cod_x != Saida.OK, f"{cod_x} {txt[-160:]}")
         cod_x, txt = _desligada(RG, "instante",
                                 lambda c: datetime.datetime(2026, 1, 1).astimezone(),
-                                lambda: R.recuperacao(bi))
+                                lambda: recupera(bi))
         g.testa("sem a recusa da data ilegível, a medição seguiria (o caso falharia)",
                 cod_x != Saida.DADOS, f"{cod_x} {txt[-160:]}")
 
@@ -5675,7 +5679,7 @@ def recuperacao_na_geral(ctx, g):
             leituras = [b_.registro.leitura(base["sigla"], e) for base in b_.d["bases"]
                         for e in (b_.geral, *b_.complementares)]
             return RG.Leitura(b_, [c for x in leituras for c in x.execucoes], [], [])
-        _, txt = _desligada(R, "consultas_da_recuperacao", todas, lambda: R.recuperacao(bx))
+        _, txt = _desligada(R, "consultas_da_recuperacao", todas, lambda: recupera(bx))
         g.testa("lendo também a execução direta de complementar, a semente só nela contaria (o "
                 "caso falharia)", semente(txt, i3).startswith("  [OK ]"), txt[-300:])
 

@@ -13,7 +13,6 @@ texto registrado difere do vigente na fonte da base.
 """
 
 import datetime
-import json
 import pathlib
 import sys
 
@@ -22,7 +21,8 @@ from ..arquivos import grava
 from ..erros import DadosInvalidos
 from ..memo import digest
 from . import Busca
-from .copias import bibliotecas_conferidas, relata_status
+from ..saida import imprime_json, registra_resumo
+from .copias import bibliotecas_conferidas, relata_status, resumo_status
 from .recuperacao import avalia_recuperacao, recupera_sementes
 from ..dominio.expressoes import satisfaz_em
 from .derivacao import carrega_facetas, facetas_atingidas
@@ -836,8 +836,15 @@ def cmd_indicadores(ctx, a=None):
     texto = texto_relatorio(b, registros)
     caminho = b.config.saida("indicadores")
     grava(caminho, texto)
+    registra_resumo(
+        f"gerado: relatório de indicadores; {len(registros)} indicador(es) em "
+        f"{len({r['base'] for r in registros})} conjunto(s); gravado em "
+        f"`{b.config.relativo(caminho)}`")
+    status = resumo_status(ctx)
+    if status:
+        registra_resumo(status)
     if getattr(a, "json", False):
-        print(json.dumps(registros, ensure_ascii=False, indent=2, default=str))
+        imprime_json({"registros": registros})
     else:
         print(texto)
         print(f"Relatório gravado em {caminho}.")

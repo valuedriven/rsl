@@ -6,7 +6,7 @@ achado, de modo que um tipo novo não nasce sem decisão sobre a sua orientaçã
 
 import textwrap
 
-from .saida import Saida, mais_grave, registra_acao
+from .saida import Saida, largura, mais_grave, registra_acao, verboso
 
 CLASSIFICACAO = "classificacao"
 FLEXAO_ORFA = "flexao_orfa"
@@ -267,11 +267,12 @@ def acoes_de(achados, cfg=None):
 
 
 def registra_acoes(resultado, cfg=None):
-    """Registra no coletor aberto as ações de `resultado` quando ele termina REPROVADO.
+    """Registra no coletor aberto as ações de `resultado` em qualquer código diferente de OK.
 
-    Os códigos mais graves (DADOS, PROTOCOLO_ILEGIVEL e outros) não imprimem o bloco de ações
-    corretivas; registrar só no REPROVADO mantém o JSON e o bloco textual coerentes."""
-    if getattr(resultado, "codigo", None) == Saida.REPROVADO:
+    Todo código diferente de OK imprime o bloco de ações corretivas; registrar as ações em
+    todos eles mantém o JSON e o bloco textual coerentes."""
+    codigo = getattr(resultado, "codigo", None)
+    if codigo is not None and codigo != Saida.OK:
         registra_acao(*acoes_de(resultado, cfg))
 
 
@@ -280,13 +281,16 @@ def imprime_orientacao(achados, cfg=None, emite=print):
         emite(f"  → {texto}")
 
 
-LARGURA_DO_BLOCO = 100
+def __getattr__(nome):
+    if nome == "LARGURA_DO_BLOCO":
+        return largura()
+    raise AttributeError(nome)
 
 
 def _quebra(texto, prefixo, recuo):
-    """Linhas de `texto` com `prefixo` na primeira e `recuo` nas seguintes, em até
-    `LARGURA_DO_BLOCO` colunas, sem partir palavra nem hífen."""
-    return textwrap.wrap(texto, width=LARGURA_DO_BLOCO, initial_indent=prefixo,
+    """Linhas de `texto` com `prefixo` na primeira e `recuo` nas seguintes, na largura em
+    uso, sem partir palavra nem hífen."""
+    return textwrap.wrap(texto, width=largura(), initial_indent=prefixo,
                          subsequent_indent=recuo, break_long_words=False,
                          break_on_hyphens=False) or [prefixo.rstrip()]
 
@@ -320,12 +324,15 @@ def _resumo_cobertura(achados):
 
 def formata_bloco(titulo, achados, cfg=None, com_orientacao=True):
     """Linhas do bloco de achados: os sem base, depois um grupo por sigla na ordem em que
-    aparecem, ação antes de medida, o prefixo `"{sigla}: "` retirado, quebra em 100 colunas
-    com recuo e a orientação ao fim quando `com_orientacao`. O bloco PROBLEMAS não imprime a
-    orientação: ela vai no bloco `AÇÕES CORRETIVAS` que o segue. A cobertura completa de todas
-    as facetas de uma base vira uma linha só. Achado de base sem o prefixo da sigla levanta
-    ValueError."""
+    aparecem, ação antes de medida, o prefixo `"{sigla}: "` retirado, quebra na largura em
+    uso com recuo e a orientação ao fim quando `com_orientacao`. O bloco PROBLEMAS não
+    imprime a orientação: ela vai no bloco `AÇÕES CORRETIVAS` que o segue. Achado de tipo em
+    `SEM_ACAO` só sai no modo verboso; o bloco que fica vazio não imprime cabeçalho. A
+    cobertura completa de todas as facetas de uma base vira uma linha só. Achado de base sem
+    o prefixo da sigla levanta ValueError."""
     achados = list(achados)
+    if not verboso():
+        achados = [a for a in achados if getattr(a, "tipo", None) not in SEM_ACAO]
     if not achados:
         return []
     sem_base, grupos, ordem = [], {}, []

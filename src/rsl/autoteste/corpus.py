@@ -422,9 +422,11 @@ def _divergencias(ctx, g):
                 and "corpus contar`" in acoes[0], f"{acoes!r}")
         cod, saida_j, _ = acoes_de(lambda: CT.cmd_contar(cx_d, _args(json=True)))
         dado_j = json.loads(saida_j)
-        g.testa("divergência do corpus com --json traz as ações no objeto",
-                cod == Saida.REPROVADO and len(dado_j.get("acoes", [])) == 1
-                and "conferir no Zotero" in dado_j["acoes"][0], f"{dado_j.get('acoes')!r}")
+        g.testa("divergência do corpus com --json traz `resumo` e não traz `acoes` no "
+                "objeto",
+                cod == Saida.REPROVADO and "acoes" not in dado_j
+                and isinstance(dado_j.get("resumo"), list) and bool(dado_j.get("resumo")),
+                f"{dado_j.get('resumo')!r} {dado_j.get('acoes')!r}")
         # Divergência impede a gravação: o instantâneo existente fica byte a byte.
         caminho = cx.config.caminho("execucao.instantaneo_prisma")
         grava(caminho, "data_hora = \"2026-01-01T00:00:00+00:00\"\n")

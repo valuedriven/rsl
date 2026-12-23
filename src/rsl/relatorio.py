@@ -13,7 +13,7 @@ from .config import rotulo
 from .erros import ProtocoloInvalido
 from .adaptadores import da_base
 from .dominio.sementes import referencia
-from .saida import Saida, imprime_json
+from .saida import Saida, imprime_json, largura, registra_resumo
 
 
 def composicao_legivel(grupos):
@@ -65,6 +65,12 @@ def _chaves_de_caminho(cfg):
     return L
 
 
+def _linha_tabular(tabular, lista):
+    """A linha tabular, quando cabe na largura em uso; senão, a forma `chave: valor`
+    (decisão 2 do design)."""
+    return tabular if len(tabular) <= largura() else lista
+
+
 def relatorio(ctx, d):
     cfg = ctx.config
     L = [f"  protocolo: " + "; ".join(f"{c} {p}" for c, p in ctx.caminhos_do_protocolo.items())
@@ -77,9 +83,12 @@ def relatorio(ctx, d):
         insts = ", ".join(f"{i['sigla']}({'/'.join(i['idiomas'])}"
                           f"{', manual' if i['modo'] == MODO_MANUAL else ''})"
                           for i in d["instrumentos_por_faceta"][f["id"]])
-        L.append(f"  faceta {f['id']} — {f['nome'][:52]:<54} "
-                 f"tabela {n_bruto:>3} formas / string {n_string:>3} termos   "
-                 f"instrumentos: {insts}")
+        L.append(_linha_tabular(
+            f"  faceta {f['id']} — {f['nome'][:52]:<54} "
+            f"tabela {n_bruto:>3} formas / string {n_string:>3} termos   "
+            f"instrumentos: {insts}",
+            f"  faceta {f['id']} — {f['nome']}: tabela {n_bruto} formas / string "
+            f"{n_string} termos; instrumentos: {insts}"))
     crit = d["criterios"]
     L.append(f"  critérios: {len(crit)} "
              f"({sum(1 for c in crit if c['acao'] == ACAO_INCLUIR)} incluir, "
@@ -112,6 +121,8 @@ def relatorio(ctx, d):
              f"restauração {cfg.valor('temporarios.restauracao')}  [{cfg.nome}: [temporarios] restauracao]")
     L.append(f"  modo cache local: {'true' if cache.modo(cfg) else 'false'}  "
              f"[{cfg.nome}: [temporarios] usar_cache]")
+    L.append(f"  largura da saída textual: {cfg.largura()}  "
+             f"[{cfg.nome}: [apresentacao] largura]")
     L.append(f"  sementes em uso ({origem_das_sementes(d['zotero'])}); "
              f"{len(d['zotero']['fora'])} item(ns) fora do arquivo de sementes")
     L.append("  sementes (referência montada do item do Zotero, ligado pelo DOI; só exibição):")
@@ -126,7 +137,9 @@ def relatorio(ctx, d):
     L.append("  instrumentos (endereço resolvido por idioma):")
     for s, i in d["instrumentos"].items():
         for x in i["idiomas"]:
-            L.append(f"    {s:<8} {i['modo']:<11} {x:<3} {endereco(i, x)}")
+            L.append(_linha_tabular(
+                f"    {s:<8} {i['modo']:<11} {x:<3} {endereco(i, x)}",
+                f"    {s} ({x}, {i['modo']}): {endereco(i, x)}"))
     exclusao = exclusao_de(d)
     sufixo = f" AND NOT ({ID_STR_EXCLUIDOS})" if exclusao else ""
     L.append("  expressões: " + ", ".join(
@@ -139,14 +152,22 @@ def relatorio(ctx, d):
     L.append(f"  recorte: {recorte}   limiar: {d['limiar']:.0%}")
     L.append("  parâmetros em uso:")
     for nome, p in d["parametros"].items():
-        L.append(f"    {nome:<24} {_legivel(p['valor'])[:70]:<72} [{p['origem']}]")
+        valor = _legivel(p["valor"])
+        L.append(_linha_tabular(
+            f"    {nome:<24} {valor[:70]:<72} [{p['origem']}]",
+            f"    {nome}: {valor} [{p['origem']}]"))
     for nome, valor, origem in execucao_dos_procedimentos(ctx, d):
-        L.append(f"    {nome:<24} {valor[:70]:<72} [{origem}]")
+        L.append(_linha_tabular(
+            f"    {nome:<24} {valor[:70]:<72} [{origem}]",
+            f"    {nome}: {valor} [{origem}]"))
     return "\n".join(L)
 
 
 def cmd_mostrar(ctx, a=None):
     d = ctx.protocolo()
+    registra_resumo(f"mostrado: configuração e protocolo; {len(d['bases'])} base(s), "
+                    f"{len(d['tabelas'])} faceta(s), {len(d['sementes'])} semente(s); "
+                    f"nada foi gravado")
     if getattr(a, "json", False):
         imprime_json({"caminhos_do_protocolo": ctx.caminhos_do_protocolo,
                       "configuracao": ctx.config.dado,
@@ -159,6 +180,7 @@ def cmd_mostrar(ctx, a=None):
 
 def cmd_gramatica(ctx=None, a=None):
     texto = CT.contrato()
+    registra_resumo("mostrado: contrato de forma da gramática; nada foi gravado")
     if getattr(a, "json", False):
         imprime_json({"gramatica": texto, "codigo": int(Saida.OK)})
         return Saida.OK

@@ -10,7 +10,7 @@ import difflib
 
 from .arquivos import grava
 from .config import rotulo as rotulo_de_chave
-from .saida import Saida, reprova
+from .saida import Saida, detalhe, registra_resumo, reprova
 
 
 def diferenca(atual, novo, limite=40):
@@ -56,18 +56,24 @@ def gera(ctx, gravar=False, saida=print, *, chave, montador, comando, fonte, ass
     atual = texto_atual()
     rotulo = rotulo_de_chave(chave)
     if atual == novo:
-        saida(f"Sem diferença: `{rotulo}` é o gerado; nada mudaria e nada foi gravado.")
+        detalhe(f"Sem diferença: `{rotulo}` é o gerado; nada mudaria e nada foi gravado.",
+                emite=saida)
+        registra_resumo(f"conferido: `{rotulo}` é o gerado; nada foi gravado")
         return Saida.OK
     saida(f"`{rotulo}` {'não existe' if atual is None else 'difere do gerado'}:")
     for linha in diferenca(atual, novo):
         saida(linha)
     if not gravar:
         saida("Ensaio: nada foi gravado.")
+        registra_resumo(f"conferido: `{rotulo}` {'não existe' if atual is None else 'difere do gerado'}; "
+                        f"ensaio, nada foi gravado")
         return reprova(f"executar `{comando}` para gravar o documento gerado")
     # Relê os arquivos e o modelo do disco imediatamente antes de gravar: o que mudou depois
     # da leitura recusa a gravação, e a edição do pesquisador não se perde.
     r = releitura(ctx)
     if r is None or montador(r) != novo:
+        registra_resumo(f"gravação recusada: a fonte de `[{fonte}]` ou o modelo mudou "
+                        f"durante a execução; nada foi gravado")
         saida(f"Gravação recusada: um arquivo de `[{fonte}]` ou o modelo mudou durante a "
               "execução. Nada foi gravado.")
         return reprova(f"corrigir a causa da mudança na fonte de `[{fonte}]` e repetir "
@@ -75,5 +81,6 @@ def gera(ctx, gravar=False, saida=print, *, chave, montador, comando, fonte, ass
     caminho = ctx.config.caminho(chave)
     caminho.parent.mkdir(parents=True, exist_ok=True)
     grava(caminho, novo)
+    registra_resumo(f"gerado e gravado: `{rotulo}` em `{ctx.config.valor(chave)}`")
     saida(f"Gravado: {ctx.config.valor(chave)}")
     return Saida.OK

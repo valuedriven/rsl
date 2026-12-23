@@ -22,11 +22,11 @@ from ..config import relativo
 from ..erros import DadosInvalidos, Uso
 from ..dominio.termos import FACETA_EXCLUIDOS, Indecidivel, formas, le_excecoes
 from ..markdown import normaliza
-from ..saida import Saida
+from ..saida import Saida, detalhe, registra_resumo
 from . import Busca
 from .derivacao import carrega_facetas, facetas_atingidas, padrao, segmentos_do
 from .registro import (chave_dedup, relata_defasagens, une_defasagens)
-from .copias import relata_status
+from .copias import relata_status, resumo_status
 from .sensibilidade import le_arquivo_sensibilidade, perda_da_restricao
 
 SIM = ("yes",)
@@ -139,8 +139,8 @@ def relata_facetas(b, amostra, pares, contagem, divergencias):
         print("  O pesquisador viu a faceta que o vocabulário da base não reconheceu: conferir "
               "à mão.")
     else:
-        print(f"\n  Nenhum elegível tem faceta não âncora `true` na classificação "
-              f"({', '.join(nao_ancora)}).")
+        detalhe(f"\n  Nenhum elegível tem faceta não âncora `true` na classificação "
+                f"({', '.join(nao_ancora)}).")
 
 
 def palavras_chave(reg):
@@ -403,6 +403,10 @@ def diagnostica(b, base):
         print(f"  {t:<40} {excluidas[t]}")
     relata_limites(amostra)
     _decisao()
+    registra_resumo(f"gerado e gravado: análise da sensibilidade de {sigla}; "
+                    f"{len(linhas)} candidato(s), {len(excluidas)} palavra(s)-chave "
+                    f"excluída(s), {len(divergencias)} divergência(s) do casamento local; "
+                    f"candidatos em {relativo(rel)}")
     return Saida.OK
 
 
@@ -416,9 +420,13 @@ def simula_base(b, base, termos):
     if not termos:
         raise Uso(SEM_TERMO)
     _, termos, amostra, geral, perda, pares = _prepara(b, base, termos)
-    simula(b, termos, pares, perda, geral)
+    el, acrescimo = simula(b, termos, pares, perda, geral)
     relata_limites(amostra)
     _decisao()
+    elegiveis = sum(1 for linha, _ in pares if elegivel(linha))
+    registra_resumo(f"medido: simulação da restrição ampliada em {base} com "
+                    f"{len(termos)} termo(s); CONJUNTO: {el}/{elegiveis} elegíveis, "
+                    f"+{acrescimo} registros; nada foi gravado")
     return Saida.OK
 
 
@@ -426,6 +434,9 @@ def cmd_diagnosticar(ctx, a):
     b = Busca(ctx, force=getattr(a, "rebaixar", False))
     codigo = diagnostica(b, a.base)
     relata_status(ctx)
+    status = resumo_status(ctx)
+    if status:
+        registra_resumo(status)
     return codigo
 
 
@@ -436,4 +447,7 @@ def cmd_simular(ctx, a):
     b = Busca(ctx, force=getattr(a, "rebaixar", False))
     codigo = simula_base(b, a.base, a.termo)
     relata_status(ctx)
+    status = resumo_status(ctx)
+    if status:
+        registra_resumo(status)
     return codigo

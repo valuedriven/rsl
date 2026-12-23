@@ -27,7 +27,7 @@ from .dominio.termos import (Indecidivel, formas, formas_de_numero, le_excecoes,
                              plural_por_regra)
 from .dominio.controle_terminologico import LINHAS
 from .markdown import normaliza, normaliza_termo
-from .saida import Saida, reprova
+from .saida import Saida, detalhe, registra_resumo, reprova
 
 CMD = "python3 -m rsl"
 CMD_GERAR = f"{CMD} expressoes gerar --gravar"
@@ -671,7 +671,8 @@ def gera(ctx, gravar=False, saida=print):
         for linha in descreve(fid, difs[fid], d):
             saida(linha)
     if not difs:
-        saida("Nenhuma diferença: as STRs do protocolo são as geradas do quadro.")
+        detalhe("Nenhuma diferença: as STRs do protocolo são as geradas do quadro.",
+                emite=saida)
     if duplicados:
         saida("ATRIBUIÇÃO ÚNICA VIOLADA:")
         for p in duplicados:
@@ -685,39 +686,55 @@ def gera(ctx, gravar=False, saida=print):
     if indecidiveis:
         saida("\nPlural indecidível: a STR não se gera sem a contagem declarada. "
               + ("Nada foi gravado." if gravar else "Ensaio: nada foi gravado."))
+        registra_resumo(f"conferido: plural indecidível em {len(difs)} faceta(s); "
+                        + ("nada foi gravado" if gravar else "ensaio, nada foi gravado"))
         return reprova(
             f"declarar a contagem do termo na tabela do termo em "
             f"`{ctx.config.valor('protocolo.termos')}` e executar `{CMD_GERAR}`")
     if not gravar:
         if difs or duplicados:
             saida("\nEnsaio: nada foi gravado.")
+            registra_resumo(f"conferido: {len(difs)} faceta(s) com diferença, "
+                            f"{len(duplicados)} violação(ões) de atribuição única; ensaio, "
+                            f"nada foi gravado")
             acoes = []
             if difs:
                 acoes.append(f"executar `{CMD_GERAR}`")
             if duplicados:
                 acoes.append(acao_duplicados())
             return reprova(*acoes)
+        registra_resumo("conferido: as STRs do protocolo são as geradas do quadro; "
+                        "nada foi gravado")
         return Saida.OK
     if duplicados:
         saida("\nGravação recusada: o quadro tem termo em mais de uma faceta, e as STRs "
               "geradas se implicariam. Nada foi gravado.")
+        registra_resumo(f"gravação recusada: {len(duplicados)} violação(ões) de atribuição "
+                        f"única no quadro; nada foi gravado")
         return reprova(acao_duplicados())
     if not difs:
+        registra_resumo("conferido: as STRs do protocolo são as geradas do quadro; "
+                        "nada foi gravado")
         return Saida.OK
     try:
         novo = regrava_toml(ctx.arquivos_do_protocolo["expressoes"], d, excecoes)
     except ProtocoloInvalido as e:
         saida(f"\nGravação recusada: {e}. Nada foi gravado.")
+        registra_resumo(f"gravação recusada: as STRs não se regeneram ({e}); "
+                        f"nada foi gravado")
         return reprova(f"corrigir a causa indicada na geração das STRs e executar "
                        f"`{CMD_GERAR}`")
     try:
         ctx.grava(("protocolo", "expressoes"), novo)
     except FonteMudou:
         saida("\nGravação recusada: o protocolo mudou durante a execução. Nada foi gravado.")
+        registra_resumo("gravação recusada: o protocolo mudou durante a execução; "
+                        "nada foi gravado")
         return reprova(f"corrigir a causa da mudança em `[protocolo] expressoes` e repetir "
                        f"`{CMD_GERAR}`")
     saida(f"\nGravado: {len(difs)} STR(s) em "
           f"{ctx.config.arquivos_do_protocolo()['expressoes']}.")
+    registra_resumo(f"gerado e gravado: {len(difs)} STR(s) em `[protocolo] expressoes`")
     return Saida.OK
 
 

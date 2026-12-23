@@ -4,7 +4,18 @@ Nenhum módulo do pacote encerra o processo: a falha sobe como exceção, e o po
 entrada imprime a mensagem e termina com o código da exceção.
 """
 
+import re
+
 from .saida import Saida, registra_acao
+
+CMD = "python3 -m rsl"
+_ARQUIVO = re.compile(r"[^\s:`'\"()\[\]]+\.(?:toml|env|ris|bib|nbib|csv|json|md|txt)")
+
+
+def _arquivo_da_mensagem(texto):
+    """O primeiro nome de arquivo reconhecível na mensagem, ou None."""
+    m = _ARQUIVO.search(str(texto))
+    return m.group(0) if m else None
 
 
 class ErroRSL(Exception):
@@ -12,11 +23,31 @@ class ErroRSL(Exception):
 
     codigo = Saida.REPROVADO
 
+    def acao_corretiva(self, comando=None):
+        """A ação corretiva da exceção; vazia quando não há (a base usa `self.acao`)."""
+        texto = getattr(self, "acao", "") or ""
+        return texto
+
+    def relata(self, comando=None):
+        """Registra a ação corretiva no coletor aberto, ao ser relatada."""
+        texto = self.acao_corretiva(comando)
+        if not texto:
+            return
+        if isinstance(texto, str):
+            registra_acao(texto)
+        else:
+            registra_acao(*texto)
+
 
 class Uso(ErroRSL):
     """Argumento inválido para o subcomando (sigla, expressão, faceta)."""
 
     codigo = Saida.USO
+
+    def acao_corretiva(self, comando=None):
+        caminho = getattr(comando, "caminho", None)
+        alvo = f"`{CMD} {caminho} -h`" if caminho else f"`{CMD} <componente> <ação> -h`"
+        return f"consultar a ajuda do comando com {alvo} e corrigir os argumentos"
 
 
 class ConfiguracaoInvalida(ErroRSL):
@@ -24,6 +55,16 @@ class ConfiguracaoInvalida(ErroRSL):
     desconhecida, ou uma chave de arquivo do protocolo de busca aponta arquivo inexistente."""
 
     codigo = Saida.CONFIGURACAO
+
+    def acao_corretiva(self, comando=None):
+        texto = str(self)
+        arquivo = _arquivo_da_mensagem(texto) or "config.toml"
+        detalhe = texto
+        for prefixo in (f"{arquivo}: ", f"{arquivo} "):
+            if detalhe.startswith(prefixo):
+                detalhe = detalhe[len(prefixo):].strip()
+                break
+        return (f"corrigir `{arquivo}` no ponto indicado ({detalhe}) e repetir o comando")
 
 
 class ProtocoloInvalido(ErroRSL):
@@ -46,11 +87,26 @@ class ProtocoloInvalido(ErroRSL):
         partes = [p for p in (self.documento, nome) if p]
         return f"{' › '.join(partes)}: {self.detalhe}" if partes else str(self.detalhe)
 
+    def acao_corretiva(self, comando=None):
+        documento = self.documento or "documento do protocolo"
+        nome = getattr(self.elemento, "rotulo", None) or str(self.elemento or "")
+        secao = f", seção `{nome}`" if nome else ""
+        return f"corrigir `{documento}`{secao} no ponto indicado e repetir o comando"
+
 
 class DadosInvalidos(ErroRSL):
     """Arquivo alimentado, exportação ou arquivo de entrada ausente ou ilegível."""
 
     codigo = Saida.DADOS
+
+    def acao_corretiva(self, comando=None):
+        texto = str(self)
+        arquivo = _arquivo_da_mensagem(texto)
+        alvo = f"`{arquivo}`" if arquivo else "o arquivo nomeado na mensagem"
+        m = re.search(r"python3\s+-m\s+rsl[^;.\n]*", texto)
+        produtor = f" ({m.group(0).strip()})" if m else ""
+        return (f"conferir {alvo} e o comando que o produz{produtor}, conforme a mensagem, "
+                f"e repetir o comando")
 
 
 class FonteExterna(ErroRSL):
@@ -58,6 +114,19 @@ class FonteExterna(ErroRSL):
     formato esperado. Interrompe sem nova tentativa, salvo a subclasse `FonteTransitoria`."""
 
     codigo = Saida.FONTE_EXTERNA
+
+    def acao_corretiva(self, comando=None):
+        copia = False
+        if comando is not None:
+            from . import tabela_de_comandos as T                    # noqa: PLC0415
+            copia = bool(getattr(comando, "contexto", False)
+                         and (getattr(comando, "componente", None),
+                              getattr(comando, "verbo", None)) not in T.SEM_COPIA)
+        alvo = "abrir o Zotero com o acesso local"
+        if copia:
+            alvo += " ou repetir com `--copia`"
+        return (f"a mensagem nomeia a fonte; com o Zotero, {alvo}, nunca repetir "
+                f"automaticamente; a execução é do pesquisador")
 
 
 class FonteTransitoria(FonteExterna):
@@ -77,11 +146,6 @@ class Reprovado(ErroRSL):
             raise ValueError(f"Reprovado exige ação corretiva (`acao`): {mensagem}")
         self.acao = acao
         super().__init__(mensagem)
-
-    def relata(self):
-        """Registra a sua ação corretiva no coletor aberto, ao ser relatada."""
-        if self.acao:
-            registra_acao(self.acao)
 
 
 class FonteMudou(Reprovado):
@@ -104,6 +168,11 @@ class BlocoInvalido(ProtocoloInvalido):
 
     codigo = Saida.DADOS
 
+    def acao_corretiva(self, comando=None):
+        documento = self.documento or "sondagens.toml"
+        return (f"conferir o comando que gravou `{documento}` (o bloco não se edita à mão) "
+                f"e repetir o comando")
+
 
 class Recusas(ErroRSL):
     """Recusa conjunta de um lote: cada item recusado com a sua mensagem e o seu código; o
@@ -116,3 +185,11 @@ class Recusas(ErroRSL):
         linhas = [cabecalho] + [f"  - {item}: {e} [{Saida(e.codigo).name}]"
                                 for item, e in self.recusas]
         super().__init__("\n".join(linhas))
+
+    def acao_corretiva(self, comando=None):
+        acoes = []
+        for _, e in self.recusas:
+            a = e.acao_corretiva(comando) if isinstance(e, ErroRSL) else ""
+            if a:
+                acoes.extend([a] if isinstance(a, str) else a)
+        return list(dict.fromkeys(acoes))

@@ -24,12 +24,12 @@ from .. import arquivos as A
 from .. import cache
 from .. import adaptadores as AD
 from ..dominio.comum import normaliza as normaliza_doi
-from ..achados import Problema
+from ..achados import Problema, REGISTRO_DE_EXECUCAO
 from ..config import relativo
 from ..dados import CMD_IMPORTAR
 from ..erros import DadosInvalidos
 from ..markdown import normaliza
-from ..saida import Saida
+from ..saida import Saida, detalhe
 from ..adaptadores import arquivo as nome_do_arquivo, le_exportacao
 
 # Vocabulário da execução: o status e o estado gravados. O nome por extenso fica aqui e nos
@@ -671,13 +671,14 @@ def relata_corpus(leitura, saida=print):
     quando nenhuma execução da geral está registrada (a ausência de exportação é
     defasagem registrada, com o que houver)."""
     b = leitura.b
-    saida(f"Execuções lidas (geral, {b.geral}):")
+    detalhe(f"Execuções lidas (geral, {b.geral}):", emite=saida)
     for c in leitura.execucoes:
-        saida(f"  {c['execucao']}  {c['base']} {c['expressao']}")
+        detalhe(f"  {c['execucao']}  {c['base']} {c['expressao']}", emite=saida)
     if leitura.fora:
-        saida("Execuções registradas deixadas de fora do corpus:")
+        detalhe("Execuções registradas deixadas de fora do corpus:", emite=saida)
         for c, motivo in leitura.fora:
-            saida(f"  {c['execucao']}  {c['base']} {c['expressao']} — {motivo}")
+            detalhe(f"  {c['execucao']}  {c['base']} {c['expressao']} — {motivo}",
+                    emite=saida)
     leitura.relata(saida)
     if not leitura.execucoes:
         raise DadosInvalidos(
@@ -824,7 +825,7 @@ def _coleta(b, consultas, saida=print, retirados=None, memo=None):
         mantidos, fora = recorta_local(b, c.get("base", "?"), regs)
         if retirados is not None:
             retirados.extend(fora)
-        saida(f"  {c.get('id')}: {len(regs)} registros")
+        detalhe(f"  {c.get('id')}: {len(regs)} registros", emite=saida)
         tudo += mantidos
     return tudo, elos
 
@@ -869,8 +870,8 @@ def _identifica(regs, saida=print):
             vistos[k] = r["registro"]
     dup = sum(1 for r in regs if r["duplicata_de"])
     if dup:
-        saida(f"\nDeduplicação: {dup} registro(s) repetido(s) no mesmo DOI ou título, "
-              f"marcados em `duplicata_de`. Nenhum foi apagado.")
+        detalhe(f"\nDeduplicação: {dup} registro(s) repetido(s) no mesmo DOI ou título, "
+                f"marcados em `duplicata_de`. Nenhum foi apagado.", emite=saida)
     return regs
 
 
@@ -922,11 +923,11 @@ def aplica_recorte(b, regs):
         else:
             r["recorte"] = "fora"
             fora.append(r)
-    print(f"\nRecorte temporal {b.ano_min}-{b.ano_max} (conferência):")
-    print(f"  dentro ......... {len(dentro)}")
-    print(f"  fora ........... {len(fora)}  (retirados)")
-    print(f"  ano ausente .... {len(sem_ano)}  (MANTIDOS e marcados: decidir um a um "
-          f"na 1ª filtragem)")
+    detalhe(f"\nRecorte temporal {b.ano_min}-{b.ano_max} (conferência):",
+            f"  dentro ......... {len(dentro)}",
+            f"  fora ........... {len(fora)}  (retirados)",
+            f"  ano ausente .... {len(sem_ano)}  (MANTIDOS e marcados: decidir um a um "
+            f"na 1ª filtragem)")
     if fora:
         bases = sorted({r.get("base", "?") for r in fora})
         print(f"  bases de origem dos retirados: {', '.join(bases)}")
@@ -936,7 +937,7 @@ def aplica_recorte(b, regs):
         print("  registro fora da janela")
         print("  indica divergência entre o declarado e o devolvido. Investigar antes de")
         print("  prosseguir, e não apenas registrar.")
-    print("  Registrar os três números nas contagens da busca.")
+    detalhe("  Registrar os três números nas contagens da busca.")
     return dentro + sem_ano, fora
 
 
@@ -1273,12 +1274,13 @@ def _problemas_lotes(ativas, nome):
             problemas.append(Problema(
                 f"{nome}: {base} {expressao}: os lotes {execucoes} da mesma consulta têm "
                 f"retornos declarados diferentes "
-                f"({', '.join(_milhar(r) for r in sorted(retornos))})", Saida.DADOS))
+                f"({', '.join(_milhar(r) for r in sorted(retornos))})", Saida.DADOS,
+                tipo=REGISTRO_DE_EXECUCAO))
         retorno = ordenadas[-1]["retorno_declarado"]
         soma = sum(c["registros_lidos"] for c in ordenadas)
         if soma != retorno:
             problemas.append(Problema(
                 f"{nome}: {base} {expressao}: os lotes {execucoes} da mesma consulta: os "
                 f"registros lidos somam {_milhar(soma)} para o retorno de "
-                f"{_milhar(retorno)}", Saida.DADOS))
+                f"{_milhar(retorno)}", Saida.DADOS, tipo=REGISTRO_DE_EXECUCAO))
     return problemas

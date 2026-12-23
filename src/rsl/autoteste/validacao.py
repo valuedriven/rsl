@@ -27,7 +27,7 @@ from ..dominio.questoes import I_FCT
 from ..termos import esquema as TE
 from ..erros import FonteExterna
 from ..markdown import normaliza
-from ..saida import Saida
+from ..saida import Saida, em_verboso, largura
 from ..termos import consistencia as CN
 from ..termos import registro as R
 from ..termos.planejamento import automaticos, manuais
@@ -993,22 +993,30 @@ def orientacao(ctx, g):
             A.orientacao(medida) == [], f"{A.orientacao(medida)}")
     g.testa("orientação: a tabela e a lista de medida não se sobrepõem",
             not set(A.ORIENTACAO) & A.SEM_ACAO)
-    bloco_medida = A.formata_bloco(
-        "RELATOS (não reprovam):",
-        [A.Relato(f"eric: cobertura de {ident(I_FCT, 1)} — STR visual 1/1 termos",
-                  A.COBERTURA, "eric"),
-         A.Relato("eric: contagem por idioma", A.CONTAGEM_REDUNDANTE, "eric")],
-        ctx.config)
-    g.testa("bloco RELATOS só de medida não traz orientação",
-            bloco_medida and not any(x.strip().startswith("→") for x in bloco_medida),
+    achados_medida = [
+        A.Relato(f"eric: cobertura de {ident(I_FCT, 1)} — STR visual 1/1 termos",
+                 A.COBERTURA, "eric"),
+        A.Relato("eric: contagem por idioma", A.CONTAGEM_REDUNDANTE, "eric")]
+    with em_verboso(True):
+        bloco_medida = A.formata_bloco("RELATOS (não reprovam):", achados_medida,
+                                       ctx.config)
+    g.testa("bloco RELATOS só de medida, no modo verboso, traz o bloco e não traz orientação",
+            bloco_medida and bloco_medida[0] == "RELATOS (não reprovam):"
+            and not any(x.strip().startswith("→") for x in bloco_medida),
             f"{bloco_medida}")
+    with em_verboso(False):
+        vazio_medida = A.formata_bloco("RELATOS (não reprovam):", achados_medida,
+                                       ctx.config)
+    g.testa("bloco RELATOS só de medida no modo enxuto fica vazio, sem cabeçalho",
+            vazio_medida == [], f"{vazio_medida}")
     orfas = [A.Relato(f"exceção de flexão órfã: 'orfã{n}' (pt) não está em nenhuma STR",
                       A.FLEXAO_ORFA) for n in range(3)]
     bloco_orfas = A.formata_bloco("RELATOS (não reprovam):", orfas, ctx.config)
     setas_orfas = [x.strip() for x in bloco_orfas if x.strip().startswith("→")]
+    texto_orfas = " ".join(x.strip() for x in bloco_orfas)
     g.testa("orientação de órfãs: três exceções trazem uma só orientação, nomeando "
             "`[protocolo] termos`",
-            len(setas_orfas) == 1 and "[protocolo] termos" in setas_orfas[0],
+            len(setas_orfas) == 1 and "[protocolo] termos" in texto_orfas,
             f"{bloco_orfas}")
     def levanta(funcao):
         try:
@@ -1045,7 +1053,9 @@ def orientacao(ctx, g):
     g.testa("a orientação não altera o código de saída de `documentos validar`",
             codigo == conferir(ctx).codigo, f"{codigo}")
     from .. import coerencia as CO                                  # noqa: PLC0415
-    from ..saida import acoes as acoes_do_coletor, bloco_acoes, em_acoes  # noqa: PLC0415
+    from ..saida import (ACAO_NAO_DECLARADA, TITULO_ACOES,              # noqa: PLC0415
+                         acoes as acoes_do_coletor, bloco_acoes, em_acoes, garante_acao,
+                         linha_final)
     reprovado = CO.Resultado([A.Problema("problema de ensaio", tipo=A.CLASSIFICACAO)])
     original = CO.conferir
     CO.conferir = lambda c: reprovado
@@ -1060,14 +1070,71 @@ def orientacao(ctx, g):
     texto = saida.getvalue()
     bloco_problemas = texto.split("PROBLEMAS:", 1)[-1] if "PROBLEMAS:" in texto else ""
     bloco_acoes_txt = "\n".join(bloco_acoes(acoes_coletadas))
+    bloco_problemas_junto = " ".join(bloco_problemas.split())
+    bloco_acoes_junto = " ".join(bloco_acoes_txt.split())
     g.testa("bloco PROBLEMAS sem orientação: as ações ficam para o bloco AÇÕES CORRETIVAS "
             "e o código de saída continua o da conferência",
             codigo == Saida.REPROVADO and "problema de ensaio" in texto
             and "→" not in bloco_problemas
-            and "termos validar --gravar" not in bloco_problemas
+            and "termos validar --gravar" not in bloco_problemas_junto
             and "AÇÕES CORRETIVAS" in bloco_acoes_txt
-            and "termos validar --gravar" in bloco_acoes_txt,
+            and "termos validar --gravar" in bloco_acoes_junto,
             f"{codigo} {texto!r} {acoes_coletadas!r}")
+    for codigo in (Saida.DADOS, Saida.PROTOCOLO_ILEGIVEL):
+        res = A.Resultado([A.Problema("falha de ensaio", codigo, tipo=A.CLASSIFICACAO)])
+        with em_acoes():
+            A.registra_acoes(res, ctx.config)
+            coletadas = acoes_do_coletor()
+        g.testa(f"registra_acoes registra a ação de {codigo.name} sem o aviso de ação não "
+                "declarada",
+                bool(coletadas) and not any(ACAO_NAO_DECLARADA in x for x in coletadas),
+                f"{coletadas!r}")
+
+    # Defeito injetado: `Problema(..., Saida.DADOS)` sem tipo nem ação não gera ação, e a
+    # saída em DADOS que dele resulta é reprovada pela conferência de apresentação.
+    from .interface import confere_acao                               # noqa: PLC0415
+    p_dado = A.Problema("dado sem tipo nem ação", Saida.DADOS)
+    with em_acoes():
+        A.registra_acoes(A.Resultado([p_dado]), ctx.config)
+        garante_acao()
+        coletadas_dado = acoes_do_coletor()
+    texto_dado = "\n".join(["RESUMO", "  - conferido", *bloco_acoes(coletadas_dado),
+                              linha_final(Saida.DADOS)])
+    achados_dado = confere_acao("comando DADOS sem ação", Saida.DADOS, texto_dado)
+    norm = lambda texto: " ".join(str(texto).split())                 # noqa: E731
+    g.testa("Problema DADOS sem tipo nem ação: `acoes_de` não devolve ação e a saída em "
+            "DADOS sem ação é reprovada nomeando o comando",
+            A.acoes_de([p_dado], ctx.config) == []
+            and any("comando DADOS sem ação" in x
+                    and norm(ACAO_NAO_DECLARADA) in norm(x) for x in achados_dado)
+            and confere_acao("comando DADOS sem ação", Saida.DADOS, texto_dado,
+                             ligada=False) == [],
+            f"{A.acoes_de([p_dado], ctx.config)} {achados_dado!r} {texto_dado!r}")
+
+    # Comando que captura `DadosInvalidos` registra a ação e sai com o bloco de ações
+    # contendo ação real, sem o aviso de defeito do script.
+    from ..avaliacao import comandos as CMD_AV                        # noqa: PLC0415
+    casos_dados = (
+        ("projeto avaliar", lambda cx_: CMD_AV.cmd_avaliar(
+            cx_, types.SimpleNamespace(json=False, ligada=True))),
+        ("projeto mostrar --dependencias --componente", lambda cx_: CMD_AV.cmd_impacto(
+            cx_, types.SimpleNamespace(json=False))),
+        ("projeto validar --dependencias", lambda cx_: CMD_AV.cmd_cascata(
+            cx_, types.SimpleNamespace(json=False))))
+    for nome_comando, executa_comando in casos_dados:
+        cx_dado = ctx.com_avaliacao("")
+        with em_acoes() as coletor_dado:
+            buf_dado = io.StringIO()
+            with contextlib.redirect_stdout(buf_dado):
+                codigo_dado = executa_comando(cx_dado)
+        bloco_dado = " ".join("\n".join(bloco_acoes(coletor_dado)).split())
+        g.testa(f"`{nome_comando}` retorna DADOS por DadosInvalidos capturado, com bloco de "
+                "ações e ação real",
+                codigo_dado == Saida.DADOS and bool(coletor_dado)
+                and not any(ACAO_NAO_DECLARADA in x for x in coletor_dado)
+                and TITULO_ACOES in bloco_dado
+                and "repetir o comando" in bloco_dado,
+                f"{codigo_dado} {coletor_dado!r} {bloco_dado!r}")
 
     # Ponta a ponta: o termo da STR retirado da lista de uma base chega a `problemas_bases`
     # com o tipo "fora da lista" e a sigla, e a orientação nomeia o arquivo de termos, onde se
@@ -1117,20 +1184,21 @@ def orientacao(ctx, g):
         texto_prob = "\n".join(A.formata_bloco("PROBLEMAS:", probs, ctx.config,
                                                  com_orientacao=False))
         texto_acoes = "\n".join(bloco_acoes(A.acoes_de(probs, ctx.config)))
+        texto_acoes_junto = " ".join(texto_acoes.split())
         g.testa(f"termo {retirado!r} fora da lista: o bloco PROBLEMAS não traz orientação "
                 "e o bloco AÇÕES CORRETIVAS traz uma só vez a orientação com as duas saídas "
                 "e `buscas gerar --base SIGLA --gravar`",
                 "→" not in texto_prob
                 and "AÇÕES CORRETIVAS" in texto_acoes
-                and texto_acoes.count(f"buscas gerar --base {sigla} --gravar") == 1
-                and all(t in texto_acoes for t in (ctx.config.valor("protocolo.termos"),
-                                                    "`subconjuntos`", "`reducao`")),
+                and texto_acoes_junto.count(f"buscas gerar --base {sigla} --gravar") == 1
+                and all(t in texto_acoes_junto for t in (ctx.config.valor("protocolo.termos"),
+                                                          "`subconjuntos`", "`reducao`")),
                 f"{texto_prob[-200:]!r} // {texto_acoes!r}")
 
 
 def forma_dos_blocos(ctx, g):
-    """A forma textual dos blocos agrupa por base, põe ação antes de medida, quebra em 100
-    colunas sem perder texto, resume a cobertura completa em uma linha e traz a orientação
+    """A forma textual dos blocos agrupa por base, põe ação antes de medida, quebra na largura
+    em uso sem perder texto, resume a cobertura completa em uma linha e traz a orientação
     ao fim; o achado de base sem o prefixo da sigla reprova, e a omissão de um achado é
     detectada nomeando-o."""
     from .. import achados as A                                    # noqa: PLC0415
@@ -1146,7 +1214,8 @@ def forma_dos_blocos(ctx, g):
         A.COBERTURA, sigla_b)
     solto = A.Relato("relato sem base de ensaio", A.COBERTURA)
     achados = [medida, solto, acao, longa]
-    linhas = A.formata_bloco("RELATOS (não reprovam):", achados, ctx.config)
+    with em_verboso(True):
+        linhas = A.formata_bloco("RELATOS (não reprovam):", achados, ctx.config)
 
     def indexa(predicado):
         return next(i for i, x in enumerate(linhas) if predicado(x))
@@ -1161,7 +1230,8 @@ def forma_dos_blocos(ctx, g):
     conteudo_a = [x.strip().removeprefix("- ").strip() for x in linhas[ia + 1:ib]]
     g.testa("forma textual: o grupo não repete a sigla no texto de cada achado",
             all(not x.startswith(f"{sigla_a}: ") for x in conteudo_a), f"{conteudo_a}")
-    linhas_sem = A.formata_bloco("PROBLEMAS:", achados, ctx.config, com_orientacao=False)
+    with em_verboso(True):
+        linhas_sem = A.formata_bloco("PROBLEMAS:", achados, ctx.config, com_orientacao=False)
     g.testa("bloco PROBLEMAS sem orientação: nenhuma seta no bloco e as ações em `acoes_de`",
             linhas_sem and not any(x.strip().startswith("→") for x in linhas_sem)
             and bool(A.acoes_de(achados, ctx.config)),
@@ -1188,8 +1258,9 @@ def forma_dos_blocos(ctx, g):
                 falhas.append(f"achado ausente: {esperado}")
         return falhas
 
-    g.testa("forma textual: quebra em até 100 colunas, sem cortar texto",
-            max(len(x) for x in linhas) <= 100 and not falhas_da_forma(linhas, achados),
+    g.testa(f"forma textual: quebra em até {largura()} colunas, sem cortar texto",
+            max(len(x) for x in linhas) <= largura()
+            and not falhas_da_forma(linhas, achados),
             f"largura {max(len(x) for x in linhas)}; {falhas_da_forma(linhas, achados)}")
     g.testa("forma textual: achado de 180 caracteres ocupa mais de uma linha e o texto "
             "completo é recuperável juntando as linhas",
@@ -1199,15 +1270,17 @@ def forma_dos_blocos(ctx, g):
 
     esperado_medida = str(medida)[len(sigla_a) + 2:]
     sem_ultimo = [a for a in achados if a is not medida]
-    falhas_mut = falhas_da_forma(
-        A.formata_bloco("RELATOS (não reprovam):", sem_ultimo, ctx.config), achados)
+    with em_verboso(True):
+        linhas_mut = A.formata_bloco("RELATOS (não reprovam):", sem_ultimo, ctx.config)
+    falhas_mut = falhas_da_forma(linhas_mut, achados)
     g.testa("forma textual: descartar o último achado de um grupo é detectado, nomeando o "
             "achado ausente",
             any(f"achado ausente: {esperado_medida}" == x for x in falhas_mut),
             f"{falhas_mut}")
 
     reais = CO.relatos_bases(ctx, d)
-    linhas_reais = A.formata_bloco("RELATOS (não reprovam):", reais, ctx.config)
+    with em_verboso(True):
+        linhas_reais = A.formata_bloco("RELATOS (não reprovam):", reais, ctx.config)
     por_sigla = {}
     for r in reais:
         if r.tipo == A.COBERTURA and getattr(r, "dados", None):
@@ -1272,6 +1345,30 @@ def forma_dos_blocos(ctx, g):
             codigo_orient == codigo_sem_orient,
             f"{codigo_orient} != {codigo_sem_orient}")
 
+    # Relato só de medida: ausente no modo enxuto, presente com `--verbose`, e o código de
+    # saída é o mesmo nos dois modos.
+    medida_ensaio = A.Relato(f"{sigla_a}: cobertura de ensaio — STR visual 1/1 termos",
+                             A.COBERTURA, sigla_a)
+    textos_medida, codigos_medida = {}, {}
+    try:
+        for verb in (False, True):
+            saida_medida = io.StringIO()
+            with em_verboso(verb), contextlib.redirect_stdout(saida_medida):
+                CO.relatos_bases = lambda c, dd: [medida_ensaio]
+                codigos_medida[verb] = CO.cmd_validar_buscas(ctx)
+            textos_medida[verb] = saida_medida.getvalue()
+    finally:
+        CO.relatos_bases = original
+    g.testa("relato de medida: ausente no modo enxuto e presente com `--verbose`",
+            "cobertura de ensaio" not in textos_medida[False]
+            and "RELATOS (não reprovam):" not in textos_medida[False]
+            and "cobertura de ensaio" in textos_medida[True]
+            and "RELATOS (não reprovam):" in textos_medida[True],
+            f"enxuto={textos_medida[False]!r} verboso={textos_medida[True]!r}")
+    g.testa("relato de medida: o código de saída é o mesmo nos dois modos",
+            codigos_medida[False] == codigos_medida[True],
+            f"{codigos_medida[False]} != {codigos_medida[True]}")
+
     def levanta(funcao):
         try:
             funcao()
@@ -1279,9 +1376,10 @@ def forma_dos_blocos(ctx, g):
             return str(e)
         return ""
 
-    erro = levanta(lambda: A.formata_bloco(
-        "RELATOS (não reprovam):",
-        [A.Relato("sem prefixo", A.COBERTURA, sigla_a)], ctx.config))
+    with em_verboso(True):
+        erro = levanta(lambda: A.formata_bloco(
+            "RELATOS (não reprovam):",
+            [A.Relato("sem prefixo", A.COBERTURA, sigla_a)], ctx.config))
     g.testa("achado de base sem o prefixo da sigla reprova, nomeando a sigla",
             sigla_a in erro and f"{sigla_a}: " in erro, f"{erro!r}")
 
@@ -1316,7 +1414,8 @@ def relato_da_classificacao(ctx, g):
 
     def secao(c, relata=None):
         linhas = []
-        secao_classificacao(c, d, linhas.append, relata)
+        with em_verboso(True):
+            secao_classificacao(c, d, linhas.append, relata)
         return [x[4:] for x in linhas if x.startswith("  - ")], linhas
 
     def cita(xs):
@@ -2128,8 +2227,9 @@ def comando(ctx, g):
             raise AssertionError("requisição na listagem")
         T.chamada = proibida
         try:
-            cod1, out1 = _quieto(lambda: V.cmd_validar(ctx_t, listar))
-            cod2, out2 = _quieto(lambda: V.cmd_validar(ctx_t, listar2))
+            with em_verboso(True):
+                cod1, out1 = _quieto(lambda: V.cmd_validar(ctx_t, listar))
+                cod2, out2 = _quieto(lambda: V.cmd_validar(ctx_t, listar2))
             fez = False
         except AssertionError:
             fez = True
@@ -2923,8 +3023,11 @@ def edicao(ctx, g):
     if editado == limpo:
         g.falha("mutação não aplicada: STR com termo editado à mão")
     else:
-        cod_limpo, out_limpo = _quieto(lambda: V.cmd_validar(DP.com_dados(ctx, limpo), listar))
-        cod_e, out_e = _quieto(lambda: V.cmd_validar(DP.com_dados(ctx, editado), listar))
+        with em_verboso(True):
+            cod_limpo, out_limpo = _quieto(
+                lambda: V.cmd_validar(DP.com_dados(ctx, limpo), listar))
+            cod_e, out_e = _quieto(
+                lambda: V.cmd_validar(DP.com_dados(ctx, editado), listar))
         g.testa("seção das STRs sem diferença: diz que as STRs do protocolo são as geradas "
                 "do quadro",
                 "nenhuma diferença" in out_limpo, out_limpo[-200:])

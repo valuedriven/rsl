@@ -17,8 +17,9 @@ import time
 from .. import catalogo as C
 from .. import tabela_de_comandos as T
 from ..erros import ErroRSL
-from ..saida import (ACAO_NAO_DECLARADA, GRAVIDADE, Saida, imprime_json,
-                     le_bloco_acoes, mais_grave, registra_acao, reprova)
+from ..saida import (ACAO_NAO_DECLARADA, GRAVIDADE, VARIAVEL_LARGURA, Saida,
+                     imprime_json, le_bloco_acoes, mais_grave, registra_acao,
+                     registra_resumo, reprova, verboso)
 
 CMD = "python3 -m rsl"
 
@@ -67,6 +68,7 @@ class Execucao:
     argv: tuple
     codigo: Saida
     saida: str
+    erro: str
     segundos: float
 
 
@@ -120,16 +122,35 @@ def _codigo(valor):
         return reprova()
 
 
-def executar_em_subprocesso(argv, raiz=None):
-    """Executor padrão: um subprocesso por citação, sem nova tentativa."""
+def executar_em_subprocesso(argv, raiz=None, largura=None):
+    """Executor padrão: um subprocesso por citação, sem nova tentativa.
+
+    `largura` ajusta a largura textual do filho (`RSL_LARGURA`), para que as linhas que ele
+    quebra já caibam no recuo com que a agregação as exibe."""
     inicio = time.monotonic()
+    env = dict(os.environ)
+    if largura is not None:
+        env[VARIAVEL_LARGURA] = str(largura)
     proc = subprocess.run(
         [sys.executable, "-m", "rsl", *argv],
         cwd=str(raiz) if raiz is not None else None,
-        env=dict(os.environ),
+        env=env,
         capture_output=True, text=True, check=False)
     segundos = time.monotonic() - inicio
-    return proc.returncode, proc.stdout, segundos
+    return proc.returncode, proc.stdout, proc.stderr, segundos
+
+
+def _json_aceito(cit):
+    """Se `--json` é aceito com o atributo já presente na citação (como `--catalogo` em
+    `projeto gerar`); opção fora da tabela fica como está."""
+    comando = next((c for c in T.COMANDOS
+                    if tuple(c.caminho.split()) == cit.caminho), None)
+    if comando is None:
+        return True
+    escolhido = next((o.chave for o in comando.opcoes
+                      if o.atributo and o.nome in cit.opcoes), None)
+    return all(not (chave == "json" and escolhido not in permitidos)
+               for chave, permitidos in comando.restritas)
 
 
 def _argv(cit, opcoes, comandos):
@@ -139,8 +160,12 @@ def _argv(cit, opcoes, comandos):
     validas = frozenset(cmd.opcoes) if cmd is not None else frozenset()
     if _op(opcoes, "copia") and "--copia" in validas and "--copia" not in argv:
         argv.append("--copia")
-    if _op(opcoes, "json") and "--json" in validas and "--json" not in argv:
+    if (_op(opcoes, "json") and "--json" in validas and "--json" not in argv
+            and _json_aceito(cit)):
         argv.append("--json")
+    if ((_op(opcoes, "verbose") or _op(opcoes, "detalhado"))
+            and "--verbose" in validas and "--verbose" not in argv):
+        argv.append("--verbose")
     return tuple(argv)
 
 
@@ -155,17 +180,17 @@ def _codigo_agregado(executadas, puladas):
     return codigo
 
 
-def executa(linhas, opcoes, entradas, executor=None, raiz=None):
+def executa(linhas, opcoes, entradas, executor=None, raiz=None, largura=None):
     """Executa as linhas marcadas `conferência` ou `leitura`, na ordem recebida.
 
     `entradas` é o `catalogo.Entradas` (ou o mapa de comandos) que diz quais opções cada
     citação aceita. O `executor` injetável recebe a tupla `argv` e devolve
-    `(código, saída, segundos)`; sem ele, usa `executar_em_subprocesso`.
+    `(código, saída, erro, segundos)`; sem ele, usa `executar_em_subprocesso`.
     """
     comandos = getattr(entradas, "comandos", entradas)
     if executor is None:
         def executor(argv):
-            return executar_em_subprocesso(argv, raiz=raiz)
+            return executar_em_subprocesso(argv, raiz=raiz, largura=largura)
     executadas, puladas, recusadas = [], [], []
     for linha in linhas:
         if linha.classe in C.CLASSES_EXECUTADAS:
@@ -177,10 +202,11 @@ def executa(linhas, opcoes, entradas, executor=None, raiz=None):
                 puladas.append(Pulada(linha, "pulada por `--sem-autoteste`"))
                 continue
             argv = _argv(cit, opcoes, comandos)
-            codigo, saida, segundos = executor(argv)
+            codigo, saida, erro, segundos = executor(argv)
             executadas.append(Execucao(
                 linha=linha, citacao=cit.texto, argv=argv, codigo=_codigo(codigo),
-                saida=saida if saida is not None else "", segundos=float(segundos)))
+                saida=saida if saida is not None else "",
+                erro=erro if erro is not None else "", segundos=float(segundos)))
         else:
             m = C.RAZAO_NAO.fullmatch(linha.classe)
             razao = (m.group(1).strip() if m
@@ -217,35 +243,34 @@ def conserto_do_guia(linhas, citacao_executada):
 
 
 # -------------------------------------------------------------------------- relatório
+RECUO_DA_SAIDA = 4
+
+
 def _indentado(texto):
     linhas = (texto if texto is not None else "").rstrip("\n").split("\n")
     if linhas == [""]:
         linhas = ["(sem saída)"]
-    return "\n".join("    " + x for x in linhas)
+    recuo = " " * RECUO_DA_SAIDA
+    return "\n".join(recuo + x for x in linhas)
 
 
 def acoes_da_citacao(e):
     """As ações corretivas da citação executada `e`, sem repetição.
 
-    Código OK não pede ação; REPROVADO lê o `acoes` do documento JSON ou o bloco
-    `AÇÕES CORRETIVAS` da saída textual, e sem nenhum dos dois recebe o aviso da decisão 3;
-    os demais códigos trazem a orientação da tabela fechada.
+    Código OK não pede ação; em qualquer código diferente de OK lê o bloco `AÇÕES
+    CORRETIVAS` da saída textual — no stdout, ou no stderr quando a citação rodou com
+    `--json` —, usa a orientação da tabela fechada só como fallback sem bloco, e em
+    REPROVADO sem bloco recebe o aviso da decisão 3.
     """
     if e.codigo == Saida.OK:
         return []
-    if e.codigo != Saida.REPROVADO:
-        return [orientacao(e.codigo)]
-    acoes = []
-    if "--json" in e.argv:
-        try:
-            doc = json.loads(e.saida)
-        except (TypeError, ValueError):
-            doc = None
-        if isinstance(doc, dict):
-            acoes = [str(x) for x in (doc.get("acoes") or []) if str(x)]
-    if not acoes:
-        acoes = le_bloco_acoes(e.saida)
-    return list(dict.fromkeys(acoes)) or [ACAO_NAO_DECLARADA]
+    texto = e.erro if "--json" in e.argv else e.saida
+    acoes = list(dict.fromkeys(le_bloco_acoes(texto)))
+    if acoes:
+        return acoes
+    if e.codigo == Saida.REPROVADO:
+        return [ACAO_NAO_DECLARADA]
+    return [orientacao(e.codigo)]
 
 
 def _reprovadas_ordenadas(resultado):
@@ -253,12 +278,10 @@ def _reprovadas_ordenadas(resultado):
 
 
 def acoes_reunidas(resultado):
-    """[(ação, [citações])] das citações REPROVADO, na ordem de gravidade, sem repetição; cada
-    ação com as citações que a pedem."""
+    """[(ação, [citações])] das citações com código diferente de OK, na ordem de gravidade,
+    sem repetição; cada ação com as citações que a pedem."""
     grupos = {}
     for e in _reprovadas_ordenadas(resultado):
-        if e.codigo != Saida.REPROVADO:
-            continue
         for acao in acoes_da_citacao(e):
             citacoes = grupos.setdefault(acao, [])
             if e.citacao not in citacoes:
@@ -278,27 +301,36 @@ def _tempo(segundos):
     return f"{segundos:.2f} s"
 
 
+def _resumo(resultado):
+    """A linha do `RESUMO`: resultado da validação agregada."""
+    return (f"validação agregada: {len(resultado.executadas)} rodada(s), "
+            f"{len(resultado.aprovadas)} aprovada(s), "
+            f"{len(resultado.reprovadas)} reprovada(s), "
+            f"{len(resultado.puladas)} pulada(s)")
+
+
 def relato(resultado):
-    """Forma textual nas cinco partes: resultado, tabela, reprovações, leituras e fora."""
+    """Forma textual nas seções de saída: tabela (só no modo verboso), reprovações,
+    leituras e fora. O resultado vai para o `RESUMO` do comando."""
     executadas = resultado.executadas
-    aprovadas = resultado.aprovadas
     reprovadas = resultado.reprovadas
-    out = [
-        f"Validação agregada: {len(executadas)} rodada(s), {len(aprovadas)} aprovada(s), "
-        f"{len(reprovadas)} reprovada(s), {len(resultado.puladas)} pulada(s)",
-        "",
-        "CITAÇÕES",
-        "| Citação | Classe | Código | Tempo |",
-        "| --- | --- | --- | --- |",
-    ]
-    for e in executadas:
-        out.append(f"| `{e.citacao}` | {e.linha.classe} | {_nome_codigo(e.codigo)} | "
-                   f"{_tempo(e.segundos)} |")
-    for p in resultado.puladas:
-        out.append(f"| `{p.linha.nome}` | {p.linha.classe} | pulada | — |")
+    out = []
+    if verboso():
+        out += [
+            "CITAÇÕES",
+            "| Citação | Classe | Código | Tempo |",
+            "| --- | --- | --- | --- |",
+        ]
+        for e in executadas:
+            out.append(f"| `{e.citacao}` | {e.linha.classe} | {_nome_codigo(e.codigo)} | "
+                       f"{_tempo(e.segundos)} |")
+        for p in resultado.puladas:
+            out.append(f"| `{p.linha.nome}` | {p.linha.classe} | pulada | — |")
 
     if reprovadas:
-        out += ["", "REPROVAÇÕES (da mais grave para a menos grave)"]
+        if out:
+            out.append("")
+        out.append("REPROVAÇÕES (da mais grave para a menos grave)")
         for e in _reprovadas_ordenadas(resultado):
             out += [
                 "",
@@ -319,7 +351,9 @@ def relato(resultado):
 
     leituras = [e for e in executadas if e.linha.classe == "leitura"]
     if leituras:
-        out += ["", "SAÍDAS DE LEITURA"]
+        if out:
+            out.append("")
+        out.append("SAÍDAS DE LEITURA")
         for e in leituras:
             out += [
                 "",
@@ -327,7 +361,9 @@ def relato(resultado):
                 _indentado(e.saida),
             ]
 
-    out += ["", "NÃO EXECUTADAS"]
+    if out:
+        out.append("")
+    out.append("NÃO EXECUTADAS")
     if not resultado.recusadas and not resultado.puladas:
         out.append("  —")
     for r in resultado.recusadas:
@@ -377,18 +413,23 @@ def cmd_validar(ctx, a):
         entradas = C.carrega(ctx.config)
         guia = C.le_autorais(entradas)
     except ErroRSL as e:
+        e.relata()
+        registra_resumo(f"interrompido: {e}")
         if _op(a, "json"):
             imprime_json({"erro": str(e), "codigo": int(e.codigo)})
         else:
             print(str(e))
         return e.codigo
-    resultado = executa(guia.linhas, a, entradas, raiz=ctx.config.raiz)
-    if resultado.codigo == Saida.REPROVADO:
+    largura_filho = max(1, ctx.config.largura() - RECUO_DA_SAIDA)
+    resultado = executa(guia.linhas, a, entradas, raiz=ctx.config.raiz,
+                        largura=largura_filho)
+    registra_resumo(_resumo(resultado))
+    if resultado.codigo != Saida.OK:
         reunidas = acoes_reunidas(resultado)
-        if _op(a, "json"):
-            registra_acao(*(acao for acao, _ in reunidas))
-        else:
-            registra_acao(*(_anota_citacoes(acao, cits) for acao, cits in reunidas))
+        registra_acao(*(_anota_citacoes(acao, cits) for acao, cits in reunidas))
+    if resultado.codigo == Saida.PARCIAL:
+        registra_acao("repetir a validação agregada completa com "
+                      "`python3 -m rsl projeto validar --tudo`")
     if _op(a, "json"):
         imprime_json(documento(resultado))
     else:

@@ -40,7 +40,7 @@ from .erros import (BlocoInvalido, DadosInvalidos, ErroRSL, ProtocoloInvalido, R
                     Reprovado, Uso)
 from .adaptadores import (da_base, le_bloco, le_exportacao, le_relacao,
                           ordem_das_sondagens, relacao_verificada, selo_de)
-from .saida import Saida
+from .saida import Saida, detalhe, registra_resumo
 
 
 def _data(texto):
@@ -483,30 +483,33 @@ def grava(ctx, fonte, preparados):
 
 def relata(ctx, d, sigla, gravados, saida=print):
     """A citação e a situação e o estado calculados, da fonte relida, de cada resultado
-    gravado: nada a levar à fonte."""
+    gravado: nada a levar à fonte. É detalhe da conferência, só no modo verboso."""
     b = _base(d, sigla)
     relida = da_base(ctx.com_fontes({}), d, sigla).fonte
     situacao = {x["elemento"]: x for x in relida["dado"]["sintaxe"]}
     situacao.update({x["texto"]: x for x in relida["dado"].get("regras_de_montagem", [])})
+    linhas = []
     for r in gravados:
         sd = r["sondagem"]
         s = relida["sondagens"][sd]
-        saida(f"Registrado no bloco de resultados de {relida['arquivos']['sondagens']}: "
-              f"{b['id']}/{r['id']}.")
-        saida(f"Situação calculada dos elementos de {sd} (leitura {r['leitura']}, "
-              f"{r['leitura_origem']}):")
+        linhas += [
+            f"Registrado no bloco de resultados de {relida['arquivos']['sondagens']}: "
+            f"{b['id']}/{r['id']}.",
+            f"Situação calculada dos elementos de {sd} (leitura {r['leitura']}, "
+            f"{r['leitura_origem']}):"]
         for el in s["elementos"]:
             item = situacao[el]
             cit = f" ({item['citacao']})" if item.get("citacao") else ""
-            saida(f"  - {el!r}: {item['situacao']}{cit}")
+            linhas.append(f"  - {el!r}: {item['situacao']}{cit}")
         caps = {c: x for c, x in relida["capacidades"].items()
                 if x["elemento"] in s["elementos"]}
         if caps:
-            saida("Estado calculado das capacidades que esses elementos sustentam:")
+            linhas.append("Estado calculado das capacidades que esses elementos sustentam:")
             for c, x in caps.items():
-                saida(f"  - {c}: {x['estado']}")
-    saida(f"O procedimento traz o resultado na §7: gerar com `python3 -m rsl buscas gerar "
-          f"--base {sigla} --gravar`.")
+                linhas.append(f"  - {c}: {x['estado']}")
+    linhas.append(f"O procedimento traz o resultado na §7: gerar com `python3 -m rsl buscas "
+                  f"gerar --base {sigla} --gravar`.")
+    detalhe(*linhas, emite=saida)
 
 
 def registra(ctx, sigla, sd, retornos, leitura, data_hora, submetidos=(),
@@ -526,8 +529,12 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, submetidos=(),
     if not gravar:
         saida(f"Sem --gravar: a sondagem {sd} de {sigla} seria registrada com a leitura "
               f"{p['leitura']} ({p['leitura_origem']}); nada foi gravado.")
+        registra_resumo(f"conferido: sondagem {sd} de {sigla}, leitura {p['leitura']} "
+                        f"({p['leitura_origem']}); ensaio, nada foi gravado")
         return Saida.OK
     relata(ctx, d, sigla, grava(ctx, fonte, [p]), saida=saida)
+    registra_resumo(f"gerado e gravado: resultado da sondagem {sd} de {sigla}, leitura "
+                    f"{p['leitura']} ({p['leitura_origem']}), no bloco de resultados")
     return Saida.OK
 
 
@@ -619,6 +626,8 @@ def folha(ctx, sigla, sds=(), substituir=False, saida=print):
     escolhidas = [sd for sd in ordem if (sd in sds if sds else sd not in registradas)]
     if not escolhidas:
         saida(f"{sigla}: nenhuma sondagem sem resultado registrado; nada foi gravado.")
+        registra_resumo(f"conferido: nenhuma sondagem sem resultado registrado em {sigla}; "
+                        f"nada foi gravado")
         return Saida.OK
     if comp.indecidiveis and any("expressao" in c for sd in escolhidas
                                  for c in sondagens[sd]["consultas"]):
@@ -633,6 +642,8 @@ def folha(ctx, sigla, sds=(), substituir=False, saida=print):
     saida(f"Folha de sessão gravada em {cfg.relativo(destino)}: {', '.join(escolhidas)}.")
     saida(f"Registrar ao fim da sessão com `python3 -m rsl buscas sondar --base {sigla} --lote "
           f"{cfg.relativo(destino)}`.")
+    registra_resumo(f"gerado e gravado: folha de sessão de {sigla} com "
+                    f"{len(escolhidas)} sondagem(ns)")
     return Saida.OK
 
 
@@ -713,10 +724,14 @@ def lote(ctx, sigla, arquivo, saida=print, gravar=True):
     if ignoradas:
         saida(f"Ignoradas, sem retorno preenchido: {', '.join(ignoradas)}.")
     if recusas:
+        registra_resumo(f"interrompido: {len(recusas)} sondagem(ns) recusada(s) em "
+                        f"{arquivo}; nada foi gravado")
         raise Recusas(f"{len(recusas)} sondagem(ns) recusada(s) em {arquivo}; nenhuma foi "
                       f"gravada:", recusas)
     if not preparados:
         saida(f"Nenhuma sondagem preenchida em {arquivo}; nada foi gravado.")
+        registra_resumo(f"conferido: nenhuma sondagem preenchida em {arquivo}; "
+                        f"nada foi gravado")
         return Saida.OK
     if not gravar:
         saida(f"Sem --gravar: {len(preparados)} sondagem(ns) seriam registradas em {arquivo}; "
@@ -724,8 +739,12 @@ def lote(ctx, sigla, arquivo, saida=print, gravar=True):
         for p in preparados:
             saida(f"  {p['sondagem']}: leitura {p['leitura']} ({p['leitura_origem']}), "
                   f"{p['quando'].isoformat(timespec='minutes')}")
+        registra_resumo(f"conferido: {len(preparados)} sondagem(ns) da folha de {sigla} "
+                        f"seriam registradas; ensaio, nada foi gravado")
         return Saida.OK
     relata(ctx, d, sigla, grava(ctx, fonte, preparados), saida=saida)
+    registra_resumo(f"gerado e gravado: {len(preparados)} sondagem(ns) da base {sigla} no "
+                    f"bloco de resultados")
     return Saida.OK
 
 

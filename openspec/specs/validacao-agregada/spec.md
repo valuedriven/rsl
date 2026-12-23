@@ -63,16 +63,18 @@ leitura do guia SHALL terminar com o código da leitura, sem executar citação.
 - **THEN** o autoteste não roda e a saída termina PARCIAL, nomeando a linha pulada
 
 ### Requirement: Relato orientado ao conserto
-A forma textual de `projeto validar --tudo` SHALL trazer, nesta ordem: o resultado (quantas
-citações rodaram, aprovaram, reprovaram e foram puladas); a tabela das citações executadas ou
-puladas, com código e tempo; cada citação com código diferente de OK, da mais grave para a
-menos grave, com as ações corretivas, a sua saída integral, as linhas do guia cuja coluna
-"Quando executar" a cita, se houver, e o comando para repeti-la; a saída de cada linha `leitura`; e as
-linhas `não` e as puladas, com a razão.
+A forma textual de `projeto validar --tudo` SHALL trazer, nesta ordem: com `--verbose`, a
+tabela das citações executadas ou puladas, com código e tempo; cada citação com código
+diferente de OK, da mais grave para a menos grave, com as ações corretivas, a sua saída
+integral, as linhas do guia cuja coluna "Quando executar" a cita, se houver, e o comando
+para repeti-la; a saída de cada linha `leitura`; as linhas `não` e as puladas, com a razão;
+e o fecho (`apresentacao-da-saida`), cujo `RESUMO` traz o resultado: quantas citações
+rodaram, aprovaram, reprovaram e foram puladas. Cada citação roda no modo, enxuto ou
+verboso, do próprio comando.
 
-As ações corretivas SHALL vir logo abaixo do código da citação: na REPROVADO, as do bloco
-`AÇÕES CORRETIVAS` que ela imprimiu; nos demais códigos, a orientação do código. O bloco
-`AÇÕES CORRETIVAS` do próprio comando SHALL reunir as de todas as citações REPROVADO, sem
+As ações corretivas SHALL vir logo abaixo do código da citação: as do bloco `AÇÕES
+CORRETIVAS` que ela imprimiu, em qualquer código diferente de OK. O bloco `AÇÕES CORRETIVAS`
+do próprio comando SHALL reunir as de todas as citações com código diferente de OK, sem
 repetição, cada uma com as citações que a pedem.
 
 #### Scenario: Conserto derivado do guia
@@ -93,6 +95,11 @@ repetição, cada uma com as citações que a pedem.
 #### Scenario: Ação comum a duas citações
 - **WHEN** `projeto avaliar` e `projeto validar --dependencias` pedem a mesma ação
 - **THEN** o bloco final a traz uma vez, com as duas citações
+
+#### Scenario: Resultado no resumo
+- **WHEN** `projeto validar --tudo --sem-autoteste` termina
+- **THEN** o `RESUMO`, no fim da saída, traz quantas citações rodaram, aprovaram, reprovaram
+  e foram puladas, e a tabela das citações só sai com `--verbose`
 
 ### Requirement: Conferência aprovada sem saída
 Na forma textual, a saída de citação aprovada marcada `conferência` MUST NOT aparecer além da

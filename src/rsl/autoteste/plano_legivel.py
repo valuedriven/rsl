@@ -21,7 +21,7 @@ from .. import plano_legivel as PL
 from ..config import Configuracao
 from ..contexto import Contexto
 from ..erros import ProtocoloInvalido
-from ..saida import Saida
+from ..saida import Saida, em_verboso
 from . import acoes_de, copia_da_entidade, entidade_em
 
 MARCA = "alteração do autoteste no plano"
@@ -136,7 +136,8 @@ def ensaio_e_gravacao(ctx, g):
         ctx_u = Contexto(ctx_t.config).com_modelo_plano(modelo)
         antes = alvo.read_bytes()
         marca = alvo.stat().st_mtime_ns
-        cod, saida = _quieto(lambda s: PL.gera(ctx_u, gravar=False, saida=s))
+        with em_verboso(True):
+            cod, saida = _quieto(lambda s: PL.gera(ctx_u, gravar=False, saida=s))
         g.testa("ensaio com o gerado atualizado: sai OK, informa que nada mudaria e não grava",
                 cod == Saida.OK and alvo.read_bytes() == antes
                 and alvo.stat().st_mtime_ns == marca

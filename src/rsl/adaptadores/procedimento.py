@@ -20,7 +20,7 @@ from . import esquema as A
 from ..erros import ProtocoloInvalido, Reprovado, Uso
 from ..dominio.sementes import autoria_exibida
 from ..dominio.termos import FACETA_EXCLUIDOS, selo_do_quadro
-from ..saida import Saida, mais_grave, reprova
+from ..saida import Saida, detalhe, mais_grave, registra_resumo, reprova
 from ..sincronia import diferenca_das_listas
 from .composicao import Composicao, _cor, grupo
 from .derivado import base_derivada
@@ -498,28 +498,32 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
     todas = [b["sigla"] for b in d["bases"]]
     siglas = siglas or todas
     codigo = Saida.OK
+    sem_diferenca = com_diferenca = gravadas = recusadas = 0
     for sigla in siglas:
         b = next(x for x in d["bases"] if x["sigla"] == sigla)
-        saida(f"== {sigla} ({b['procedimento']})")
         try:
             fonte, comp, novo = gera_base(ctx, d, sigla)
         except (ProtocoloInvalido, Reprovado) as e:
+            saida(f"== {sigla} ({b['procedimento']})")
             if isinstance(e, Reprovado):
                 e.relata()
             saida(f"  {e}")
             saida("  Nada foi gravado para esta base.")
             codigo = mais_grave(codigo, e.codigo)
+            recusadas += 1
             continue
-        for linha in _ensaio_derivacoes(comp):
-            saida(linha)
-        for linha in _ensaio_flexoes(comp):
-            saida(linha)
         atual = ctx.procedimento(sigla, b["procedimento"])
+        conferencia = list(_ensaio_derivacoes(comp)) + list(_ensaio_flexoes(comp))
+        if atual == novo:
+            sem_diferenca += 1
+            detalhe(f"== {sigla} ({b['procedimento']})", *conferencia,
+                    "  Sem diferença: o procedimento gravado é o gerado.", emite=saida)
+            continue
+        com_diferenca += 1
+        saida(f"== {sigla} ({b['procedimento']})")
+        detalhe(*conferencia, emite=saida)
         for linha in diferenca_das_listas(sigla, comp, atual, novo):
             saida(linha)
-        if atual == novo:
-            saida("  Sem diferença: o procedimento gravado é o gerado.")
-            continue
         for linha in diferenca(atual, novo):
             saida(linha)
         if not gravar:
@@ -535,6 +539,7 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
                 f"corrigir a causa da mudança na fonte da base {sigla} "
                 f"(`{ctx.config.fonte(sigla)}/`) e repetir `python3 -m rsl buscas gerar "
                 f"--base {sigla} --gravar`"))
+            recusadas += 1
             continue
         relido = ctx.grava_procedimento(sigla, b["procedimento"], novo)
         if relido != novo:
@@ -543,6 +548,14 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
                 acao=f"conferir `{b['procedimento']}` e repetir `python3 -m rsl buscas gerar "
                      f"--base {sigla} --gravar`")
         saida(f"  Gravado: {b['procedimento']}.")
+        gravadas += 1
+    resumo = (f"{len(siglas)} base(s): {sem_diferenca} sem diferença, {com_diferenca} "
+              f"com diferença, {gravadas} gravada(s), {recusadas} recusada(s)")
+    if gravadas:
+        registra_resumo(f"gerado e gravado: {resumo}; os demais procedimentos sem "
+                        f"diferença permanecem como estavam")
+    else:
+        registra_resumo(f"conferido: {resumo}; nada foi gravado")
     return codigo
 
 
@@ -558,6 +571,8 @@ def imprime_sondagem(ctx, sigla, sd, saida=print):
                   f"({sorted(fonte['sondagens'], key=lambda x: int(x[len(A.I_SD.prefixo):]))})")
     for linha in roteiro_da_sondagem(fonte, comp, sd, com_resultado=True):
         saida(linha)
+    registra_resumo(f"conferido: roteiro da sondagem {sd} de {sigla} ({b['id']}), com o "
+                    f"resultado vigente; nada foi gravado")
     return Saida.OK
 
 

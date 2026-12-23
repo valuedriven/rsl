@@ -29,11 +29,11 @@ from ..integracoes.zotero import item as ZI, copia as ZP
 from ..config import relativo
 from ..erros import DadosInvalidos
 from ..markdown import normaliza
-from ..saida import Saida
+from ..saida import Saida, detalhe, registra_acao, registra_resumo
 from . import Busca
 from ..dominio.expressoes import satisfaz_em
 from ..dominio.questoes import I_FCT
-from .copias import relata_status
+from .copias import relata_status, resumo_status
 from .derivacao import carrega_facetas, facetas_atingidas, termos_atingidos, texto_do
 from .registro import (EXPURGADA, chave_dedup, relata_defasagens, une_defasagens)
 
@@ -596,13 +596,19 @@ def sensibilidade(b, base=None):
 
     amostra_alvo = b.config.valor("busca.amostra_sensibilidade")
     codigo = Saida.OK
+    medidas, puladas, partes = 0, [], []
     for sigla in alvos:
         leitura_geral = b.registro.leitura(sigla, b.geral)
         relata_defasagens(une_defasagens([leitura_geral]))
         if not leitura_geral.execucoes:
             print(f"{sigla}: sem {b.geral} registrada — a {C.PERDA_DA_RESTRICAO} exige a "
                   f"{C.NOME_DA_CLASSE[C.CLASSE_GERAL]} {b.geral} registrada na base. Pulada.")
+            registra_acao(
+                f"registrar a consulta {b.geral} na base {sigla} com "
+                f"`python3 -m rsl buscas importar` e repetir "
+                f"`python3 -m rsl indicadores medir --sensibilidade`")
             codigo = Saida.DADOS
+            puladas.append(sigla)
             continue
         registros = leitura_geral.registros()
         unicos = {chave_dedup(r) for r in registros}
@@ -634,10 +640,10 @@ def sensibilidade(b, base=None):
         notas, motivo = ordem_de_leitura(da_amostra, b.ctx.zotero)
         if notas is None:
             notas = [(r, None) for r in da_amostra]
-            print(f"  ordem de leitura: {motivo}")
+            detalhe(f"  ordem de leitura: {motivo}")
         else:
-            print("  amostra em ordem de leitura (semelhança com as sementes); a ordem não é "
-                  "proposta de classificação.")
+            detalhe("  amostra em ordem de leitura (semelhança com as sementes); a ordem não "
+                    "é proposta de classificação.")
 
         entradas = []
         vocab = carrega_facetas(b, [sigla])
@@ -676,7 +682,7 @@ def sensibilidade(b, base=None):
 
         baixo, alto = b.limite_sensibilidade
         if not entradas:
-            print(f"  amostra em {onde}: nenhuma perda a classificar.")
+            detalhe(f"  amostra em {onde}: nenhuma perda a classificar.")
         else:
             respondidos = [x for x in entradas if x["elegivel"].strip()]
             if len(respondidos) < len(entradas):
@@ -701,6 +707,15 @@ def sensibilidade(b, base=None):
         relata_lacuna(b, entradas)
         relata_concordancia(entradas, [n for _, n in notas])
         print("  Mudança na restrição se registra como emenda ao protocolo.")
+        medidas += 1
+        partes.append(f"{sigla}: perda {len(perdidos)}/{len(unicos)} "
+                      f"({fracao_perda:.1%}), amostra {len(entradas)}")
+    resumo = f"medido: perda da restrição; {medidas} base(s) medida(s)"
+    if puladas:
+        resumo += f", {len(puladas)} pulada(s) ({', '.join(puladas)})"
+    registra_resumo(resumo + "; nada foi gravado no protocolo ou na string")
+    if partes:
+        registra_resumo("; ".join(partes))
     return codigo
 
 
@@ -708,4 +723,7 @@ def cmd_sensibilidade(ctx, a):
     b = Busca(ctx, force=getattr(a, "rebaixar", False))
     codigo = sensibilidade(b, a.base)
     relata_status(ctx)
+    status = resumo_status(ctx)
+    if status:
+        registra_resumo(status)
     return codigo

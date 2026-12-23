@@ -18,7 +18,7 @@ from .. import arquivos as A
 from ..busca import Busca
 from ..busca.registro import caminho_do_registro, exige_ativa, versao_ativa
 from ..erros import DadosInvalidos, Reprovado, Uso
-from ..saida import Saida, imprime_json, reprova
+from ..saida import Saida, imprime_json, registra_resumo, reprova
 from . import esquema as E
 
 # Passos com nome no fluxograma, na ordem em que os itens os percorrem.
@@ -326,6 +326,19 @@ def cmd_contar(ctx, a=None):
             f"`{achados.CMD} corpus contar`")
     else:
         codigo = Saida.OK
+    contagens_resumo = (f"{ident['total_registros_lidos']} registro(s) identificado(s), "
+                        f"{ident['duplicatas_removidas']} duplicata(s) removida(s), "
+                        f"{ident['identificacao_depurada']} identificado(s) depurado(s)")
+    if divergencias:
+        resumo = (f"reprovado: contagem do corpus com {len(divergencias)} divergência(s); "
+                  f"{contagens_resumo}; nada foi gravado"
+                  + (" e o instantâneo não foi gravado" if gravar else ""))
+    elif gravado:
+        resumo = (f"contado: corpus; {contagens_resumo}; instantâneo gravado em "
+                  f"{gravado['caminho']}")
+    else:
+        resumo = f"contado: corpus; {contagens_resumo}; nada foi gravado"
+    registra_resumo(resumo)
     if como_json:
         _json({"identificacao": ident,
                "mapeamento": {etapa: {"tipo": tipo, "valor": valor}

@@ -35,7 +35,7 @@ from .dominio import comum as C
 from .dominio.expressoes import (FACETA_EXCLUIDOS, PAPEL_COMPLEMENTARES, PAPEL_GERAL,
                                  exclusao_de)
 from .markdown import normaliza
-from .saida import Saida
+from .saida import Saida, detalhe, registra_resumo
 
 # Campos do ensaio, na ordem do relato: (chave no dicionário da semente, marca, nome).
 CAMPOS = (("titulo", "T", "título"), ("palavras_chave", "P", "palavras-chave"),
@@ -285,7 +285,9 @@ def cmd_ensaiar(ctx, a=None):
     copia = d.get("zotero")
     if copia:
         from .integracoes.zotero.copia import origem_das_sementes                # noqa: PLC0415
-        print(f"Sementes: {origem_das_sementes(copia)}.")
+        detalhe(f"Sementes: {origem_das_sementes(copia)}.")
+    registra_resumo(f"medido: ensaio seco de {len(d['sementes'])} semente(s) por faceta "
+                    f"e cobertura lexical; nada foi gravado")
     print("\n".join(relata(d)))
     relata_status(ctx)
     return Saida.OK

@@ -20,7 +20,7 @@ from .coerencia import imprime_problemas, problemas_bases
 from .erros import ProtocoloInvalido
 from .adaptadores import da_base, linhas_da_prosa
 from .markdown import normaliza
-from .saida import Saida, imprime_json
+from .saida import Saida, detalhe, imprime_json, registra_resumo
 
 CMD_PENDENCIAS = "python3 -m rsl projeto mostrar --pendencias"
 CMD_IMPORTAR = "python3 -m rsl buscas importar"
@@ -336,6 +336,8 @@ def cmd_conferir_dados(ctx, a=None):
 def cmd_validar_corpus(ctx, a=None):
     """`corpus validar`: o mapeamento das etapas e o instantâneo das chaves."""
     problemas = Resultado(problemas_do_corpus(ctx))
+    registra_resumo(f"conferido: arquivos do corpus; {len(problemas)} problema(s); "
+                    f"nada foi gravado")
     if getattr(a, "json", False):
         AC.registra_acoes(problemas, ctx.config)
         imprime_json({"problemas": [str(p) for p in problemas],
@@ -344,7 +346,7 @@ def cmd_validar_corpus(ctx, a=None):
     if problemas:
         imprime_problemas(problemas, ctx.config)
         return problemas.codigo
-    print("Arquivos do corpus na forma esperada.")
+    detalhe("Arquivos do corpus na forma esperada.")
     return Saida.OK
 
 
@@ -492,6 +494,8 @@ def cmd_pendencias(ctx, a=None):
     linhas, d = pendencias_artefatos(ctx)
     from .integracoes.zotero.copia import origem_das_sementes                          # noqa: PLC0415
     pasta = _pasta_das_buscas(ctx)
+    registra_resumo(f"pendências dos artefatos: {len(linhas)} em {pasta}/; "
+                    f"nada foi escrito")
     if getattr(a, "json", False):
         imprime_json({"sementes": origem_das_sementes(d["zotero"]),
                       "pasta": pasta, "pendencias": linhas, "codigo": int(Saida.OK)})

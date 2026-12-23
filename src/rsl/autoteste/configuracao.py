@@ -1,6 +1,7 @@
 """Autoteste da configuração: ausente, inválida, incompleta ou com chave fora do esquema
 reprova com CONFIGURACAO e mensagem que nomeia a chave ou o arquivo."""
 
+import copy
 import pathlib
 import tempfile
 
@@ -189,6 +190,7 @@ def casos(ctx, g):
               valida(cfg.com(f"temporarios.{chave}",
                              f"{cfg.valor('temporarios.pasta')}/{pathlib.Path(valor).name}")))
     _modo_cache_na_configuracao(ctx, g, cfg, testa, passa, valida)
+    _largura_na_configuracao(ctx, g, cfg, testa, passa, valida)
     # A pasta de temporários do contexto-base fica fora da raiz (base hermética); os casos do
     # .gitignore e das pastas dentro dos temporários montam a versão relativa à raiz, que é a
     # que a conferência de dentro da raiz examina, com os mesmos nomes de cache e de saída.
@@ -375,6 +377,141 @@ def _modo_cache_na_configuracao(ctx, g, cfg, testa, passa, valida):
             and all(any(t.get("tag") == ETIQUETA for t in (i["data"].get("tags") or []))
                     for i in lidas.get("itens") or []),
             f"{instantaneo} {len(lidas.get('itens') or [])} item(ns)")
+
+
+def _largura_na_configuracao(ctx, g, cfg, testa, passa, valida):
+    """`[apresentacao] largura`: opcional, ausente vale 80; inteiro de 40 a 200; fora do
+    domínio reprova nomeando a chave; `configuracao mostrar` exibe o valor e a origem."""
+    from .. import relatorio                                        # noqa: PLC0415
+
+    dado_sem = copy.deepcopy(cfg.dado)
+    dado_sem.pop("apresentacao", None)
+    passa("seção `[apresentacao]` ausente", valida(dado_sem))
+    sem = C.Configuracao(dado_sem, cfg.arquivo)
+    g.testa("largura ausente vale 80", sem.largura() == 80, f"{sem.largura()!r}")
+    passa("largura 100", valida(cfg.com("apresentacao.largura", 100)))
+    cem = C.Configuracao(cfg.com("apresentacao.largura", 100), cfg.arquivo)
+    g.testa("largura configurada 100", cem.largura() == 100, f"{cem.largura()!r}")
+    testa("largura fora do domínio (20)",
+          valida(cfg.com("apresentacao.largura", 20)), "[apresentacao] largura")
+    protocolo = ctx.protocolo()
+    for contexto, valor in ((ctx.com_config(cem), "100"),
+                            (ctx.com_config(sem), "80")):
+        texto = relatorio.relatorio(contexto, protocolo)
+        linha = next((l for l in texto.splitlines() if "largura da saída" in l), "")
+        g.testa(f"`configuracao mostrar` exibe a largura ({valor}) e a origem",
+                valor in linha and f"[{cfg.nome}: [apresentacao] largura]" in linha, linha)
+
+    # A largura da configuração é aplicada pelo ponto de entrada ao contexto: um comando
+    # real sob largura 100 mantém em linha única uma mensagem de 95 caracteres; sem a
+    # aplicação da largura do contexto (80), o fluxo a quebraria e o caso falharia.
+    import contextlib                                               # noqa: PLC0415
+    import io                                                       # noqa: PLC0415
+    import os                                                       # noqa: PLC0415
+    import pathlib                                                  # noqa: PLC0415
+    import tempfile                                                 # noqa: PLC0415
+
+    from ..__main__ import main as _main                            # noqa: PLC0415
+    from ..arquivos import documento                                # noqa: PLC0415
+    texto = ("relato de conferencia da largura configurada " * 3)[:95]
+    if texto.endswith(" "):
+        texto = texto[:-1] + "x"
+    dado_cem = copy.deepcopy(cfg.dado)
+    dado_cem.setdefault("apresentacao", {})["largura"] = 100
+    original_gramatica = relatorio.cmd_gramatica
+
+    def gramatica_95(_ctx, _a):
+        print(texto)
+        from ..saida import registra_resumo                        # noqa: PLC0415
+        registra_resumo("conferido: largura do contexto")
+        return Saida.OK
+
+    relatorio.cmd_gramatica = gramatica_95
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            arquivo_cfg = pathlib.Path(tmp) / "config.toml"
+            arquivo_cfg.write_text(documento(dado_cem), encoding="utf-8")
+            antes = os.environ.get("RSL_CONFIG")
+            os.environ["RSL_CONFIG"] = str(arquivo_cfg)
+            try:
+                saida, erro = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+                    codigo = _main(["projeto", "mostrar", "--gramatica"])
+            finally:
+                if antes is None:
+                    os.environ.pop("RSL_CONFIG", None)
+                else:
+                    os.environ["RSL_CONFIG"] = antes
+    finally:
+        relatorio.cmd_gramatica = original_gramatica
+    linhas = saida.getvalue().splitlines()
+    g.testa("comando real sob largura 100 do contexto mantém em linha única o relato de 95 "
+            "caracteres",
+            len(texto) == 95 and codigo == int(Saida.OK) and texto in linhas,
+            f"cod={codigo} linhas={linhas[:3]!r} msg={texto!r}")
+
+    # Ajuda e erro de uso leem a largura direto do config.toml, antes de montar o parser.
+    dado_40 = copy.deepcopy(cfg.dado)
+    dado_40.setdefault("apresentacao", {})["largura"] = 40
+    with tempfile.TemporaryDirectory() as tmp:
+        arquivo_cfg = pathlib.Path(tmp) / "config.toml"
+        arquivo_cfg.write_text(documento(dado_40), encoding="utf-8")
+        antes = os.environ.get("RSL_CONFIG")
+        os.environ["RSL_CONFIG"] = str(arquivo_cfg)
+        try:
+            linhas_40 = []
+            for argv in (["buscas", "importar", "-h"], ["indicadores", "medir"]):
+                saida, erro = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+                    _main(argv)
+                linhas_40 += [x for x in (saida.getvalue() + erro.getvalue()).splitlines()
+                              if x.strip()]
+        finally:
+            if antes is None:
+                os.environ.pop("RSL_CONFIG", None)
+            else:
+                os.environ["RSL_CONFIG"] = antes
+    g.testa("ajuda e erro de uso respeitam a largura 40 do config.toml",
+            bool(linhas_40) and all(len(x) <= 40 for x in linhas_40),
+            f"{[x for x in linhas_40 if len(x) > 40][:3]!r}")
+
+    # Configuração inválida com `[apresentacao] largura = 100` no arquivo: a chave só vale
+    # com o arquivo válido, então mensagem, resumo, ação, erro de uso e ajuda saem em 80.
+    dado_invalido = copy.deepcopy(dado_cem)
+    dado_invalido["zotero"]["seeds_library"] = "fatores"
+    with tempfile.TemporaryDirectory() as tmp:
+        arquivo_cfg = pathlib.Path(tmp) / "config.toml"
+        arquivo_cfg.write_text(documento(dado_invalido), encoding="utf-8")
+        antes = os.environ.get("RSL_CONFIG")
+        os.environ["RSL_CONFIG"] = str(arquivo_cfg)
+        try:
+            def roda(argv):
+                saida, erro = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+                    _main(argv)
+                return [x for x in (saida.getvalue() + erro.getvalue()).splitlines()
+                        if x.strip()]
+
+            config_ruim = roda(["projeto", "mostrar", "--configuracao"])
+            uso_ruim = roda(["indicadores", "medir"])
+            ajuda = roda(["-h"])
+        finally:
+            if antes is None:
+                os.environ.pop("RSL_CONFIG", None)
+            else:
+                os.environ["RSL_CONFIG"] = antes
+    texto_ruim = "\n".join(config_ruim)
+
+    def cabe_em_80(linhas):
+        return bool(linhas) and all(len(x) <= 80 for x in linhas)
+
+    g.testa("configuração inválida com largura 100: mensagem, resumo, ação, erro de uso e "
+            "ajuda saem na largura 80",
+            "Configuração inválida" in texto_ruim and "RESUMO" in texto_ruim
+            and "AÇÕES CORRETIVAS" in texto_ruim
+            and cabe_em_80(config_ruim) and cabe_em_80(uso_ruim) and cabe_em_80(ajuda),
+            f"config={max(map(len, config_ruim))} uso={max(map(len, uso_ruim))} "
+            f"ajuda={max(map(len, ajuda))}")
 
 
 def _documentos_ausentes(ctx, g):

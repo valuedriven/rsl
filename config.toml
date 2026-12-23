@@ -51,6 +51,13 @@ fracao_cega = 0.15
 # precisão. Inteiro positivo. Decisão do pesquisador de 2026-12-05.
 capacidade_filtragem = 2000
 
+# ------------------------------------------------------------------- apresentação
+# Largura máxima, em caracteres, das linhas da saída textual de todo subcomando, inclusive a
+# ajuda. Inteiro de 40 a 200; ausente vale 80. Antes da carga da configuração (ajuda e erro
+# de uso), vale 80.
+# [apresentacao]
+# largura = 80
+
 # ------------------------------------------------------- parâmetros só desta configuração
 [conferencia]
 # Dimensões que a tabela de critérios de elegibilidade tem de declarar, com a grafia do

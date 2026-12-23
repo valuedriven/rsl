@@ -6,10 +6,10 @@ from ..dominio.termos import FACETA_EXCLUIDOS
 from ..dados import CMD_IMPORTAR
 from ..erros import DadosInvalidos
 from ..markdown import normaliza
-from ..saida import Saida
+from ..saida import Saida, detalhe, registra_resumo
 from ..adaptadores import SEPARADOR_VALORES, arquivo as nome_do_arquivo
 from . import Busca
-from .copias import relata_status
+from .copias import relata_status, resumo_status
 from .registro import (EXPURGADA, MOTIVO_DIRETA, Leitura, exige_ativa,
                        exige_registros, relata_defasagens, une_defasagens,
                        versao_ativa)
@@ -61,23 +61,23 @@ def consultas_da_recuperacao(b):
     geral = Leitura(b, [c for leitura in leituras for c in leitura.execucoes],
                     [par for leitura in leituras for par in leitura.fora],
                     une_defasagens(leituras))
-    print(f"Execuções lidas (geral, {b.geral}; decide a passagem):")
+    detalhe(f"Execuções lidas (geral, {b.geral}; decide a passagem):")
     for c in geral.execucoes:
-        print(_linha_execucao(c))
+        detalhe(_linha_execucao(c))
     if not geral.execucoes:
-        print("  nenhuma registrada")
+        detalhe("  nenhuma registrada")
     if geral.fora:
-        print("  deixadas de fora:")
+        detalhe("  deixadas de fora:")
         for c, motivo in geral.fora:
-            print("  " + _linha_execucao(c, motivo))
+            detalhe("  " + _linha_execucao(c, motivo))
     todas = [c for c in b.registro.consultas() if c.get("estado") != EXPURGADA]
     ativas, _, _, sem_ativa = versao_ativa(todas)
     exige_ativa(sem_ativa)
     diretas = [c for c in ativas if c.get("expressao") != b.geral]
     if diretas:
-        print("Execuções registradas deixadas de fora da recuperação:")
+        detalhe("Execuções registradas deixadas de fora da recuperação:")
         for c in diretas:
-            print(_linha_execucao(c, MOTIVO_DIRETA))
+            detalhe(_linha_execucao(c, MOTIVO_DIRETA))
     relata_defasagens(une_defasagens([geral]))
     if not geral.execucoes:
         raise DadosInvalidos(
@@ -154,7 +154,7 @@ def recuperacao(b):
     reprova na leitura do arquivo de sementes.
     """
     sementes = b.d["sementes"]
-    print(f"\nLeitura da geral ({b.geral}):")
+    detalhe(f"\nLeitura da geral ({b.geral}):")
     regs = exige_registros(_unicos(consultas_da_recuperacao(b)))
 
     z = b.d["zotero"]
@@ -192,17 +192,17 @@ def recuperacao(b):
         if via:
             recuperadas.add(e["id"])
             bases = ", ".join(sorted({r.get("base", "?") for r in registros}))
-            print(f"  [OK ] {e['id']:>4}. {e['ano']} "
-                  f"{e['titulo'][:48]:<50} {bases} — pelo {via}")
+            detalhe(f"  [OK ] {e['id']:>4}. {e['ano']} "
+                    f"{e['titulo'][:48]:<50} {bases} — pelo {via}")
         elif prefixo:
             indicios.add(e["id"])
             bases = ", ".join(sorted({r.get("base", "?") for r in prefixo}))
-            print(f"  [? ] {e['id']:>4}. {e['ano']} "
-                  f"{e['titulo'][:48]:<50} {bases} — prefixo sem DOI; conferir à mão"
-                  f"")
+            detalhe(f"  [? ] {e['id']:>4}. {e['ano']} "
+                    f"{e['titulo'][:48]:<50} {bases} — prefixo sem DOI; conferir à mão"
+                    f"")
         else:
-            print(f"  [   ] {e['id']:>4}. {e['ano']} "
-                  f"{e['titulo'][:48]:<50} esperado em: {', '.join(e['bases'])}")
+            detalhe(f"  [   ] {e['id']:>4}. {e['ano']} "
+                    f"{e['titulo'][:48]:<50} esperado em: {', '.join(e['bases'])}")
         if not via and exclusao:
             casados = _casa_exclusao(e)
             if casados:
@@ -225,10 +225,15 @@ def recuperacao(b):
             termos = ", ".join(f"{t!r}" for t in indicios_exclusao[sid])
             print(f"    {sid}: título, resumo ou palavras-chave casam {termos} da "
                   f"{ID_STR_EXCLUIDOS}; rever `[excluidos]` sem alterá-lo")
-    print("\n  ATENÇÃO: a razão acima é sobre as sementes informadas. A indexação declarada de")
-    print("  cada semente é o campo `bases` do arquivo de sementes; semente ausente por não ser")
-    print("  indexada não conta contra a string. Cada ausência acima exige diagnóstico")
-    print("  (`indicadores diagnosticar --recuperacao <base>`): qual termo a teria alcançado?")
+    print("\n  ATENÇÃO: a razão acima é sobre as sementes informadas. A indexação "
+          "declarada de cada semente é o campo `bases` do arquivo de sementes; semente "
+          "ausente por não ser indexada não conta contra a string. Cada ausência acima "
+          "exige diagnóstico (`indicadores diagnosticar --recuperacao <base>`): qual "
+          "termo a teria alcançado?")
+    registra_resumo(f"medido: recuperação das sementes; {av['recuperadas']}/{av['total']} "
+                    f"({av['proporcao']:.1%}) "
+                    f"{'APROVADA' if av['aprovada'] else 'REPROVADA'} contra o limiar de "
+                    f"{av['limiar']:.0%}; {len(regs)} registro(s) único(s) da geral")
     return Saida.OK
 
 
@@ -236,4 +241,7 @@ def cmd_recuperacao(ctx, a=None):
     b = Busca(ctx, force=getattr(a, "rebaixar", False) if a else False)
     codigo = recuperacao(b)
     relata_status(ctx)
+    status = resumo_status(ctx)
+    if status:
+        registra_resumo(status)
     return codigo

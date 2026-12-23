@@ -13,13 +13,16 @@ import contextlib
 import dataclasses
 import io
 import json
+import sys
 import types
 
 from .. import __main__ as M
 from .. import interface as I
+from .. import saida as S
 from .. import tabela_de_comandos as T
-from ..erros import Reprovado
-from ..saida import ACAO_NAO_DECLARADA, bloco_acoes, le_bloco_acoes, reprova
+from ..erros import ConfiguracaoInvalida, FonteExterna, Reprovado
+from ..saida import (ACAO_NAO_DECLARADA, RESUMO_NAO_DECLARADO, TITULO_ACOES,
+                     TITULO_RESUMO, bloco_acoes, le_bloco_acoes, linha_final, reprova)
 from ..saida import Saida
 from ..dominio.expressoes import I_EB
 from . import ident
@@ -28,6 +31,135 @@ from . import Grupo, _acoes_das_falhas, conclusao, executa_grupos, relatorio, se
 
 def _desligada(*_):
     return []
+
+
+def _excecao_da_largura(linha, w):
+    if len(linha) <= w:
+        return True
+    conteudo = linha.strip()
+    for marca in ("- ", "→ "):
+        if conteudo.startswith(marca):
+            conteudo = conteudo[len(marca):].strip()
+            break
+    return not any(c.isspace() for c in conteudo)
+
+
+def confere_largura(texto, largura_=None):
+    """[achado] das linhas de `texto` acima da largura, fora a palavra indivisível.
+
+    Cada achado nomeia a linha: número, tamanho e texto."""
+    from ..saida import largura                                    # noqa: PLC0415
+    w = largura() if largura_ is None else largura_
+    return [f"linha {n} ({len(linha)} > {w}): {linha}"
+            for n, linha in enumerate(texto.splitlines(), 1)
+            if not _excecao_da_largura(linha, w)]
+
+
+def _norm(texto):
+    return " ".join(str(texto).split())
+
+
+def confere_resumo(comando, texto, ligada=True):
+    """[achado] do comando cuja saída não declara o RESUMO (ausente ou linha de defeito),
+    nomeando o comando. `ligada=False` é a conferência desligada."""
+    if not ligada:
+        return []
+    linhas = texto.splitlines()
+    problemas = []
+    if not any(x.strip() == TITULO_RESUMO for x in linhas):
+        problemas.append(f"`{comando}`: bloco RESUMO ausente")
+    if _norm(RESUMO_NAO_DECLARADO) in _norm(texto):
+        problemas.append(f"`{comando}`: {RESUMO_NAO_DECLARADO}")
+    return problemas
+
+
+def confere_acao(comando, codigo, texto, ligada=True):
+    """[achado] do comando que termina com código diferente de OK sem bloco de ações ou com
+    a linha de ação não declarada, nomeando o comando."""
+    if not ligada:
+        return []
+    codigo = Saida(codigo)
+    if codigo == Saida.OK:
+        return ([f"`{comando}`: bloco {TITULO_ACOES} em código OK"]
+                if any(x.strip() == TITULO_ACOES for x in texto.splitlines()) else [])
+    problemas = []
+    if not any(x.strip() == TITULO_ACOES for x in texto.splitlines()):
+        problemas.append(f"`{comando}`: bloco {TITULO_ACOES} ausente em {codigo.name}")
+    if _norm(ACAO_NAO_DECLARADA) in _norm(texto):
+        problemas.append(f"`{comando}`: {ACAO_NAO_DECLARADA}")
+    return problemas
+
+
+def confere_ordem_fecho(comando, codigo, texto, ligada=True):
+    """[achado] do fecho fora da ordem RESUMO, ações, código, ou com linha depois do código,
+    nomeando o comando."""
+    if not ligada:
+        return []
+    linhas = texto.splitlines()
+    problemas = []
+    if codigo == Saida.OK:
+        if not any(x.strip() == TITULO_RESUMO for x in linhas):
+            problemas.append(f"`{comando}`: bloco RESUMO ausente em código OK")
+        if any(x.startswith("Código de saída:") for x in linhas):
+            problemas.append(f"`{comando}`: linha do código em saída OK")
+        return problemas
+    indices = {}
+    for rotulo, procurado in (("resumo", TITULO_RESUMO), ("acoes", TITULO_ACOES),
+                              ("codigo", linha_final(codigo))):
+        i = next((k for k, x in enumerate(linhas) if x.strip() == procurado), None)
+        if i is None:
+            problemas.append(f"`{comando}`: falta `{procurado}` no fecho")
+        else:
+            indices[rotulo] = i
+    if len(indices) == 3:
+        if not indices["resumo"] < indices["acoes"] < indices["codigo"]:
+            problemas.append(f"`{comando}`: fora da ordem RESUMO, ações, código")
+        if indices["codigo"] != len(linhas) - 1:
+            problemas.append(f"`{comando}`: há linha depois do código de saída")
+    return problemas
+
+
+def confere_json_resumo(comando, texto, ligada=True):
+    """[achado] do documento JSON sem `resumo` válido, com a linha de defeito do resumo ou
+    com `acoes`, nomeando o comando."""
+    if not ligada:
+        return []
+    try:
+        doc = json.loads(texto)
+    except ValueError:
+        return [f"`{comando}`: stdout não é JSON válido"]
+    if not isinstance(doc, dict):
+        return [f"`{comando}`: documento JSON não é objeto"]
+    problemas = []
+    resumo = doc.get("resumo")
+    if not isinstance(resumo, list) or not resumo:
+        problemas.append(f"`{comando}`: documento JSON sem campo `resumo`")
+    elif any(_norm(RESUMO_NAO_DECLARADO) in _norm(x) for x in resumo):
+        problemas.append(f"`{comando}`: {RESUMO_NAO_DECLARADO}")
+    if "acoes" in doc:
+        problemas.append(f"`{comando}`: ações corretivas não entram no JSON")
+    return problemas
+
+
+def confere_saida(comando, codigo, stdout, stderr="", json_=False, largura_=None):
+    """[achado] das conferências de apresentação sobre a saída real de `comando`.
+
+    Na forma textual, a largura se confere no stdout e no stderr e o fecho no stdout; com
+    `--json`, o stdout é o documento (sem quebra) e o fecho textual vai ao stderr. Cada achado
+    nomeia o comando, e os de largura nomeiam a linha."""
+    achados = []
+    canais = [stderr] if json_ else [stdout, stderr]
+    for canal in canais:
+        if canal:
+            achados += [f"`{comando}`: {x}"
+                        for x in confere_largura(canal, largura_)]
+    texto_fecho = stderr if json_ else stdout
+    achados += confere_resumo(comando, texto_fecho)
+    achados += confere_acao(comando, codigo, texto_fecho)
+    achados += confere_ordem_fecho(comando, codigo, texto_fecho)
+    if json_:
+        achados += confere_json_resumo(comando, stdout)
+    return achados
 
 
 class _ExecutaFicticia:
@@ -48,6 +180,8 @@ def _parser_ficticio(funcao, verbo="ficticio"):
     sub = ap.add_subparsers()
     p = sub.add_parser("ficticio")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--verbose", action="store_true")
+    p.add_argument("--detalhado", action="store_true")
     p.set_defaults(executa=_ExecutaFicticia(funcao),
                    _comando=types.SimpleNamespace(verbo=verbo))
     return ap, {}
@@ -149,6 +283,15 @@ def _grava_sem_gravar():
     return dict(T.COMPONENTES), tuple(comandos), "`termos padronizar`"
 
 
+def _sem_verbose():
+    """Cópia da tabela com `--verbose` retirado de um comando, para provar a montagem."""
+    comandos = tuple(
+        dataclasses.replace(c, opcoes=tuple(o for o in c.opcoes if o.nome != "--verbose"))
+        if c.caminho == "buscas validar" else c
+        for c in T.COMANDOS)
+    return comandos, "`buscas validar`"
+
+
 def _fontes_do_pacote():
     """As fontes `.py` do pacote, como `{caminho relativo: texto}`, para a conferência
     estática da árvore sintática."""
@@ -189,7 +332,8 @@ def casos(ctx, g):
     texto = "\n".join(bloco_acoes(acoes + [acoes[0]]))
     lidas = le_bloco_acoes(texto + "\nCódigo de saída: 1 REPROVADO")
     g.testa("bloco AÇÕES CORRETIVAS: formatar e ler devolve as mesmas ações, inclusive as "
-            "longas", lidas == acoes and max(len(x) for x in texto.splitlines()) <= 100,
+            "longas", lidas == acoes
+            and max(len(x) for x in texto.splitlines()) <= S.largura(),
             f"{lidas!r} vs {acoes!r}")
     g.testa("bloco AÇÕES CORRETIVAS: ação repetida sai uma vez só",
             texto.count("conferir a edição") == 1, texto)
@@ -220,13 +364,127 @@ def casos(ctx, g):
     cod, out, _err = _roda_ficticio(lambda _a: Saida.REPROVADO)
     g.testa("reprovação sem ação declarada: o bloco avisa que é defeito do script",
             cod == Saida.REPROVADO and "AÇÕES CORRETIVAS" in out
-            and ACAO_NAO_DECLARADA in out, out)
+            and " ".join(ACAO_NAO_DECLARADA.split()) in " ".join(out.split()), out)
     cod, out, _err = _roda_ficticio(lambda _a: Saida.OK)
     g.testa("comando aprovado: a saída não traz o bloco",
             cod == Saida.OK and "AÇÕES CORRETIVAS" not in out, out)
 
-    # Ações corretivas em JSON: campo `acoes` e nenhum bloco fora do documento.
+    # Largura: o fluxo quebra a linha longa na largura em uso; a conferência de largura
+    # acusa a escrita que escapa do fluxo, nomeando a linha.
+    frase = " ".join(f"palavra{n:02d}" for n in range(1, 16))
+    cod, out, _err = _roda_ficticio(lambda _a: (print(frase), Saida.OK)[1])
+    linhas = out.splitlines()
+    corpo = linhas[:linhas.index(TITULO_RESUMO)] if TITULO_RESUMO in linhas else linhas
+    g.testa("largura 80: linha de mais de 120 caracteres sai quebrada, sem perder texto e "
+            "com continuação recuada",
+            cod == Saida.OK and len(frase) > 120 and len(corpo) > 1
+            and confere_largura(out, 80) == []
+            and " ".join(x.strip() for x in corpo) == frase
+            and all(x.startswith("  ") for x in corpo[1:]),
+            f"{[len(x) for x in linhas]} {out!r}")
+
+    def _contorna(_a):
+        S.bruto(sys.stdout).write(frase + "\n")
+        return Saida.OK
+
+    cod, out, _err = _roda_ficticio(_contorna)
+    achados = confere_largura(out, 80)
+    g.testa("escrita que contorna o fluxo: a conferência de largura a acusa, nomeando a "
+            "linha",
+            cod == Saida.OK and len(achados) == 1
+            and "linha 1" in achados[0] and frase in achados[0]
+            and len(out.splitlines()[0]) > 80,
+            f"{out!r} {achados!r}")
+
+    # Fecho único: RESUMO declarado (sem ele, defeito do script), ação em todo código
+    # diferente de OK, ordem RESUMO-ações-código e `resumo` no documento JSON.
+    cod, out, _err = _roda_ficticio(lambda _a: Saida.OK)
+    achados = confere_resumo("ficticio", out)
+    g.testa("comando injetado sem resumo declarado: a conferência acusa, nomeando o "
+            "comando",
+            cod == Saida.OK and len(achados) == 1 and "`ficticio`" in achados[0]
+            and _norm(RESUMO_NAO_DECLARADO) in achados[0], f"{achados!r} {out!r}")
+    g.testa("comando sem resumo declarado: com a conferência desligada, o caso falharia",
+            confere_resumo("ficticio", out, ligada=False) == [], "")
+
+    def _com_resumo(_a):
+        S.registra_resumo("conferido: 1 item, nenhuma alteração")
+        return Saida.OK
+
+    cod, out, _err = _roda_ficticio(_com_resumo)
+    g.testa("comando com resumo declarado: o bloco RESUMO traz a linha, sem defeito",
+            cod == Saida.OK and confere_resumo("ficticio", out) == []
+            and "conferido: 1 item, nenhuma alteração" in out
+            and TITULO_RESUMO in out.splitlines(), out)
+
+    cod, out, _err = _roda_ficticio(lambda _a: Saida.DADOS)
+    achados = confere_acao("ficticio", cod, out)
+    g.testa("comando que termina DADOS sem ação: a conferência acusa, nomeando o comando",
+            cod == Saida.DADOS and any("`ficticio`" in x
+                                       and _norm(ACAO_NAO_DECLARADA) in x for x in achados),
+            f"{achados!r} {out!r}")
+    g.testa("comando DADOS sem ação: com a conferência desligada, o caso falharia",
+            confere_acao("ficticio", cod, out, ligada=False) == [], "")
+
+    cod, out, _err = _roda_ficticio(lambda _a: reprova("corrigir `x` e repetir"))
+    achados = confere_ordem_fecho("ficticio", cod, out)
+    g.testa("fecho em código diferente de OK: ordem RESUMO, ações, código, sem nada depois "
+            "da linha do código",
+            cod == Saida.REPROVADO and not achados
+            and out.index(TITULO_RESUMO) < out.index(TITULO_ACOES)
+            < out.index(linha_final(Saida.REPROVADO))
+            and out.splitlines()[-1] == linha_final(Saida.REPROVADO),
+            f"{achados!r} {out!r}")
+    fora_de_ordem = "\n".join([linha_final(Saida.REPROVADO), TITULO_ACOES, "  - corrigir",
+                               TITULO_RESUMO, "  - conferido"])
+    achados = confere_ordem_fecho("ficticio", Saida.REPROVADO, fora_de_ordem)
+    g.testa("fecho fora da ordem RESUMO, ações, código: a conferência acusa, nomeando o "
+            "comando",
+            any("`ficticio`" in x and "ordem" in x for x in achados), f"{achados!r}")
+    g.testa("fecho fora de ordem injetado: com a conferência desligada, o caso falharia",
+            confere_ordem_fecho("ficticio", Saida.REPROVADO, fora_de_ordem,
+                                ligada=False) == [], "")
+
+    # JSON: `resumo` dentro do documento; ações e blocos textuais fora do stdout.
+    def _json_com_resumo(_a):
+        S.registra_resumo("conferido: 2 itens")
+        S.imprime_json({"ok": True})
+        return Saida.OK
+
+    cod, out, _err = _roda_ficticio(_json_com_resumo, ["ficticio", "--json"],
+                                    verbo="mostrar")
+    try:
+        doc = json.loads(out)
+    except ValueError:
+        doc = None
+    achados = confere_json_resumo("ficticio", out)
+    g.testa("JSON com `resumo`: documento válido traz as linhas do RESUMO, sem bloco textual "
+            "no stdout",
+            cod == Saida.OK and doc is not None
+            and doc.get("resumo") == ["conferido: 2 itens"]
+            and "acoes" not in doc and TITULO_RESUMO not in out and not achados,
+            f"{achados!r} stdout={out!r}")
+
+    def _json_sem_resumo(_a):
+        S.imprime_json({"ok": True})
+        return Saida.OK
+
+    cod, out, _err = _roda_ficticio(_json_sem_resumo, ["ficticio", "--json"],
+                                    verbo="mostrar")
+    achados = confere_json_resumo("ficticio", out)
+    g.testa("comando injetado que emite JSON sem resumo: a conferência acusa, nomeando o "
+            "comando",
+            cod == Saida.OK and achados and any("`ficticio`" in x
+                                                and _norm(RESUMO_NAO_DECLARADO) in x
+                                                for x in achados),
+            f"{achados!r} stdout={out!r}")
+    g.testa("JSON sem resumo injetado: com a conferência desligada, o caso falharia",
+            confere_json_resumo("ficticio", out, ligada=False) == [], "")
+
+    # Ações corretivas em JSON: fora do documento (só na forma textual); o documento traz
+    # `resumo` e o fecho textual vai para o stderr.
     def _json_excecao(_a):
+        S.registra_resumo("erro de teste em JSON")
         raise Reprovado("falha em JSON", acao="corrigir `config.toml` e repetir")
 
     cod, out, err = _roda_ficticio(_json_excecao, ["ficticio", "--json"], verbo="mostrar")
@@ -234,17 +492,19 @@ def casos(ctx, g):
         doc = json.loads(out)
     except ValueError:
         doc = None
-    g.testa("ações corretivas em JSON (erro): documento válido, `acoes` com a ação, sem bloco "
-            "textual no stdout",
+    g.testa("erro em JSON: documento válido com `resumo` e sem `acoes`, e o bloco textual "
+            "só no stderr",
             cod == Saida.REPROVADO and doc is not None
-            and doc.get("acoes") == ["corrigir `config.toml` e repetir"]
-            and "AÇÕES CORRETIVAS" not in out and "Código de saída" in err,
+            and doc.get("resumo") == ["erro de teste em JSON"]
+            and "acoes" not in doc
+            and TITULO_ACOES not in out and TITULO_ACOES in err
+            and "Código de saída" in err,
             f"stdout={out!r} stderr={err!r}")
 
     def _json_reprovado(_a):
-        from ..saida import imprime_json                              # noqa: PLC0415
+        S.registra_resumo("reprovação em JSON")
         codigo = reprova("ajustar a chave e rodar `python3 -m rsl protocolo gerar --gravar`")
-        imprime_json({"resultado": "reprovado", "codigo": int(codigo)})
+        S.imprime_json({"resultado": "reprovado", "codigo": int(codigo)})
         return codigo
 
     cod, out, err = _roda_ficticio(_json_reprovado, ["ficticio", "--json"], verbo="mostrar")
@@ -252,13 +512,122 @@ def casos(ctx, g):
         doc = json.loads(out)
     except ValueError:
         doc = None
-    g.testa("ações corretivas em JSON (reprovação): `acoes` acompanha o documento e o bloco "
-            "não sai no stdout",
+    g.testa("reprovação em JSON: documento traz `resumo` e não traz `acoes`; o bloco textual "
+            "só sai no stderr",
             cod == Saida.REPROVADO and doc is not None
-            and doc.get("acoes") == ["ajustar a chave e rodar "
-                                     "`python3 -m rsl protocolo gerar --gravar`"]
-            and "AÇÕES CORRETIVAS" not in out and "Código de saída" in err,
+            and doc.get("resumo") == ["reprovação em JSON"]
+            and "acoes" not in doc
+            and TITULO_ACOES not in out and TITULO_ACOES in err
+            and "Código de saída" in err,
             f"stdout={out!r} stderr={err!r}")
+
+    # Ações das exceções tipadas e do erro de uso.
+    def _config_invalida(_a):
+        raise ConfiguracaoInvalida("config.toml: chave desconhecida em `[protocolo]`: "
+                                   "['x']")
+
+    cod, out, _err = _roda_ficticio(_config_invalida)
+    acoes_lidas = le_bloco_acoes(out)
+    g.testa("ConfiguracaoInvalida declara ação com a chave e o arquivo, no bloco",
+            cod == Saida.CONFIGURACAO and any(
+                "config.toml" in a and "[protocolo]" in a and "x" in a
+                for a in acoes_lidas), f"{acoes_lidas!r} {out!r}")
+    cmd_copia = next(c for c in T.COMANDOS if c.caminho == "buscas importar")
+    cmd_sem_copia = next(c for c in T.COMANDOS if c.caminho == "sementes sincronizar")
+    acao_copia = FonteExterna("Zotero fechado").acao_corretiva(cmd_copia)
+    acao_sem = FonteExterna("Zotero fechado").acao_corretiva(cmd_sem_copia)
+    g.testa("FonteExterna declara abrir o Zotero ou repetir com `--copia`, e a execução é "
+            "do pesquisador",
+            "abrir o Zotero" in acao_copia and "com `--copia`" in acao_copia
+            and "execução é do pesquisador" in acao_copia, acao_copia)
+    g.testa("FonteExterna em comando sem `--copia` não sugere `--copia`",
+            "abrir o Zotero" in acao_sem and "execução é do pesquisador" in acao_sem
+            and "--copia" not in acao_sem, acao_sem)
+    saida, erro = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+        cod = M.main(["indicadores", "medir"])
+    texto = saida.getvalue()
+    g.testa("erro de uso: fecho com RESUMO, ação de consultar a ajuda do comando e linha "
+            "USO",
+            cod == int(Saida.USO)
+            and TITULO_RESUMO in texto.splitlines()
+            and "python3 -m rsl indicadores medir -h" in _norm(texto)
+            and TITULO_ACOES in texto.splitlines()
+            and texto.splitlines()[-1] == linha_final(Saida.USO),
+            f"cod={cod} {texto[-400:]!r}")
+
+    # Modo enxuto e `--verbose` em todo comando: a montagem acrescenta `--verbose` a todo
+    # comando, aceito com qualquer atributo; a cópia da tabela com comando sem `--verbose`
+    # reprova a montagem. `detalhe` só imprime no modo verboso, e o modo é empilhável.
+    ap, topo = _copia()
+    sem_verbose = []
+    for c in T.COMANDOS:
+        parser_c = _acao(topo, c.componente, c.verbo)
+        if "--verbose" not in parser_c._option_string_actions:
+            sem_verbose.append(c.caminho)
+    g.testa("todo comando da tabela aceita `--verbose`, provado pela montagem",
+            not sem_verbose, ", ".join(sem_verbose))
+
+    def _verbose_recusado():
+        problemas_ = []
+        for c in T.COMANDOS:
+            atributos = [o for o in c.opcoes if o.atributo] or [None]
+            for at in atributos:
+                campos = {"verbose": True}
+                if at is not None:
+                    campos[T._destino(at)] = True
+                if T.valida_atributos(argparse.Namespace(**campos), c):
+                    problemas_.append(f"{c.caminho} ({at.nome if at else 'sem atributo'})")
+        return problemas_
+
+    recusados = _verbose_recusado()
+    g.testa("`--verbose` aceito com qualquer atributo em todo comando",
+            not recusados, ", ".join(recusados))
+    aceito_tudo = True
+    try:
+        ns_tudo = ap.parse_args(["projeto", "validar", "--tudo", "--sem-autoteste", "--verbose"])
+    except SystemExit:
+        aceito_tudo = False
+        ns_tudo = None
+    g.testa("`projeto validar --tudo --sem-autoteste --verbose` é aceito, e não USO",
+            aceito_tudo and ns_tudo is not None and ns_tudo.verbose is True, "")
+
+    comandos_sv, nome_sv = _sem_verbose()
+    erro_montagem = ""
+    try:
+        T.monta(M._Parser, "", "", "", comandos=comandos_sv)
+    except ValueError as e:
+        erro_montagem = str(e)
+    g.testa("cópia da tabela com comando sem `--verbose`: a montagem reprova, nomeando o "
+            "comando",
+            nome_sv in erro_montagem, erro_montagem or "montagem aceitou o comando")
+
+    def _detalhe_ficticio(_a):
+        S.registra_resumo("conferido: modo de saída")
+        S.detalhe("medida só no verboso")
+        return Saida.OK
+
+    cod, out, _err = _roda_ficticio(_detalhe_ficticio)
+    g.testa("modo enxuto: `detalhe` não imprime a linha de medida",
+            cod == Saida.OK and "medida só no verboso" not in out, out)
+    cod, out, _err = _roda_ficticio(_detalhe_ficticio, ["ficticio", "--verbose"])
+    g.testa("modo verboso: `--verbose` imprime a linha de `detalhe`",
+            cod == Saida.OK and "medida só no verboso" in out, out)
+    cod, out, _err = _roda_ficticio(_detalhe_ficticio, ["ficticio", "--detalhado"])
+    g.testa("`--detalhado` implica `--verbose` no modo de saída",
+            cod == Saida.OK and "medida só no verboso" in out, out)
+
+    with S.em_verboso(False):
+        base = S.verboso()
+        with S.em_verboso(True):
+            neto = S.verboso()
+            with S.em_verboso(False):
+                bisneto = S.verboso()
+            volta = S.verboso()
+        fim = S.verboso()
+    g.testa("modo verboso empilhável: a chamada aninhada troca o modo e devolve o de fora",
+            base is False and neto is True and bisneto is False and volta is True
+            and fim is False, f"{base} {neto} {bisneto} {volta} {fim}")
 
     problemas = I.confere()
     g.testa("a tabela real segue as listas fechadas de componentes, ações e placeholders",
@@ -499,6 +868,80 @@ def casos(ctx, g):
         g.testa(f"saída do grupo {'aparece' if verb else 'não aparece'} "
                 f"{'com' if verb else 'sem'} --verbose",
                 ("ruído do grupo" in saida.getvalue()) == verb, saida.getvalue())
+    # Saídas reais de subcomandos da tabela, herméticas (configuração em temporários, sem
+    # rede e sem gravar no projeto): as conferências de apresentação passam nelas, e um
+    # defeito real injetado em um comando da tabela é acusado nomeando comando e linha.
+    import os                                                      # noqa: PLC0415
+    import pathlib                                                 # noqa: PLC0415
+    import tempfile                                                # noqa: PLC0415
+    from ..arquivos import documento                               # noqa: PLC0415
+    from .. import relatorio as REL                                # noqa: PLC0415
+    with tempfile.TemporaryDirectory() as tmp_real:
+        cfg_real = pathlib.Path(tmp_real) / "config.toml"
+        cfg_real.write_text(documento(ctx.config.dado), encoding="utf-8")
+        antes_cfg = os.environ.get("RSL_CONFIG")
+        os.environ["RSL_CONFIG"] = str(cfg_real)
+
+        def roda_real(argv):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                codigo = M.main(list(argv))
+            return Saida(codigo), out.getvalue(), err.getvalue()
+
+        try:
+            for argv, eh_json in (
+                    (("projeto", "mostrar", "--gramatica"), False),
+                    (("projeto", "mostrar", "--gramatica", "--json"), True),
+                    (("projeto", "mostrar", "--configuracao", "--pendencias"), False)):
+                comando_real = " ".join(argv)
+                cod_r, out_r, err_r = roda_real(argv)
+                achados = confere_saida(comando_real, cod_r, out_r, err_r, json_=eh_json,
+                                        largura_=ctx.config.largura())
+                g.testa(f"saída real de `{comando_real}` passa nas conferências de "
+                        f"apresentação", not achados, "; ".join(achados))
+
+            original = REL.cmd_gramatica
+
+            def defeito_largura(_ctx, _a):
+                S.bruto(sys.stdout).write(" ".join(["palavra"] * 20) + "\n")
+                S.registra_resumo("conferido: defeito injetado")
+                return Saida.OK
+
+            REL.cmd_gramatica = defeito_largura
+            try:
+                cod_d, out_d, err_d = roda_real(("projeto", "mostrar", "--gramatica"))
+            finally:
+                REL.cmd_gramatica = original
+            achados_d = confere_saida("projeto mostrar --gramatica", cod_d, out_d, err_d,
+                                      largura_=ctx.config.largura())
+            g.testa("defeito real injetado (linha longa fora do fluxo) é acusado nomeando "
+                    "comando e linha",
+                    any("projeto mostrar --gramatica" in x and "linha 1" in x
+                        for x in achados_d), "; ".join(achados_d))
+
+            def defeito_sem_acao(_ctx, _a):
+                return reprova()
+
+            REL.cmd_gramatica = defeito_sem_acao
+            try:
+                cod_f, out_f, err_f = roda_real(("projeto", "mostrar", "--gramatica"))
+            finally:
+                REL.cmd_gramatica = original
+            achados_f = confere_saida("projeto mostrar --gramatica", cod_f, out_f, err_f,
+                                      largura_=ctx.config.largura())
+            g.testa("defeito real injetado (código não OK sem resumo nem ação) é acusado "
+                    "nomeando o comando",
+                    any("projeto mostrar --gramatica" in x
+                        and _norm(ACAO_NAO_DECLARADA) in x for x in achados_f)
+                    and any("projeto mostrar --gramatica" in x
+                            and _norm(RESUMO_NAO_DECLARADO) in x for x in achados_f),
+                    "; ".join(achados_f))
+        finally:
+            if antes_cfg is None:
+                os.environ.pop("RSL_CONFIG", None)
+            else:
+                os.environ["RSL_CONFIG"] = antes_cfg
+
     f.segundos = 1.25
     saida = io.StringIO()
     with contextlib.redirect_stdout(saida):
