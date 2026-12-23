@@ -141,6 +141,27 @@ def confere_json_resumo(comando, texto, ligada=True):
     return problemas
 
 
+def confere_saida(comando, codigo, stdout, stderr="", json_=False, largura_=None):
+    """[achado] das conferências de apresentação sobre a saída real de `comando`.
+
+    Na forma textual, a largura se confere no stdout e no stderr e o fecho no stdout; com
+    `--json`, o stdout é o documento (sem quebra) e o fecho textual vai ao stderr. Cada achado
+    nomeia o comando, e os de largura nomeiam a linha."""
+    achados = []
+    canais = [stderr] if json_ else [stdout, stderr]
+    for canal in canais:
+        if canal:
+            achados += [f"`{comando}`: {x}"
+                        for x in confere_largura(canal, largura_)]
+    texto_fecho = stderr if json_ else stdout
+    achados += confere_resumo(comando, texto_fecho)
+    achados += confere_acao(comando, codigo, texto_fecho)
+    achados += confere_ordem_fecho(comando, codigo, texto_fecho)
+    if json_:
+        achados += confere_json_resumo(comando, stdout)
+    return achados
+
+
 class _ExecutaFicticia:
     """Comando fictício para provar o ponto único de saída, sem contexto real."""
 
@@ -847,6 +868,80 @@ def casos(ctx, g):
         g.testa(f"saída do grupo {'aparece' if verb else 'não aparece'} "
                 f"{'com' if verb else 'sem'} --verbose",
                 ("ruído do grupo" in saida.getvalue()) == verb, saida.getvalue())
+    # Saídas reais de subcomandos da tabela, herméticas (configuração em temporários, sem
+    # rede e sem gravar no projeto): as conferências de apresentação passam nelas, e um
+    # defeito real injetado em um comando da tabela é acusado nomeando comando e linha.
+    import os                                                      # noqa: PLC0415
+    import pathlib                                                 # noqa: PLC0415
+    import tempfile                                                # noqa: PLC0415
+    from ..arquivos import documento                               # noqa: PLC0415
+    from .. import relatorio as REL                                # noqa: PLC0415
+    with tempfile.TemporaryDirectory() as tmp_real:
+        cfg_real = pathlib.Path(tmp_real) / "config.toml"
+        cfg_real.write_text(documento(ctx.config.dado), encoding="utf-8")
+        antes_cfg = os.environ.get("RSL_CONFIG")
+        os.environ["RSL_CONFIG"] = str(cfg_real)
+
+        def roda_real(argv):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                codigo = M.main(list(argv))
+            return Saida(codigo), out.getvalue(), err.getvalue()
+
+        try:
+            for argv, eh_json in (
+                    (("projeto", "mostrar", "--gramatica"), False),
+                    (("projeto", "mostrar", "--gramatica", "--json"), True),
+                    (("projeto", "mostrar", "--configuracao", "--pendencias"), False)):
+                comando_real = " ".join(argv)
+                cod_r, out_r, err_r = roda_real(argv)
+                achados = confere_saida(comando_real, cod_r, out_r, err_r, json_=eh_json,
+                                        largura_=ctx.config.largura())
+                g.testa(f"saída real de `{comando_real}` passa nas conferências de "
+                        f"apresentação", not achados, "; ".join(achados))
+
+            original = REL.cmd_gramatica
+
+            def defeito_largura(_ctx, _a):
+                S.bruto(sys.stdout).write(" ".join(["palavra"] * 20) + "\n")
+                S.registra_resumo("conferido: defeito injetado")
+                return Saida.OK
+
+            REL.cmd_gramatica = defeito_largura
+            try:
+                cod_d, out_d, err_d = roda_real(("projeto", "mostrar", "--gramatica"))
+            finally:
+                REL.cmd_gramatica = original
+            achados_d = confere_saida("projeto mostrar --gramatica", cod_d, out_d, err_d,
+                                      largura_=ctx.config.largura())
+            g.testa("defeito real injetado (linha longa fora do fluxo) é acusado nomeando "
+                    "comando e linha",
+                    any("projeto mostrar --gramatica" in x and "linha 1" in x
+                        for x in achados_d), "; ".join(achados_d))
+
+            def defeito_sem_acao(_ctx, _a):
+                return reprova()
+
+            REL.cmd_gramatica = defeito_sem_acao
+            try:
+                cod_f, out_f, err_f = roda_real(("projeto", "mostrar", "--gramatica"))
+            finally:
+                REL.cmd_gramatica = original
+            achados_f = confere_saida("projeto mostrar --gramatica", cod_f, out_f, err_f,
+                                      largura_=ctx.config.largura())
+            g.testa("defeito real injetado (código não OK sem resumo nem ação) é acusado "
+                    "nomeando o comando",
+                    any("projeto mostrar --gramatica" in x
+                        and _norm(ACAO_NAO_DECLARADA) in x for x in achados_f)
+                    and any("projeto mostrar --gramatica" in x
+                            and _norm(RESUMO_NAO_DECLARADO) in x for x in achados_f),
+                    "; ".join(achados_f))
+        finally:
+            if antes_cfg is None:
+                os.environ.pop("RSL_CONFIG", None)
+            else:
+                os.environ["RSL_CONFIG"] = antes_cfg
+
     f.segundos = 1.25
     saida = io.StringIO()
     with contextlib.redirect_stdout(saida):

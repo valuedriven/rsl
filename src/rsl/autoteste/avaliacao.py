@@ -1408,6 +1408,25 @@ def panorama(ctx, g):
             and not hasattr(S, "pendencias_registradas"),
             f"{sorted(k for k in s if 'registr' in k)}")
 
+    # `acoes` fica no estado para a forma textual e não sai no documento JSON da vista.
+    from types import SimpleNamespace                              # noqa: PLC0415
+    s_acoes = copy.deepcopy(s)
+    s_acoes["codigo"] = int(Saida.REPROVADO)
+    s_acoes["acoes"] = ["corrigir a pendência do exemplo", "repetir `python3 -m rsl projeto mostrar`"]
+    visao = SimpleNamespace(json=True, mapa=False, etapas=False, fluxo=False, falhas=False,
+                            resumo=False)
+    with em_acoes() as coletor_json, contextlib.redirect_stdout(io.StringIO()):
+        C.cmd_panorama(ctx, visao, estado=s_acoes)
+    buf_json = io.StringIO()
+    with contextlib.redirect_stdout(buf_json):
+        C.cmd_panorama(ctx, visao, estado=s_acoes)
+    doc_mostrar = json.loads(buf_json.getvalue())
+    g.testa("projeto mostrar --json não exporta `acoes` no topo; o estado mantém para a forma "
+            "textual",
+            "acoes" not in doc_mostrar and s_acoes["acoes"]
+            and coletor_json == s_acoes["acoes"],
+            f"doc={sorted(doc_mostrar)} coletor={coletor_json!r}")
+
     # Pendências dos artefatos vazias: a seção diz que não há pendência, com a origem, e
     # nunca o estado do artefato no lugar da lista (a versão antiga imprimia "presente").
     sem_pendencias = dict(s, pendencias_artefatos=dict(
@@ -1973,9 +1992,13 @@ def validacao_agregada(ctx, g):
         def roda(argv):
             chamadas.append(tuple(argv))
             chave = tuple(x for x in argv if x not in ("--copia", "--json"))
-            codigo, saida, segundos = retornos.get(
-                chave, (Saida.OK, f"saída de {' '.join(chave)}", 0.5))
-            return codigo, saida, segundos
+            valor = retornos.get(chave, (Saida.OK, f"saída de {' '.join(chave)}", "", 0.5))
+            if len(valor) == 3:
+                codigo, saida, segundos = valor
+                erro = ""
+            else:
+                codigo, saida, erro, segundos = valor
+            return codigo, saida, erro, segundos
         return roda
 
     # Ordem de execução, recusa das linhas `não`, e repasse de --copia/--json pelo parser.
@@ -2148,17 +2171,19 @@ def validacao_agregada(ctx, g):
             f"{AG.acoes_reunidas(r_dados)}")
 
     # Documento JSON: saída como documento quando a citação aceita --json; senão texto.
+    acao_do_json = "ação do stderr do JSON"
     ret_json = {
         ("protocolo", "validar"): (Saida.REPROVADO,
-                                   '{"problemas": ["x"], "codigo": 1}', 1.2),
+                                   '{"problemas": ["x"], "codigo": 1}', "", 1.2),
         ("termos", "validar", "--sem-consulta"): (
             Saida.REPROVADO,
-            '{"saida": ["x"], "codigo": 1, "acoes": ["ação do JSON"]}', 1.2),
-        ("projeto", "mostrar", "--falhas"): (Saida.OK, '{"falhas": []}', 0.1),
+            '{"saida": ["x"], "codigo": 1}',
+            "\n".join(bloco_acoes([acao_do_json])), 1.2),
+        ("projeto", "mostrar", "--falhas"): (Saida.OK, '{"falhas": []}', "", 0.1),
         ("sementes", "sincronizar"): (
             Saida.REPROVADO,
             "texto puro das sementes\n" + "\n".join(
-                bloco_acoes(["ação textual das sementes"])), 0.2),
+                bloco_acoes(["ação textual das sementes"])), "", 0.2),
     }
     rj = AG.executa(linhas, opcoes(copia=True, json=True, sem_autoteste=True),
                     entradas, executor=executor(ret_json, []))
@@ -2177,8 +2202,8 @@ def validacao_agregada(ctx, g):
             and por_cit["protocolo validar"]["saida"] == {"problemas": ["x"], "codigo": 1}
             and por_cit["protocolo validar"]["acoes"] == [ACAO_NAO_DECLARADA]
             and por_cit["termos validar --sem-consulta"]["saida"] == {
-                "saida": ["x"], "codigo": 1, "acoes": ["ação do JSON"]}
-            and por_cit["termos validar --sem-consulta"]["acoes"] == ["ação do JSON"]
+                "saida": ["x"], "codigo": 1}
+            and por_cit["termos validar --sem-consulta"]["acoes"] == [acao_do_json]
             and por_cit["sementes sincronizar"]["saida"].startswith(
                 "texto puro das sementes")
             and por_cit["sementes sincronizar"]["acoes"] == ["ação textual das sementes"]
@@ -2199,17 +2224,27 @@ def validacao_agregada(ctx, g):
             Saida.REPROVADO,
             "termos:\n" + "\n".join(bloco_acoes([comum, acao_term])), 1.5),
     }
+    ret_acoes_json = {
+        ("protocolo", "validar"): (
+            Saida.REPROVADO, '{"problemas": []}',
+            "\n".join(bloco_acoes([comum, acao_prot])), 0.5),
+        ("termos", "validar", "--sem-consulta"): (
+            Saida.REPROVADO, '{"saida": []}',
+            "\n".join(bloco_acoes([comum, acao_term])), 1.5),
+    }
     orig_carrega, orig_le, orig_executa = CAT.carrega, CAT.le_autorais, AG.executa
     CAT.carrega = lambda _cfg: entradas
     CAT.le_autorais = lambda _e: guia
-    AG.executa = lambda ls, op, ent, raiz=None: orig_executa(
-        ls, op, ent, executor=executor(ret_acoes, []))
+    AG.executa = lambda ls, op, ent, **kw: orig_executa(
+        ls, op, ent, executor=executor(ret_acoes, []), **kw)
     try:
         with em_acoes() as coletor, em_resumo() as resumo_txt, em_verboso(False):
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 cod_txt = AG.cmd_validar(ctx, opcoes(sem_autoteste=True))
         t_acoes = buf.getvalue()
+        AG.executa = lambda ls, op, ent, **kw: orig_executa(
+            ls, op, ent, executor=executor(ret_acoes_json, []), **kw)
         with em_acoes() as coletor_json, em_resumo() as resumo_json:
             buf_json = io.StringIO()
             with contextlib.redirect_stdout(buf_json):
@@ -2236,8 +2271,8 @@ def validacao_agregada(ctx, g):
     ret_dados = {("protocolo", "validar"): (Saida.DADOS, "arquivo ausente", 0.3)}
     CAT.carrega = lambda _cfg: entradas
     CAT.le_autorais = lambda _e: guia
-    AG.executa = lambda ls, op, ent, raiz=None: orig_executa(
-        ls, op, ent, executor=executor(ret_dados, []))
+    AG.executa = lambda ls, op, ent, **kw: orig_executa(
+        ls, op, ent, executor=executor(ret_dados, []), **kw)
     try:
         with em_acoes() as coletor_dados, em_resumo(), em_verboso(False):
             buf_dados = io.StringIO()
@@ -2270,9 +2305,12 @@ def validacao_agregada(ctx, g):
             and doc_acoes["codigo"] == int(Saida.REPROVADO)
             and itens_json["protocolo validar"]["acoes"] == [comum, acao_prot]
             and itens_json["termos validar --sem-consulta"]["acoes"] == [comum, acao_term]
+            and itens_json["termos validar --sem-consulta"]["saida"] == {"saida": []}
             and "acoes" not in doc_acoes and isinstance(doc_acoes.get("resumo"), list)
             and bool(doc_acoes.get("resumo")),
             f"{doc_acoes}")
+    g.testa("em --json, as ações anotadas com as citações também vão para o coletor",
+            coletor_json == coletor, f"{coletor_json}")
 
     # Tabela fechada Saida -> orientação: todo código diferente de OK e de REPROVADO tem
     # entrada, e a falta de entrada reprova na montagem, nomeando o código.

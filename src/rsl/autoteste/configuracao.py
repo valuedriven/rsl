@@ -402,6 +402,54 @@ def _largura_na_configuracao(ctx, g, cfg, testa, passa, valida):
         g.testa(f"`configuracao mostrar` exibe a largura ({valor}) e a origem",
                 valor in linha and f"[{cfg.nome}: [apresentacao] largura]" in linha, linha)
 
+    # A largura da configuração é aplicada pelo ponto de entrada ao contexto: um comando
+    # real sob largura 100 mantém em linha única uma mensagem de 95 caracteres; sem a
+    # aplicação da largura do contexto (80), o fluxo a quebraria e o caso falharia.
+    import contextlib                                               # noqa: PLC0415
+    import io                                                       # noqa: PLC0415
+    import os                                                       # noqa: PLC0415
+    import pathlib                                                  # noqa: PLC0415
+    import tempfile                                                 # noqa: PLC0415
+
+    from ..__main__ import main as _main                            # noqa: PLC0415
+    from ..arquivos import documento                                # noqa: PLC0415
+    texto = ("relato de conferencia da largura configurada " * 3)[:95]
+    if texto.endswith(" "):
+        texto = texto[:-1] + "x"
+    dado_cem = copy.deepcopy(cfg.dado)
+    dado_cem.setdefault("apresentacao", {})["largura"] = 100
+    original_gramatica = relatorio.cmd_gramatica
+
+    def gramatica_95(_ctx, _a):
+        print(texto)
+        from ..saida import registra_resumo                        # noqa: PLC0415
+        registra_resumo("conferido: largura do contexto")
+        return Saida.OK
+
+    relatorio.cmd_gramatica = gramatica_95
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            arquivo_cfg = pathlib.Path(tmp) / "config.toml"
+            arquivo_cfg.write_text(documento(dado_cem), encoding="utf-8")
+            antes = os.environ.get("RSL_CONFIG")
+            os.environ["RSL_CONFIG"] = str(arquivo_cfg)
+            try:
+                saida, erro = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+                    codigo = _main(["projeto", "mostrar", "--gramatica"])
+            finally:
+                if antes is None:
+                    os.environ.pop("RSL_CONFIG", None)
+                else:
+                    os.environ["RSL_CONFIG"] = antes
+    finally:
+        relatorio.cmd_gramatica = original_gramatica
+    linhas = saida.getvalue().splitlines()
+    g.testa("comando real sob largura 100 do contexto mantém em linha única o relato de 95 "
+            "caracteres",
+            len(texto) == 95 and codigo == int(Saida.OK) and texto in linhas,
+            f"cod={codigo} linhas={linhas[:3]!r} msg={texto!r}")
+
 
 def _documentos_ausentes(ctx, g):
     """`documentos validar` reprova chave de documento com arquivo ausente, nomeando a

@@ -1314,7 +1314,7 @@ def cmd_panorama(ctx, a=None, estado=None):
         registra_acao(*(s.get("acoes") or ()))
     if getattr(a, "json", False):
         registra_resumo(_resumo_panorama(s))
-        _json(s)
+        _json({k: v for k, v in s.items() if k != "acoes"})
         return Saida(s["codigo"])
     if getattr(a, "mapa", False):
         registra_resumo(_resumo_panorama(s, "mapa"))

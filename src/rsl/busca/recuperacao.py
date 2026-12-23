@@ -225,10 +225,11 @@ def recuperacao(b):
             termos = ", ".join(f"{t!r}" for t in indicios_exclusao[sid])
             print(f"    {sid}: título, resumo ou palavras-chave casam {termos} da "
                   f"{ID_STR_EXCLUIDOS}; rever `[excluidos]` sem alterá-lo")
-    print("\n  ATENÇÃO: a razão acima é sobre as sementes informadas. A indexação declarada de")
-    print("  cada semente é o campo `bases` do arquivo de sementes; semente ausente por não ser")
-    print("  indexada não conta contra a string. Cada ausência acima exige diagnóstico")
-    print("  (`indicadores diagnosticar --recuperacao <base>`): qual termo a teria alcançado?")
+    print("\n  ATENÇÃO: a razão acima é sobre as sementes informadas. A indexação "
+          "declarada de cada semente é o campo `bases` do arquivo de sementes; semente "
+          "ausente por não ser indexada não conta contra a string. Cada ausência acima "
+          "exige diagnóstico (`indicadores diagnosticar --recuperacao <base>`): qual "
+          "termo a teria alcançado?")
     registra_resumo(f"medido: recuperação das sementes; {av['recuperadas']}/{av['total']} "
                     f"({av['proporcao']:.1%}) "
                     f"{'APROVADA' if av['aprovada'] else 'REPROVADA'} contra o limiar de "

@@ -8,6 +8,7 @@ levantam uma exceção tipada (`erros.py`), que é convertida aqui no código co
 
 import argparse
 import contextlib
+import os
 import sys
 
 from . import erros
@@ -92,6 +93,7 @@ def _fecha(codigo, como_json=False):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     json_pedido = "--json" in argv
+    largura_do_ambiente = os.environ.pop(S.VARIAVEL_LARGURA, None)
     with S.em_largura(S.LARGURA_PADRAO), S.em_fluxo(), S.em_acoes(), S.em_resumo():
         ap, grupos = _parser()
         anterior = _Parser._json_pedido
@@ -140,7 +142,10 @@ def main(argv=None):
                         copia=bool(getattr(a, "copia", False)),
                         saida=(lambda linha: print(linha, file=sys.stderr))
                         if como_json else print)
-                    pilha.enter_context(S.em_largura(ctx.config.largura()))
+                    largura = (int(largura_do_ambiente)
+                               if largura_do_ambiente is not None
+                               else ctx.config.largura())
+                    pilha.enter_context(S.em_largura(largura))
                 codigo = Saida(executa(ctx, a))
             except erros.ErroRSL as e:
                 mensagem = _mensagem(e, ctx)

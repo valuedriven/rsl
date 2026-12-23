@@ -59,6 +59,9 @@ _DESTINOS_JSON = []
 _ACOES = []
 TITULO_ACOES = "AÇÕES CORRETIVAS"
 LARGURA_PADRAO = 80
+# Ajuste interno: a validação agregada executa o filho nesta largura (descontado o recuo
+# das saídas indentadas), para que o fluxo do pai não reenvelope linhas já quebradas.
+VARIAVEL_LARGURA = "RSL_LARGURA"
 ACAO_NAO_DECLARADA = ("ação corretiva não declarada — defeito do script; relatar o comando "
                       "e a sua saída")
 

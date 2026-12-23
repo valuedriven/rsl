@@ -132,3 +132,26 @@ se gravou); item aprovado ou sem mudança, tabela de conferência e caminho de f
   validar` e `indicadores medir --recuperacao`: nenhuma linha acima da largura fora da
   palavra indivisível; relatar as contagens antes e depois no relatório do bloco.
 - [x] 8.3 Rodar o autoteste completo e commitar o bloco.
+
+## 9. Correção — achados da verificação
+
+- [x] 9.1 `avaliacao/agregada.py`: capturar o stderr da citação com `--json` e ler dele o
+  bloco `AÇÕES CORRETIVAS`, mantendo `saida` só com o stdout; registrar as ações anotadas com
+  as citações também nesse modo; atualizar os casos do autoteste que ainda simulam `acoes`
+  no JSON. Pronto: `projeto validar --tudo --json`, `projeto avaliar --json` e
+  `projeto validar --dependencias --json` não produzem `ACAO_NAO_DECLARADA`.
+- [x] 9.2 `avaliacao/estado.py` / `avaliacao/comandos.py`: `projeto mostrar --json` não
+  exporta `acoes` no topo, mantendo-o no estado para a forma textual, com caso que reprove
+  o campo.
+- [x] 9.3 Autoteste (grupo `interface`): aplicar `confere_largura`, `confere_resumo`,
+  `confere_acao`, `confere_ordem_fecho` e `confere_json_resumo` à saída real de subcomandos
+  da tabela (casos herméticos/representativos) e provar que defeito real injetado faz o
+  autoteste falhar nomeando comando e linha.
+- [x] 9.4 Autoteste (grupo `configuracao`): caso que executa comando ou relato sob config com
+  largura 100 e exige a linha única de 95 caracteres, reprovando a remoção da aplicação da
+  largura do contexto.
+- [x] 9.5 `busca/recuperacao.py` e `avaliacao/agregada.py`: refluir literais já quebrados em
+  ~90 colunas para que a quebra ocorra só no fluxo; na agregação, não reenvelopar linhas do
+  filho já quebradas (ou executar o filho na largura descontado o recuo). Pronto: sem
+  linhas órfãs em `indicadores medir --recuperacao` e `projeto validar --tudo`.
+- [x] 9.6 Rodar o autoteste completo e commitar o bloco.

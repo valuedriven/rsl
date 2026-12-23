@@ -17,9 +17,9 @@ import time
 from .. import catalogo as C
 from .. import tabela_de_comandos as T
 from ..erros import ErroRSL
-from ..saida import (ACAO_NAO_DECLARADA, GRAVIDADE, Saida, imprime_json,
-                     le_bloco_acoes, mais_grave, registra_acao, registra_resumo, reprova,
-                     verboso)
+from ..saida import (ACAO_NAO_DECLARADA, GRAVIDADE, VARIAVEL_LARGURA, Saida,
+                     imprime_json, le_bloco_acoes, mais_grave, registra_acao,
+                     registra_resumo, reprova, verboso)
 
 CMD = "python3 -m rsl"
 
@@ -68,6 +68,7 @@ class Execucao:
     argv: tuple
     codigo: Saida
     saida: str
+    erro: str
     segundos: float
 
 
@@ -121,16 +122,22 @@ def _codigo(valor):
         return reprova()
 
 
-def executar_em_subprocesso(argv, raiz=None):
-    """Executor padrão: um subprocesso por citação, sem nova tentativa."""
+def executar_em_subprocesso(argv, raiz=None, largura=None):
+    """Executor padrão: um subprocesso por citação, sem nova tentativa.
+
+    `largura` ajusta a largura textual do filho (`RSL_LARGURA`), para que as linhas que ele
+    quebra já caibam no recuo com que a agregação as exibe."""
     inicio = time.monotonic()
+    env = dict(os.environ)
+    if largura is not None:
+        env[VARIAVEL_LARGURA] = str(largura)
     proc = subprocess.run(
         [sys.executable, "-m", "rsl", *argv],
         cwd=str(raiz) if raiz is not None else None,
-        env=dict(os.environ),
+        env=env,
         capture_output=True, text=True, check=False)
     segundos = time.monotonic() - inicio
-    return proc.returncode, proc.stdout, segundos
+    return proc.returncode, proc.stdout, proc.stderr, segundos
 
 
 def _argv(cit, opcoes, comandos):
@@ -159,17 +166,17 @@ def _codigo_agregado(executadas, puladas):
     return codigo
 
 
-def executa(linhas, opcoes, entradas, executor=None, raiz=None):
+def executa(linhas, opcoes, entradas, executor=None, raiz=None, largura=None):
     """Executa as linhas marcadas `conferência` ou `leitura`, na ordem recebida.
 
     `entradas` é o `catalogo.Entradas` (ou o mapa de comandos) que diz quais opções cada
     citação aceita. O `executor` injetável recebe a tupla `argv` e devolve
-    `(código, saída, segundos)`; sem ele, usa `executar_em_subprocesso`.
+    `(código, saída, erro, segundos)`; sem ele, usa `executar_em_subprocesso`.
     """
     comandos = getattr(entradas, "comandos", entradas)
     if executor is None:
         def executor(argv):
-            return executar_em_subprocesso(argv, raiz=raiz)
+            return executar_em_subprocesso(argv, raiz=raiz, largura=largura)
     executadas, puladas, recusadas = [], [], []
     for linha in linhas:
         if linha.classe in C.CLASSES_EXECUTADAS:
@@ -181,10 +188,11 @@ def executa(linhas, opcoes, entradas, executor=None, raiz=None):
                 puladas.append(Pulada(linha, "pulada por `--sem-autoteste`"))
                 continue
             argv = _argv(cit, opcoes, comandos)
-            codigo, saida, segundos = executor(argv)
+            codigo, saida, erro, segundos = executor(argv)
             executadas.append(Execucao(
                 linha=linha, citacao=cit.texto, argv=argv, codigo=_codigo(codigo),
-                saida=saida if saida is not None else "", segundos=float(segundos)))
+                saida=saida if saida is not None else "",
+                erro=erro if erro is not None else "", segundos=float(segundos)))
         else:
             m = C.RAZAO_NAO.fullmatch(linha.classe)
             razao = (m.group(1).strip() if m
@@ -221,34 +229,30 @@ def conserto_do_guia(linhas, citacao_executada):
 
 
 # -------------------------------------------------------------------------- relatório
+RECUO_DA_SAIDA = 4
+
+
 def _indentado(texto):
     linhas = (texto if texto is not None else "").rstrip("\n").split("\n")
     if linhas == [""]:
         linhas = ["(sem saída)"]
-    return "\n".join("    " + x for x in linhas)
+    recuo = " " * RECUO_DA_SAIDA
+    return "\n".join(recuo + x for x in linhas)
 
 
 def acoes_da_citacao(e):
     """As ações corretivas da citação executada `e`, sem repetição.
 
-    Código OK não pede ação; REPROVADO lê o `acoes` do documento JSON ou o bloco
-    `AÇÕES CORRETIVAS` da saída textual, e sem nenhum dos dois recebe o aviso da decisão 3;
-    os demais códigos trazem a orientação da tabela fechada.
+    Código OK não pede ação; REPROVADO lê o bloco `AÇÕES CORRETIVAS` da saída textual — no
+    stdout, ou no stderr quando a citação rodou com `--json` —, e sem ele recebe o aviso da
+    decisão 3; os demais códigos trazem a orientação da tabela fechada.
     """
     if e.codigo == Saida.OK:
         return []
     if e.codigo != Saida.REPROVADO:
         return [orientacao(e.codigo)]
-    acoes = []
-    if "--json" in e.argv:
-        try:
-            doc = json.loads(e.saida)
-        except (TypeError, ValueError):
-            doc = None
-        if isinstance(doc, dict):
-            acoes = [str(x) for x in (doc.get("acoes") or []) if str(x)]
-    if not acoes:
-        acoes = le_bloco_acoes(e.saida)
+    texto = e.erro if "--json" in e.argv else e.saida
+    acoes = le_bloco_acoes(texto)
     return list(dict.fromkeys(acoes)) or [ACAO_NAO_DECLARADA]
 
 
@@ -399,14 +403,13 @@ def cmd_validar(ctx, a):
         else:
             print(str(e))
         return e.codigo
-    resultado = executa(guia.linhas, a, entradas, raiz=ctx.config.raiz)
+    largura_filho = max(1, ctx.config.largura() - RECUO_DA_SAIDA)
+    resultado = executa(guia.linhas, a, entradas, raiz=ctx.config.raiz,
+                        largura=largura_filho)
     registra_resumo(_resumo(resultado))
     if resultado.codigo != Saida.OK:
         reunidas = acoes_reunidas(resultado)
-        if _op(a, "json"):
-            registra_acao(*(acao for acao, _ in reunidas))
-        else:
-            registra_acao(*(_anota_citacoes(acao, cits) for acao, cits in reunidas))
+        registra_acao(*(_anota_citacoes(acao, cits) for acao, cits in reunidas))
     if resultado.codigo == Saida.PARCIAL:
         registra_acao("repetir a validação agregada completa com "
                       "`python3 -m rsl projeto validar --tudo`")
