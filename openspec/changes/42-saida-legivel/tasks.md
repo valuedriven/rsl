@@ -124,11 +124,11 @@ se gravou); item aprovado ou sem mudança, tabela de conferência e caminho de f
 
 ## 8. Documentação
 
-- [ ] 8.1 `README.md`: códigos de saída e fecho (`RESUMO`, ações em todo código ≠ OK),
+- [x] 8.1 `README.md`: códigos de saída e fecho (`RESUMO`, ações em todo código ≠ OK),
   `--verbose` e `[apresentacao] largura`. `.agents/skills/revisar-projeto/SKILL.md`: onde
   cita o bloco só na REPROVADO ou `--verbose` só no autoteste. AJUDA de `__main__.py`
   coerente com o fecho.
-- [ ] 8.2 Medir de novo, sem `--gravar`, `protocolo validar`, `projeto mostrar`, `buscas
+- [x] 8.2 Medir de novo, sem `--gravar`, `protocolo validar`, `projeto mostrar`, `buscas
   validar` e `indicadores medir --recuperacao`: nenhuma linha acima da largura fora da
   palavra indivisível; relatar as contagens antes e depois no relatório do bloco.
-- [ ] 8.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 8.3 Rodar o autoteste completo e commitar o bloco.

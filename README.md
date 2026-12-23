@@ -209,13 +209,28 @@ protocolo ilegível interrompem. O panorama mostra o **estado**; o dossiê mede 
 rubrica são dados do projeto, em `[gestao] avaliacao`, editados
 pelo pesquisador; nenhum subcomando grava esse arquivo.
 
-### Códigos de saída
+### Saída, fecho e códigos de saída
 
-Todo subcomando termina com um destes códigos, e toda saída diferente de OK termina com uma
-linha que nomeia o código. Quando o código é REPROVADO, antes dessa linha sai o bloco
-`AÇÕES CORRETIVAS`, com as ações que corrigem o que reprovou (sem repetição e sem corte).
-Com `--json`, essa linha vai para o stderr, o stdout fica só com o objeto legível por máquina
-e as ações vão no campo `acoes` do documento, em vez do bloco textual:
+A forma textual de todo subcomando termina, nesta ordem, com o bloco `RESUMO` (o desfecho e
+as contagens que o sustentam, em até cinco linhas) e, quando o código é diferente de OK, com
+o bloco `AÇÕES CORRETIVAS` (com o que corrigir e o comando quando existe, sem repetição e
+sem corte de texto) e a linha que nomeia o código; nada sai depois dessa linha. A saída OK
+não traz `AÇÕES CORRETIVAS` nem linha de código. Com `--json`, o fecho textual vai para o
+stderr, o stdout fica só com o objeto legível por máquina, o documento traz o campo `resumo`
+com as linhas do bloco `RESUMO` e não traz `acoes`; as ações corretivas são só da forma
+textual (no fecho do stderr).
+
+A largura máxima da linha é `[apresentacao] largura` do `config.toml` (padrão 80, inteiro de
+40 a 200), inclusive na ajuda; a linha mais longa é quebrada entre palavras, com recuo na
+continuação e sem cortar texto, salvo a palavra indivisível como um caminho. O documento
+`--json` e os arquivos gravados não são quebrados. A saída é enxuta por padrão: traz os
+problemas, os achados que pedem ação, as mensagens de erro e o fecho. Todo subcomando aceita
+`--verbose`, que acrescenta medidas, itens aprovados ou sem mudança listados um a um,
+tabelas de conferência e caminhos de fonte, sem retirar nada da saída enxuta nem alterar o
+código de saída, o `RESUMO`, as ações, os arquivos gravados ou o documento `--json`. No
+autoteste e em `projeto avaliar`, `--detalhado` implica `--verbose`.
+
+Todo subcomando termina com um destes códigos:
 
 | Código | Nome | Quando |
 | --- | --- | --- |

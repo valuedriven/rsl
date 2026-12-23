@@ -19,10 +19,11 @@ from .saida import Saida, linha_final, tabela
 AJUDA = f"""\
 Códigos de saída (todos os subcomandos):
 {tabela()}
-Quando mais de uma condição ocorre, vale a mais grave: CONFIGURACAO, PROTOCOLO_ILEGIVEL,
-DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL. Toda saída diferente de OK termina com uma linha
-que nomeia o código; com `--json`, essa linha vai para o stderr, e o stdout fica só com o
-objeto legível por máquina.
+Quando mais de uma condição ocorre, vale a mais grave: CONFIGURACAO, PROTOCOLO_ILEGIVEL, DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
+A forma textual termina sempre com o bloco `RESUMO`; em código diferente de OK, depois dele saem o bloco `AÇÕES CORRETIVAS` e a linha que nomeia o código, nessa ordem, e nada mais.
+Com `--json`, o fecho textual vai para o stderr, o stdout fica só com o objeto legível por máquina (que traz o campo `resumo` e não traz `acoes`), e as ações corretivas são só da forma textual.
+A saída é enxuta por padrão; `--verbose` acrescenta medidas, itens aprovados, tabelas de conferência e caminhos de fonte, sem mudar o código de saída nem o `RESUMO`.
+A largura máxima da linha é `[apresentacao] largura` do `config.toml` (padrão 80, inteiro de 40 a 200), inclusive na ajuda; o documento `--json` e os arquivos gravados não são quebrados.
 """
 
 
