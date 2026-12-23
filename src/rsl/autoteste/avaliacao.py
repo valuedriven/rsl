@@ -1942,6 +1942,7 @@ def validacao_agregada(ctx, g):
     from .. import catalogo as CAT
     from .. import tabela_de_comandos as T
     from ..avaliacao import agregada as AG
+    from ..saida import em_resumo, em_verboso
 
     texto = """## Conferências transversais
 
@@ -2066,16 +2067,20 @@ def validacao_agregada(ctx, g):
     }
     r4 = AG.executa(linhas, opcoes(sem_autoteste=True), entradas,
                     executor=executor(retornos, []))
-    txt = AG.relato(r4)
-    partes = ("Validação agregada:", "CITAÇÕES", "REPROVAÇÕES", "SAÍDAS DE LEITURA",
-              "NÃO EXECUTADAS")
-    g.testa("relato traz as cinco partes na ordem",
+    with em_verboso(True):
+        txt = AG.relato(r4)
+    with em_verboso(False):
+        txt_enxuto = AG.relato(r4)
+    partes = ("CITAÇÕES", "REPROVAÇÕES", "SAÍDAS DE LEITURA", "NÃO EXECUTADAS")
+    g.testa("relato traz as seções na ordem no modo verboso",
             all(p in txt for p in partes)
             and [txt.index(p) for p in partes] == sorted(txt.index(p) for p in partes),
             f"{[p for p in partes if p not in txt]}")
-    g.testa("resultado conta rodadas, aprovadas, reprovadas e puladas",
-            "4 rodada(s), 3 aprovada(s), 1 reprovada(s), 1 pulada(s)" in txt,
-            txt.splitlines()[0])
+    g.testa("tabela das citações só sai com --verbose; enxuto mantém as seções de saída",
+            "CITAÇÕES" in txt and "| Citação |" in txt
+            and "CITAÇÕES" not in txt_enxuto and "| Citação |" not in txt_enxuto
+            and "REPROVAÇÕES" in txt_enxuto and "NÃO EXECUTADAS" in txt_enxuto,
+            f"enxuto={txt_enxuto[:300]!r}")
     g.testa("tabela traz código e tempo das executadas e a linha pulada",
             "| `termos validar --sem-consulta` | conferência | 1 REPROVADO | 1.50 s |" in txt
             and "| `projeto validar --autoteste` | conferência | pulada | — |" in txt,
@@ -2131,8 +2136,16 @@ def validacao_agregada(ctx, g):
     g.testa("citação REPROVADO sem bloco de ações recebe o aviso de ação não declarada",
             f"Ações corretivas:\n  - {ACAO_NAO_DECLARADA}" in sec_termos
             and AG.acoes_reunidas(r5) == [
+                (AG.orientacao(Saida.FONTE_EXTERNA), ["protocolo validar"]),
                 (ACAO_NAO_DECLARADA, ["termos validar --sem-consulta"])],
             f"{sec_termos[:400]!r} {AG.acoes_reunidas(r5)}")
+    ret_dados = {("protocolo", "validar"): (Saida.DADOS, "arquivo ausente", 0.3)}
+    r_dados = AG.executa(linhas, opcoes(sem_autoteste=True), entradas,
+                         executor=executor(ret_dados, []))
+    g.testa("citação DADOS entra no bloco final de ações, com a sua citação",
+            AG.acoes_reunidas(r_dados) == [
+                (AG.orientacao(Saida.DADOS), ["protocolo validar"])],
+            f"{AG.acoes_reunidas(r_dados)}")
 
     # Documento JSON: saída como documento quando a citação aceita --json; senão texto.
     ret_json = {
@@ -2192,20 +2205,20 @@ def validacao_agregada(ctx, g):
     AG.executa = lambda ls, op, ent, raiz=None: orig_executa(
         ls, op, ent, executor=executor(ret_acoes, []))
     try:
-        with em_acoes() as coletor:
+        with em_acoes() as coletor, em_resumo() as resumo_txt, em_verboso(False):
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 cod_txt = AG.cmd_validar(ctx, opcoes(sem_autoteste=True))
         t_acoes = buf.getvalue()
-        with em_acoes() as coletor_json:
+        with em_acoes() as coletor_json, em_resumo() as resumo_json:
             buf_json = io.StringIO()
             with contextlib.redirect_stdout(buf_json):
                 cod_json = AG.cmd_validar(ctx, opcoes(sem_autoteste=True, json=True))
         doc_acoes = json.loads(buf_json.getvalue())
     finally:
         CAT.carrega, CAT.le_autorais, AG.executa = orig_carrega, orig_le, orig_executa
-    g.testa("bloco AÇÕES CORRETIVAS do validar --tudo reúne as ações das citações REPROVADO, "
-            "sem repetição, cada uma com as citações que a pedem",
+    g.testa("bloco AÇÕES CORRETIVAS do validar --tudo reúne as ações das citações com código "
+            "diferente de OK, sem repetição, cada uma com as citações que a pedem",
             cod_txt == Saida.REPROVADO and coletor == [
                 f"{comum} (citações: `protocolo validar`, "
                 f"`termos validar --sem-consulta`)",
@@ -2213,6 +2226,35 @@ def validacao_agregada(ctx, g):
                 f"{acao_term} (citações: `termos validar --sem-consulta`)",
             ],
             f"{coletor}")
+    g.testa("resultado da validação agregada vai para o RESUMO",
+            resumo_txt == [
+                "validação agregada: 4 rodada(s), 2 aprovada(s), 2 reprovada(s), "
+                "1 pulada(s)"]
+            and doc_acoes.get("resumo") == resumo_json == resumo_txt,
+            f"{resumo_txt} / {doc_acoes.get('resumo')!r}")
+
+    ret_dados = {("protocolo", "validar"): (Saida.DADOS, "arquivo ausente", 0.3)}
+    CAT.carrega = lambda _cfg: entradas
+    CAT.le_autorais = lambda _e: guia
+    AG.executa = lambda ls, op, ent, raiz=None: orig_executa(
+        ls, op, ent, executor=executor(ret_dados, []))
+    try:
+        with em_acoes() as coletor_dados, em_resumo(), em_verboso(False):
+            buf_dados = io.StringIO()
+            with contextlib.redirect_stdout(buf_dados):
+                cod_dados = AG.cmd_validar(ctx, opcoes(sem_autoteste=True))
+        t_dados = buf_dados.getvalue()
+    finally:
+        CAT.carrega, CAT.le_autorais, AG.executa = orig_carrega, orig_le, orig_executa
+    g.testa("citação DADOS aparece no bloco final de ações do validar --tudo, com a sua "
+            "citação",
+            cod_dados == Saida.DADOS and coletor_dados == [
+                f"{AG.orientacao(Saida.DADOS)} (citações: `protocolo validar`)"],
+            f"{coletor_dados}")
+    g.testa("tabela das citações não sai na saída enxuta do validar --tudo",
+            "CITAÇÕES" not in t_acoes and "| Citação |" not in t_acoes
+            and "CITAÇÕES" not in t_dados and "REPROVAÇÕES" in t_acoes,
+            f"{t_acoes[:300]!r}")
     secao_prot, secao_term = t_acoes.split(
         "### 1 REPROVADO — `termos validar --sem-consulta`", 1)
     g.testa("cada reprovação mostra as suas ações junto do código, inclusive a comum",

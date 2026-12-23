@@ -112,15 +112,15 @@ se gravou); item aprovado ou sem mudança, tabela de conferência e caminho de f
 
 ## 7. Validação agregada
 
-- [ ] 7.1 `avaliacao/agregada.py`: tabela das citações só com `--verbose`; seções das
+- [x] 7.1 `avaliacao/agregada.py`: tabela das citações só com `--verbose`; seções das
   citações com código ≠ OK, com as ações de cada uma; o resultado (rodaram, aprovaram,
   reprovaram, puladas) vai para o `RESUMO`; o bloco final reúne as ações de todas as
   citações com código ≠ OK, cada uma com as suas citações. As citações rodam no modo do
   comando.
-- [ ] 7.2 Autoteste (grupo `avaliacao`, caso da validação agregada): resultado no
+- [x] 7.2 Autoteste (grupo `avaliacao`, caso da validação agregada): resultado no
   resumo; ação de citação DADOS no bloco final; tabela ausente no modo enxuto. Pronto: o
   grupo aprova.
-- [ ] 7.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 7.3 Rodar o autoteste completo e commitar o bloco.
 
 ## 8. Documentação
 

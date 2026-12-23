@@ -18,7 +18,8 @@ from .. import catalogo as C
 from .. import tabela_de_comandos as T
 from ..erros import ErroRSL
 from ..saida import (ACAO_NAO_DECLARADA, GRAVIDADE, Saida, imprime_json,
-                     le_bloco_acoes, mais_grave, registra_acao, reprova)
+                     le_bloco_acoes, mais_grave, registra_acao, registra_resumo, reprova,
+                     verboso)
 
 CMD = "python3 -m rsl"
 
@@ -256,12 +257,10 @@ def _reprovadas_ordenadas(resultado):
 
 
 def acoes_reunidas(resultado):
-    """[(ação, [citações])] das citações REPROVADO, na ordem de gravidade, sem repetição; cada
-    ação com as citações que a pedem."""
+    """[(ação, [citações])] das citações com código diferente de OK, na ordem de gravidade,
+    sem repetição; cada ação com as citações que a pedem."""
     grupos = {}
     for e in _reprovadas_ordenadas(resultado):
-        if e.codigo != Saida.REPROVADO:
-            continue
         for acao in acoes_da_citacao(e):
             citacoes = grupos.setdefault(acao, [])
             if e.citacao not in citacoes:
@@ -281,27 +280,36 @@ def _tempo(segundos):
     return f"{segundos:.2f} s"
 
 
+def _resumo(resultado):
+    """A linha do `RESUMO`: resultado da validação agregada."""
+    return (f"validação agregada: {len(resultado.executadas)} rodada(s), "
+            f"{len(resultado.aprovadas)} aprovada(s), "
+            f"{len(resultado.reprovadas)} reprovada(s), "
+            f"{len(resultado.puladas)} pulada(s)")
+
+
 def relato(resultado):
-    """Forma textual nas cinco partes: resultado, tabela, reprovações, leituras e fora."""
+    """Forma textual nas seções de saída: tabela (só no modo verboso), reprovações,
+    leituras e fora. O resultado vai para o `RESUMO` do comando."""
     executadas = resultado.executadas
-    aprovadas = resultado.aprovadas
     reprovadas = resultado.reprovadas
-    out = [
-        f"Validação agregada: {len(executadas)} rodada(s), {len(aprovadas)} aprovada(s), "
-        f"{len(reprovadas)} reprovada(s), {len(resultado.puladas)} pulada(s)",
-        "",
-        "CITAÇÕES",
-        "| Citação | Classe | Código | Tempo |",
-        "| --- | --- | --- | --- |",
-    ]
-    for e in executadas:
-        out.append(f"| `{e.citacao}` | {e.linha.classe} | {_nome_codigo(e.codigo)} | "
-                   f"{_tempo(e.segundos)} |")
-    for p in resultado.puladas:
-        out.append(f"| `{p.linha.nome}` | {p.linha.classe} | pulada | — |")
+    out = []
+    if verboso():
+        out += [
+            "CITAÇÕES",
+            "| Citação | Classe | Código | Tempo |",
+            "| --- | --- | --- | --- |",
+        ]
+        for e in executadas:
+            out.append(f"| `{e.citacao}` | {e.linha.classe} | {_nome_codigo(e.codigo)} | "
+                       f"{_tempo(e.segundos)} |")
+        for p in resultado.puladas:
+            out.append(f"| `{p.linha.nome}` | {p.linha.classe} | pulada | — |")
 
     if reprovadas:
-        out += ["", "REPROVAÇÕES (da mais grave para a menos grave)"]
+        if out:
+            out.append("")
+        out.append("REPROVAÇÕES (da mais grave para a menos grave)")
         for e in _reprovadas_ordenadas(resultado):
             out += [
                 "",
@@ -322,7 +330,9 @@ def relato(resultado):
 
     leituras = [e for e in executadas if e.linha.classe == "leitura"]
     if leituras:
-        out += ["", "SAÍDAS DE LEITURA"]
+        if out:
+            out.append("")
+        out.append("SAÍDAS DE LEITURA")
         for e in leituras:
             out += [
                 "",
@@ -330,7 +340,9 @@ def relato(resultado):
                 _indentado(e.saida),
             ]
 
-    out += ["", "NÃO EXECUTADAS"]
+    if out:
+        out.append("")
+    out.append("NÃO EXECUTADAS")
     if not resultado.recusadas and not resultado.puladas:
         out.append("  —")
     for r in resultado.recusadas:
@@ -381,19 +393,21 @@ def cmd_validar(ctx, a):
         guia = C.le_autorais(entradas)
     except ErroRSL as e:
         e.relata()
+        registra_resumo(f"interrompido: {e}")
         if _op(a, "json"):
             imprime_json({"erro": str(e), "codigo": int(e.codigo)})
         else:
             print(str(e))
         return e.codigo
     resultado = executa(guia.linhas, a, entradas, raiz=ctx.config.raiz)
-    if resultado.codigo == Saida.REPROVADO:
+    registra_resumo(_resumo(resultado))
+    if resultado.codigo != Saida.OK:
         reunidas = acoes_reunidas(resultado)
         if _op(a, "json"):
             registra_acao(*(acao for acao, _ in reunidas))
         else:
             registra_acao(*(_anota_citacoes(acao, cits) for acao, cits in reunidas))
-    elif resultado.codigo == Saida.PARCIAL:
+    if resultado.codigo == Saida.PARCIAL:
         registra_acao("repetir a validação agregada completa com "
                       "`python3 -m rsl projeto validar --tudo`")
     if _op(a, "json"):
