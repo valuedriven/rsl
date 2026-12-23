@@ -13,7 +13,7 @@ from ..arquivos import TOMLDecodeError, caminho_do_manifesto, le_toml
 from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Recusas, Reprovado, Uso
 from ..adaptadores import da_base
 from ..adaptadores import arquivo as nome_do_arquivo
-from ..saida import Saida, reprova
+from ..saida import Saida, detalhe, registra_resumo, reprova
 from . import Busca
 from .copias import baixa_execucao
 from .importacao import importa
@@ -163,6 +163,8 @@ def cmd_expurgar(ctx, a):
     print(f"Expurgo das versões — {onde}")
     if not vencidas:
         print("Nenhuma execução vencida no escopo; nada a expurgar.")
+        registra_resumo("conferido: nenhuma execução vencida no escopo; nada foi apagado no "
+                        "Zotero nem gravado no registro")
         return Saida.OK
 
     cliente = None
@@ -188,6 +190,10 @@ def cmd_expurgar(ctx, a):
         print(f"  {k} — {(item.get('data') or {}).get('title') or '(sem título)'} — {motivo}")
     if not a.gravar:
         print("\nSem --gravar: nada foi apagado no Zotero nem gravado no registro.")
+        registra_resumo(
+            f"conferido: expurgo planejado ({len(colecoes)} coleção(ões), {len(apagar)} "
+            f"item(ns) a apagar, {len(manter)} mantido(s)); ensaio, nada foi apagado no "
+            f"Zotero nem gravado no registro")
         return Saida.OK
 
     versao = None
@@ -227,6 +233,8 @@ def cmd_expurgar(ctx, a):
         print(f"  expurgada: {c.get('execucao')} ({c.get('base')} {c.get('expressao')})")
     print(f"\nExpurgo gravado: {len(colecoes)} coleção(ões), {len(apagar)} item(ns) "
           f"apagado(s), {len(manter)} mantido(s).")
+    registra_resumo(f"gravado: expurgo; {len(colecoes)} coleção(ões), {len(apagar)} "
+                    f"item(ns) apagado(s), {len(manter)} mantido(s)")
     return Saida.OK
 
 
@@ -273,10 +281,10 @@ def _move_vencidas(b, cliente, escopo):
             print(f"  coleção da execução vencida movida para {NOME_OBSOLETAS}: "
                   f"{c.get('execucao')} ({chave})")
         elif any(k == chave for k, _ in filhas_obsoletas):
-            print(f"  coleção já em {NOME_OBSOLETAS}: {c.get('execucao')} ({chave})")
+            detalhe(f"  coleção já em {NOME_OBSOLETAS}: {c.get('execucao')} ({chave})")
         else:
-            print(f"  coleção ausente na base e em {NOME_OBSOLETAS}: {c.get('execucao')} "
-                  f"({chave}) — nada a mover")
+            detalhe(f"  coleção ausente na base e em {NOME_OBSOLETAS}: {c.get('execucao')} "
+                    f"({chave}) — nada a mover")
     for c in a_voltar:
         chave = str(c.get("colecao_zotero"))
         base_col, filhas = filhas_da_base(c.get("base"))
@@ -290,8 +298,8 @@ def _move_vencidas(b, cliente, escopo):
             print(f"  coleção da execução ativa devolvida à base: {c.get('execucao')} "
                   f"({chave})")
         elif not any(k == chave for k, _ in filhas):
-            print(f"  coleção ausente na base e em {NOME_OBSOLETAS}: {c.get('execucao')} "
-                  f"({chave}) — nada a devolver")
+            detalhe(f"  coleção ausente na base e em {NOME_OBSOLETAS}: {c.get('execucao')} "
+                    f"({chave}) — nada a devolver")
 
 
 def _ordem_das_expressoes(b):
@@ -381,18 +389,21 @@ def cmd_versoes(ctx, a):
         print(f"\nDivergência: {c.get('execucao')} ({c.get('base')} {c.get('expressao')}): "
               f"estado gravado {c.get('estado')!r}, calculado {calculado!r}")
     if not divergencias:
-        print("\nEstado gravado coerente com a versão calculada em todos os pares.")
+        detalhe("\nEstado gravado coerente com a versão calculada em todos os pares.")
 
-    print(f"\nResumo: {len(ativas)} ativa(s), {len(vencidas)} vencida(s), "
-          f"{len(expurgadas)} expurgada(s), {len(sem_ativa)} par(es) sem versão ativa.")
     if not a.gravar:
         print("Sem --gravar: nada foi gravado no registro nem no Zotero.")
+        registra_resumo(f"conferido: {len(ativas)} ativa(s), {len(vencidas)} vencida(s), "
+                        f"{len(expurgadas)} expurgada(s), {len(sem_ativa)} par(es) sem versão "
+                        f"ativa; nada foi gravado no registro nem no Zotero")
         return Saida.OK
 
     if sem_ativa:
         par, execucoes = next(iter(sem_ativa.items()))
         nomes = ", ".join(f"{c.get('execucao')} (status {c.get('status')!r})"
                           for c in execucoes)
+        registra_resumo(f"gravação recusada: {len(sem_ativa)} par(es) sem versão ativa "
+                        f"(status inválido no registro); nada foi gravado no registro")
         raise Reprovado(
             f"{par[0]} {par[1]}: a execução mais recente tem status inválido ({nomes}) — "
             f"o par fica sem versão ativa e nenhuma execução anterior é reativada. Nada foi "
@@ -416,6 +427,10 @@ def cmd_versoes(ctx, a):
     b.registro.salva()
     print(f"Gravado: estado de {alteradas} execução(ões) atualizado no registro.")
     _move_vencidas(b, None, [par for par, _ in pares])
+    registra_resumo(f"gravado: versões das execuções; {len(ativas)} ativa(s), "
+                    f"{len(vencidas)} vencida(s), {len(expurgadas)} expurgada(s), "
+                    f"{len(sem_ativa)} par(es) sem versão ativa; estado de {alteradas} "
+                    f"execução(ões) atualizado no registro")
     return Saida.OK
 
 
@@ -581,9 +596,16 @@ def registrar(b, base, expressao, arquivo, retorno, data_hora=None, justificar="
                     texto, sem_filtro)
     except Divergente as e:
         print(e)
+        registra_resumo(f"importação recusada: retorno {retorno} divergente do arquivo "
+                        f"para {base} {expressao}; nada foi gravado")
         return reprova(e.acao)
     importa_preparada(b, p)
     print("  A data oficial de execução continua sendo a do cronograma.")
+    registra_resumo(
+        f"gerado e gravado: execução {p['nome']} {p['id_expr']} (retorno {p['retorno']}, "
+        f"{p['lidos']} registro(s), {p['status']}) "
+        + ("no registro, sem coleção do Zotero" if p["lidos"] == 0
+           else "no registro e na coleção do Zotero"))
     return Saida.OK
 
 
@@ -671,6 +693,8 @@ def importar_lote(b, manifesto, gravar=True):
         for rotulo, p in preparadas:
             print(f"  {rotulo}: {p['nome']} {p['id_expr']} — retorno {p['retorno']}, "
                   f"{p['lidos']} registro(s), {p['status']}; {p['identificador']}")
+        registra_resumo(f"conferido: {len(preparadas)} execução(ões) do manifesto seriam "
+                        f"importadas; o Zotero não foi acessado e nada foi gravado")
         return Saida.OK
     importadas, puladas = [], []
     for j, (rotulo, p) in enumerate(preparadas):
@@ -686,11 +710,17 @@ def importar_lote(b, manifesto, gravar=True):
             print(f"Importadas nesta chamada: {len(importadas)}; puladas: {len(puladas)}.")
             print("Não importadas (repetir o manifesto retoma daqui, pulando as "
                   "registradas):\n" + "\n".join(f"  - {r}" for r in faltam))
+            registra_resumo(f"interrompido: {len(importadas)} execução(ões) importada(s), "
+                            f"{len(puladas)} pulada(s); falha ao importar {rotulo}, e as "
+                            f"restantes ficam para a repetição do manifesto")
             raise erro
         importadas.append(rotulo)
     print(f"Manifesto {manifesto}: {len(importadas)} importada(s), {len(puladas)} pulada(s) "
           f"por já registrada(s).")
     print("  A data oficial de execução continua sendo a do cronograma.")
+    registra_resumo(f"gerado e gravado: {len(importadas)} execução(ões) do manifesto "
+                    f"importada(s) no registro e no Zotero, {len(puladas)} pulada(s) por "
+                    f"já registrada(s)")
     return Saida.OK
 
 
@@ -749,6 +779,8 @@ def obter(b, base, expressao, execucao=None):
     if vazia(c):
         print(f"{c.get('execucao')}: execução de retorno zero, sem exportação a reobter; "
               f"o Zotero não foi acessado.")
+        registra_resumo(f"conferido: execução {c.get('execucao')} de retorno zero, sem "
+                        f"exportação a reobter; o Zotero não foi acessado e nada foi gravado")
         return Saida.OK
 
     cliente = b.ctx.integracoes.zotero()
@@ -756,6 +788,9 @@ def obter(b, base, expressao, execucao=None):
     n, _ = baixa_execucao(b, consulta, cliente)
     print(f"Cache recomposto: {b.config.relativo(caminho_do_cache(b.config, sigla, ident))} — {n} registros "
           f"({len(c.get('duplicatas') or [])} movido(s) pela deduplicação).")
+    registra_resumo(f"gerado e gravado: cache recomposto da execução {c.get('execucao')} "
+                    f"({sigla} {id_expr}), {n} registro(s), "
+                    f"{len(c.get('duplicatas') or [])} movido(s) pela deduplicação")
     return Saida.OK
 
 
@@ -771,9 +806,17 @@ def cmd_importar(ctx, a):
               "acessado:")
         print(f"  {p['nome']} {p['id_expr']} — retorno {p['retorno']}, {p['lidos']} "
               f"registro(s), {p['status']}; {p['identificador']}")
+        registra_resumo(f"conferido: execução {p['nome']} {p['id_expr']} a importar "
+                        f"(retorno {p['retorno']}, {p['lidos']} registro(s), "
+                        f"{p['status']}); o Zotero não foi acessado e nada foi gravado")
         return Saida.OK
-    importa_preparada(b, p)
+    achado = importa_preparada(b, p)
     print("  A data oficial de execução continua sendo a do cronograma.")
+    registra_resumo(
+        f"gerado e gravado: execução {achado['id']} ({p['nome']} {p['id_expr']}, retorno "
+        f"{p['retorno']}, {p['lidos']} registro(s), {p['status']}) "
+        + ("no registro, sem coleção do Zotero" if p["lidos"] == 0
+           else "no registro e na coleção do Zotero"))
     return Saida.OK
 
 

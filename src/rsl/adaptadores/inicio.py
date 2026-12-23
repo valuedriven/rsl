@@ -4,7 +4,7 @@ from ..dominio.revocacao import CATEGORIAS_MINIMAS
 from . import esquema as A
 from ..arquivos import grava_pasta
 from ..erros import Uso
-from ..saida import Saida
+from ..saida import Saida, registra_resumo
 
 def _toml_texto(v):
     """String TOML entre aspas, na forma dos modelos da gramática: o `literal` do pacote
@@ -73,6 +73,8 @@ def inicia(ctx, sigla, gravar=True, saida=print):
     if not gravar:
         saida(f"Sem --gravar: seria criada a pasta da base {ctx.config.busca(sigla)}/, com "
               f"{arquivos}; nada foi criado.")
+        registra_resumo(f"conferido: pasta da base {sigla} a criar com "
+                        f"{len(A.ARQUIVOS_EDITAVEIS)} arquivo(s); ensaio, nada foi criado")
         return Saida.OK
     cria_pasta_atomica(pasta, {A.arquivo(papel): texto
                                for papel, texto in textos_inicio(d, sigla).items()})
@@ -81,6 +83,8 @@ def inicia(ctx, sigla, gravar=True, saida=print):
           f"{A.arquivo('procedimento')} sai de `python3 -m rsl buscas gerar --base {sigla} "
           f"--gravar`. Os campos {A.PENDENTE} são a lista de trabalho; a base fica reprovada "
           f"até não restar nenhum (`python3 -m rsl buscas validar --base {sigla}`).")
+    registra_resumo(f"gerado: pasta da base {sigla}, com "
+                    f"{len(A.ARQUIVOS_EDITAVEIS)} arquivo(s) editáveis")
     return Saida.OK
 
 

@@ -89,13 +89,13 @@ se gravou); item aprovado ou sem mudança, tabela de conferência e caminho de f
 
 ## 5. Resumo e enxugamento: buscas
 
-- [ ] 5.1 `buscas iniciar`, `buscas gerar`, `buscas sondar`, `buscas validar`
+- [x] 5.1 `buscas iniciar`, `buscas gerar`, `buscas sondar`, `buscas validar`
   (`adaptadores/`, `sondagens.py`).
-- [ ] 5.2 `buscas importar`, `buscas obter`, `buscas versionar`, `buscas expurgar`
+- [x] 5.2 `buscas importar`, `buscas obter`, `buscas versionar`, `buscas expurgar`
   (`busca/execucao.py`, `busca/registro.py`).
-- [ ] 5.3 Pronto: nenhum desses comandos mostra a linha de defeito do resumo; grupos
+- [x] 5.3 Pronto: nenhum desses comandos mostra a linha de defeito do resumo; grupos
   `procedimentos`, `lote`, `busca` e `zotero` aprovam.
-- [ ] 5.4 Rodar o autoteste completo e commitar o bloco.
+- [x] 5.4 Rodar o autoteste completo e commitar o bloco.
 
 ## 6. Resumo e enxugamento: indicadores e corpus
 

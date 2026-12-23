@@ -740,6 +740,10 @@ def cmd_validar_buscas(ctx, a=None):
     resultado += problemas_pasta_de_cada_base(ctx, d)
     resultado += problemas_das_buscas(ctx, d)
     relatos_ = relatos_bases(ctx, d)
+    registra_resumo(
+        f"conferido: operação da busca ({len(d['bases'])} base(s)); "
+        f"{len(resultado)} problema(s), {len(relatos_)} relato(s) que não reprovam; "
+        f"nada foi gravado")
     if getattr(a, "json", False):
         _json_problemas(resultado, relatos_, cfg=ctx.config)
         return resultado.codigo
@@ -747,7 +751,7 @@ def cmd_validar_buscas(ctx, a=None):
     if resultado:
         imprime_problemas(resultado, ctx.config)
         return resultado.codigo
-    print("Operação da busca na forma esperada.")
+    detalhe("Operação da busca na forma esperada.")
     return Saida.OK
 
 
