@@ -6,7 +6,7 @@ achado, de modo que um tipo novo não nasce sem decisão sobre a sua orientaçã
 
 import textwrap
 
-from .saida import Saida, largura, mais_grave, registra_acao
+from .saida import Saida, largura, mais_grave, registra_acao, verboso
 
 CLASSIFICACAO = "classificacao"
 FLEXAO_ORFA = "flexao_orfa"
@@ -323,12 +323,15 @@ def _resumo_cobertura(achados):
 
 def formata_bloco(titulo, achados, cfg=None, com_orientacao=True):
     """Linhas do bloco de achados: os sem base, depois um grupo por sigla na ordem em que
-    aparecem, ação antes de medida, o prefixo `"{sigla}: "` retirado, quebra em 100 colunas
-    com recuo e a orientação ao fim quando `com_orientacao`. O bloco PROBLEMAS não imprime a
-    orientação: ela vai no bloco `AÇÕES CORRETIVAS` que o segue. A cobertura completa de todas
-    as facetas de uma base vira uma linha só. Achado de base sem o prefixo da sigla levanta
-    ValueError."""
+    aparecem, ação antes de medida, o prefixo `"{sigla}: "` retirado, quebra na largura em
+    uso com recuo e a orientação ao fim quando `com_orientacao`. O bloco PROBLEMAS não
+    imprime a orientação: ela vai no bloco `AÇÕES CORRETIVAS` que o segue. Achado de tipo em
+    `SEM_ACAO` só sai no modo verboso; o bloco que fica vazio não imprime cabeçalho. A
+    cobertura completa de todas as facetas de uma base vira uma linha só. Achado de base sem
+    o prefixo da sigla levanta ValueError."""
     achados = list(achados)
+    if not verboso():
+        achados = [a for a in achados if getattr(a, "tipo", None) not in SEM_ACAO]
     if not achados:
         return []
     sem_base, grupos, ordem = [], {}, []

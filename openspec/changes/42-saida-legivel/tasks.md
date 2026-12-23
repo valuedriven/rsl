@@ -55,19 +55,19 @@ Regras que valem para todos os blocos:
 
 ## 3. Modo enxuto e `--verbose` em todo comando
 
-- [ ] 3.1 `tabela_de_comandos.py`: `--verbose` acrescentado a todo comando e aceito com
+- [x] 3.1 `tabela_de_comandos.py`: `--verbose` acrescentado a todo comando e aceito com
   qualquer atributo pela montagem (sai das `restritas` de `projeto validar`), com ajuda
   única. `--detalhado` implica `--verbose` no autoteste e em `projeto avaliar`.
-- [ ] 3.2 `saida.py`: modo verboso empilhável, fixado pelo `main`, e `detalhe(*linhas)`, que
+- [x] 3.2 `saida.py`: modo verboso empilhável, fixado pelo `main`, e `detalhe(*linhas)`, que
   só imprime no modo verboso. As chamadas aninhadas (autoteste, `projeto validar --tudo`)
   herdam o modo do comando.
-- [ ] 3.3 `achados.py`: achados de tipo em `SEM_ACAO` só no modo verboso; o bloco que fica
+- [x] 3.3 `achados.py`: achados de tipo em `SEM_ACAO` só no modo verboso; o bloco que fica
   vazio no modo enxuto não imprime cabeçalho.
-- [ ] 3.4 Autoteste (grupo `interface`): todo comando da tabela aceita `--verbose`, provado
+- [x] 3.4 Autoteste (grupo `interface`): todo comando da tabela aceita `--verbose`, provado
   pela montagem; numa cópia da tabela, comando sem `--verbose` reprova a montagem. Grupo
   `validacao`: relato de medida ausente sem `--verbose` e presente com ele; código igual nos
   dois modos.
-- [ ] 3.5 Rodar o autoteste completo e commitar o bloco.
+- [x] 3.5 Rodar o autoteste completo e commitar o bloco.
 
 ## 4. Resumo e enxugamento: projeto, protocolo, termos, expressões e sementes
 

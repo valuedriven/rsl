@@ -141,6 +141,9 @@ def _argv(cit, opcoes, comandos):
         argv.append("--copia")
     if _op(opcoes, "json") and "--json" in validas and "--json" not in argv:
         argv.append("--json")
+    if ((_op(opcoes, "verbose") or _op(opcoes, "detalhado"))
+            and "--verbose" in validas and "--verbose" not in argv):
+        argv.append("--verbose")
     return tuple(argv)
 
 

@@ -1994,6 +1994,14 @@ def validacao_agregada(ctx, g):
             and "--json" in por_argv["projeto mostrar --falhas"]
             and "--copia" not in por_argv["sementes sincronizar"]
             and "--json" not in por_argv["sementes sincronizar"], f"{por_argv}")
+    chamadas = []
+    r_verboso = AG.executa(linhas, opcoes(verbose=True), entradas,
+                           executor=executor({}, chamadas))
+    g.testa("com `--verbose`, as citações herdam o modo do comando; sem ele, não",
+            r_verboso.executadas
+            and all("--verbose" in e.argv for e in r_verboso.executadas)
+            and not any("--verbose" in argv for argv in por_argv.values()),
+            f"{[e.argv for e in r_verboso.executadas]} / {por_argv}")
     g.testa("sem pulo, todas as executadas aprovadas terminam OK",
             r.codigo == Saida.OK and len(r.aprovadas) == 5 and not r.puladas,
             r.codigo.name)

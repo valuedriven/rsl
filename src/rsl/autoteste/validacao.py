@@ -27,7 +27,7 @@ from ..dominio.questoes import I_FCT
 from ..termos import esquema as TE
 from ..erros import FonteExterna
 from ..markdown import normaliza
-from ..saida import Saida, largura
+from ..saida import Saida, em_verboso, largura
 from ..termos import consistencia as CN
 from ..termos import registro as R
 from ..termos.planejamento import automaticos, manuais
@@ -993,15 +993,22 @@ def orientacao(ctx, g):
             A.orientacao(medida) == [], f"{A.orientacao(medida)}")
     g.testa("orientação: a tabela e a lista de medida não se sobrepõem",
             not set(A.ORIENTACAO) & A.SEM_ACAO)
-    bloco_medida = A.formata_bloco(
-        "RELATOS (não reprovam):",
-        [A.Relato(f"eric: cobertura de {ident(I_FCT, 1)} — STR visual 1/1 termos",
-                  A.COBERTURA, "eric"),
-         A.Relato("eric: contagem por idioma", A.CONTAGEM_REDUNDANTE, "eric")],
-        ctx.config)
-    g.testa("bloco RELATOS só de medida não traz orientação",
-            bloco_medida and not any(x.strip().startswith("→") for x in bloco_medida),
+    achados_medida = [
+        A.Relato(f"eric: cobertura de {ident(I_FCT, 1)} — STR visual 1/1 termos",
+                 A.COBERTURA, "eric"),
+        A.Relato("eric: contagem por idioma", A.CONTAGEM_REDUNDANTE, "eric")]
+    with em_verboso(True):
+        bloco_medida = A.formata_bloco("RELATOS (não reprovam):", achados_medida,
+                                       ctx.config)
+    g.testa("bloco RELATOS só de medida, no modo verboso, traz o bloco e não traz orientação",
+            bloco_medida and bloco_medida[0] == "RELATOS (não reprovam):"
+            and not any(x.strip().startswith("→") for x in bloco_medida),
             f"{bloco_medida}")
+    with em_verboso(False):
+        vazio_medida = A.formata_bloco("RELATOS (não reprovam):", achados_medida,
+                                       ctx.config)
+    g.testa("bloco RELATOS só de medida no modo enxuto fica vazio, sem cabeçalho",
+            vazio_medida == [], f"{vazio_medida}")
     orfas = [A.Relato(f"exceção de flexão órfã: 'orfã{n}' (pt) não está em nenhuma STR",
                       A.FLEXAO_ORFA) for n in range(3)]
     bloco_orfas = A.formata_bloco("RELATOS (não reprovam):", orfas, ctx.config)
@@ -1150,7 +1157,8 @@ def forma_dos_blocos(ctx, g):
         A.COBERTURA, sigla_b)
     solto = A.Relato("relato sem base de ensaio", A.COBERTURA)
     achados = [medida, solto, acao, longa]
-    linhas = A.formata_bloco("RELATOS (não reprovam):", achados, ctx.config)
+    with em_verboso(True):
+        linhas = A.formata_bloco("RELATOS (não reprovam):", achados, ctx.config)
 
     def indexa(predicado):
         return next(i for i, x in enumerate(linhas) if predicado(x))
@@ -1165,7 +1173,8 @@ def forma_dos_blocos(ctx, g):
     conteudo_a = [x.strip().removeprefix("- ").strip() for x in linhas[ia + 1:ib]]
     g.testa("forma textual: o grupo não repete a sigla no texto de cada achado",
             all(not x.startswith(f"{sigla_a}: ") for x in conteudo_a), f"{conteudo_a}")
-    linhas_sem = A.formata_bloco("PROBLEMAS:", achados, ctx.config, com_orientacao=False)
+    with em_verboso(True):
+        linhas_sem = A.formata_bloco("PROBLEMAS:", achados, ctx.config, com_orientacao=False)
     g.testa("bloco PROBLEMAS sem orientação: nenhuma seta no bloco e as ações em `acoes_de`",
             linhas_sem and not any(x.strip().startswith("→") for x in linhas_sem)
             and bool(A.acoes_de(achados, ctx.config)),
@@ -1204,15 +1213,17 @@ def forma_dos_blocos(ctx, g):
 
     esperado_medida = str(medida)[len(sigla_a) + 2:]
     sem_ultimo = [a for a in achados if a is not medida]
-    falhas_mut = falhas_da_forma(
-        A.formata_bloco("RELATOS (não reprovam):", sem_ultimo, ctx.config), achados)
+    with em_verboso(True):
+        linhas_mut = A.formata_bloco("RELATOS (não reprovam):", sem_ultimo, ctx.config)
+    falhas_mut = falhas_da_forma(linhas_mut, achados)
     g.testa("forma textual: descartar o último achado de um grupo é detectado, nomeando o "
             "achado ausente",
             any(f"achado ausente: {esperado_medida}" == x for x in falhas_mut),
             f"{falhas_mut}")
 
     reais = CO.relatos_bases(ctx, d)
-    linhas_reais = A.formata_bloco("RELATOS (não reprovam):", reais, ctx.config)
+    with em_verboso(True):
+        linhas_reais = A.formata_bloco("RELATOS (não reprovam):", reais, ctx.config)
     por_sigla = {}
     for r in reais:
         if r.tipo == A.COBERTURA and getattr(r, "dados", None):
@@ -1277,6 +1288,30 @@ def forma_dos_blocos(ctx, g):
             codigo_orient == codigo_sem_orient,
             f"{codigo_orient} != {codigo_sem_orient}")
 
+    # Relato só de medida: ausente no modo enxuto, presente com `--verbose`, e o código de
+    # saída é o mesmo nos dois modos.
+    medida_ensaio = A.Relato(f"{sigla_a}: cobertura de ensaio — STR visual 1/1 termos",
+                             A.COBERTURA, sigla_a)
+    textos_medida, codigos_medida = {}, {}
+    try:
+        for verb in (False, True):
+            saida_medida = io.StringIO()
+            with em_verboso(verb), contextlib.redirect_stdout(saida_medida):
+                CO.relatos_bases = lambda c, dd: [medida_ensaio]
+                codigos_medida[verb] = CO.cmd_validar_buscas(ctx)
+            textos_medida[verb] = saida_medida.getvalue()
+    finally:
+        CO.relatos_bases = original
+    g.testa("relato de medida: ausente no modo enxuto e presente com `--verbose`",
+            "cobertura de ensaio" not in textos_medida[False]
+            and "RELATOS (não reprovam):" not in textos_medida[False]
+            and "cobertura de ensaio" in textos_medida[True]
+            and "RELATOS (não reprovam):" in textos_medida[True],
+            f"enxuto={textos_medida[False]!r} verboso={textos_medida[True]!r}")
+    g.testa("relato de medida: o código de saída é o mesmo nos dois modos",
+            codigos_medida[False] == codigos_medida[True],
+            f"{codigos_medida[False]} != {codigos_medida[True]}")
+
     def levanta(funcao):
         try:
             funcao()
@@ -1284,9 +1319,10 @@ def forma_dos_blocos(ctx, g):
             return str(e)
         return ""
 
-    erro = levanta(lambda: A.formata_bloco(
-        "RELATOS (não reprovam):",
-        [A.Relato("sem prefixo", A.COBERTURA, sigla_a)], ctx.config))
+    with em_verboso(True):
+        erro = levanta(lambda: A.formata_bloco(
+            "RELATOS (não reprovam):",
+            [A.Relato("sem prefixo", A.COBERTURA, sigla_a)], ctx.config))
     g.testa("achado de base sem o prefixo da sigla reprova, nomeando a sigla",
             sigla_a in erro and f"{sigla_a}: " in erro, f"{erro!r}")
 

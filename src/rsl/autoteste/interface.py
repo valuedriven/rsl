@@ -159,6 +159,8 @@ def _parser_ficticio(funcao, verbo="ficticio"):
     sub = ap.add_subparsers()
     p = sub.add_parser("ficticio")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--verbose", action="store_true")
+    p.add_argument("--detalhado", action="store_true")
     p.set_defaults(executa=_ExecutaFicticia(funcao),
                    _comando=types.SimpleNamespace(verbo=verbo))
     return ap, {}
@@ -258,6 +260,15 @@ def _grava_sem_gravar():
                 c, opcoes=tuple(o for o in c.opcoes if not o.declaracao.grava), grava=True)
         comandos.append(c)
     return dict(T.COMPONENTES), tuple(comandos), "`termos padronizar`"
+
+
+def _sem_verbose():
+    """Cópia da tabela com `--verbose` retirado de um comando, para provar a montagem."""
+    comandos = tuple(
+        dataclasses.replace(c, opcoes=tuple(o for o in c.opcoes if o.nome != "--verbose"))
+        if c.caminho == "buscas validar" else c
+        for c in T.COMANDOS)
+    return comandos, "`buscas validar`"
 
 
 def _fontes_do_pacote():
@@ -523,6 +534,79 @@ def casos(ctx, g):
             and TITULO_ACOES in texto.splitlines()
             and texto.splitlines()[-1] == linha_final(Saida.USO),
             f"cod={cod} {texto[-400:]!r}")
+
+    # Modo enxuto e `--verbose` em todo comando: a montagem acrescenta `--verbose` a todo
+    # comando, aceito com qualquer atributo; a cópia da tabela com comando sem `--verbose`
+    # reprova a montagem. `detalhe` só imprime no modo verboso, e o modo é empilhável.
+    ap, topo = _copia()
+    sem_verbose = []
+    for c in T.COMANDOS:
+        parser_c = _acao(topo, c.componente, c.verbo)
+        if "--verbose" not in parser_c._option_string_actions:
+            sem_verbose.append(c.caminho)
+    g.testa("todo comando da tabela aceita `--verbose`, provado pela montagem",
+            not sem_verbose, ", ".join(sem_verbose))
+
+    def _verbose_recusado():
+        problemas_ = []
+        for c in T.COMANDOS:
+            atributos = [o for o in c.opcoes if o.atributo] or [None]
+            for at in atributos:
+                campos = {"verbose": True}
+                if at is not None:
+                    campos[T._destino(at)] = True
+                if T.valida_atributos(argparse.Namespace(**campos), c):
+                    problemas_.append(f"{c.caminho} ({at.nome if at else 'sem atributo'})")
+        return problemas_
+
+    recusados = _verbose_recusado()
+    g.testa("`--verbose` aceito com qualquer atributo em todo comando",
+            not recusados, ", ".join(recusados))
+    aceito_tudo = True
+    try:
+        ns_tudo = ap.parse_args(["projeto", "validar", "--tudo", "--sem-autoteste", "--verbose"])
+    except SystemExit:
+        aceito_tudo = False
+        ns_tudo = None
+    g.testa("`projeto validar --tudo --sem-autoteste --verbose` é aceito, e não USO",
+            aceito_tudo and ns_tudo is not None and ns_tudo.verbose is True, "")
+
+    comandos_sv, nome_sv = _sem_verbose()
+    erro_montagem = ""
+    try:
+        T.monta(M._Parser, "", "", "", comandos=comandos_sv)
+    except ValueError as e:
+        erro_montagem = str(e)
+    g.testa("cópia da tabela com comando sem `--verbose`: a montagem reprova, nomeando o "
+            "comando",
+            nome_sv in erro_montagem, erro_montagem or "montagem aceitou o comando")
+
+    def _detalhe_ficticio(_a):
+        S.registra_resumo("conferido: modo de saída")
+        S.detalhe("medida só no verboso")
+        return Saida.OK
+
+    cod, out, _err = _roda_ficticio(_detalhe_ficticio)
+    g.testa("modo enxuto: `detalhe` não imprime a linha de medida",
+            cod == Saida.OK and "medida só no verboso" not in out, out)
+    cod, out, _err = _roda_ficticio(_detalhe_ficticio, ["ficticio", "--verbose"])
+    g.testa("modo verboso: `--verbose` imprime a linha de `detalhe`",
+            cod == Saida.OK and "medida só no verboso" in out, out)
+    cod, out, _err = _roda_ficticio(_detalhe_ficticio, ["ficticio", "--detalhado"])
+    g.testa("`--detalhado` implica `--verbose` no modo de saída",
+            cod == Saida.OK and "medida só no verboso" in out, out)
+
+    with S.em_verboso(False):
+        base = S.verboso()
+        with S.em_verboso(True):
+            neto = S.verboso()
+            with S.em_verboso(False):
+                bisneto = S.verboso()
+            volta = S.verboso()
+        fim = S.verboso()
+    g.testa("modo verboso empilhável: a chamada aninhada troca o modo e devolve o de fora",
+            base is False and neto is True and bisneto is False and volta is True
+            and fim is False, f"{base} {neto} {bisneto} {volta} {fim}")
 
     problemas = I.confere()
     g.testa("a tabela real segue as listas fechadas de componentes, ações e placeholders",

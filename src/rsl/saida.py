@@ -70,6 +70,31 @@ RESUMO_NAO_DECLARADO = ("resumo não declarado — defeito do script; relatar o 
 
 _LARGURAS = []
 
+_VERBOSOS = []
+
+
+def verboso():
+    """Se o modo verboso está ligado no estado em uso (padrão: saída enxuta)."""
+    return _VERBOSOS[-1] if _VERBOSOS else False
+
+
+@contextlib.contextmanager
+def em_verboso(novo=False):
+    """Empilha o modo verboso; a chamada aninhada troca o modo e devolve o de fora ao sair."""
+    _VERBOSOS.append(bool(novo))
+    try:
+        yield _VERBOSOS[-1]
+    finally:
+        _VERBOSOS.pop()
+
+
+def detalhe(*linhas):
+    """Imprime as linhas só no modo verboso; na saída enxuta, nada sai."""
+    if not verboso():
+        return
+    for linha in linhas:
+        print(linha)
+
 
 def largura():
     """Largura máxima, em caracteres, da saída textual em uso (padrão 80)."""

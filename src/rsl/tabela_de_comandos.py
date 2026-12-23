@@ -101,7 +101,11 @@ DECLARACOES = {
         "--rebaixar", acao="store_true",
         ajuda="baixa de novo as cópias de execução que o comando usa"),
     "detalhado": Declaracao("--detalhado", acao="store_true", ajuda=""),
-    "verbose": Declaracao("--verbose", acao="store_true", ajuda=""),
+    "verbose": Declaracao(
+        "--verbose", acao="store_true",
+        ajuda="acrescenta à saída as medidas, os itens aprovados, as tabelas de conferência e "
+              "os caminhos de fonte; no autoteste, lista as falhas, os casos não executados "
+              "e o resumo por grupo, com a contagem de cada um"),
     "mapa": Declaracao("--mapa", acao="store_true", ajuda=""),
     "etapas": Declaracao("--etapas", acao="store_true", ajuda=""),
     "fluxo": Declaracao("--fluxo", acao="store_true", ajuda=""),
@@ -414,8 +418,6 @@ COMANDOS = (
                          "citações que os aceitam; termina com o código mais grave"),
                 op("sem_autoteste", "com --tudo, pula a linha `projeto validar --autoteste`; "
                    "sem reprovação, termina PARCIAL"),
-                op("verbose", "com --autoteste, lista as falhas, os casos não executados e o "
-                   "resumo por grupo, com a contagem de cada um"),
                 op("detalhado", "com --autoteste, implica --verbose e lista também cada caso "
                    "aprovado"),
                 op("grupo", "com --autoteste, executa só os grupos da chave de área CHAVE; "
@@ -426,7 +428,6 @@ COMANDOS = (
             exclusivos=(("configuracao", "dependencias", "autoteste", "tudo"),),
             requer_atributo=True,
             restritas=(("detalhado", frozenset({"autoteste"})),
-                       ("verbose", frozenset({"autoteste"})),
                        ("grupo", frozenset({"autoteste"})),
                        ("tempo", frozenset({"autoteste"})),
                        ("sem_autoteste", frozenset({"tudo"})))),
@@ -951,6 +952,20 @@ COMANDOS = (
 )
 
 
+def com_verbose(comandos):
+    """Acrescenta `--verbose` a todo comando que ainda não o declara (decisão 5 do design).
+
+    O comando o recebe como opção comum, aceita com qualquer atributo e com a ajuda única do
+    registro, e não depende de o declarar nas suas opções."""
+    return tuple(
+        c if any(o.chave == "verbose" for o in c.opcoes)
+        else dataclasses.replace(c, opcoes=c.opcoes + (op("verbose"),))
+        for c in comandos)
+
+
+COMANDOS = com_verbose(COMANDOS)
+
+
 # Subcomandos com contexto que NÃO aceitam `--copia`: `sementes sincronizar` lê o Zotero vivo
 # por definição e é quem grava o instantâneo; o autoteste injeta o documento em memória.
 SEM_COPIA = frozenset({("sementes", "sincronizar")})
@@ -1091,9 +1106,20 @@ def parser(descricao="", epilog="", epilog_comando=""):
     return monta(argparse.ArgumentParser, descricao, epilog, epilog_comando)
 
 
+def _exige_verbose(comandos):
+    """Reprova, nomeando-o, o comando da tabela sem `--verbose`: a montagem o exige de todo
+    comando (apresentacao-da-saida)."""
+    faltam = [c.caminho for c in comandos
+              if not any(o.nome == "--verbose" for o in c.opcoes)]
+    if faltam:
+        raise ValueError("comando(s) sem `--verbose`: "
+                         + ", ".join(f"`{x}`" for x in faltam))
+
+
 def monta(parser_cls, descricao, epilog, epilog_comando, componentes=COMPONENTES,
           comandos=COMANDOS):
     """(parser, {componente: parser do componente}) montado da tabela."""
+    _exige_verbose(comandos)
     ap = parser_cls(prog="python3 -m rsl", description=descricao, epilog=epilog,
                     formatter_class=FormataAjuda)
     sub = ap.add_subparsers(title="subcomandos", metavar="<subcomando>")

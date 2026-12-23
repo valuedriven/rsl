@@ -121,12 +121,16 @@ def main(argv=None):
         ctx = None
         comando = getattr(a, "_comando", None)
         como_json = bool(getattr(a, "json", False))
+        # `--detalhado` implica `--verbose` no autoteste e em `projeto avaliar`, os únicos
+        # comandos que o declaram.
+        verboso = (bool(getattr(a, "verbose", False))
+                   or bool(getattr(a, "detalhado", False)))
         # `mostrar` e `validar` têm o stdout inteiro reservado ao objeto JSON: a saída
         # incidental de uma função interna vai para o stderr, e o handler entrega o documento
         # por `saida.imprime_json`.
         json_do_comando = bool(como_json and comando is not None
                                and comando.verbo in ("mostrar", "validar"))
-        with contextlib.ExitStack() as pilha:
+        with S.em_verboso(verboso), contextlib.ExitStack() as pilha:
             pilha.enter_context(S.em_json() if json_do_comando
                                 else contextlib.nullcontext())
             try:
