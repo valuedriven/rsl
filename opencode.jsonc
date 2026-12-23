@@ -50,15 +50,15 @@
     "executor-de-bloco": {
       "description": "Implementa um bloco do tasks.md de uma change no worktree dela e devolve relatório curto.",
       "mode": "subagent",
-      // 2026-12-14: opencode-go exigia API key ausente; trocado para serpro-x (autenticado).
-      "model": "serpro-x/deepseek-v4-flash",
+      // 2026-12-22: serpro-x indisponível; trocado para o modelo do projeto.
+      "model": "opencode-go/deepseek-v4.1-flash",
       "system": "{file:./.claude/agents/executor-de-bloco.md}"
     },
     "verificador-de-change": {
       "description": "Verifica, sem alterar nada, a implementação de uma change no worktree dela e devolve os achados.",
       "mode": "subagent",
-      // 2026-12-14: idem executor-de-bloco.
-      "model": "serpro-x/deepseek-v4-flash",
+      // 2026-12-22: idem executor-de-bloco.
+      "model": "opencode-go/deepseek-v4.1-flash",
       "system": "{file:./.claude/agents/verificador-de-change.md}"
     }
   },
