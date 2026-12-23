@@ -24,7 +24,7 @@ from .. import arquivos as A
 from .. import cache
 from .. import adaptadores as AD
 from ..dominio.comum import normaliza as normaliza_doi
-from ..achados import Problema
+from ..achados import Problema, REGISTRO_DE_EXECUCAO
 from ..config import relativo
 from ..dados import CMD_IMPORTAR
 from ..erros import DadosInvalidos
@@ -1274,12 +1274,13 @@ def _problemas_lotes(ativas, nome):
             problemas.append(Problema(
                 f"{nome}: {base} {expressao}: os lotes {execucoes} da mesma consulta têm "
                 f"retornos declarados diferentes "
-                f"({', '.join(_milhar(r) for r in sorted(retornos))})", Saida.DADOS))
+                f"({', '.join(_milhar(r) for r in sorted(retornos))})", Saida.DADOS,
+                tipo=REGISTRO_DE_EXECUCAO))
         retorno = ordenadas[-1]["retorno_declarado"]
         soma = sum(c["registros_lidos"] for c in ordenadas)
         if soma != retorno:
             problemas.append(Problema(
                 f"{nome}: {base} {expressao}: os lotes {execucoes} da mesma consulta: os "
                 f"registros lidos somam {_milhar(soma)} para o retorno de "
-                f"{_milhar(retorno)}", Saida.DADOS))
+                f"{_milhar(retorno)}", Saida.DADOS, tipo=REGISTRO_DE_EXECUCAO))
     return problemas

@@ -575,6 +575,7 @@ def cmd_avaliar(ctx, a=None, dados=None):
     except Exception as e:                                          # noqa: BLE001
         from ..erros import DadosInvalidos, ProtocoloInvalido        # noqa: PLC0415
         if isinstance(e, DadosInvalidos):
+            e.relata()
             texto = f"{e} — `[gestao] avaliacao` = {caminho!r}"
             registra_resumo(f"rubrica ausente ou ilegível: {e}; nada foi gravado")
             if getattr(a, "json", False):
@@ -631,6 +632,7 @@ def cmd_impacto(ctx, a=None):
     except Exception as e:                                          # noqa: BLE001
         from ..erros import DadosInvalidos                          # noqa: PLC0415
         if isinstance(e, DadosInvalidos):
+            e.relata()
             registra_resumo(f"rubrica ausente ou ilegível: {e}; nada foi gravado")
             if getattr(a, "json", False):
                 _json({"erro": str(e), "codigo": int(Saida.DADOS)})
@@ -850,6 +852,7 @@ def _rubrica_valida(ctx, a):
     except Exception as e:                                          # noqa: BLE001
         from ..erros import DadosInvalidos                          # noqa: PLC0415
         if isinstance(e, DadosInvalidos):
+            e.relata()
             registra_resumo(f"rubrica ausente ou ilegível: {e}; nada foi gravado")
             if getattr(a, "json", False):
                 _json({"erro": str(e), "codigo": int(Saida.DADOS)})

@@ -173,3 +173,20 @@ se gravou); item aprovado ou sem mudança, tabela de conferência e caminho de f
   aceita com o atributo já presente na citação (como `--catalogo` em `projeto gerar`);
   `projeto validar --tudo --json` deve ter código, reprovações e resumo iguais aos do textual.
 - [x] 10.6 Rodar o autoteste completo e commitar o bloco.
+
+## 11. Correção — terceira verificação
+
+- [x] 11.1 `avaliacao/comandos.py:585,639,858`: em `projeto avaliar`, `projeto mostrar
+  --dependencias --componente` (`cmd_impacto`) e `projeto validar --dependencias`
+  (`_rubrica_valida`), registrar a ação (`e.relata()` ou `registra_acao(e.acao_corretiva())`)
+  antes de retornar `Saida.DADOS` ao capturar `DadosInvalidos`.
+- [x] 11.2 `busca/registro.py:1274,1281`: dar `tipo=A.REGISTRO_DE_EXECUCAO` (ou `acao`
+  própria, nomeando `execucoes.toml` e o comando) aos dois `Problema(..., Saida.DADOS)` de
+  `_problemas_lotes`, para `acoes_de` devolver ação.
+- [x] 11.3 `busca/sensibilidade.py:606`: registrar com `registra_acao` a ação de registrar a
+  consulta da geral da base pulada e repetir `indicadores medir --sensibilidade` antes do
+  `continue`, para a base sem geral em DADOS não sair com `ACAO_NAO_DECLARADA`.
+- [x] 11.4 Autoteste (grupo `validacao`): acrescentar caso de `Problema(..., Saida.DADOS)`
+  sem `tipo`/`acao` que reprove a saída em DADOS sem ação e caso de comando que retorna
+  DADOS por `DadosInvalidos` capturado, exigindo o bloco de ações com ação real.
+- [x] 11.5 Rodar o autoteste completo e commitar o bloco.

@@ -29,7 +29,7 @@ from ..integracoes.zotero import item as ZI, copia as ZP
 from ..config import relativo
 from ..erros import DadosInvalidos
 from ..markdown import normaliza
-from ..saida import Saida, detalhe, registra_resumo
+from ..saida import Saida, detalhe, registra_acao, registra_resumo
 from . import Busca
 from ..dominio.expressoes import satisfaz_em
 from ..dominio.questoes import I_FCT
@@ -603,6 +603,10 @@ def sensibilidade(b, base=None):
         if not leitura_geral.execucoes:
             print(f"{sigla}: sem {b.geral} registrada — a {C.PERDA_DA_RESTRICAO} exige a "
                   f"{C.NOME_DA_CLASSE[C.CLASSE_GERAL]} {b.geral} registrada na base. Pulada.")
+            registra_acao(
+                f"registrar a consulta {b.geral} na base {sigla} com "
+                f"`python3 -m rsl buscas importar` e repetir "
+                f"`python3 -m rsl indicadores medir --sensibilidade`")
             codigo = Saida.DADOS
             puladas.append(sigla)
             continue

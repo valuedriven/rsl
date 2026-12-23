@@ -1053,8 +1053,9 @@ def orientacao(ctx, g):
     g.testa("a orientação não altera o código de saída de `documentos validar`",
             codigo == conferir(ctx).codigo, f"{codigo}")
     from .. import coerencia as CO                                  # noqa: PLC0415
-    from ..saida import (ACAO_NAO_DECLARADA, acoes as acoes_do_coletor,  # noqa: PLC0415
-                         bloco_acoes, em_acoes)
+    from ..saida import (ACAO_NAO_DECLARADA, TITULO_ACOES,              # noqa: PLC0415
+                         acoes as acoes_do_coletor, bloco_acoes, em_acoes, garante_acao,
+                         linha_final)
     reprovado = CO.Resultado([A.Problema("problema de ensaio", tipo=A.CLASSIFICACAO)])
     original = CO.conferir
     CO.conferir = lambda c: reprovado
@@ -1088,6 +1089,52 @@ def orientacao(ctx, g):
                 "declarada",
                 bool(coletadas) and not any(ACAO_NAO_DECLARADA in x for x in coletadas),
                 f"{coletadas!r}")
+
+    # Defeito injetado: `Problema(..., Saida.DADOS)` sem tipo nem ação não gera ação, e a
+    # saída em DADOS que dele resulta é reprovada pela conferência de apresentação.
+    from .interface import confere_acao                               # noqa: PLC0415
+    p_dado = A.Problema("dado sem tipo nem ação", Saida.DADOS)
+    with em_acoes():
+        A.registra_acoes(A.Resultado([p_dado]), ctx.config)
+        garante_acao()
+        coletadas_dado = acoes_do_coletor()
+    texto_dado = "\n".join(["RESUMO", "  - conferido", *bloco_acoes(coletadas_dado),
+                              linha_final(Saida.DADOS)])
+    achados_dado = confere_acao("comando DADOS sem ação", Saida.DADOS, texto_dado)
+    norm = lambda texto: " ".join(str(texto).split())                 # noqa: E731
+    g.testa("Problema DADOS sem tipo nem ação: `acoes_de` não devolve ação e a saída em "
+            "DADOS sem ação é reprovada nomeando o comando",
+            A.acoes_de([p_dado], ctx.config) == []
+            and any("comando DADOS sem ação" in x
+                    and norm(ACAO_NAO_DECLARADA) in norm(x) for x in achados_dado)
+            and confere_acao("comando DADOS sem ação", Saida.DADOS, texto_dado,
+                             ligada=False) == [],
+            f"{A.acoes_de([p_dado], ctx.config)} {achados_dado!r} {texto_dado!r}")
+
+    # Comando que captura `DadosInvalidos` registra a ação e sai com o bloco de ações
+    # contendo ação real, sem o aviso de defeito do script.
+    from ..avaliacao import comandos as CMD_AV                        # noqa: PLC0415
+    casos_dados = (
+        ("projeto avaliar", lambda cx_: CMD_AV.cmd_avaliar(
+            cx_, types.SimpleNamespace(json=False, ligada=True))),
+        ("projeto mostrar --dependencias --componente", lambda cx_: CMD_AV.cmd_impacto(
+            cx_, types.SimpleNamespace(json=False))),
+        ("projeto validar --dependencias", lambda cx_: CMD_AV.cmd_cascata(
+            cx_, types.SimpleNamespace(json=False))))
+    for nome_comando, executa_comando in casos_dados:
+        cx_dado = ctx.com_avaliacao("")
+        with em_acoes() as coletor_dado:
+            buf_dado = io.StringIO()
+            with contextlib.redirect_stdout(buf_dado):
+                codigo_dado = executa_comando(cx_dado)
+        bloco_dado = " ".join("\n".join(bloco_acoes(coletor_dado)).split())
+        g.testa(f"`{nome_comando}` retorna DADOS por DadosInvalidos capturado, com bloco de "
+                "ações e ação real",
+                codigo_dado == Saida.DADOS and bool(coletor_dado)
+                and not any(ACAO_NAO_DECLARADA in x for x in coletor_dado)
+                and TITULO_ACOES in bloco_dado
+                and "repetir o comando" in bloco_dado,
+                f"{codigo_dado} {coletor_dado!r} {bloco_dado!r}")
 
     # Ponta a ponta: o termo da STR retirado da lista de uma base chega a `problemas_bases`
     # com o tipo "fora da lista" e a sigla, e a orientação nomeia o arquivo de termos, onde se
