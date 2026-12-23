@@ -678,6 +678,9 @@ def _executa_hermetico(ctx, a=None):
     print(f"\n{texto}")
     if codigo == Saida.REPROVADO:
         registra_acao(*_acoes_das_falhas(feitos))
+    elif codigo == Saida.PARCIAL:
+        registra_acao("repetir o autoteste completo com "
+                      "`python3 -m rsl projeto validar --autoteste`")
     return codigo
 
 

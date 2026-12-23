@@ -30,12 +30,17 @@ objeto legível por máquina.
 
 
 class _Parser(argparse.ArgumentParser):
-    """Erro de argumento sai com USO, e a última linha nomeia o código."""
+    """Erro de argumento sai com USO, com a ajuda do comando na ação corretiva e o resumo do
+    erro de uso; o fecho é impresso pelo `main`."""
+
+    _json_pedido = False
 
     def error(self, message):
-        self.print_usage(sys.stdout)
-        print(f"{self.prog}: erro: {message}")
-        print(linha_final(Saida.USO))
+        destino = sys.stderr if self._json_pedido else sys.stdout
+        self.print_usage(destino)
+        print(f"{self.prog}: erro: {message}", file=destino)
+        S.registra_acao(f"consultar a ajuda do comando com `{self.prog.strip()} -h`")
+        S.registra_resumo(f"erro de uso: {message}")
         raise SystemExit(int(Saida.USO))
 
 
@@ -66,31 +71,51 @@ def _mensagem(e, ctx):
 
 
 def _fecha(codigo, como_json=False):
-    """Imprime o bloco de ações (na REPROVADO) e a linha final no destino que não
-    corrompe o JSON.
+    """Imprime o fecho: sempre o bloco `RESUMO`; em código diferente de OK, o bloco
+    `AÇÕES CORRETIVAS` e a linha do código, nessa ordem; depois dela, nada.
 
     O código de saída já é o canal de status. Com `--json`, o stdout é reservado ao objeto
-    legível por máquina; a linha que nomeia o código, e não o bloco textual, vai para o
-    stderr.
+    legível por máquina; todo o fecho textual vai para o stderr.
     """
+    codigo = Saida(codigo)
+    destino = sys.stderr if como_json else sys.stdout
+    for linha in S.bloco_resumo():
+        print(linha, file=destino)
     if codigo == Saida.OK:
         return
-    if codigo == Saida.REPROVADO and not como_json:
-        for linha in S.bloco_acoes():
-            print(linha)
-    print(linha_final(codigo), file=sys.stderr if como_json else sys.stdout)
+    for linha in S.bloco_acoes():
+        print(linha, file=destino)
+    print(linha_final(codigo), file=destino)
 
 
 def main(argv=None):
-    with S.em_largura(S.LARGURA_PADRAO), S.em_fluxo():
+    argv = sys.argv[1:] if argv is None else list(argv)
+    json_pedido = "--json" in argv
+    with S.em_largura(S.LARGURA_PADRAO), S.em_fluxo(), S.em_acoes(), S.em_resumo():
         ap, grupos = _parser()
-        a = ap.parse_args(argv)
+        anterior = _Parser._json_pedido
+        _Parser._json_pedido = json_pedido
+        try:
+            a = ap.parse_args(argv)
+        except SystemExit as x:
+            codigo = Saida(x.code) if isinstance(x.code, int) else Saida.USO
+            if codigo != Saida.OK:
+                S.garante_acao()
+                _fecha(codigo, json_pedido)
+            return int(codigo)
+        finally:
+            _Parser._json_pedido = anterior
         executa = getattr(a, "executa", None)
         if executa is None:
-            argv = sys.argv[1:] if argv is None else argv
             grupo = grupos.get(argv[0]) if argv else None
-            (grupo or ap).print_help(sys.stdout)
-            print(linha_final(Saida.USO))
+            alvo = grupo or ap
+            alvo.print_help(sys.stderr if json_pedido else sys.stdout)
+            caminho = f"{erros.CMD} {argv[0]}" if grupo else erros.CMD
+            S.registra_acao(f"consultar a ajuda do comando com `{caminho} -h`")
+            S.registra_resumo(f"erro de uso: sem subcomando; a ajuda de `{caminho}` lista "
+                              f"os comandos")
+            S.garante_acao()
+            _fecha(Saida.USO, json_pedido)
             return int(Saida.USO)
         from .contexto import Contexto                              # noqa: PLC0415
         ctx = None
@@ -102,7 +127,6 @@ def main(argv=None):
         json_do_comando = bool(como_json and comando is not None
                                and comando.verbo in ("mostrar", "validar"))
         with contextlib.ExitStack() as pilha:
-            pilha.enter_context(S.em_acoes())
             pilha.enter_context(S.em_json() if json_do_comando
                                 else contextlib.nullcontext())
             try:
@@ -116,15 +140,12 @@ def main(argv=None):
             except erros.ErroRSL as e:
                 mensagem = _mensagem(e, ctx)
                 codigo = Saida(e.codigo)
-                if isinstance(e, erros.Reprovado):
-                    e.relata()
-                if codigo == Saida.REPROVADO:
-                    S.garante_acao()
+                e.relata(comando)
                 if como_json:
                     S.imprime_json({"erro": mensagem, "codigo": int(e.codigo)})
                 else:
                     print(mensagem)
-            if codigo == Saida.REPROVADO:
+            if codigo != Saida.OK:
                 S.garante_acao()
             _fecha(codigo, como_json)
         return int(codigo)

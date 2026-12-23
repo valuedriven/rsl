@@ -2204,12 +2204,14 @@ def validacao_agregada(ctx, g):
             and acao_prot not in secao_term,
             f"protocolo={secao_prot[:400]!r} termos={secao_term[:400]!r}")
     itens_json = {x["citacao"]: x for x in doc_acoes["executadas"]}
-    g.testa("JSON do validar --tudo traz as ações da citação e o código igual ao textual",
+    g.testa("JSON do validar --tudo traz as ações da citação, o `resumo` e o código igual ao "
+            "textual, sem `acoes` no topo",
             cod_json == cod_txt == Saida.REPROVADO
             and doc_acoes["codigo"] == int(Saida.REPROVADO)
             and itens_json["protocolo validar"]["acoes"] == [comum, acao_prot]
             and itens_json["termos validar --sem-consulta"]["acoes"] == [comum, acao_term]
-            and doc_acoes.get("acoes") == [comum, acao_prot, acao_term],
+            and "acoes" not in doc_acoes and isinstance(doc_acoes.get("resumo"), list)
+            and bool(doc_acoes.get("resumo")),
             f"{doc_acoes}")
 
     # Tabela fechada Saida -> orientação: todo código diferente de OK e de REPROVADO tem

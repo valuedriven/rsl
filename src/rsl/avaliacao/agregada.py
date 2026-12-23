@@ -377,6 +377,7 @@ def cmd_validar(ctx, a):
         entradas = C.carrega(ctx.config)
         guia = C.le_autorais(entradas)
     except ErroRSL as e:
+        e.relata()
         if _op(a, "json"):
             imprime_json({"erro": str(e), "codigo": int(e.codigo)})
         else:
@@ -389,6 +390,9 @@ def cmd_validar(ctx, a):
             registra_acao(*(acao for acao, _ in reunidas))
         else:
             registra_acao(*(_anota_citacoes(acao, cits) for acao, cits in reunidas))
+    elif resultado.codigo == Saida.PARCIAL:
+        registra_acao("repetir a validação agregada completa com "
+                      "`python3 -m rsl projeto validar --tudo`")
     if _op(a, "json"):
         imprime_json(documento(resultado))
     else:

@@ -615,11 +615,13 @@ def casos(ctx, g):
         vj = json.loads(texto_j)
     except ValueError:
         vj = {}
-    g.testa("catálogo com problema em --json traz a ação no documento e no coletor",
+    g.testa("catálogo com problema em --json traz `resumo` no documento, e a ação só no "
+            "coletor",
             cod == R and len(acoes_j) == 1
-            and vj.get("acoes") == acoes_j
+            and "acoes" not in vj
+            and isinstance(vj.get("resumo"), list) and bool(vj.get("resumo"))
             and "corrigir o guia de procedimentos" in acoes_j[0],
-            f"{cod.name} {acoes_j!r} {str(vj.get('acoes'))[:160]}")
+            f"{cod.name} {acoes_j!r} {str(vj)[:160]}")
 
     # passo com skill e comando aparece nas três visões
     ambos = next((p for p in g0.passos if p.skills and any(not c.erro for c in p.scripts)),

@@ -18,7 +18,8 @@ medir --recuperacao`, 59 de 106, quase todas itens "atualizada".
 num só ponto; modo enxuto e verboso com a mesma regra em todos os comandos.
 
 **Non-Goals:** reescrever os textos das mensagens; mudar arquivos gravados, o documento
-`--json` (além do campo `resumo`) ou o conteúdo das vistas de `mostrar`.
+`--json` (além de ganhar `resumo` e deixar de trazer `acoes`) ou o conteúdo das vistas de
+`mostrar`.
 
 ## Decisions
 

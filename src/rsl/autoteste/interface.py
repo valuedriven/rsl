@@ -20,8 +20,9 @@ from .. import __main__ as M
 from .. import interface as I
 from .. import saida as S
 from .. import tabela_de_comandos as T
-from ..erros import Reprovado
-from ..saida import ACAO_NAO_DECLARADA, bloco_acoes, le_bloco_acoes, reprova
+from ..erros import ConfiguracaoInvalida, FonteExterna, Reprovado
+from ..saida import (ACAO_NAO_DECLARADA, RESUMO_NAO_DECLARADO, TITULO_ACOES,
+                     TITULO_RESUMO, bloco_acoes, le_bloco_acoes, linha_final, reprova)
 from ..saida import Saida
 from ..dominio.expressoes import I_EB
 from . import ident
@@ -52,6 +53,92 @@ def confere_largura(texto, largura_=None):
     return [f"linha {n} ({len(linha)} > {w}): {linha}"
             for n, linha in enumerate(texto.splitlines(), 1)
             if not _excecao_da_largura(linha, w)]
+
+
+def _norm(texto):
+    return " ".join(str(texto).split())
+
+
+def confere_resumo(comando, texto, ligada=True):
+    """[achado] do comando cuja saída não declara o RESUMO (ausente ou linha de defeito),
+    nomeando o comando. `ligada=False` é a conferência desligada."""
+    if not ligada:
+        return []
+    linhas = texto.splitlines()
+    problemas = []
+    if not any(x.strip() == TITULO_RESUMO for x in linhas):
+        problemas.append(f"`{comando}`: bloco RESUMO ausente")
+    if _norm(RESUMO_NAO_DECLARADO) in _norm(texto):
+        problemas.append(f"`{comando}`: {RESUMO_NAO_DECLARADO}")
+    return problemas
+
+
+def confere_acao(comando, codigo, texto, ligada=True):
+    """[achado] do comando que termina com código diferente de OK sem bloco de ações ou com
+    a linha de ação não declarada, nomeando o comando."""
+    if not ligada:
+        return []
+    codigo = Saida(codigo)
+    if codigo == Saida.OK:
+        return ([f"`{comando}`: bloco {TITULO_ACOES} em código OK"]
+                if any(x.strip() == TITULO_ACOES for x in texto.splitlines()) else [])
+    problemas = []
+    if not any(x.strip() == TITULO_ACOES for x in texto.splitlines()):
+        problemas.append(f"`{comando}`: bloco {TITULO_ACOES} ausente em {codigo.name}")
+    if _norm(ACAO_NAO_DECLARADA) in _norm(texto):
+        problemas.append(f"`{comando}`: {ACAO_NAO_DECLARADA}")
+    return problemas
+
+
+def confere_ordem_fecho(comando, codigo, texto, ligada=True):
+    """[achado] do fecho fora da ordem RESUMO, ações, código, ou com linha depois do código,
+    nomeando o comando."""
+    if not ligada:
+        return []
+    linhas = texto.splitlines()
+    problemas = []
+    if codigo == Saida.OK:
+        if not any(x.strip() == TITULO_RESUMO for x in linhas):
+            problemas.append(f"`{comando}`: bloco RESUMO ausente em código OK")
+        if any(x.startswith("Código de saída:") for x in linhas):
+            problemas.append(f"`{comando}`: linha do código em saída OK")
+        return problemas
+    indices = {}
+    for rotulo, procurado in (("resumo", TITULO_RESUMO), ("acoes", TITULO_ACOES),
+                              ("codigo", linha_final(codigo))):
+        i = next((k for k, x in enumerate(linhas) if x.strip() == procurado), None)
+        if i is None:
+            problemas.append(f"`{comando}`: falta `{procurado}` no fecho")
+        else:
+            indices[rotulo] = i
+    if len(indices) == 3:
+        if not indices["resumo"] < indices["acoes"] < indices["codigo"]:
+            problemas.append(f"`{comando}`: fora da ordem RESUMO, ações, código")
+        if indices["codigo"] != len(linhas) - 1:
+            problemas.append(f"`{comando}`: há linha depois do código de saída")
+    return problemas
+
+
+def confere_json_resumo(comando, texto, ligada=True):
+    """[achado] do documento JSON sem `resumo` válido, com a linha de defeito do resumo ou
+    com `acoes`, nomeando o comando."""
+    if not ligada:
+        return []
+    try:
+        doc = json.loads(texto)
+    except ValueError:
+        return [f"`{comando}`: stdout não é JSON válido"]
+    if not isinstance(doc, dict):
+        return [f"`{comando}`: documento JSON não é objeto"]
+    problemas = []
+    resumo = doc.get("resumo")
+    if not isinstance(resumo, list) or not resumo:
+        problemas.append(f"`{comando}`: documento JSON sem campo `resumo`")
+    elif any(_norm(RESUMO_NAO_DECLARADO) in _norm(x) for x in resumo):
+        problemas.append(f"`{comando}`: {RESUMO_NAO_DECLARADO}")
+    if "acoes" in doc:
+        problemas.append(f"`{comando}`: ações corretivas não entram no JSON")
+    return problemas
 
 
 class _ExecutaFicticia:
@@ -255,12 +342,13 @@ def casos(ctx, g):
     frase = " ".join(f"palavra{n:02d}" for n in range(1, 16))
     cod, out, _err = _roda_ficticio(lambda _a: (print(frase), Saida.OK)[1])
     linhas = out.splitlines()
+    corpo = linhas[:linhas.index(TITULO_RESUMO)] if TITULO_RESUMO in linhas else linhas
     g.testa("largura 80: linha de mais de 120 caracteres sai quebrada, sem perder texto e "
             "com continuação recuada",
-            cod == Saida.OK and len(frase) > 120 and len(linhas) > 1
+            cod == Saida.OK and len(frase) > 120 and len(corpo) > 1
             and confere_largura(out, 80) == []
-            and " ".join(x.strip() for x in linhas) == frase
-            and all(x.startswith("  ") for x in linhas[1:]),
+            and " ".join(x.strip() for x in corpo) == frase
+            and all(x.startswith("  ") for x in corpo[1:]),
             f"{[len(x) for x in linhas]} {out!r}")
 
     def _contorna(_a):
@@ -276,8 +364,95 @@ def casos(ctx, g):
             and len(out.splitlines()[0]) > 80,
             f"{out!r} {achados!r}")
 
-    # Ações corretivas em JSON: campo `acoes` e nenhum bloco fora do documento.
+    # Fecho único: RESUMO declarado (sem ele, defeito do script), ação em todo código
+    # diferente de OK, ordem RESUMO-ações-código e `resumo` no documento JSON.
+    cod, out, _err = _roda_ficticio(lambda _a: Saida.OK)
+    achados = confere_resumo("ficticio", out)
+    g.testa("comando injetado sem resumo declarado: a conferência acusa, nomeando o "
+            "comando",
+            cod == Saida.OK and len(achados) == 1 and "`ficticio`" in achados[0]
+            and _norm(RESUMO_NAO_DECLARADO) in achados[0], f"{achados!r} {out!r}")
+    g.testa("comando sem resumo declarado: com a conferência desligada, o caso falharia",
+            confere_resumo("ficticio", out, ligada=False) == [], "")
+
+    def _com_resumo(_a):
+        S.registra_resumo("conferido: 1 item, nenhuma alteração")
+        return Saida.OK
+
+    cod, out, _err = _roda_ficticio(_com_resumo)
+    g.testa("comando com resumo declarado: o bloco RESUMO traz a linha, sem defeito",
+            cod == Saida.OK and confere_resumo("ficticio", out) == []
+            and "conferido: 1 item, nenhuma alteração" in out
+            and TITULO_RESUMO in out.splitlines(), out)
+
+    cod, out, _err = _roda_ficticio(lambda _a: Saida.DADOS)
+    achados = confere_acao("ficticio", cod, out)
+    g.testa("comando que termina DADOS sem ação: a conferência acusa, nomeando o comando",
+            cod == Saida.DADOS and any("`ficticio`" in x
+                                       and _norm(ACAO_NAO_DECLARADA) in x for x in achados),
+            f"{achados!r} {out!r}")
+    g.testa("comando DADOS sem ação: com a conferência desligada, o caso falharia",
+            confere_acao("ficticio", cod, out, ligada=False) == [], "")
+
+    cod, out, _err = _roda_ficticio(lambda _a: reprova("corrigir `x` e repetir"))
+    achados = confere_ordem_fecho("ficticio", cod, out)
+    g.testa("fecho em código diferente de OK: ordem RESUMO, ações, código, sem nada depois "
+            "da linha do código",
+            cod == Saida.REPROVADO and not achados
+            and out.index(TITULO_RESUMO) < out.index(TITULO_ACOES)
+            < out.index(linha_final(Saida.REPROVADO))
+            and out.splitlines()[-1] == linha_final(Saida.REPROVADO),
+            f"{achados!r} {out!r}")
+    fora_de_ordem = "\n".join([linha_final(Saida.REPROVADO), TITULO_ACOES, "  - corrigir",
+                               TITULO_RESUMO, "  - conferido"])
+    achados = confere_ordem_fecho("ficticio", Saida.REPROVADO, fora_de_ordem)
+    g.testa("fecho fora da ordem RESUMO, ações, código: a conferência acusa, nomeando o "
+            "comando",
+            any("`ficticio`" in x and "ordem" in x for x in achados), f"{achados!r}")
+    g.testa("fecho fora de ordem injetado: com a conferência desligada, o caso falharia",
+            confere_ordem_fecho("ficticio", Saida.REPROVADO, fora_de_ordem,
+                                ligada=False) == [], "")
+
+    # JSON: `resumo` dentro do documento; ações e blocos textuais fora do stdout.
+    def _json_com_resumo(_a):
+        S.registra_resumo("conferido: 2 itens")
+        S.imprime_json({"ok": True})
+        return Saida.OK
+
+    cod, out, _err = _roda_ficticio(_json_com_resumo, ["ficticio", "--json"],
+                                    verbo="mostrar")
+    try:
+        doc = json.loads(out)
+    except ValueError:
+        doc = None
+    achados = confere_json_resumo("ficticio", out)
+    g.testa("JSON com `resumo`: documento válido traz as linhas do RESUMO, sem bloco textual "
+            "no stdout",
+            cod == Saida.OK and doc is not None
+            and doc.get("resumo") == ["conferido: 2 itens"]
+            and "acoes" not in doc and TITULO_RESUMO not in out and not achados,
+            f"{achados!r} stdout={out!r}")
+
+    def _json_sem_resumo(_a):
+        S.imprime_json({"ok": True})
+        return Saida.OK
+
+    cod, out, _err = _roda_ficticio(_json_sem_resumo, ["ficticio", "--json"],
+                                    verbo="mostrar")
+    achados = confere_json_resumo("ficticio", out)
+    g.testa("comando injetado que emite JSON sem resumo: a conferência acusa, nomeando o "
+            "comando",
+            cod == Saida.OK and achados and any("`ficticio`" in x
+                                                and _norm(RESUMO_NAO_DECLARADO) in x
+                                                for x in achados),
+            f"{achados!r} stdout={out!r}")
+    g.testa("JSON sem resumo injetado: com a conferência desligada, o caso falharia",
+            confere_json_resumo("ficticio", out, ligada=False) == [], "")
+
+    # Ações corretivas em JSON: fora do documento (só na forma textual); o documento traz
+    # `resumo` e o fecho textual vai para o stderr.
     def _json_excecao(_a):
+        S.registra_resumo("erro de teste em JSON")
         raise Reprovado("falha em JSON", acao="corrigir `config.toml` e repetir")
 
     cod, out, err = _roda_ficticio(_json_excecao, ["ficticio", "--json"], verbo="mostrar")
@@ -285,17 +460,19 @@ def casos(ctx, g):
         doc = json.loads(out)
     except ValueError:
         doc = None
-    g.testa("ações corretivas em JSON (erro): documento válido, `acoes` com a ação, sem bloco "
-            "textual no stdout",
+    g.testa("erro em JSON: documento válido com `resumo` e sem `acoes`, e o bloco textual "
+            "só no stderr",
             cod == Saida.REPROVADO and doc is not None
-            and doc.get("acoes") == ["corrigir `config.toml` e repetir"]
-            and "AÇÕES CORRETIVAS" not in out and "Código de saída" in err,
+            and doc.get("resumo") == ["erro de teste em JSON"]
+            and "acoes" not in doc
+            and TITULO_ACOES not in out and TITULO_ACOES in err
+            and "Código de saída" in err,
             f"stdout={out!r} stderr={err!r}")
 
     def _json_reprovado(_a):
-        from ..saida import imprime_json                              # noqa: PLC0415
+        S.registra_resumo("reprovação em JSON")
         codigo = reprova("ajustar a chave e rodar `python3 -m rsl protocolo gerar --gravar`")
-        imprime_json({"resultado": "reprovado", "codigo": int(codigo)})
+        S.imprime_json({"resultado": "reprovado", "codigo": int(codigo)})
         return codigo
 
     cod, out, err = _roda_ficticio(_json_reprovado, ["ficticio", "--json"], verbo="mostrar")
@@ -303,13 +480,49 @@ def casos(ctx, g):
         doc = json.loads(out)
     except ValueError:
         doc = None
-    g.testa("ações corretivas em JSON (reprovação): `acoes` acompanha o documento e o bloco "
-            "não sai no stdout",
+    g.testa("reprovação em JSON: documento traz `resumo` e não traz `acoes`; o bloco textual "
+            "só sai no stderr",
             cod == Saida.REPROVADO and doc is not None
-            and doc.get("acoes") == ["ajustar a chave e rodar "
-                                     "`python3 -m rsl protocolo gerar --gravar`"]
-            and "AÇÕES CORRETIVAS" not in out and "Código de saída" in err,
+            and doc.get("resumo") == ["reprovação em JSON"]
+            and "acoes" not in doc
+            and TITULO_ACOES not in out and TITULO_ACOES in err
+            and "Código de saída" in err,
             f"stdout={out!r} stderr={err!r}")
+
+    # Ações das exceções tipadas e do erro de uso.
+    def _config_invalida(_a):
+        raise ConfiguracaoInvalida("config.toml: chave desconhecida em `[protocolo]`: "
+                                   "['x']")
+
+    cod, out, _err = _roda_ficticio(_config_invalida)
+    acoes_lidas = le_bloco_acoes(out)
+    g.testa("ConfiguracaoInvalida declara ação com a chave e o arquivo, no bloco",
+            cod == Saida.CONFIGURACAO and any(
+                "config.toml" in a and "[protocolo]" in a and "x" in a
+                for a in acoes_lidas), f"{acoes_lidas!r} {out!r}")
+    cmd_copia = next(c for c in T.COMANDOS if c.caminho == "buscas importar")
+    cmd_sem_copia = next(c for c in T.COMANDOS if c.caminho == "sementes sincronizar")
+    acao_copia = FonteExterna("Zotero fechado").acao_corretiva(cmd_copia)
+    acao_sem = FonteExterna("Zotero fechado").acao_corretiva(cmd_sem_copia)
+    g.testa("FonteExterna declara abrir o Zotero ou repetir com `--copia`, e a execução é "
+            "do pesquisador",
+            "abrir o Zotero" in acao_copia and "com `--copia`" in acao_copia
+            and "execução é do pesquisador" in acao_copia, acao_copia)
+    g.testa("FonteExterna em comando sem `--copia` não sugere `--copia`",
+            "abrir o Zotero" in acao_sem and "execução é do pesquisador" in acao_sem
+            and "--copia" not in acao_sem, acao_sem)
+    saida, erro = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+        cod = M.main(["indicadores", "medir"])
+    texto = saida.getvalue()
+    g.testa("erro de uso: fecho com RESUMO, ação de consultar a ajuda do comando e linha "
+            "USO",
+            cod == int(Saida.USO)
+            and TITULO_RESUMO in texto.splitlines()
+            and "python3 -m rsl indicadores medir -h" in _norm(texto)
+            and TITULO_ACOES in texto.splitlines()
+            and texto.splitlines()[-1] == linha_final(Saida.USO),
+            f"cod={cod} {texto[-400:]!r}")
 
     problemas = I.confere()
     g.testa("a tabela real segue as listas fechadas de componentes, ações e placeholders",

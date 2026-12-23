@@ -1131,16 +1131,28 @@ def monta(parser_cls, descricao, epilog, epilog_comando, componentes=COMPONENTES
 
     def parse_known_args(args=None, namespace=None):
         ns, extras = original(args, namespace)
+        c = getattr(ns, "_comando", None)
+        alvo = (acoes[c.componente].choices.get(c.verbo)
+                if c is not None and c.componente in acoes else None) or ap
         mensagem = valida_atributos(ns)
         if mensagem:
-            ap.error(mensagem)
-        c = getattr(ns, "_comando", None)
+            alvo.error(mensagem)
         soltos = [x for x in extras if not x.startswith("-")]
         dica = _dica_do_posicional(c) if c is not None and soltos else None
         if dica:
-            ap.error(f"argumento posicional {soltos[0]!r} não é aceito; indique o valor "
-                     f"com `{dica}`")
+            alvo.error(f"argumento posicional {soltos[0]!r} não é aceito; indique o valor "
+                       f"com `{dica}`")
         return ns, extras
 
+    def parse_args(args=None, namespace=None):
+        ns, extras = parse_known_args(args, namespace)
+        if extras:
+            c = getattr(ns, "_comando", None)
+            alvo = (acoes[c.componente].choices.get(c.verbo)
+                    if c is not None and c.componente in acoes else None) or ap
+            alvo.error(f"unrecognized arguments: {' '.join(extras)}")
+        return ns
+
     ap.parse_known_args = parse_known_args
+    ap.parse_args = parse_args
     return ap, grupos

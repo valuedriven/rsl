@@ -1,3 +1,9 @@
+## REMOVED Requirements
+
+### Requirement: Ações corretivas em JSON
+**Reason**: Decisão do pesquisador: ações corretivas são só da forma textual; o documento `--json` ganha apenas `resumo`.
+**Migration**: Nenhuma; consumidores do campo `acoes` passam a ler as ações na forma textual.
+
 ## MODIFIED Requirements
 
 ### Requirement: Forma textual dos blocos de achados

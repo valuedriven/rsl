@@ -62,6 +62,12 @@ LARGURA_PADRAO = 80
 ACAO_NAO_DECLARADA = ("ação corretiva não declarada — defeito do script; relatar o comando "
                       "e a sua saída")
 
+_RESUMOS = []
+TITULO_RESUMO = "RESUMO"
+LIMITE_RESUMO = 5
+RESUMO_NAO_DECLARADO = ("resumo não declarado — defeito do script; relatar o comando e a "
+                        "sua saída")
+
 _LARGURAS = []
 
 
@@ -226,6 +232,55 @@ def garante_acao():
         _ACOES[-1].append(ACAO_NAO_DECLARADA)
 
 
+@contextlib.contextmanager
+def em_resumo():
+    """Abre um coletor de resumo, empilhável como `em_acoes`.
+
+    O comando registra as linhas com `registra_resumo`; o coletor de dentro não enxerga as
+    do de fora, e a pilha mantém correta uma chamada aninhada.
+    """
+    _RESUMOS.append([])
+    try:
+        yield _RESUMOS[-1]
+    finally:
+        _RESUMOS.pop()
+
+
+def registra_resumo(*linhas):
+    """Registra as linhas do resumo no coletor aberto, sem repetição e na ordem em que
+    chegam. Mais de `LIMITE_RESUMO` linhas levanta ValueError: o bloco RESUMO tem de uma a
+    cinco linhas."""
+    if not _RESUMOS:
+        return
+    novas = [t for t in _unicas(linhas) if t not in _RESUMOS[-1]]
+    if len(_RESUMOS[-1]) + len(novas) > LIMITE_RESUMO:
+        raise ValueError(f"resumo com mais de {LIMITE_RESUMO} linhas: "
+                         f"{_RESUMOS[-1] + novas!r}")
+    _RESUMOS[-1].extend(novas)
+
+
+def _linhas_do_resumo():
+    """As linhas de conteúdo do resumo em uso; sem resumo declarado, a linha de defeito."""
+    if not _RESUMOS:
+        return [RESUMO_NAO_DECLARADO]
+    return list(_RESUMOS[-1]) or [RESUMO_NAO_DECLARADO]
+
+
+def bloco_resumo(lista=None):
+    """Linhas do bloco `RESUMO`, quebradas na largura em uso como `bloco_acoes`.
+
+    Sem linha registrada, devolve a linha de defeito do script (decisão 3)."""
+    linhas = _unicas(_linhas_do_resumo() if lista is None else lista)
+    if not linhas:
+        linhas = [RESUMO_NAO_DECLARADO]
+    saida = [TITULO_RESUMO]
+    for texto in linhas:
+        saida += textwrap.wrap(texto, width=largura(), initial_indent="  - ",
+                               subsequent_indent="    ", break_long_words=False,
+                               break_on_hyphens=False) or ["  - "]
+    return saida
+
+
 def bloco_acoes(lista=None):
     """Linhas do bloco `AÇÕES CORRETIVAS`, sem repetição e quebradas na largura em uso."""
     lista = _unicas(acoes() if lista is None else lista)
@@ -293,9 +348,8 @@ def imprime_json(dado, saida=None):
     """
     destino = bruto(_DESTINOS_JSON[-1] if _DESTINOS_JSON and sys.stdout is sys.stderr
                     else sys.stdout)
-    pendentes = acoes()
-    if pendentes and isinstance(dado, dict):
-        dado = {**dado, "acoes": pendentes}
+    if isinstance(dado, dict):
+        dado = {**dado, "resumo": _linhas_do_resumo()}
     texto = json.dumps(dado, ensure_ascii=False, indent=2, default=str)
     if saida is not None:
         saida(texto)

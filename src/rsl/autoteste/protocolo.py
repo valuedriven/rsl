@@ -90,9 +90,11 @@ def validacao_por_componente(ctx, g):
         doc_j = json.loads(texto_j)
     except ValueError:
         doc_j = {}
-    g.testa("`protocolo validar --json` reprovado traz `acoes` no documento",
+    g.testa("`protocolo validar --json` reprovado traz `resumo` e não traz `acoes` no "
+            "documento",
             codigo_j == R and doc_j.get("codigo") == int(R)
-            and doc_j.get("acoes") == acoes_j and bool(acoes_j)
+            and isinstance(doc_j.get("resumo"), list) and bool(doc_j.get("resumo"))
+            and "acoes" not in doc_j and bool(acoes_j)
             and "AÇÕES CORRETIVAS" not in texto_j,
             f"{codigo_j} {texto_j[:200]!r} {acoes_j!r}")
 
