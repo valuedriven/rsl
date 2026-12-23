@@ -49,7 +49,7 @@ from ..dominio.sementes import I_SE
 from ..dominio.termos import FACETA_EXCLUIDOS, formas_de_numero
 from ..markdown import normaliza
 from ..memo import Memo
-from ..saida import Saida
+from ..saida import Saida, em_verboso
 from ..adaptadores import I_EX, da_base
 from ..geracao import idiomas_do_termo, nucleo
 from . import ident
@@ -716,11 +716,11 @@ def corpus(ctx, g):
         cr = com_registro(ctx.com_config(cfg), registro)
         bx = Busca(cr)
         relato, relato_fid = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(relato):
+        with em_verboso(True), contextlib.redirect_stdout(relato):
             derivar(bx)
             unicos = registros_unicos(bx)
         relato_reg = io.StringIO()
-        with contextlib.redirect_stdout(relato_fid):
+        with em_verboso(True), contextlib.redirect_stdout(relato_fid):
             fidelidade(bx, sigla, conf, str(pasta / "conferencia.ris"))
         with contextlib.redirect_stdout(relato_reg):
             fidelidade(bx, sigla, conf)
@@ -1042,7 +1042,7 @@ def recorte_local(ctx, g):
             pass
 
         def derivacao(caixa):
-            cod, texto, erro = _roda_analise(lambda: derivar(caixa))
+            cod, texto, erro = _roda_analise(lambda: derivar(caixa), verbose=True)
             linhas = _linhas_csv(cfg.saida("registros"))
             return cod, texto, erro, linhas
 
@@ -1655,10 +1655,10 @@ def _zotero_de(b, cliente):
     return b
 
 
-def _roda_analise(funcao):
+def _roda_analise(funcao, verbose=False):
     out = io.StringIO()
     try:
-        with contextlib.redirect_stdout(out):
+        with em_verboso(verbose), contextlib.redirect_stdout(out):
             r = funcao()
         return Saida(r), out.getvalue(), ""
     except ErroRSL as e:
@@ -5446,11 +5446,11 @@ def leitura_sem_registros(ctx, g):
         _grava_execucoes_da_base(bx, sigla, execucoes)
         alvo = f"{bx.sigla_de_bd.get(bd, bd)}-{bx.geral}-{id_vazia}"
 
-        cod, out, erro = _roda_analise(lambda: DV.derivar(bx))
+        cod, out, erro = _roda_analise(lambda: DV.derivar(bx), verbose=True)
         g.testa("derivação lê a execução vazia como zero, sem cache",
                 cod == Saida.OK and f"{alvo}: 0 registros" in out,
                 f"{cod.name} {erro[:160]}")
-        cod, out, erro = _roda_analise(lambda: AN.recuperacao(bx))
+        cod, out, erro = _roda_analise(lambda: AN.recuperacao(bx), verbose=True)
         g.testa("recuperação das sementes lê a execução vazia como zero, sem DADOS",
                 cod == Saida.OK and f"{alvo}: 0 registros" in out,
                 f"{cod.name} {erro[:160]}")

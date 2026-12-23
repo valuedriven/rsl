@@ -17,7 +17,7 @@ from ..avaliacao import comandos as C
 from ..avaliacao import registro as R
 from ..avaliacao import rubrica as RUB
 from ..erros import ErroRSL
-from ..saida import Saida
+from ..saida import Saida, em_verboso
 from .fontes import com_arquivos
 from . import dado_protocolo as DP
 
@@ -199,12 +199,16 @@ def atualizar(ctx, g):
             return resultado
         return ex
 
-    def roda(gravar, ex=None):
+    def roda(gravar, ex=None, verbose=False):
         executados.clear()
         estado["ctx"] = defasado
-        return _quieto(lambda: C.atualiza(defasado, gravar=gravar,
-                                          executor=ex or executor(),
-                                          recarrega=lambda: estado["ctx"]))
+
+        def com_modo():
+            with em_verboso(verbose):
+                return C.atualiza(defasado, gravar=gravar, executor=ex or executor(),
+                                  recarrega=lambda: estado["ctx"])
+
+        return _quieto(com_modo)
 
     cod, out = roda(False)
     g.testa(f"ensaio: lista QT{n} → STR{n} com `expressoes gerar`, e nenhum comando é "
@@ -285,7 +289,7 @@ def atualizar(ctx, g):
 
     fase["defasado"] = True
     with _trocada(CAT, "carrega", carrega_defasado):
-        cod, out = roda(True, executa_catalogo)
+        cod, out = roda(True, executa_catalogo, verbose=True)
     g.testa("catálogo defasado: `projeto atualizar --gravar` o regrava, confere de novo e "
             "termina OK",
             cod == Saida.OK and "projeto gerar --catalogo" in executados

@@ -26,6 +26,7 @@ import pathlib
 from ..arquivos import temporaria
 from ..integracoes.zotero import biblioteca as ZB, copia as ZP
 from ..erros import DadosInvalidos, FonteExterna
+from ..saida import detalhe
 from .registro import vazia
 
 
@@ -116,12 +117,16 @@ def _linha(item):
 
 
 def relata_status(ctx, saida=print):
-    """Imprime uma vez, por cópia, se ela foi reaproveitada ou baixada e por quê."""
+    """Imprime uma vez, por cópia, se ela foi reaproveitada ou baixada e por quê. A cópia
+    `atualizada` (sem download, sem mudança) só sai no modo verboso."""
     for item in _status(ctx):
         if item.get("impresso"):
             continue
         item["impresso"] = True
-        saida(_linha(item))
+        if item.get("estado") == "atualizada":
+            detalhe(_linha(item), emite=saida)
+        else:
+            saida(_linha(item))
 
 
 def _motivo_estrutural(copia, doc, motivo, biblioteca, colecao, cliente):

@@ -814,8 +814,9 @@ def cli_json(ctx, g):
             d["secoes"] and d["metricas"] == [],
             f"{[m['id'] for m in d['metricas']]}")
 
+    from ..saida import em_verboso                                     # noqa: PLC0415
     saida = io.StringIO()
-    with contextlib.redirect_stdout(saida):
+    with em_verboso(True), contextlib.redirect_stdout(saida):
         C.cmd_avaliar(ctx, SimpleNamespace(secao=secao_sem_medida.id, json=False),
                       dados=base)
     g.testa("--secao sem critério de medida não imprime métricas",
@@ -947,10 +948,13 @@ def retrato(ctx, g):
         return base.com_config(Configuracao(dado, base.config.arquivo))
 
     def roda(cx, **opcoes):
-        opts = dict(json=False, secao=None, detalhado=False, gravar=False)
+        from ..saida import em_verboso                                # noqa: PLC0415
+        opts = dict(json=False, secao=None, detalhado=False, gravar=False, verbose=False)
         opts.update(opcoes)
         saida, erro = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+        modo = opts.pop("verbose") or opts.get("detalhado")
+        with em_verboso(modo), contextlib.redirect_stdout(saida), \
+                contextlib.redirect_stderr(erro):
             codigo = C.cmd_avaliar(cx, SimpleNamespace(**opts))
         return codigo, saida.getvalue(), erro.getvalue()
 
@@ -1009,12 +1013,18 @@ def retrato(ctx, g):
         r = _rubrica(_dado(ctx))
 
         cod_simples, out_simples, _ = roda(cx)
-        g.testa("Saída simples: imprime índice, tabela, achados e não medido sem gravar",
+        cod_simples_v, out_simples_v, _ = roda(cx, verbose=True)
+        g.testa("Saída simples: sem gravar, enxuta traz índice, achados e não medido, sem a "
+                "tabela de conferência; com --verbose, a tabela",
                 not alvo.exists()
                 and all(t in out_simples for t in (
+                    "ÍNDICE GLOBAL:", "ACHADOS PROPOSTOS", "NÃO MEDIDO"))
+                and "Tabela por seção:" not in out_simples
+                and all(t in out_simples_v for t in (
                     "ÍNDICE GLOBAL:", "Tabela por seção:", "ACHADOS PROPOSTOS",
                     "NÃO MEDIDO")),
-                f"existe={alvo.exists()} out={out_simples[:120]!r}")
+                f"existe={alvo.exists()} out={out_simples[:120]!r} "
+                f"verboso={out_simples_v[:120]!r}")
 
         cod_det, out_det, _ = roda(cx, detalhado=True)
         g.testa("Saída detalhada: não grava arquivo",

@@ -88,12 +88,16 @@ def em_verboso(novo=False):
         _VERBOSOS.pop()
 
 
-def detalhe(*linhas):
-    """Imprime as linhas só no modo verboso; na saída enxuta, nada sai."""
+def detalhe(*linhas, emite=print):
+    """Imprime as linhas só no modo verboso; na saída enxuta, nada sai.
+
+    `emite` é o destino (o `print` do chamador, ou o emissor que ele recebe): o detalhe
+    respeita o mesmo canal das demais linhas do comando.
+    """
     if not verboso():
         return
     for linha in linhas:
-        print(linha)
+        emite(linha)
 
 
 def largura():
@@ -258,13 +262,16 @@ def garante_acao():
 
 
 @contextlib.contextmanager
-def em_resumo():
+def em_resumo(descartavel=False):
     """Abre um coletor de resumo, empilhável como `em_acoes`.
 
     O comando registra as linhas com `registra_resumo`; o coletor de dentro não enxerga as
-    do de fora, e a pilha mantém correta uma chamada aninhada.
+    do de fora, e a pilha mantém correta uma chamada aninhada. Com `descartavel`, os
+    registros feitos neste nível são descartados (o autoteste executa comandos dentro de um
+    grupo, e o resumo de cada comando não pode chegar ao resumo do comando externo); uma
+    chamada aninhada que abra o seu próprio coletor volta a registrá-los.
     """
-    _RESUMOS.append([])
+    _RESUMOS.append(None if descartavel else [])
     try:
         yield _RESUMOS[-1]
     finally:
@@ -275,7 +282,7 @@ def registra_resumo(*linhas):
     """Registra as linhas do resumo no coletor aberto, sem repetição e na ordem em que
     chegam. Mais de `LIMITE_RESUMO` linhas levanta ValueError: o bloco RESUMO tem de uma a
     cinco linhas."""
-    if not _RESUMOS:
+    if not _RESUMOS or _RESUMOS[-1] is None:
         return
     novas = [t for t in _unicas(linhas) if t not in _RESUMOS[-1]]
     if len(_RESUMOS[-1]) + len(novas) > LIMITE_RESUMO:
@@ -284,9 +291,14 @@ def registra_resumo(*linhas):
     _RESUMOS[-1].extend(novas)
 
 
+def resumo_declarado():
+    """Se há ao menos uma linha no resumo do coletor aberto."""
+    return bool(_RESUMOS and _RESUMOS[-1])
+
+
 def _linhas_do_resumo():
     """As linhas de conteúdo do resumo em uso; sem resumo declarado, a linha de defeito."""
-    if not _RESUMOS:
+    if not _RESUMOS or _RESUMOS[-1] is None:
         return [RESUMO_NAO_DECLARADO]
     return list(_RESUMOS[-1]) or [RESUMO_NAO_DECLARADO]
 

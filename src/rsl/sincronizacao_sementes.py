@@ -30,7 +30,7 @@ from .integracoes.zotero.cliente import Conflito, acesso, configurado
 from .integracoes.zotero.copia import (CMD_COPIAR, copia, grava_json, le_copia, via_da_copia)
 from .integracoes.zotero.item import (ETIQUETA_AUTOMATICA, campos, campos_vazios,
                                       linha_proveniencia, por_doi, rotulo_do_item)
-from .saida import Saida
+from .saida import Saida, registra_resumo
 
 
 def plano(itens, pedidos, respostas, dois=None):
@@ -440,11 +440,17 @@ def sincronizar(ctx, gravar=False, caminho=None, pausa=None):
     sementes = sementes_do_arquivo(ctx)
     cli = ctx.integracoes.zotero()
     p = sincroniza(ctx, cli, sementes, gravar, pausa)
+    plano = (f"{len(p['acrescentar'])} a acrescentar, {len(p['criar'])} a criar, "
+             f"{len(p['retirar'])} a retirar, {len(p['pendencia'])} pendência(s)")
     if not gravar:
+        registra_resumo(f"conferido: alinhamento da coleção; {plano}; sem --gravar, nada "
+                        f"foi gravado no Zotero nem na cópia")
         print("Sem --gravar: nada foi gravado no Zotero nem na cópia, e as etapas encadeadas "
               f"({', '.join(ETAPAS)}) não rodaram.")
     else:
         encadeia(ctx, cli, p, pausa)
+        registra_resumo(f"gravado: alinhamento da coleção ({plano}); coleção, cópia e "
+                        f"etapas encadeadas concluídas")
         print("\nSincronização concluída: a coleção reflete o arquivo de sementes, e os itens "
               "criados ou acrescentados continuam com a conferência (`verificacao`) a cargo do "
               "pesquisador.")

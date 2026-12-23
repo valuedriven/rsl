@@ -49,7 +49,7 @@ import re
 
 from . import config as _config
 from .erros import DadosInvalidos
-from .saida import Saida, imprime_json, reprova
+from .saida import Saida, imprime_json, registra_resumo, reprova
 
 SKILLS = ".agents/skills"
 LOCK = "skills-lock.json"
@@ -853,10 +853,14 @@ def gera(e, gravar=False, como_json=False, caminho=None, saida=print):
                 f"catálogo: {regras}) e executar `{COMANDO}`")
     else:
         acao = None
+    total_passos = len(g.passos)
     if como_json:
         v = visoes(e, g)
         v["problemas"] = [{"regra": r, "mensagem": m} for r, m in problemas]
         v["lacunas"] = [{"passo": p.onde, "razao": r} for p, r in lacunas]
+        registra_resumo(
+            f"conferido: catálogo com {total_passos} passo(s); {len(problemas)} problema(s); "
+            + ("gravado" if gravar and not problemas else "nada foi gravado"))
         if acao:
             reprova(acao)
         imprime_json(v, saida=None if saida is print else saida)
@@ -874,12 +878,20 @@ def gera(e, gravar=False, como_json=False, caminho=None, saida=print):
     if problemas:
         if gravar and not como_json:
             saida("Gravação recusada: nada foi gravado.")
+        registra_resumo(
+            f"conferido: catálogo com {total_passos} passo(s); {len(problemas)} problema(s); "
+            + ("gravação recusada, nada foi gravado" if gravar else "nada foi gravado"))
         return reprova(acao)
     if gravar:
         from .arquivos import grava                                  # noqa: PLC0415
         destino = caminho or e.caminho_catalogo
         grava(destino, renderiza_catalogo(e, g))
         saida(f"Gravado: {e.rotulo_catalogo} ({e.nome_catalogo}).")
+        registra_resumo(f"gerado e gravado: catálogo (`{e.nome_catalogo}`), "
+                        f"{total_passos} passo(s)")
+    else:
+        registra_resumo(f"conferido: catálogo em dia ({total_passos} passo(s)); "
+                        f"nada foi gravado")
     return Saida.OK
 
 

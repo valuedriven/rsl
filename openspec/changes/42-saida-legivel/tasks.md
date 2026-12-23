@@ -75,17 +75,17 @@ Em cada comando: `registra_resumo` com o desfecho (conferido, gerado ou medido, 
 se gravou); item aprovado ou sem mudança, tabela de conferência e caminho de fonte por
 `detalhe`; tabela de largura fixa que não cabe sai como `chave: valor` (decisão 2).
 
-- [ ] 4.1 `projeto mostrar` (só resumo; a vista sai inteira), `projeto avaliar`, `projeto
+- [x] 4.1 `projeto mostrar` (só resumo; a vista sai inteira), `projeto avaliar`, `projeto
   gerar`, `projeto atualizar`, `projeto validar` (atributos fora de `--tudo` e
   `--autoteste`; o autoteste já tem conclusão, que vira o resumo).
-- [ ] 4.2 `protocolo validar` (tabela das execuções como lista) e `protocolo gerar`
+- [x] 4.2 `protocolo validar` (tabela das execuções como lista) e `protocolo gerar`
   (`coerencia.py`, `protocolo_legivel.py`).
-- [ ] 4.3 `termos validar`, `termos padronizar`, `termos buscar`, `termos sugerir`, `termos
+- [x] 4.3 `termos validar`, `termos padronizar`, `termos buscar`, `termos sugerir`, `termos
   ensaiar` (`termos/`), `expressoes gerar`, `expressoes contar`, `sementes sincronizar`
   (`sincronizacao_sementes.py`).
-- [ ] 4.4 Pronto: nenhum desses comandos mostra a linha de defeito do resumo; grupos
+- [x] 4.4 Pronto: nenhum desses comandos mostra a linha de defeito do resumo; grupos
   `protocolo`, `validacao`, `versao`, `sementes`, `geracao` e `configuracao` aprovam.
-- [ ] 4.5 Rodar o autoteste completo e commitar o bloco.
+- [x] 4.5 Rodar o autoteste completo e commitar o bloco.
 
 ## 5. Resumo e enxugamento: buscas
 

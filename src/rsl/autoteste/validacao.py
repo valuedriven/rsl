@@ -1357,7 +1357,8 @@ def relato_da_classificacao(ctx, g):
 
     def secao(c, relata=None):
         linhas = []
-        secao_classificacao(c, d, linhas.append, relata)
+        with em_verboso(True):
+            secao_classificacao(c, d, linhas.append, relata)
         return [x[4:] for x in linhas if x.startswith("  - ")], linhas
 
     def cita(xs):
@@ -2169,8 +2170,9 @@ def comando(ctx, g):
             raise AssertionError("requisição na listagem")
         T.chamada = proibida
         try:
-            cod1, out1 = _quieto(lambda: V.cmd_validar(ctx_t, listar))
-            cod2, out2 = _quieto(lambda: V.cmd_validar(ctx_t, listar2))
+            with em_verboso(True):
+                cod1, out1 = _quieto(lambda: V.cmd_validar(ctx_t, listar))
+                cod2, out2 = _quieto(lambda: V.cmd_validar(ctx_t, listar2))
             fez = False
         except AssertionError:
             fez = True
@@ -2964,8 +2966,11 @@ def edicao(ctx, g):
     if editado == limpo:
         g.falha("mutação não aplicada: STR com termo editado à mão")
     else:
-        cod_limpo, out_limpo = _quieto(lambda: V.cmd_validar(DP.com_dados(ctx, limpo), listar))
-        cod_e, out_e = _quieto(lambda: V.cmd_validar(DP.com_dados(ctx, editado), listar))
+        with em_verboso(True):
+            cod_limpo, out_limpo = _quieto(
+                lambda: V.cmd_validar(DP.com_dados(ctx, limpo), listar))
+            cod_e, out_e = _quieto(
+                lambda: V.cmd_validar(DP.com_dados(ctx, editado), listar))
         g.testa("seção das STRs sem diferença: diz que as STRs do protocolo são as geradas "
                 "do quadro",
                 "nenhuma diferença" in out_limpo, out_limpo[-200:])

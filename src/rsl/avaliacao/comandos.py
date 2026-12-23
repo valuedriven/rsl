@@ -15,7 +15,8 @@ import sys
 from ..dominio.controle_terminologico import I_CT
 from ..dominio.expressoes import I_STR
 from ..erros import Reprovado, Uso
-from ..saida import Saida, imprime_json, mais_grave, registra_acao, reprova
+from ..saida import (Saida, detalhe, imprime_json, mais_grave, registra_acao,
+                     registra_resumo, reprova)
 from . import etapa as E
 from . import estado as S
 from . import registro as R
@@ -310,23 +311,23 @@ def _imprime_metricas(d):
         metricas = [m for m in d["metricas"] if m["id"] in usados]
     else:
         metricas = d["metricas"]
-    print("\nMÉTRICAS DE QUALIDADE (valor, limiar, origem e data):")
+    linhas = ["", "MÉTRICAS DE QUALIDADE (valor, limiar, origem e data):"]
     if not metricas:
-        print("  —")
-        return
+        linhas.append("  —")
     for m in metricas:
-        print(f"  {m['id']:<26} {m['estado']:<12} valor {_num(m.get('valor'))}; "
-              f"limiar {m.get('limiar')}; origem {m.get('origem') or '—'}; "
-              f"data {m.get('data') or '—'}")
+        linhas.append(f"  {m['id']:<26} {m['estado']:<12} valor {_num(m.get('valor'))}; "
+                      f"limiar {m.get('limiar')}; origem {m.get('origem') or '—'}; "
+                      f"data {m.get('data') or '—'}")
         if m.get("detalhe"):
-            print(f"      {m['detalhe']}")
+            linhas.append(f"      {m['detalhe']}")
         if m.get("faixa") is not None:
-            print(f"      faixa de decisão: {m['faixa']}")
+            linhas.append(f"      faixa de decisão: {m['faixa']}")
+    detalhe(*linhas)
 
 
 def _imprime_dossie(d, detalhado=False, secao=None):
     print("DOSSIÊ DE CONSISTÊNCIA DO PROJETO")
-    print(f"  rubrica: versão {d['rubrica']['versao']} ({d['rubrica']['caminho']})")
+    detalhe(f"  rubrica: versão {d['rubrica']['versao']} ({d['rubrica']['caminho']})")
     et = d["etapa"]
     ev = "; ".join(f"{x['artefato']} ({x['caminho']})" for x in et["evidencia"]
                    if x.get("presente"))
@@ -339,23 +340,30 @@ def _imprime_dossie(d, detalhado=False, secao=None):
     print("  o índice mede consistência verificável e estado; não mede qualidade científica")
     print(f"\nÍNDICE GLOBAL: {_pct(d['indice_global'])} ({d['diagnostico']}) — "
           f"cobertura {_pct(d['cobertura'])}")
-    print("\nTabela por seção:")
-    print(f"  {'seção':<26} {'peso':>5} {'índice':>8} {'cobertura':>10}  diagnóstico")
+    tabela = ["", "Tabela por seção:",
+              f"  {'seção':<26} {'peso':>5} {'índice':>8} {'cobertura':>10}  diagnóstico"]
+    detalhado_linhas = []
     for s in d["secoes"]:
         if secao and s["id"] != secao:
             continue
-        print(f"  {s['id'][:26]:<26} {s['peso']:>5.0f} {_pct(s['indice']):>8} "
-              f"{_pct(s['cobertura']):>10}  {s['diagnostico']}")
+        tabela.append(f"  {s['id'][:26]:<26} {s['peso']:>5.0f} {_pct(s['indice']):>8} "
+                      f"{_pct(s['cobertura']):>10}  {s['diagnostico']}")
         if detalhado:
             for c in s["criterios"]:
-                print(f"    {c['id']:<5} [{c['estado']:<14}] {c['nome']}")
-                print(f"          componente {c['componente']}; {c['evidencia']}")
+                detalhado_linhas.append(f"    {c['id']:<5} [{c['estado']:<14}] {c['nome']}")
+                detalhado_linhas.append(
+                    f"          componente {c['componente']}; {c['evidencia']}")
                 if c["metrica"]:
                     m = c["metrica"]
-                    print(f"          métrica {_num(m.get('valor'))}; limiar "
-                          f"{m.get('limiar')}; origem {m.get('origem')}; data {m.get('data')}")
+                    detalhado_linhas.append(
+                        f"          métrica {_num(m.get('valor'))}; limiar "
+                        f"{m.get('limiar')}; origem {m.get('origem')}; "
+                        f"data {m.get('data')}")
                 if c["impacto"]:
-                    print(f"          impacto: {', '.join(c['impacto'])}")
+                    detalhado_linhas.append(f"          impacto: {', '.join(c['impacto'])}")
+    detalhe(*tabela)
+    for linha in detalhado_linhas:
+        print(linha)
     _imprime_metricas(d)
     print("\nACHADOS PROPOSTOS (a prioridade é sugestão; o tratamento do achado é decisão do "
           "pesquisador):")
@@ -534,13 +542,18 @@ def _renderiza_avaliacao(ctx, a, dados):
         for x in dados["infraestrutura"]:
             acoes += x.get("acoes") or ([x["acao"]] if x.get("acao") else [])
     codigo = reprova(*acoes) if dados["achados"] else Saida.OK
+    resumo = (f"avaliado: índice global {_pct(dados['indice_global'])} "
+              f"({dados['diagnostico']}); {len(dados['achados'])} achado(s) proposto(s), "
+              f"{len(dados['infraestrutura'])} conferência(s) de infraestrutura reprovada(s)")
     if getattr(a, "gravar", False):
         from ..arquivos import grava                                 # noqa: PLC0415
         caminho = ctx.config.caminho("relato.avaliacao")
         caminho.parent.mkdir(parents=True, exist_ok=True)
         grava(caminho, _retrato(dados, ctx))
+        registra_resumo(f"{resumo}; gravado em {ctx.config.valor('relato.avaliacao')}")
         print(f"Gravado: {ctx.config.valor('relato.avaliacao')}")
         return codigo
+    registra_resumo(f"{resumo}; nada foi gravado")
     if getattr(a, "json", False):
         dados["codigo"] = int(codigo)
         _json(dados)
@@ -563,6 +576,7 @@ def cmd_avaliar(ctx, a=None, dados=None):
         from ..erros import DadosInvalidos, ProtocoloInvalido        # noqa: PLC0415
         if isinstance(e, DadosInvalidos):
             texto = f"{e} — `[gestao] avaliacao` = {caminho!r}"
+            registra_resumo(f"rubrica ausente ou ilegível: {e}; nada foi gravado")
             if getattr(a, "json", False):
                 _json({"erro": str(e), "caminho": caminho, "detalhe": texto,
                        "codigo": int(Saida.DADOS)})
@@ -584,6 +598,7 @@ def cmd_avaliar(ctx, a=None, dados=None):
                  else dossie(ctx, rubrica, ligada=getattr(a, "ligada", True)))
     if problemas:
         codigo = reprova(_acao_rubrica(ctx))
+        registra_resumo(f"rubrica reprovada: {len(problemas)} problema(s); nada foi gravado")
         if getattr(a, "json", False):
             _json({"erro": "rubrica reprovada", "problemas": problemas,
                    "codigo": int(codigo)})
@@ -616,6 +631,7 @@ def cmd_impacto(ctx, a=None):
     except Exception as e:                                          # noqa: BLE001
         from ..erros import DadosInvalidos                          # noqa: PLC0415
         if isinstance(e, DadosInvalidos):
+            registra_resumo(f"rubrica ausente ou ilegível: {e}; nada foi gravado")
             if getattr(a, "json", False):
                 _json({"erro": str(e), "codigo": int(Saida.DADOS)})
             else:
@@ -624,6 +640,7 @@ def cmd_impacto(ctx, a=None):
         raise
     problemas = RUB.validar(ctx, rubrica)
     if problemas:
+        registra_resumo(f"rubrica reprovada: {len(problemas)} problema(s); nada foi gravado")
         codigo = reprova(_acao_rubrica(ctx))
         if getattr(a, "json", False):
             _json({"erro": "rubrica reprovada", "problemas": problemas,
@@ -634,6 +651,8 @@ def cmd_impacto(ctx, a=None):
                 print("  -", p)
         return codigo
     cadeia = impacto(ctx, rubrica, a.componente)
+    registra_resumo(f"impacto de {a.componente}: {len(cadeia)} componente(s) no fecho "
+                    f"transitivo; nada foi gravado")
     if getattr(a, "json", False):
         _json({"componente": a.componente, "cadeia": cadeia,
                "codigo": int(Saida.OK)})
@@ -831,6 +850,7 @@ def _rubrica_valida(ctx, a):
     except Exception as e:                                          # noqa: BLE001
         from ..erros import DadosInvalidos                          # noqa: PLC0415
         if isinstance(e, DadosInvalidos):
+            registra_resumo(f"rubrica ausente ou ilegível: {e}; nada foi gravado")
             if getattr(a, "json", False):
                 _json({"erro": str(e), "codigo": int(Saida.DADOS)})
             else:
@@ -840,6 +860,7 @@ def _rubrica_valida(ctx, a):
     d = ctx.protocolo()
     problemas = RUB.validar(ctx, rubrica, d)
     if problemas:
+        registra_resumo(f"rubrica reprovada: {len(problemas)} problema(s); nada foi gravado")
         codigo = reprova(_acao_rubrica(ctx))
         if getattr(a, "json", False):
             _json({"erro": "rubrica reprovada", "problemas": problemas,
@@ -858,6 +879,10 @@ def cmd_cascata(ctx, a=None):
         return r
     rubrica, d = r
     itens, por_comp, soltas, codigo = cascata(ctx, rubrica, d)
+    reprovadas = [x for x in itens if x["estado"] in ESTADOS_REPROVADOS + ("sem dado",)]
+    registra_resumo(
+        f"conferido: {len(itens)} aresta(s) da rubrica, {len(reprovadas)} com problema, "
+        f"{len(por_comp) + len(soltas)} reprovação(ões) por componente; nada foi gravado")
     if getattr(a, "json", False):
         _json({"versao": rubrica.versao, "arestas": itens,
                "reprovacoes": [{"componente": c, "verificacao": v, "problema": p}
@@ -867,11 +892,16 @@ def cmd_cascata(ctx, a=None):
         return codigo
     print(f"CASCATA DAS ARESTAS — rubrica versão {rubrica.versao}")
     for x in itens:
-        print(f"  {x['de']} → {x['para']} [{x['tipo']}; {x['verificacao']}; "
-              f"ação {x['acao']}]")
-        print(f"      {x['estado']}: {x['evidencia']}")
+        linhas = [f"  {x['de']} → {x['para']} [{x['tipo']}; {x['verificacao']}; "
+                  f"ação {x['acao']}]",
+                  f"      {x['estado']}: {x['evidencia']}"]
         if x.get("acao_corretiva"):
-            print(f"      ação corretiva: {x['acao_corretiva']}")
+            linhas.append(f"      ação corretiva: {x['acao_corretiva']}")
+        if x in reprovadas:
+            for linha in linhas:
+                print(linha)
+        else:
+            detalhe(*linhas)
     if por_comp:
         print("\nREPROVAÇÕES POR COMPONENTE (cada uma uma vez):")
         for c, xs in por_comp.items():
@@ -884,10 +914,10 @@ def cmd_cascata(ctx, a=None):
             print(f"  [{v}]: {p}")
             for acao in AC.acoes_de([p], ctx.config):
                 print(f"      ação corretiva: {acao}")
-    print("\nCOMPONENTES DE CÓDIGO:")
+    detalhe("\nCOMPONENTES DE CÓDIGO:")
     for ident, c in rubrica.componentes.items():
         if c.get("fonte") == "codigo":
-            print(f"  {ident}: prova no autoteste, não executada nesta chamada")
+            detalhe(f"  {ident}: prova no autoteste, não executada nesta chamada")
     return codigo
 
 
@@ -924,13 +954,15 @@ def executa_comando(comando, ctx):
     de saída do comando."""
     from .. import tabela_de_comandos as T                          # noqa: PLC0415
     from ..erros import ErroRSL                                     # noqa: PLC0415
+    from ..saida import em_resumo                                   # noqa: PLC0415
     ap, _ = T.parser()
     a = ap.parse_args(comando.split() + ["--gravar"])
-    try:
-        return Saida(a.executa(ctx, a))
-    except ErroRSL as e:
-        print(e)
-        return Saida(e.codigo)
+    with em_resumo():
+        try:
+            return Saida(a.executa(ctx, a))
+        except ErroRSL as e:
+            print(e)
+            return Saida(e.codigo)
 
 
 def atualiza(ctx, gravar=False, executor=executa_comando, recarrega=None, saida=print,
@@ -951,12 +983,16 @@ def atualiza(ctx, gravar=False, executor=executa_comando, recarrega=None, saida=
         d = ctx.protocolo()
         problemas = RUB.validar(ctx, rubrica, d)
         if problemas:
+            registra_resumo(f"rubrica reprovada: {len(problemas)} problema(s); nada foi "
+                            f"gravado")
             saida("RUBRICA REPROVADA:")
             for p in problemas:
                 saida(f"  - {p}")
             return reprova(_acao_rubrica(ctx))
     defasadas = _regeneraveis_defasadas(ctx, rubrica, d)
     if not defasadas:
+        registra_resumo("conferido: nenhuma aresta de construção regenerável defasada; "
+                        "nada foi gravado")
         saida("Nenhuma aresta de construção regenerável defasada; nada a atualizar.")
         return Saida.OK
     rotulo = lambda a: f"{a.de} → {a.para} [{a.verificacao}]"      # noqa: E731
@@ -967,6 +1003,9 @@ def atualiza(ctx, gravar=False, executor=executa_comando, recarrega=None, saida=
     pendentes = _pendentes_alem(rubrica, defasadas)
     if not gravar:
         _relata_pendentes(pendentes, saida)
+        registra_resumo(f"conferido: {len(defasadas)} aresta(s) regenerável(is) defasada(s), "
+                        f"{len(pendentes)} pendente(s) de remediação ou revisão; ensaio, "
+                        f"nada foi gravado")
         saida("Ensaio: nada foi gravado. Com --gravar, os comandos são executados na ordem.")
         return Saida.OK
     feitas = []
@@ -978,9 +1017,12 @@ def atualiza(ctx, gravar=False, executor=executa_comando, recarrega=None, saida=
         atual = recarrega()
         estado, evid = estado_aresta(atual, rubrica, a, atual.protocolo())
         if estado != "defasado":
-            saida(f"  {rotulo(a)}: {estado} depois das regenerações anteriores.")
+            detalhe(f"  {rotulo(a)}: {estado} depois das regenerações anteriores.",
+                    emite=saida)
             continue
         if not a.comando:
+            registra_resumo(f"interrompido em {rotulo(a)}: sem `comando` declarado de "
+                            f"regeneração; nada foi gravado")
             saida(f"PARADA em {rotulo(a)}: sem `comando` declarado — regenerar à mão; as "
                   f"arestas seguintes não foram executadas.")
             _relata_pendentes(_pendentes_alem(rubrica, feitas), saida)
@@ -1004,6 +1046,8 @@ def atualiza(ctx, gravar=False, executor=executa_comando, recarrega=None, saida=
                 saida(f"  {rotulo(a)} ficou {estado} depois do comando: o código vem de "
                       f"parte do comando alheia a esta aresta (ver a saída acima); {evid}")
             _relata_pendentes(_pendentes_alem(rubrica, feitas), saida)
+            registra_resumo(f"interrompido em {rotulo(a)}: `{a.comando} --gravar` terminou "
+                            f"com {Saida(codigo).name}; {len(feitas)} aresta(s) regenerada(s)")
             acao = (f"corrigir a falha de `python3 -m rsl {a.comando} --gravar` em "
                     f"{rotulo(a)} apontada na saída e repetir "
                     f"`python3 -m rsl projeto atualizar --gravar`")
@@ -1015,13 +1059,18 @@ def atualiza(ctx, gravar=False, executor=executa_comando, recarrega=None, saida=
                   f"--gravar` — o defeito está na fonte: {evid}; as arestas seguintes "
                   f"não foram executadas.")
             _relata_pendentes(_pendentes_alem(rubrica, feitas), saida)
+            registra_resumo(f"interrompido em {rotulo(a)}: continua defasada depois de "
+                            f"`{a.comando} --gravar`; {len(feitas)} aresta(s) regenerada(s)")
             return reprova(
                 f"corrigir a fonte da aresta {rotulo(a)}, que continua defasada depois de "
                 f"`python3 -m rsl {a.comando} --gravar`, e repetir "
                 f"`python3 -m rsl projeto atualizar --gravar`")
-        saida(f"  {rotulo(a)}: {estado} depois da regeneração.")
+        detalhe(f"  {rotulo(a)}: {estado} depois da regeneração.", emite=saida)
         feitas.append(a)
-    _relata_pendentes(_pendentes_alem(rubrica, feitas or defasadas), saida)
+    pendentes_fim = _pendentes_alem(rubrica, feitas or defasadas)
+    _relata_pendentes(pendentes_fim, saida)
+    registra_resumo(f"gravado: {len(feitas)} aresta(s) regenerada(s); "
+                    f"{len(pendentes_fim)} pendente(s) de remediação ou revisão")
     return Saida.OK
 
 
@@ -1232,25 +1281,58 @@ def _imprime_fluxo(s):
     print("  extração: não registrada neste repositório")
 
 
+def _resumo_panorama(s, vista="panorama"):
+    et = s["etapa"]
+    base = f"etapa inferida {et['id']} — {et['nome']}"
+    if vista == "mapa":
+        m = s["mapa"]
+        if m.get("configurado"):
+            return f"mapa do projeto: {len(m['componentes'])} componente(s), " \
+                   f"{len(m['arestas'])} aresta(s); nada foi gravado"
+        return f"mapa do projeto: grafo não configurado ({m.get('motivo')}); nada foi gravado"
+    if vista == "etapas":
+        return f"etapas e evidência: {base}; nada foi gravado"
+    if vista == "fluxo":
+        por_base = s["execucoes"].get("por_base") or {}
+        return (f"fluxo da busca e da triagem: {len(por_base)} base(s) com execução; "
+                f"nada foi gravado")
+    pend = s.get("pendencias_artefatos", {}).get("itens") or []
+    if vista == "falhas":
+        ausentes = sum(1 for x in s["artefatos"] if _exige_acao(x))
+        defasadas = sum(1 for m in s["metricas"] if m.get("estado") == "defasado")
+        reprovadas = sum(1 for c in s.get("checagens", []) if c["estado"] == "reprovado")
+        return (f"o que exige ação em {base}: {ausentes} artefato(s) ausente(s) que não é "
+                f"saída regenerável, {defasadas} métrica(s) defasada(s), {reprovadas} "
+                f"conferência(s) reprovada(s), {len(pend)} pendência(s); nada foi gravado")
+    return (f"panorama do projeto: {base}; {len(s['artefatos'])} artefato(s), "
+            f"{len(pend)} pendência(s); nada foi gravado")
+
+
 def cmd_panorama(ctx, a=None, estado=None):
     s = S.coletar(ctx) if estado is None else estado
     if s.get("codigo") == Saida.REPROVADO:
         registra_acao(*(s.get("acoes") or ()))
     if getattr(a, "json", False):
+        registra_resumo(_resumo_panorama(s))
         _json(s)
         return Saida(s["codigo"])
     if getattr(a, "mapa", False):
+        registra_resumo(_resumo_panorama(s, "mapa"))
         _imprime_mapa(s["mapa"])
         return Saida(s["codigo"])
     if getattr(a, "etapas", False):
+        registra_resumo(_resumo_panorama(s, "etapas"))
         _imprime_etapas(s)
         return Saida(s["codigo"])
     if getattr(a, "fluxo", False):
+        registra_resumo(_resumo_panorama(s, "fluxo"))
         _imprime_fluxo(s)
         return Saida(s["codigo"])
     if getattr(a, "falhas", False):
+        registra_resumo(_resumo_panorama(s, "falhas"))
         _imprime_falhas(s)
         return Saida(s["codigo"])
+    registra_resumo(_resumo_panorama(s))
     _imprime_panorama(s, resumo=getattr(a, "resumo", False))
     return Saida(s["codigo"])
 
@@ -1290,6 +1372,9 @@ def cmd_validar(ctx, a=None):
     from .. import achados as AC                                  # noqa: PLC0415
     from ..coerencia import imprime_problemas, problemas_de_configuracao  # noqa: PLC0415
     problemas = problemas_de_configuracao(ctx)
+    registra_resumo(
+        f"conferido: configuração e arquivos do projeto; {len(problemas)} problema(s); "
+        f"nada foi gravado")
     if getattr(a, "json", False):
         AC.registra_acoes(problemas, ctx.config)
         _json({"problemas": [str(p) for p in problemas],
@@ -1298,5 +1383,5 @@ def cmd_validar(ctx, a=None):
     if problemas:
         imprime_problemas(problemas, ctx.config)
         return problemas.codigo
-    print("Configuração e arquivos na forma esperada.")
+    detalhe("Configuração e arquivos na forma esperada.")
     return Saida.OK

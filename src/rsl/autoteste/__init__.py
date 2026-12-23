@@ -35,7 +35,8 @@ import traceback
 from ..coerencia import conferir
 from ..config import DENTRO_DE_TEMPORARIOS
 from ..erros import ErroRSL
-from ..saida import Saida, registra_acao, reprova
+from ..saida import (Saida, LIMITE_RESUMO, em_resumo, registra_acao, registra_resumo,
+                     reprova)
 from .. import adaptadores as A
 
 
@@ -644,6 +645,10 @@ def _executa_hermetico(ctx, a=None):
         chaves = ", ".join(sorted({c for _, c, _ in grupos()}))
         print(f"Chave de grupo inexistente: {escopo!r}; as chaves são: {chaves}.")
         print("Nenhum caso foi executado.")
+        registra_acao("consultar a ajuda do comando com `python3 -m rsl projeto validar "
+                      "--autoteste -h`")
+        registra_resumo(f"erro de uso: chave de grupo inexistente {escopo!r}; nenhum caso "
+                        f"foi executado")
         return Saida.USO
     if ctx.texto_validacao is not None and ctx.texto_validacao.termos is not None:
         from ..termos import registro as R                          # noqa: PLC0415
@@ -664,6 +669,8 @@ def _executa_hermetico(ctx, a=None):
         for p in corrente:
             print("  -", p)
         print("O documento corrente já está reprovado; o autoteste não teria o que provar.")
+        registra_resumo(f"conferido: o documento corrente já está reprovado "
+                        f"({len(corrente)} problema(s)); autoteste não executado")
         return reprova("corrigir os problemas apontados no documento corrente e repetir "
                        "`python3 -m rsl projeto validar --autoteste`")
     z = ctx.protocolo()["zotero"]
@@ -675,7 +682,11 @@ def _executa_hermetico(ctx, a=None):
     relatorio(feitos, verbose=verbose, detalhado=detalhado, tempo=tempo, escopo=escopo, fora=fora,
               decorrido=decorrido)
     codigo, texto = conclusao(feitos, fora)
-    print(f"\n{texto}")
+    linhas_conclusao = [x for x in texto.splitlines() if x.strip()]
+    if len(linhas_conclusao) > LIMITE_RESUMO:
+        linhas_conclusao = (linhas_conclusao[:LIMITE_RESUMO - 1]
+                            + [" ".join(linhas_conclusao[LIMITE_RESUMO - 1:])])
+    registra_resumo(*linhas_conclusao)
     if codigo == Saida.REPROVADO:
         registra_acao(*_acoes_das_falhas(feitos))
     elif codigo == Saida.PARCIAL:
@@ -738,7 +749,11 @@ def _roda_grupo(ctx, nome, chave, funcao):
             print(f"\n== [{chave}] {nome}")
             inicio = time.perf_counter()
             try:
-                funcao(cx, g)
+                # O resumo dos comandos executados pelos casos é descartado aqui: o resumo
+                # do autoteste é só a sua conclusão, e a chamada aninhada que abre o próprio
+                # coletor continua registrando.
+                with em_resumo(descartavel=True):
+                    funcao(cx, g)
             except Exception:                                   # noqa: BLE001
                 erro = traceback.format_exc()
             g.segundos = time.perf_counter() - inicio

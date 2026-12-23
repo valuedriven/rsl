@@ -145,6 +145,8 @@ def main(argv=None):
                 mensagem = _mensagem(e, ctx)
                 codigo = Saida(e.codigo)
                 e.relata(comando)
+                if not S.resumo_declarado():
+                    S.registra_resumo(f"interrompido: {mensagem}")
                 if como_json:
                     S.imprime_json({"erro": mensagem, "codigo": int(e.codigo)})
                 else:

@@ -20,7 +20,7 @@ from .coerencia import imprime_problemas, problemas_bases
 from .erros import ProtocoloInvalido
 from .adaptadores import da_base, linhas_da_prosa
 from .markdown import normaliza
-from .saida import Saida, imprime_json
+from .saida import Saida, imprime_json, registra_resumo
 
 CMD_PENDENCIAS = "python3 -m rsl projeto mostrar --pendencias"
 CMD_IMPORTAR = "python3 -m rsl buscas importar"
@@ -492,6 +492,8 @@ def cmd_pendencias(ctx, a=None):
     linhas, d = pendencias_artefatos(ctx)
     from .integracoes.zotero.copia import origem_das_sementes                          # noqa: PLC0415
     pasta = _pasta_das_buscas(ctx)
+    registra_resumo(f"pendências dos artefatos: {len(linhas)} em {pasta}/; "
+                    f"nada foi escrito")
     if getattr(a, "json", False):
         imprime_json({"sementes": origem_das_sementes(d["zotero"]),
                       "pasta": pasta, "pendencias": linhas, "codigo": int(Saida.OK)})

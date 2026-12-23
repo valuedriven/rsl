@@ -13,7 +13,7 @@ from ..erros import Reprovado
 from ..dominio.termos import FACETA_EXCLUIDOS, formas_de_numero
 from ..markdown import normaliza
 from ..geracao import idiomas_do_termo
-from ..saida import Saida
+from ..saida import Saida, detalhe, registra_resumo
 from . import Busca
 from ..dominio.expressoes import satisfaz_em
 from .copias import relata_status
@@ -207,7 +207,7 @@ def derivar(b, saidas=None):
     leitura = b.registro.corpus()
     lidas = relata_corpus(leitura)
     facetas = carrega_facetas(b, (c["base"] for c in lidas))
-    print("\nLendo as exportações da geral:")
+    detalhe("\nLendo as exportações da geral:")
     retirados_local = []
     regs = leitura.identificados(retirados=retirados_local, relatar=False)
     lidos_por_base = {}
@@ -220,12 +220,12 @@ def derivar(b, saidas=None):
             r.get("base", "?"), 0) + 1
     bases_locais = sorted(set(lidos_por_base) & set(b.bases_recorte_local))
     if bases_locais:
-        print("\nRecorte local (por base, aplicado antes do uso):")
+        detalhe("\nRecorte local (por base, aplicado antes do uso):")
         for base in bases_locais:
             lidos = lidos_por_base[base]
             retirados = retirados_por_base.get(base, 0)
-            print(f"  {base}: {lidos} lidos, {retirados} retirados pelo recorte local, "
-                  f"{lidos - retirados} seguem")
+            detalhe(f"  {base}: {lidos} lidos, {retirados} retirados pelo recorte local, "
+                    f"{lidos - retirados} seguem")
     regs, fora = aplica_recorte(b, regs)
     unicos = [r for r in regs if not r["duplicata_de"]]
 
@@ -319,6 +319,10 @@ def derivar(b, saidas=None):
     print("\nAs contagens das complementares são DERIVADAS. Declará-las como tal "
           "nas contagens da busca e no relatório, "
           "e só aceitá-las após o teste de fidelidade (python3 -m rsl indicadores medir --fidelidade).")
+    registra_resumo(f"medido: {len(linhas)} registro(s) processado(s), {len(unicos)} "
+                    f"único(s), {len(fora)} fora da janela; "
+                    + (f"gravado em {', '.join(escritos)}" if escritos
+                       else "nada foi gravado"))
     return Saida.OK
 
 
