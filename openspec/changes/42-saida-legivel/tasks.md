@@ -155,3 +155,21 @@ se gravou); item aprovado ou sem mudança, tabela de conferência e caminho de f
   filho já quebradas (ou executar o filho na largura descontado o recuo). Pronto: sem
   linhas órfãs em `indicadores medir --recuperacao` e `projeto validar --tudo`.
 - [x] 9.6 Rodar o autoteste completo e commitar o bloco.
+
+## 10. Correção — segunda verificação
+
+- [x] 10.1 `achados.py`: `registra_acoes` registra `acoes_de(resultado, cfg)` para qualquer
+  `resultado.codigo != Saida.OK` (não só `REPROVADO`), atualizando a docstring; caso em DADOS
+  ou PROTOCOLO_ILEGIVEL não sai com `ACAO_NAO_DECLARADA`.
+- [x] 10.2 `avaliacao/agregada.py` (`acoes_da_citacao`): ler `le_bloco_acoes` do stdout, ou
+  do stderr no modo `--json`, para todo código ≠ OK; usar `orientacao(e.codigo)` só como
+  fallback quando não houver bloco.
+- [x] 10.3 `avaliacao/comandos.py` (`projeto atualizar --gravar`): registrar a ação já montada
+  antes de retornar `Saida(codigo)`, qualquer que seja o código do filho.
+- [x] 10.4 `__main__.py`: ler `[apresentacao] largura` do `config.toml` antes de montar o
+  parser (80 se ausente ou ilegível), para a ajuda e o erro de uso respeitarem a largura
+  configurada (caso com largura 40); ajustar a decisão 6 do `design.md`.
+- [x] 10.5 `avaliacao/agregada.py` (`_argv`): só acrescentar `--json` quando a opção for
+  aceita com o atributo já presente na citação (como `--catalogo` em `projeto gerar`);
+  `projeto validar --tudo --json` deve ter código, reprovações e resumo iguais aos do textual.
+- [x] 10.6 Rodar o autoteste completo e commitar o bloco.

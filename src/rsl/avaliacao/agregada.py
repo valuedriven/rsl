@@ -140,6 +140,19 @@ def executar_em_subprocesso(argv, raiz=None, largura=None):
     return proc.returncode, proc.stdout, proc.stderr, segundos
 
 
+def _json_aceito(cit):
+    """Se `--json` é aceito com o atributo já presente na citação (como `--catalogo` em
+    `projeto gerar`); opção fora da tabela fica como está."""
+    comando = next((c for c in T.COMANDOS
+                    if tuple(c.caminho.split()) == cit.caminho), None)
+    if comando is None:
+        return True
+    escolhido = next((o.chave for o in comando.opcoes
+                      if o.atributo and o.nome in cit.opcoes), None)
+    return all(not (chave == "json" and escolhido not in permitidos)
+               for chave, permitidos in comando.restritas)
+
+
 def _argv(cit, opcoes, comandos):
     """A citação com `--copia`/`--json` acrescentados só quando o comando os aceita."""
     argv = list(cit.texto.split())
@@ -147,7 +160,8 @@ def _argv(cit, opcoes, comandos):
     validas = frozenset(cmd.opcoes) if cmd is not None else frozenset()
     if _op(opcoes, "copia") and "--copia" in validas and "--copia" not in argv:
         argv.append("--copia")
-    if _op(opcoes, "json") and "--json" in validas and "--json" not in argv:
+    if (_op(opcoes, "json") and "--json" in validas and "--json" not in argv
+            and _json_aceito(cit)):
         argv.append("--json")
     if ((_op(opcoes, "verbose") or _op(opcoes, "detalhado"))
             and "--verbose" in validas and "--verbose" not in argv):
@@ -243,17 +257,20 @@ def _indentado(texto):
 def acoes_da_citacao(e):
     """As ações corretivas da citação executada `e`, sem repetição.
 
-    Código OK não pede ação; REPROVADO lê o bloco `AÇÕES CORRETIVAS` da saída textual — no
-    stdout, ou no stderr quando a citação rodou com `--json` —, e sem ele recebe o aviso da
-    decisão 3; os demais códigos trazem a orientação da tabela fechada.
+    Código OK não pede ação; em qualquer código diferente de OK lê o bloco `AÇÕES
+    CORRETIVAS` da saída textual — no stdout, ou no stderr quando a citação rodou com
+    `--json` —, usa a orientação da tabela fechada só como fallback sem bloco, e em
+    REPROVADO sem bloco recebe o aviso da decisão 3.
     """
     if e.codigo == Saida.OK:
         return []
-    if e.codigo != Saida.REPROVADO:
-        return [orientacao(e.codigo)]
     texto = e.erro if "--json" in e.argv else e.saida
-    acoes = le_bloco_acoes(texto)
-    return list(dict.fromkeys(acoes)) or [ACAO_NAO_DECLARADA]
+    acoes = list(dict.fromkeys(le_bloco_acoes(texto)))
+    if acoes:
+        return acoes
+    if e.codigo == Saida.REPROVADO:
+        return [ACAO_NAO_DECLARADA]
+    return [orientacao(e.codigo)]
 
 
 def _reprovadas_ordenadas(resultado):

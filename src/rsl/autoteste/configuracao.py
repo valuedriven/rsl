@@ -450,6 +450,31 @@ def _largura_na_configuracao(ctx, g, cfg, testa, passa, valida):
             len(texto) == 95 and codigo == int(Saida.OK) and texto in linhas,
             f"cod={codigo} linhas={linhas[:3]!r} msg={texto!r}")
 
+    # Ajuda e erro de uso leem a largura direto do config.toml, antes de montar o parser.
+    dado_40 = copy.deepcopy(cfg.dado)
+    dado_40.setdefault("apresentacao", {})["largura"] = 40
+    with tempfile.TemporaryDirectory() as tmp:
+        arquivo_cfg = pathlib.Path(tmp) / "config.toml"
+        arquivo_cfg.write_text(documento(dado_40), encoding="utf-8")
+        antes = os.environ.get("RSL_CONFIG")
+        os.environ["RSL_CONFIG"] = str(arquivo_cfg)
+        try:
+            linhas_40 = []
+            for argv in (["buscas", "importar", "-h"], ["indicadores", "medir"]):
+                saida, erro = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+                    _main(argv)
+                linhas_40 += [x for x in (saida.getvalue() + erro.getvalue()).splitlines()
+                              if x.strip()]
+        finally:
+            if antes is None:
+                os.environ.pop("RSL_CONFIG", None)
+            else:
+                os.environ["RSL_CONFIG"] = antes
+    g.testa("ajuda e erro de uso respeitam a largura 40 do config.toml",
+            bool(linhas_40) and all(len(x) <= 40 for x in linhas_40),
+            f"{[x for x in linhas_40 if len(x) > 40][:3]!r}")
+
 
 def _documentos_ausentes(ctx, g):
     """`documentos validar` reprova chave de documento com arquivo ausente, nomeando a

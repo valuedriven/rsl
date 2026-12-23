@@ -267,11 +267,12 @@ def acoes_de(achados, cfg=None):
 
 
 def registra_acoes(resultado, cfg=None):
-    """Registra no coletor aberto as ações de `resultado` quando ele termina REPROVADO.
+    """Registra no coletor aberto as ações de `resultado` em qualquer código diferente de OK.
 
-    Os códigos mais graves (DADOS, PROTOCOLO_ILEGIVEL e outros) não imprimem o bloco de ações
-    corretivas; registrar só no REPROVADO mantém o JSON e o bloco textual coerentes."""
-    if getattr(resultado, "codigo", None) == Saida.REPROVADO:
+    Todo código diferente de OK imprime o bloco de ações corretivas; registrar as ações em
+    todos eles mantém o JSON e o bloco textual coerentes."""
+    codigo = getattr(resultado, "codigo", None)
+    if codigo is not None and codigo != Saida.OK:
         registra_acao(*acoes_de(resultado, cfg))
 
 

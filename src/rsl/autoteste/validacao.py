@@ -1053,7 +1053,8 @@ def orientacao(ctx, g):
     g.testa("a orientação não altera o código de saída de `documentos validar`",
             codigo == conferir(ctx).codigo, f"{codigo}")
     from .. import coerencia as CO                                  # noqa: PLC0415
-    from ..saida import acoes as acoes_do_coletor, bloco_acoes, em_acoes  # noqa: PLC0415
+    from ..saida import (ACAO_NAO_DECLARADA, acoes as acoes_do_coletor,  # noqa: PLC0415
+                         bloco_acoes, em_acoes)
     reprovado = CO.Resultado([A.Problema("problema de ensaio", tipo=A.CLASSIFICACAO)])
     original = CO.conferir
     CO.conferir = lambda c: reprovado
@@ -1078,6 +1079,15 @@ def orientacao(ctx, g):
             and "AÇÕES CORRETIVAS" in bloco_acoes_txt
             and "termos validar --gravar" in bloco_acoes_junto,
             f"{codigo} {texto!r} {acoes_coletadas!r}")
+    for codigo in (Saida.DADOS, Saida.PROTOCOLO_ILEGIVEL):
+        res = A.Resultado([A.Problema("falha de ensaio", codigo, tipo=A.CLASSIFICACAO)])
+        with em_acoes():
+            A.registra_acoes(res, ctx.config)
+            coletadas = acoes_do_coletor()
+        g.testa(f"registra_acoes registra a ação de {codigo.name} sem o aviso de ação não "
+                "declarada",
+                bool(coletadas) and not any(ACAO_NAO_DECLARADA in x for x in coletadas),
+                f"{coletadas!r}")
 
     # Ponta a ponta: o termo da STR retirado da lista de uma base chega a `problemas_bases`
     # com o tipo "fora da lista" e a sigla, e a orientação nomeia o arquivo de termos, onde se

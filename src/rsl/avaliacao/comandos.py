@@ -1051,7 +1051,8 @@ def atualiza(ctx, gravar=False, executor=executa_comando, recarrega=None, saida=
             acao = (f"corrigir a falha de `python3 -m rsl {a.comando} --gravar` em "
                     f"{rotulo(a)} apontada na saída e repetir "
                     f"`python3 -m rsl projeto atualizar --gravar`")
-            return reprova(acao) if Saida(codigo) == Saida.REPROVADO else Saida(codigo)
+            registra_acao(acao)
+            return Saida(codigo)
         depois = recarrega()
         estado, evid = estado_aresta(depois, rubrica, a, depois.protocolo())
         if estado == "defasado":

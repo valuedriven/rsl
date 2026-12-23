@@ -11,6 +11,7 @@ import contextlib
 import os
 import sys
 
+from . import config as CFG
 from . import erros
 from . import saida as S
 from . import tabela_de_comandos as T
@@ -94,7 +95,9 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     json_pedido = "--json" in argv
     largura_do_ambiente = os.environ.pop(S.VARIAVEL_LARGURA, None)
-    with S.em_largura(S.LARGURA_PADRAO), S.em_fluxo(), S.em_acoes(), S.em_resumo():
+    largura_inicial = (int(largura_do_ambiente) if largura_do_ambiente is not None
+                       else CFG.largura_do_arquivo())
+    with S.em_largura(largura_inicial), S.em_fluxo(), S.em_acoes(), S.em_resumo():
         ap, grupos = _parser()
         anterior = _Parser._json_pedido
         _Parser._json_pedido = json_pedido

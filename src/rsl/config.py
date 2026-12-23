@@ -563,6 +563,21 @@ def confere_carga(cfg):
     return cfg
 
 
+def largura_do_arquivo(caminho=None):
+    """`[apresentacao] largura` lida direto do arquivo antes da carga, para a ajuda e o
+    erro de uso; 80 se o arquivo estiver ausente ou ilegível, ou se a chave faltar, for de
+    outro tipo ou estiver fora do domínio 40–200."""
+    caminho = pathlib.Path(caminho) if caminho else caminho_padrao()
+    try:
+        dado = le_toml(caminho.read_text(encoding="utf-8"))
+        valor = dado.get("apresentacao", {}).get("largura", LARGURA_PADRAO)
+    except (OSError, UnicodeDecodeError, TOMLDecodeError, AttributeError, TypeError):
+        return LARGURA_PADRAO
+    if isinstance(valor, int) and not isinstance(valor, bool) and 40 <= valor <= 200:
+        return valor
+    return LARGURA_PADRAO
+
+
 def carrega(caminho=None):
     """Lê e valida o config.toml; confere que o protocolo de busca apontado existe."""
     caminho = pathlib.Path(caminho) if caminho else caminho_padrao()

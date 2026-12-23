@@ -51,9 +51,11 @@ num só ponto; modo enxuto e verboso com a mesma regra em todos os comandos.
    `main`, empilhável para as chamadas aninhadas do autoteste e do `--tudo`. Os achados de
    tipo em `SEM_ACAO` passam a ser detalhe em `achados.py`, sem tocar os chamadores.
 6. **Largura no `config.toml`.** Seção nova `[apresentacao]`, chave `largura`, opcional
-   (`OPCIONAIS`), padrão 80, domínio 40–200. Antes da carga da configuração (ajuda, erro de
-   uso, configuração ilegível), vale 80. `LARGURA_DA_ACAO` e `LARGURA_DO_BLOCO` passam a
-   ler a largura em uso.
+   (`OPCIONAIS`), padrão 80, domínio 40–200. O `main` lê a chave direto do arquivo antes de
+   montar o parser, para a ajuda e o erro de uso respeitarem a largura configurada; se o
+   arquivo estiver ausente ou ilegível, ou a chave faltar ou estiver fora do domínio, vale
+   80 (a mensagem de configuração inválida também usa 80). `LARGURA_DA_ACAO` e
+   `LARGURA_DO_BLOCO` passam a ler a largura em uso.
 
 ## Risks / Trade-offs
 

@@ -2028,6 +2028,12 @@ def validacao_agregada(ctx, g):
             and "--json" in por_argv["projeto mostrar --falhas"]
             and "--copia" not in por_argv["sementes sincronizar"]
             and "--json" not in por_argv["sementes sincronizar"], f"{por_argv}")
+    op_json = opcoes(json=True)
+    plano = AG._argv(CAT.citacao("projeto gerar --plano", grupos, comandos), op_json, comandos)
+    catalogo = AG._argv(CAT.citacao("projeto gerar --catalogo", grupos, comandos), op_json,
+                        comandos)
+    g.testa("--json só é acrescentado quando aceito com o atributo já presente na citação",
+            "--json" not in plano and "--json" in catalogo, f"{plano} / {catalogo}")
     chamadas = []
     r_verboso = AG.executa(linhas, opcoes(verbose=True), entradas,
                            executor=executor({}, chamadas))
