@@ -475,6 +475,44 @@ def _largura_na_configuracao(ctx, g, cfg, testa, passa, valida):
             bool(linhas_40) and all(len(x) <= 40 for x in linhas_40),
             f"{[x for x in linhas_40 if len(x) > 40][:3]!r}")
 
+    # Configuração inválida com `[apresentacao] largura = 100` no arquivo: a chave só vale
+    # com o arquivo válido, então mensagem, resumo, ação, erro de uso e ajuda saem em 80.
+    dado_invalido = copy.deepcopy(dado_cem)
+    dado_invalido["zotero"]["seeds_library"] = "fatores"
+    with tempfile.TemporaryDirectory() as tmp:
+        arquivo_cfg = pathlib.Path(tmp) / "config.toml"
+        arquivo_cfg.write_text(documento(dado_invalido), encoding="utf-8")
+        antes = os.environ.get("RSL_CONFIG")
+        os.environ["RSL_CONFIG"] = str(arquivo_cfg)
+        try:
+            def roda(argv):
+                saida, erro = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+                    _main(argv)
+                return [x for x in (saida.getvalue() + erro.getvalue()).splitlines()
+                        if x.strip()]
+
+            config_ruim = roda(["projeto", "mostrar", "--configuracao"])
+            uso_ruim = roda(["indicadores", "medir"])
+            ajuda = roda(["-h"])
+        finally:
+            if antes is None:
+                os.environ.pop("RSL_CONFIG", None)
+            else:
+                os.environ["RSL_CONFIG"] = antes
+    texto_ruim = "\n".join(config_ruim)
+
+    def cabe_em_80(linhas):
+        return bool(linhas) and all(len(x) <= 80 for x in linhas)
+
+    g.testa("configuração inválida com largura 100: mensagem, resumo, ação, erro de uso e "
+            "ajuda saem na largura 80",
+            "Configuração inválida" in texto_ruim and "RESUMO" in texto_ruim
+            and "AÇÕES CORRETIVAS" in texto_ruim
+            and cabe_em_80(config_ruim) and cabe_em_80(uso_ruim) and cabe_em_80(ajuda),
+            f"config={max(map(len, config_ruim))} uso={max(map(len, uso_ruim))} "
+            f"ajuda={max(map(len, ajuda))}")
+
 
 def _documentos_ausentes(ctx, g):
     """`documentos validar` reprova chave de documento com arquivo ausente, nomeando a

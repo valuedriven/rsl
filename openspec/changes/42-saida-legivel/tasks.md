@@ -190,3 +190,14 @@ se gravou); item aprovado ou sem mudança, tabela de conferência e caminho de f
   sem `tipo`/`acao` que reprove a saída em DADOS sem ação e caso de comando que retorna
   DADOS por `DadosInvalidos` capturado, exigindo o bloco de ações com ação real.
 - [x] 11.5 Rodar o autoteste completo e commitar o bloco.
+
+## 12. Correção — quarta verificação
+
+- [x] 12.1 `config.py:566`: `largura_do_arquivo` devolve 80 quando a configuração não valida,
+  conferindo a validade do dado antes de aceitar a chave `largura`; em `__main__.py:153,158`,
+  quando `Contexto.carrega` falhar, usar `S.LARGURA_PADRAO` (80) para a mensagem, o resumo, a
+  ação, o erro de uso e a ajuda.
+- [x] 12.2 Autoteste (grupo `configuracao`): caso de configuração inválida com
+  `[apresentacao] largura = 100` provando que mensagem, resumo, ação, erro de uso e ajuda
+  saem na largura 80.
+- [x] 12.3 Rodar o autoteste completo e commitar o bloco.

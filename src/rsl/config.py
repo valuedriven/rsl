@@ -565,13 +565,15 @@ def confere_carga(cfg):
 
 def largura_do_arquivo(caminho=None):
     """`[apresentacao] largura` lida direto do arquivo antes da carga, para a ajuda e o
-    erro de uso; 80 se o arquivo estiver ausente ou ilegível, ou se a chave faltar, for de
-    outro tipo ou estiver fora do domínio 40–200."""
+    erro de uso; 80 se o arquivo estiver ausente ou ilegível, se a configuração não validar,
+    ou se a chave faltar, for de outro tipo ou estiver fora do domínio 40–200."""
     caminho = pathlib.Path(caminho) if caminho else caminho_padrao()
     try:
         dado = le_toml(caminho.read_text(encoding="utf-8"))
-        valor = dado.get("apresentacao", {}).get("largura", LARGURA_PADRAO)
-    except (OSError, UnicodeDecodeError, TOMLDecodeError, AttributeError, TypeError):
+        cfg = Configuracao(dado, caminho)
+        valor = cfg.largura()
+    except (OSError, UnicodeDecodeError, TOMLDecodeError, AttributeError, TypeError,
+            ConfiguracaoInvalida):
         return LARGURA_PADRAO
     if isinstance(valor, int) and not isinstance(valor, bool) and 40 <= valor <= 200:
         return valor

@@ -141,10 +141,14 @@ def main(argv=None):
                                 else contextlib.nullcontext())
             try:
                 if executa.contexto_de(a):
-                    ctx = Contexto.carrega(
-                        copia=bool(getattr(a, "copia", False)),
-                        saida=(lambda linha: print(linha, file=sys.stderr))
-                        if como_json else print)
+                    try:
+                        ctx = Contexto.carrega(
+                            copia=bool(getattr(a, "copia", False)),
+                            saida=(lambda linha: print(linha, file=sys.stderr))
+                            if como_json else print)
+                    except erros.ErroRSL:
+                        pilha.enter_context(S.em_largura(S.LARGURA_PADRAO))
+                        raise
                     largura = (int(largura_do_ambiente)
                                if largura_do_ambiente is not None
                                else ctx.config.largura())
