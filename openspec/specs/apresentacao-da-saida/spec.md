@@ -1,4 +1,9 @@
-## ADDED Requirements
+# apresentacao-da-saida Specification
+
+## Purpose
+TBD - created by archiving change 42-saida-legivel. Update Purpose after archive.
+
+## Requirements
 
 ### Requirement: Largura máxima da linha
 Na forma textual, toda linha que um subcomando imprime, no stdout ou no stderr, inclusive a
