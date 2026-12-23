@@ -20,7 +20,7 @@ from ..integracoes.zotero import biblioteca as ZB, item as ZI, copia as ZP
 from .. import sincronizacao_sementes as SS
 from ..config import CAMPOS_METADADOS, biblioteca_zotero, chave_zotero, relativo
 from ..erros import DadosInvalidos, Uso
-from ..saida import Saida
+from ..saida import Saida, detalhe, registra_resumo
 from ..adaptadores import arquivo as nome_do_arquivo
 from . import Busca
 from .registro import (EXPURGADA, STATUS_VALIDOS, exige_ativa, versao_ativa, vazia)
@@ -116,8 +116,8 @@ def _execucoes_da_base(b, base, expressao, execucao):
 
 def _le_coluna(cliente, biblioteca, colecao, nome="coleção"):
     doc = ZB.le_colecao(cliente, biblioteca, colecao)
-    print(f"{nome.capitalize()} {colecao} na biblioteca {biblioteca}: {len(doc['itens'])} "
-          f"item(ns), versão {doc['versao']} da biblioteca, lida em {doc['lida_em']}.")
+    detalhe(f"{nome.capitalize()} {colecao} na biblioteca {biblioteca}: {len(doc['itens'])} "
+            f"item(ns), versão {doc['versao']} da biblioteca, lida em {doc['lida_em']}.")
     return doc["itens"]
 
 
@@ -222,6 +222,10 @@ def complementar(ctx, a, pausa=FM.PAUSA):
     if not a.gravar:
         print("Sem --gravar: nenhuma fonte externa foi consultada e nada foi gravado no "
               "Zotero.")
+        registra_resumo(
+            f"conferido: complemento de {len(itens)} item(ns) no alvo; {len(acoes)} "
+            f"item(ns) com campo a gravar, {pendentes} DOI(s) a consultar; ensaio, nenhuma "
+            f"fonte externa consultada e nada foi gravado no Zotero")
         return Saida.OK
 
     if pendentes:
@@ -230,12 +234,16 @@ def complementar(ctx, a, pausa=FM.PAUSA):
     SS.imprime_plano(acoes, fora=fora, sem_doi=sem_doi,
                     nao_consultados=_nao_consultados(ctx, itens, pedidos))
     if not acoes:
-        print("Nada a gravar.")
+        detalhe("Nada a gravar.")
+        registra_resumo(f"conferido: complemento de {len(itens)} item(ns) no alvo; nada a "
+                        f"gravar; nada foi gravado no Zotero")
         return Saida.OK
     alvo = _ponto_de_restauracao(ctx, marca, biblioteca, itens)
     print(f"Ponto de restauração: {relativo(alvo)}")
     SS.aplica(cliente, biblioteca, None, acoes,
              refazer="Rodar  corpus complementar  e refazer o plano")
+    registra_resumo(f"gravado: complemento de {len(acoes)} item(ns) no Zotero; ponto de "
+                    f"restauração em {relativo(alvo)}")
     return Saida.OK
 
 

@@ -99,16 +99,16 @@ se gravou); item aprovado ou sem mudança, tabela de conferência e caminho de f
 
 ## 6. Resumo e enxugamento: indicadores e corpus
 
-- [ ] 6.1 `indicadores gerar`, `indicadores medir` (as execuções "atualizada" vão para
+- [x] 6.1 `indicadores gerar`, `indicadores medir` (as execuções "atualizada" vão para
   `detalhe`, e o resumo traz a contagem), `indicadores diagnosticar`, `indicadores simular`
   (`busca/indicadores.py`, `busca/recuperacao.py`, `busca/fidelidade.py`,
   `busca/sensibilidade.py`, `busca/anatomia.py`, `busca/simulacao.py`).
-- [ ] 6.2 `corpus deduplicar`, `corpus complementar`, `corpus derivar`, `corpus filtrar`,
+- [x] 6.2 `corpus deduplicar`, `corpus complementar`, `corpus derivar`, `corpus filtrar`,
   `corpus contar`, `corpus validar` (`busca/deduplicacao.py`, `busca/complemento.py`,
   `busca/derivacao.py`, `auditoria_corpus/`).
-- [ ] 6.3 Pronto: nenhum dos 33 comandos mostra a linha de defeito do resumo; grupos
+- [x] 6.3 Pronto: nenhum dos 33 comandos mostra a linha de defeito do resumo; grupos
   `indicadores`, `busca` e `corpus` aprovam.
-- [ ] 6.4 Rodar o autoteste completo e commitar o bloco.
+- [x] 6.4 Rodar o autoteste completo e commitar o bloco.
 
 ## 7. Validação agregada
 

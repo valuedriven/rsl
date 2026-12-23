@@ -22,7 +22,7 @@ from ..integracoes.zotero import biblioteca as ZB, item as ZI
 from ..adaptadores import arquivo as nome_do_arquivo
 from ..erros import DadosInvalidos, FonteExterna
 from ..markdown import normaliza
-from ..saida import Saida, reprova
+from ..saida import Saida, detalhe, registra_resumo, reprova
 from . import Busca
 from .importacao import chave_vazia
 from .registro import (chave_dedup, versao_ativa, vazia)
@@ -46,13 +46,13 @@ def corpus(b, registro):
     ordem = {x["sigla"]: k for k, x in enumerate(b.d["bases"])}
     lidas.sort(key=lambda c: ordem.get(c["base"], len(ordem)))
     leitura.relata()
-    print(f"Execuções deduplicadas (geral, {b.geral}):")
+    detalhe(f"Execuções deduplicadas (geral, {b.geral}):")
     for c in lidas:
-        print(f"  {c['execucao']}  {c['base']} {c['expressao']}")
+        detalhe(f"  {c['execucao']}  {c['base']} {c['expressao']}")
     if fora:
-        print("Execuções registradas deixadas de fora (não tocadas no Zotero):")
+        detalhe("Execuções registradas deixadas de fora (não tocadas no Zotero):")
         for c, motivo in fora:
-            print(f"  {c['execucao']}  {c['base']} {c['expressao']} — {motivo}")
+            detalhe(f"  {c['execucao']}  {c['base']} {c['expressao']} — {motivo}")
     if not lidas:
         raise DadosInvalidos(f"nenhuma execução de {b.geral} (a geral) registrada em "
                              f"`{nome_do_arquivo('execucoes')}` das pastas das bases: não há "
@@ -230,31 +230,50 @@ def deduplicar(b, gravar=False):
         print("REPROVADO: o mesmo item está em mais de uma coleção de execução; a "
               "mesclagem no Zotero impede distinguir o item mantido do movido, e nada "
               "foi alterado. Desfaça a mesclagem ou adapte o Zotero antes de deduplicar.")
+        registra_resumo(f"reprovado: deduplicação; {len(p.mesclados)} item(ns) em mais de "
+                        f"uma coleção de execução; nada foi movido nem gravado")
         return reprova(
             "desfazer no Zotero a mesclagem dos itens das coleções de execução ou adaptar as "
             "coleções (a execução no Zotero é do pesquisador) e repetir "
             "`python3 -m rsl corpus deduplicar --gravar`")
     if not gravar:
         _relato(p, registro, consultas, "moveria")
+        lidos, removidas = contagem(registro, consultas)
         if p.grupos:
-            lidos, removidas = contagem(registro, consultas)
             print(f"Com o plano aplicado, os únicos seriam {lidos - removidas - len(p.grupos)}.")
         print("Ensaio seco: nada foi movido nem gravado. Repita com --gravar.")
+        registra_resumo(
+            f"conferido: deduplicação; {len(p.grupos)} duplicata(s) a mover, "
+            f"{len(p.vazios)} sem chave, {len(p.duvidosos)} par(es) duvidoso(s); "
+            f"{lidos} registro(s) lido(s), {removidas} duplicata(s) removida(s) no registro, "
+            f"{lidos - removidas} único(s); ensaio, nada foi movido nem gravado")
         return Saida.OK
+    movidas = len(p.grupos)
     if p.grupos:
-        print(f"Movendo {len(p.grupos)} duplicata(s) para `{NOME_DUPLICATAS}`:")
+        print(f"Movendo {movidas} duplicata(s) para `{NOME_DUPLICATAS}`:")
         aplica(b, cliente, p.grupos, registro)
         p = plano(_entradas(b, cliente, consultas))
     else:
-        print("Nenhuma duplicata a mover.")
+        detalhe("Nenhuma duplicata a mover.")
     _relato(p, registro, consultas, "restou")
+    lidos, removidas = contagem(registro, consultas)
     if p.grupos:
         print("REPROVADO: restaram duplicatas nas coleções de execução.")
+        registra_resumo(f"movido: {movidas} duplicata(s) para `{NOME_DUPLICATAS}`; restaram "
+                        f"{len(p.grupos)} duplicata(s) nas coleções de execução")
         return reprova(
             "revisar no Zotero as duplicatas restantes nas coleções de execução (a execução "
             "no Zotero é do pesquisador) e repetir `python3 -m rsl corpus deduplicar "
             "--gravar`")
-    print(f"Registro: `{nome_do_arquivo('execucoes')}` das pastas das bases.")
+    detalhe(f"Registro: `{nome_do_arquivo('execucoes')}` das pastas das bases.")
+    if movidas:
+        registra_resumo(f"gravado: {movidas} duplicata(s) movida(s) para "
+                        f"`{NOME_DUPLICATAS}`; {lidos} registro(s) lido(s), {removidas} "
+                        f"duplicata(s) removida(s) no registro, {lidos - removidas} único(s)")
+    else:
+        registra_resumo(f"conferido: nenhuma duplicata a mover; {lidos} registro(s) "
+                        f"lido(s), {removidas} duplicata(s) removida(s) no registro, "
+                        f"{lidos - removidas} único(s); nada foi movido nem gravado")
     return Saida.OK
 
 

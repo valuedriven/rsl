@@ -129,6 +129,21 @@ def relata_status(ctx, saida=print):
             saida(_linha(item))
 
 
+def resumo_status(ctx):
+    """Linha do RESUMO com a contagem das cópias conferidas nesta execução, por estado, ou
+    string vazia quando nenhuma cópia foi conferida."""
+    contagem = {estado: 0 for estado in ("atualizada", "baixada", NAO_VERIFICADA)}
+    for item in _status(ctx):
+        estado = item.get("estado")
+        if estado in contagem:
+            contagem[estado] += 1
+    if not any(contagem.values()):
+        return ""
+    return (f"execuções conferidas com o Zotero: {contagem['atualizada']} atualizada(s), "
+            f"{contagem['baixada']} baixada(s), "
+            f"{contagem[NAO_VERIFICADA]} não verificada(s)")
+
+
 def _motivo_estrutural(copia, doc, motivo, biblioteca, colecao, cliente):
     """O motivo de baixar que não depende de consultar as versões; None se a cópia pode ser
     conferida pelo nível 1."""
