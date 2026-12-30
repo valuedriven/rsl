@@ -83,7 +83,10 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
     facetas = carrega_facetas(b, [sigla])
     derivado = set()
     for r in leitura_corpus.identificados(saida=saida, relatar=False):
-        if r.get("base") != sigla or r["duplicata_de"]:
+        # Seleciona só pela base: `duplicata_de` marca a repetição do mesmo registro em
+        # outra base lida antes, e o registro comum às duas conta no derivado de cada uma;
+        # a repetição dentro da base já se resolve no conjunto de `chave_dedup`.
+        if r.get("base") != sigla:
             continue
         fac = facetas_atingidas(r, facetas, memo=getattr(b, "memo", None))
         if satisfaz_em(b.grupos, ident, fac):
