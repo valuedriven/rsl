@@ -246,7 +246,7 @@ registros_lidos = 3
 colecao_zotero = "H8JDPXNU"
 status = "valida"
 justificativa_divergencia = ""
-estado = "ativa"
+estado = "vencido"
 
 [execucoes.filtros]
 
@@ -282,7 +282,7 @@ registros_lidos = 1
 colecao_zotero = "DJFISSMS"
 status = "valida"
 justificativa_divergencia = ""
-estado = "ativa"
+estado = "vencido"
 
 [execucoes.filtros]
 
@@ -408,7 +408,7 @@ registros_lidos = 77
 colecao_zotero = "3IM8T8GL"
 status = "valida"
 justificativa_divergencia = ""
-estado = "ativa"
+estado = "vencido"
 
 [execucoes.filtros]
 
@@ -426,7 +426,7 @@ registros_lidos = 59
 colecao_zotero = "36CZSQXD"
 status = "valida"
 justificativa_divergencia = ""
-estado = "ativa"
+estado = "vencido"
 
 [execucoes.filtros]
 
@@ -444,7 +444,7 @@ registros_lidos = 35
 colecao_zotero = "4W2VCR8R"
 status = "valida"
 justificativa_divergencia = ""
-estado = "ativa"
+estado = "vencido"
 
 [execucoes.filtros]
 
@@ -462,7 +462,7 @@ registros_lidos = 34
 colecao_zotero = "FMNX4LQ7"
 status = "valida"
 justificativa_divergencia = ""
-estado = "ativa"
+estado = "vencido"
 
 [execucoes.filtros]
 
@@ -480,7 +480,7 @@ registros_lidos = 6
 colecao_zotero = "UR7G78LT"
 status = "valida"
 justificativa_divergencia = ""
-estado = "ativa"
+estado = "vencido"
 
 [execucoes.filtros]
 
@@ -498,7 +498,7 @@ registros_lidos = 62
 colecao_zotero = "AWV6RTBU"
 status = "valida"
 justificativa_divergencia = ""
-estado = "ativa"
+estado = "vencido"
 
 [execucoes.filtros]
 
@@ -516,7 +516,7 @@ registros_lidos = 200
 colecao_zotero = "A4X2H5EJ"
 status = "divergente_justificada"
 justificativa_divergencia = "exportação em 6 partes pelo limite de exportação da base; o retorno exibido, 1094, é a soma das partes"
-estado = "ativa"
+estado = "vencido"
 
 [execucoes.filtros]
 
@@ -534,7 +534,7 @@ registros_lidos = 200
 colecao_zotero = "3H4JQIHW"
 status = "divergente_justificada"
 justificativa_divergencia = "exportação em 6 partes pelo limite de exportação da base; o retorno exibido, 1094, é a soma das partes"
-estado = "ativa"
+estado = "vencido"
 
 [execucoes.filtros]
 
@@ -552,7 +552,7 @@ registros_lidos = 200
 colecao_zotero = "44I9Y47A"
 status = "divergente_justificada"
 justificativa_divergencia = "exportação em 6 partes pelo limite de exportação da base; o retorno exibido, 1094, é a soma das partes"
-estado = "ativa"
+estado = "vencido"
 
 [execucoes.filtros]
 
@@ -570,7 +570,7 @@ registros_lidos = 200
 colecao_zotero = "XNCFI3VZ"
 status = "divergente_justificada"
 justificativa_divergencia = "exportação em 6 partes pelo limite de exportação da base; o retorno exibido, 1094, é a soma das partes"
-estado = "ativa"
+estado = "vencido"
 
 [execucoes.filtros]
 
@@ -588,7 +588,7 @@ registros_lidos = 200
 colecao_zotero = "79XBPCX9"
 status = "divergente_justificada"
 justificativa_divergencia = "exportação em 6 partes pelo limite de exportação da base; o retorno exibido, 1094, é a soma das partes"
-estado = "ativa"
+estado = "vencido"
 
 [execucoes.filtros]
 
@@ -606,6 +606,348 @@ registros_lidos = 94
 colecao_zotero = "TH8NEFTN"
 status = "divergente_justificada"
 justificativa_divergencia = "exportação em 6 partes pelo limite de exportação da base; o retorno exibido, 1094, é a soma das partes"
+estado = "vencido"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "a462c99b653f"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX1"
+expressao = "EB1"
+texto = '''
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practice" OR abstract:"educational practices" OR abstract:"teaching method" OR abstract:"teaching methods" OR abstract:"teaching practice") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 2
+registros_lidos = 2
+colecao_zotero = "Z8UFRBSE"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "bb3ab76e1b07"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX2"
+expressao = "EB1"
+texto = '''
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"teaching practices" OR abstract:"instructional design" OR abstract:"educational method" OR abstract:"educational methods" OR abstract:"learning method" OR abstract:"learning methods" OR abstract:"active learning" OR abstract:"flipped classroom" OR abstract:"flipped classrooms" OR abstract:gamification) AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 8
+registros_lidos = 8
+colecao_zotero = "FAS5R78U"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "b6a1239cb2b7"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX3"
+expressao = "EB1"
+texto = '''
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional practice" OR abstract:"instructional practices" OR abstract:"teaching technique" OR abstract:"teaching techniques" OR abstract:"teacher technique" OR abstract:"teacher techniques" OR abstract:"teaching activity" OR abstract:"teaching activities" OR abstract:"educational activity") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 3
+registros_lidos = 3
+colecao_zotero = "FLNQH5S8"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "fbea3f21c38c"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX13"
+expressao = "EB1"
+texto = '''
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional strategies" OR abstract:"teaching strategy" OR abstract:"teaching strategies" OR abstract:"learning strategy" OR abstract:"learning strategies" OR abstract:"problem-based learning" OR abstract:"project-based learning") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 3
+registros_lidos = 3
+colecao_zotero = "7TIAU4E3"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "e3273d605601"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX21"
+expressao = "EB2"
+texto = '''
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practice" OR abstract:"educational practices" OR abstract:"teaching method" OR abstract:"teaching methods" OR abstract:"teaching practice" OR abstract:"teaching practices" OR abstract:"instructional design" OR abstract:"educational method" OR abstract:"educational methods" OR abstract:"learning method" OR abstract:"learning methods" OR abstract:"active learning" OR abstract:"flipped classroom" OR abstract:"flipped classrooms" OR abstract:gamification OR abstract:"instructional practice" OR abstract:"instructional practices" OR abstract:"teaching technique" OR abstract:"teaching techniques" OR abstract:"teacher technique")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 107
+registros_lidos = 107
+colecao_zotero = "ACB4T3NA"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "7f52785863b3"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX22"
+expressao = "EB2"
+texto = '''
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"teacher techniques" OR abstract:"teaching activity" OR abstract:"teaching activities" OR abstract:"educational activity" OR abstract:"educational activities" OR abstract:"instructional activity" OR abstract:"instructional activities" OR abstract:"teacher activity" OR abstract:"teacher activities" OR abstract:"teaching intervention" OR abstract:"teaching interventions" OR abstract:"educational intervention" OR abstract:"educational interventions" OR abstract:"instructional intervention" OR abstract:"instructional interventions" OR abstract:"teacher intervention" OR abstract:"teacher interventions" OR abstract:"instructional method" OR abstract:"instructional methods" OR abstract:"educational strategy" OR abstract:"educational strategies" OR abstract:"instructional strategy")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 44
+registros_lidos = 44
+colecao_zotero = "VUECUK95"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "d74d790b6c80"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX23"
+expressao = "EB2"
+texto = '''
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional strategies" OR abstract:"teaching strategy" OR abstract:"teaching strategies" OR abstract:"learning strategy" OR abstract:"learning strategies" OR abstract:"problem-based learning" OR abstract:"project-based learning")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 35
+registros_lidos = 35
+colecao_zotero = "RSXYC4RJ"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "d3672d2c233e"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX24"
+expressao = "EB2"
+texto = '''
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practice" OR abstract:"educational practices" OR abstract:"teaching method" OR abstract:"teaching methods" OR abstract:"teaching practice" OR abstract:"teaching practices" OR abstract:"instructional design" OR abstract:"educational method" OR abstract:"educational methods" OR abstract:"learning method" OR abstract:"learning methods" OR abstract:"active learning" OR abstract:"flipped classroom" OR abstract:"flipped classrooms" OR abstract:gamification OR abstract:"instructional practice" OR abstract:"instructional practices" OR abstract:"teaching technique" OR abstract:"teaching techniques" OR abstract:"teacher technique" OR abstract:"teacher techniques" OR abstract:"teaching activity" OR abstract:"teaching activities" OR abstract:"educational activity" OR abstract:"educational activities" OR abstract:"instructional activity" OR abstract:"instructional activities" OR abstract:"teacher activity")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 6
+registros_lidos = 6
+colecao_zotero = "3YAR49VR"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "74c645cd80b6"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX25"
+expressao = "EB2"
+texto = '''
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"teacher activities" OR abstract:"teaching intervention" OR abstract:"teaching interventions" OR abstract:"educational intervention" OR abstract:"educational interventions" OR abstract:"instructional intervention" OR abstract:"instructional interventions" OR abstract:"teacher intervention" OR abstract:"teacher interventions" OR abstract:"instructional method" OR abstract:"instructional methods" OR abstract:"educational strategy" OR abstract:"educational strategies" OR abstract:"instructional strategy" OR abstract:"instructional strategies" OR abstract:"teaching strategy" OR abstract:"teaching strategies" OR abstract:"learning strategy" OR abstract:"learning strategies" OR abstract:"problem-based learning" OR abstract:"project-based learning")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 3
+registros_lidos = 3
+colecao_zotero = "3H4T4BZ3"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "34373d49fa95"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX26"
+expressao = "EB3"
+texto = '''
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 73
+registros_lidos = 73
+colecao_zotero = "UBBUMJZH"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "b9aaa5d44cc2"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX27"
+expressao = "EB3"
+texto = '''
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 1
+registros_lidos = 1
+colecao_zotero = "P39X7RVR"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "0fe3948e7c99"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX40"
+expressao = "EB4"
+texto = '''
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 1298
+registros_lidos = 200
+colecao_zotero = "DPET69XI"
+status = "divergente_justificada"
+justificativa_divergencia = "exportação em 7 partes pelo limite de exportação da base; o retorno exibido, 1298, é a soma das partes"
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "304b4c3872a7"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX41"
+expressao = "EB4"
+texto = '''
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 1298
+registros_lidos = 200
+colecao_zotero = "84JPXEL8"
+status = "divergente_justificada"
+justificativa_divergencia = "exportação em 7 partes pelo limite de exportação da base; o retorno exibido, 1298, é a soma das partes"
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "7855da2c5020"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX42"
+expressao = "EB4"
+texto = '''
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 1298
+registros_lidos = 200
+colecao_zotero = "EVFNG5NC"
+status = "divergente_justificada"
+justificativa_divergencia = "exportação em 7 partes pelo limite de exportação da base; o retorno exibido, 1298, é a soma das partes"
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "69e0495c6e1c"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX43"
+expressao = "EB4"
+texto = '''
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 1298
+registros_lidos = 200
+colecao_zotero = "IRDJU32E"
+status = "divergente_justificada"
+justificativa_divergencia = "exportação em 7 partes pelo limite de exportação da base; o retorno exibido, 1298, é a soma das partes"
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "38bfdc18995e"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX44"
+expressao = "EB4"
+texto = '''
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 1298
+registros_lidos = 200
+colecao_zotero = "TR8FVJ7W"
+status = "divergente_justificada"
+justificativa_divergencia = "exportação em 7 partes pelo limite de exportação da base; o retorno exibido, 1298, é a soma das partes"
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "34d733c01448"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX45"
+expressao = "EB4"
+texto = '''
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 1298
+registros_lidos = 200
+colecao_zotero = "U3YGREB5"
+status = "divergente_justificada"
+justificativa_divergencia = "exportação em 7 partes pelo limite de exportação da base; o retorno exibido, 1298, é a soma das partes"
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "363714bf72b1"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX52"
+expressao = "EB4"
+texto = '''
+(title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 1298
+registros_lidos = 98
+colecao_zotero = "ZXTY5A6B"
+status = "divergente_justificada"
+justificativa_divergencia = "exportação em 7 partes pelo limite de exportação da base; o retorno exibido, 1298, é a soma das partes"
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+identificador = "07d8d78485fc"
+duplicatas = []
+duplicatas_removidas = 0
+id = "EX53"
+expressao = "EB4"
+texto = '''
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies") AND (abstract:teaching OR abstract:education OR abstract:school OR abstract:"language instruction" OR abstract:"pedagogical content knowledge" OR abstract:"learning path" OR abstract:educational OR abstract:"learning track")'''
+data_hora = "2026-12-22T17:51:32-03:00"
+retorno = 77
+registros_lidos = 77
+colecao_zotero = "4VESVA33"
+status = "valida"
+justificativa_divergencia = ""
 estado = "ativa"
 
 [execucoes.filtros]
