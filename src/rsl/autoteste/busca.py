@@ -908,6 +908,83 @@ def corpus(ctx, g):
             f"{cod_sem.name} {texto_sem[-160:]}")
 
 
+def fidelidade_entre_bases(ctx, g):
+    """O mesmo registro (título e DOI), na geral e na execução direta de uma complementar nas
+    duas bases: o conjunto derivado de cada base o conta (1 registro) e a divergência é 0 nas
+    duas. Medir as duas dispensa supor a ordem de leitura do corpus; sem par de bases que
+    componha, o caso não se executa."""
+    from ..busca import fidelidade as F                           # noqa: PLC0415
+
+    # Nenhuma base real declara piloto de fidelidade: o estatuto entra na cópia em memória,
+    # que regenera o procedimento, como no caso do corpus.
+    ctx, pilotos = com_piloto_de_fidelidade(ctx, ctx.protocolo())
+    b = Busca(ctx)
+    comps = sorted(set(pilotos.values()))
+    if not comps:
+        g.nao_executa("fidelidade entre bases: o protocolo não declara complementar com "
+                      "procedimento legível")
+        return
+    conf = comps[0]
+    vocabulario = {}
+    for base in b.d["bases"]:
+        sigla = base["sigla"]
+        if pilotos.get(sigla) != conf:
+            continue
+        try:
+            vocabulario[sigla] = carrega_facetas(b, [sigla])[sigla]
+        except ErroRSL:
+            continue
+    par = None
+    siglas = list(vocabulario)
+    for i, a in enumerate(siglas):
+        for c in siglas[i + 1:]:
+            ta = _titulo_que_satisfaz(b, a, conf, vocabulario[a])
+            tc = _titulo_que_satisfaz(b, c, conf, vocabulario[c])
+            if ta is None or tc is None:
+                continue
+            titulo = f"{ta} {tc}"
+            ok = True
+            for alvo in (a, c):
+                reg = {"titulo": titulo, "resumo": "", "palavras_chave": "", "base": alvo}
+                if not satisfaz_em(b.grupos, conf,
+                                   facetas_atingidas(reg, {alvo: vocabulario[alvo]})):
+                    ok = False
+                    break
+            if ok:
+                par = (a, c, titulo)
+                break
+        if par:
+            break
+    if par is None:
+        g.nao_executa(f"fidelidade entre bases: nenhum par de bases com título que "
+                      f"satisfaça {conf} pelo vocabulário das duas")
+        return
+    a, c, titulo = par
+    comum = (titulo, b.ano_min, "10.0000/autoteste.comum.1")
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = pathlib.Path(tmp)
+        (pasta / "comum.ris").write_text(_ris([comum]), encoding="utf-8")
+        registro = {"bases": {}}
+        for sigla in (a, c):
+            bd = b.bd_de[sigla]
+            registro["bases"][bd] = {"base": sigla, "execucoes": [
+                {"id": ident(I_EX, 1), "expressao": b.geral,
+                 "arquivo": str(pasta / "comum.ris"), "registros_lidos": 1,
+                 "status": "valida"},
+                {"id": ident(I_EX, 2), "expressao": conf,
+                 "arquivo": str(pasta / "comum.ris"), "registros_lidos": 1,
+                 "status": "valida"},
+            ]}
+        cfg = _em_cache(ctx, registro, pasta)
+        bx = Busca(com_registro(ctx.com_config(cfg), registro))
+        for sigla in (a, c):
+            m = F.mede_divergencia(bx, sigla, conf, saida=lambda *_a, **_k: None)
+            g.testa(f"registro comum a {a} e {c} na geral e na execução direta de {conf}: "
+                    f"fidelidade de {sigla} com derivado 1 e divergência 0",
+                    len(m["derivado"]) == 1 and m["divergencia"] == 0,
+                    f"derivado {len(m['derivado'])}, divergência {m['divergencia']:.1%}")
+
+
 def acoes_da_derivacao(ctx, g):
     """Cada ação grava só o seu arquivo, com o conteúdo do cálculo único; e a condição do
     caso falha quando a ação grava o arquivo de outra."""

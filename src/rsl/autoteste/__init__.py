@@ -368,6 +368,8 @@ def grupos():
         ("pré-filtro do casamento por termo", "busca", busca.pre_filtro_do_padrao),
         ("casamento local pelos termos da base", "busca", busca.casamento),
         ("corpus da derivação é a executada", "busca", busca.corpus),
+        ("fidelidade entre bases no registro comum", "busca",
+         busca.fidelidade_entre_bases),
         ("ações da derivação gravam só a sua saída", "busca", busca.acoes_da_derivacao),
         ("recorte local na leitura das exportações", "busca", busca.recorte_local),
         ("anatomia da perda", "busca", busca.anatomia),
